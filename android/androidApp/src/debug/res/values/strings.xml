@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Debug builds install next to the Play version, so give them a distinguishable launcher label. -->
+    <string name="app_name">Kronaby Unofficial (debug)</string>
+</resources>

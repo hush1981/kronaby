@@ -1,0 +1,59 @@
+# Connection lifecycle
+
+## Connecting
+
+- Device list: bonded, Android-connected and scanned devices. Bonded needs no advertising or location permission. Scan hints only sort; a device without the Kronaby service fails.
+- States: `CONNECTING` (GATT + Device Information) → `DISCOVERING_COMMANDS` (or cache) → `READING_IDENTIFICATION` → capabilities → `READY`. Features run only in `READY`.
+- Init failures close the connection; no silent retry. Disconnect cancels jobs and clears identity, capabilities, battery.
+- `WatchRuntime` owns GATT; the session serializes ops. Intentional disconnect waits for module cleanup (e.g. tally back to time).
+- Never removes a bond or resets the watch.
+
+## Saved watches
+
+- Every watch that reached `READY` is listed.
+- Names: optional, trimmed, ≤ 60 chars, no control chars. Bluetooth name is the default; user edits never overwritten.
+- Addresses never in diagnostics.
+- Switching requires disconnected + idle; loads that watch's data with auto-reconnect paused; no connect or writes.
+- Forget is local only: per-watch data, bond, association and watch settings stay; same address restores them. Forgetting the selected watch leaves none selected.
+- One connected watch. Stale callbacks rejected by session ownership; presence filtered by address. Address change: reselect manually.
+- One durable commit per change, memory updated after. Old single-target data migrates on read.
+
+## Reconnect policy
+
+| Situation | Behaviour |
+|---|---|
+| App to foreground | One attempt per visit, no loop |
+| User Disconnect | Auto-reconnect paused and persisted; survives reopen, reboot, BT toggle, presence |
+| Reconnect saved watch / manual connect | Pause cleared |
+| Bluetooth off | Cleanup, no pause; one foreground attempt when back |
+| Lost in background | Bounded attempts (below) |
+
+Reconnect replays nothing (tally stays off, with Return to time if cleanup failed). The saved face is reapplied; unknown alarms and step goals are never overwritten.
+
+## Background operation
+
+- Settings → Only run while the app is in focus: on by default; leaving the app disconnects.
+- Off requires Android 12+ (API 31), a saved watch, Bluetooth permission and a companion-device association. Android 8–11: foreground only.
+- `CompanionDeviceService` presence binding only: no foreground service, alarms, WorkManager or scan.
+- A live connection is kept on focus loss even before presence is reported (watches stop advertising while connected).
+- `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED` receiver restores presence observation within 8 s; doesn't connect.
+- Best effort: not after force-stop or before first unlock; vendor battery limits apply; needs Android to bind the service.
+
+### Bounded background reconnects
+
+`BackgroundReconnectController` is the only scheduler. Requires: unpaused saved target, opt-in, permission, confirmed presence registration, Bluetooth on, device present, UI in background, idle.
+
+- First attempt immediate, then 5, 15, 30, 60, 120 s after the previous attempt ends. Max 6 per presence episode.
+- Budget refills only after 2 min continuously `READY`.
+- Duplicate presence callbacks are ignored. Foreground cancels pending work.
+- Exhausted: wait for new presence or manual reconnect.
+
+### Temporary displays and CPU sleep
+
+Screen off, Android suspends timers (an 8 s Next departure result stayed ~30 s). Temporary dial and Next departure hold a partial wake lock from result write to restore; timeout = duration + 120 s; released on restore, disconnect or switch; owner-only. Not for loading frames, faces or tally.
+
+## Code and tests
+
+- `android/app/WatchRuntime.kt`; `android/bluetooth/`: `AndroidWatchTransport.kt`, `DeviceListing.kt`, `CompanionWatchManager.kt`, `WatchCompanionService.kt`, `CompanionBackgroundPolicy.kt`, `BackgroundReconnectController.kt`, `BackgroundRestoreReceiver.kt`, `ForegroundReconnectPolicy.kt`, `BackgroundPreferences.kt`.
+- `android/persistence/RememberedWatchStore.kt`, `android/ui/settings/SavedWatchesScreen.kt`, `android/dial/TemporaryDisplayPower.kt`.
+- Tests: `BackgroundReconnectControllerTest`, `CompanionBackgroundPolicyTest`, `ForegroundReconnectPolicyTest`, `BackgroundPreferencesTest`, `DeviceListingTest`, `RememberedWatchTest`, `SavedWatchesTest`, `TemporaryDisplayPowerTest`.

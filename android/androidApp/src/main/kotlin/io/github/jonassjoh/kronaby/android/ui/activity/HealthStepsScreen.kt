@@ -1,0 +1,59 @@
+package io.github.jonassjoh.kronaby.android.ui.activity
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.health.connect.HealthConnectManager
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.jonassjoh.kronaby.android.R
+import io.github.jonassjoh.kronaby.android.app.WatchRuntime
+import io.github.jonassjoh.kronaby.android.health.AndroidHealthSteps
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
+import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
+
+@Composable
+internal fun HealthStepsScreen(model: WatchRuntime, onPrivacy: () -> Unit) {
+    val activity by model.activity.state.collectAsStateWithLifecycle()
+    val state by model.healthSteps.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+    PageTitle(stringResource(R.string.health_title))
+    Text(stringResource(R.string.health_description))
+    CompanionRow(stringResource(R.string.privacy_title), onClick = onPrivacy)
+    if (!model.healthAccess.available()) {
+        Text(stringResource(R.string.health_unavailable))
+        return
+    }
+    CompanionRow(stringResource(R.string.health_allow), onClick = {
+        permission.launch(arrayOf(AndroidHealthSteps.WRITE_STEPS))
+    })
+    CompanionRow(stringResource(R.string.health_manage), onClick = {
+        if (Build.VERSION.SDK_INT >= 34) {
+            try {
+                context.startActivity(
+                    Intent(HealthConnectManager.ACTION_MANAGE_HEALTH_PERMISSIONS)
+                        .putExtra(Intent.EXTRA_PACKAGE_NAME, context.packageName),
+                )
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(context, R.string.health_unavailable, Toast.LENGTH_SHORT).show()
+            }
+        }
+    })
+    val snapshot = activity.observations.maxByOrNull { it.date }
+    snapshot?.let { Text(stringResource(R.string.health_reading, it.date.toString(), it.count)) }
+    CompanionRow(
+        stringResource(R.string.health_export),
+        enabled = state.selected && !state.busy,
+        onClick = { model.healthSteps.export(snapshot) },
+    )
+    if (state.busy) Text(stringResource(R.string.health_sending))
+    state.message?.let { Text(stringResource(it)) }
+}

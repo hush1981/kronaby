@@ -1,0 +1,355 @@
+{
+  "schema": 1,
+  "components": [
+    {
+      "coordinate": "androidx.activity:activity-compose:1.12.4",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.activity:activity-ktx:1.12.4",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.activity:activity:1.12.4",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.annotation:annotation-experimental:1.4.1",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.annotation:annotation-jvm:1.9.1",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.arch.core:core-common:2.2.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.arch.core:core-runtime:2.2.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.autofill:autofill:1.0.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.collection:collection-jvm:1.5.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.collection:collection-ktx:1.5.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.compose.animation:animation-android:1.11.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.compose.animation:animation-core-android:1.11.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.compose.foundation:foundation-android:1.11.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.compose.foundation:foundation-layout-android:1.11.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.compose.material3:material3-android:1.4.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.compose.material:material-ripple-android:1.11.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.compose.runtime:runtime-android:1.11.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.compose.runtime:runtime-annotation-android:1.11.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.compose.runtime:runtime-retain-android:1.11.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.compose.runtime:runtime-saveable-android:1.11.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.compose.ui:ui-android:1.11.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.compose.ui:ui-geometry-android:1.11.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.compose.ui:ui-graphics-android:1.11.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.compose.ui:ui-text-android:1.11.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.compose.ui:ui-unit-android:1.11.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.compose.ui:ui-util-android:1.11.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.concurrent:concurrent-futures:1.1.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.core:core-ktx:1.16.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.core:core-viewtree:1.0.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.core:core:1.16.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.customview:customview-poolingcontainer:1.0.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.documentfile:documentfile:1.0.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.dynamicanimation:dynamicanimation:1.0.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.emoji2:emoji2:1.4.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.graphics:graphics-path:1.0.1",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.interpolator:interpolator:1.0.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.legacy:legacy-support-core-utils:1.0.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-common-java8:2.10.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-common-jvm:2.10.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-livedata-core-ktx:2.10.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-livedata-core:2.10.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-livedata:2.10.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-process:2.10.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-runtime-android:2.10.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-runtime-compose-android:2.10.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-runtime-ktx-android:2.10.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-viewmodel-android:2.10.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-viewmodel-ktx:2.10.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-viewmodel-savedstate-android:2.10.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-viewmodel:2.10.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.loader:loader:1.0.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.localbroadcastmanager:localbroadcastmanager:1.0.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.navigationevent:navigationevent-android:1.0.2",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.navigationevent:navigationevent-compose-android:1.0.2",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.print:print:1.0.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.profileinstaller:profileinstaller:1.4.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.savedstate:savedstate-android:1.4.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.savedstate:savedstate-compose-android:1.4.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.savedstate:savedstate-ktx:1.4.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.startup:startup-runtime:1.2.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.tracing:tracing:1.2.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.transition:transition:1.6.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.versionedparcelable:versionedparcelable:1.1.1",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.window:window-core-android:1.5.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "androidx.window:window:1.5.0",
+      "notice": "androidx.txt"
+    },
+    {
+      "coordinate": "org.jetbrains:annotations:23.0.0",
+      "notice": "annotations.txt"
+    },
+    {
+      "coordinate": "org.jspecify:jspecify:1.0.0",
+      "notice": "annotations.txt"
+    },
+    {
+      "coordinate": "com.google.guava:listenablefuture:1.0",
+      "notice": "guava.txt"
+    },
+    {
+      "coordinate": "org.jetbrains.kotlin:kotlin-stdlib:2.4.21",
+      "notice": "kotlin.txt"
+    },
+    {
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2",
+      "notice": "kotlin.txt"
+    },
+    {
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2",
+      "notice": "kotlin.txt"
+    },
+    {
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3",
+      "notice": "kotlin.txt"
+    },
+    {
+      "coordinate": "com.ensarsarajcic.kotlinx:serialization-msgpack-jvm:0.6.1",
+      "notice": "msgpack.txt"
+    },
+    {
+      "coordinate": "com.squareup.okhttp3:okhttp-android:5.3.2",
+      "notice": "square.txt"
+    },
+    {
+      "coordinate": "com.squareup.okio:okio-jvm:3.16.4",
+      "notice": "square.txt"
+    }
+  ],
+  "fonts": [
+    {
+      "file": "hanken_grotesk.ttf",
+      "sha256": "813b3f8fa0965405669a89b38e51bbefd95eef6b8e20d1cb2d8c10cce062662f",
+      "notice": "hanken-grotesk.txt"
+    },
+    {
+      "file": "newsreader.ttf",
+      "sha256": "8a08d13f8a6c0d51be379a60af84f945f65369a67e509ee3c3bdcc421254d7c1",
+      "notice": "newsreader.txt"
+    }
+  ],
+  "documents": [
+    {
+      "file": "androidx.txt",
+      "sha256": "12b0bdfad99f8b5dc1840642244406050596d4b25718b2cc881e43f136131696"
+    },
+    {
+      "file": "annotations.txt",
+      "sha256": "fa007431e5216c5854f9d9a73af2a5546a768561da628a4ae2144f9c3f4c75e0"
+    },
+    {
+      "file": "guava.txt",
+      "sha256": "0e3684b1e2fb11d2af1237bfd2dcaa6da5ce3ab29aaa714b7d29e3fd2dee0d8a"
+    },
+    {
+      "file": "hanken-grotesk.txt",
+      "sha256": "e02ccb89a86839b22feff7872ff5cc355cc0f58318d29eee20e2cf83a612f16d"
+    },
+    {
+      "file": "kotlin.txt",
+      "sha256": "2300b2b4ef6bc1b38a3c8802ff982fba43524e6565c16ac11467b570e15dcaa2"
+    },
+    {
+      "file": "msgpack.txt",
+      "sha256": "7e1a671da0a0b5c5a5323cd9184420e203a42f9172927db226414acac17573ae"
+    },
+    {
+      "file": "newsreader.txt",
+      "sha256": "fdfad38143ec470553cae82a1e45320bdd1b9ec70415d37bd0171051d8a4ded8"
+    },
+    {
+      "file": "public-suffix.txt",
+      "sha256": "17c0251176edb6e980f7b8b8588923517756d89bed6bd440009ae4179b8152a3"
+    },
+    {
+      "file": "square.txt",
+      "sha256": "e45c89f8cbae5828eeb18f975c78887b941fb3aa948063ee82f53ee0cd63392b"
+    }
+  ]
+}

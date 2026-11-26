@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./gradlew ktlintCheck*)",
+      "Bash(./gradlew ktlintFormat*)",
+      "Bash(./gradlew :shared:jvmTest*)",
+      "Bash(./gradlew :androidApp:testDebugUnitTest*)",
+      "Bash(./gradlew :androidApp:lintDebug*)",
+      "Bash(./gradlew :androidApp:assembleDebug*)",
+      "Bash(./gradlew :androidApp:verifyThirdPartyNotices*)"
+    ],
+    "deny": [
+      "Read(./android/local.properties)",
+      "Read(./android/keystore.properties)",
+      "Read(**/*.jks)",
+      "Read(**/*.keystore)"
+    ]
+  }
+}

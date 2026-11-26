@@ -1,0 +1,55 @@
+package io.github.jonassjoh.kronaby.android.modules
+
+import android.content.Context
+import io.github.jonassjoh.kronaby.android.dial.DialController
+import io.github.jonassjoh.kronaby.android.modules.dial.TemporaryDialModule
+import io.github.jonassjoh.kronaby.android.modules.habit.HabitTrackerModule
+import io.github.jonassjoh.kronaby.android.modules.location.LocationBookmarkModule
+import io.github.jonassjoh.kronaby.android.modules.media.MediaNextTrackModule
+import io.github.jonassjoh.kronaby.android.modules.media.MediaPlayModule
+import io.github.jonassjoh.kronaby.android.modules.media.MediaPlayPauseModule
+import io.github.jonassjoh.kronaby.android.modules.media.MediaPreviousTrackModule
+import io.github.jonassjoh.kronaby.android.modules.media.VolumeDownModule
+import io.github.jonassjoh.kronaby.android.modules.media.VolumeUpModule
+import io.github.jonassjoh.kronaby.android.modules.phone.FindPhoneModule
+import io.github.jonassjoh.kronaby.android.modules.phone.MutePhoneModule
+import io.github.jonassjoh.kronaby.android.modules.phone.QuietCallModule
+import io.github.jonassjoh.kronaby.android.modules.tally.TallyCounterModule
+import io.github.jonassjoh.kronaby.android.modules.transit.NextDepartureModule
+import io.github.jonassjoh.kronaby.android.modules.webhook.IftttModule
+import io.github.jonassjoh.kronaby.android.modules.webhook.WebhookModule
+import io.github.jonassjoh.kronaby.core.actions.WatchAction
+
+/** The single production factory list for originals and independently configured copies. */
+private fun moduleFactories(
+    context: Context,
+    environment: ModuleEnvironment,
+    dials: DialController,
+): Map<WatchAction, (WatchAction) -> WatchModule> = linkedMapOf(
+    WatchAction.TALLY_COUNTER to { TallyCounterModule(environment, dials, it) },
+    WatchAction.MEDIA_PLAY_PAUSE to { MediaPlayPauseModule(context, environment, it) },
+    WatchAction.MEDIA_NEXT_TRACK to { MediaNextTrackModule(context, environment, it) },
+    WatchAction.MEDIA_PREVIOUS_TRACK to { MediaPreviousTrackModule(context, environment, it) },
+    WatchAction.VOLUME_UP to { VolumeUpModule(context, environment, it) },
+    WatchAction.VOLUME_DOWN to { VolumeDownModule(context, environment, it) },
+    WatchAction.FIND_PHONE to { FindPhoneModule(context, environment, it) },
+    WatchAction.MUTE_PHONE to { MutePhoneModule(context, environment, it) },
+    WatchAction.QUIET_CALL to { QuietCallModule(context, environment, it) },
+    WatchAction.HABIT_TRACKER to { HabitTrackerModule(context, environment, it) },
+    WatchAction.LOCATION_BOOKMARK to { LocationBookmarkModule(context, environment, it) },
+    WatchAction.NEXT_DEPARTURE to { NextDepartureModule(context, environment, dials, action = it) },
+    WatchAction.MEDIA_PLAY to { MediaPlayModule(context, environment, it) },
+    WatchAction.TEMPORARY_DIAL to { TemporaryDialModule(context, environment, dials, it) },
+    WatchAction.WEBHOOK to { WebhookModule(context, environment, action = it) },
+    WatchAction.IFTTT to { IftttModule(context, environment, it) },
+)
+
+fun installedModules(context: Context, environment: ModuleEnvironment, dials: DialController): List<WatchModule> =
+    moduleFactories(context, environment, dials).map { (action, create) -> create(action) }
+
+fun createModule(
+    context: Context,
+    environment: ModuleEnvironment,
+    dials: DialController,
+    action: WatchAction,
+): WatchModule = moduleFactories(context, environment, dials).getValue(action.base).invoke(action)

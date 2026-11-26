@@ -1,0 +1,170 @@
+package io.github.jonassjoh.kronaby.android
+
+import android.annotation.TargetApi
+import android.companion.AssociationInfo
+import android.companion.CompanionDeviceManager
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.content.IntentSender
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import io.github.jonassjoh.kronaby.android.app.KronabyApplication
+import io.github.jonassjoh.kronaby.android.app.WatchRuntime
+import io.github.jonassjoh.kronaby.android.permissions.BluetoothPermissions
+import io.github.jonassjoh.kronaby.android.ui.KronabyScreen
+import java.time.Instant
+
+class MainActivity : ComponentActivity() {
+    private lateinit var model: WatchRuntime
+    private val companionConsent = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
+        if (it.resultCode == RESULT_OK) model.completeBackgroundSetup() else model.backgroundSetupFailed()
+    }
+    private val backgroundPermissionRequest =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            if (BluetoothPermissions.canConnect(this)) requestBackgroundSetup() else model.permissionDenied()
+        }
+    private val saveDiagnosticsRequest =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) {
+            if (it == null) model.cancelDiagnosticExport() else model.saveDiagnostics(it)
+        }
+    private val scanPermissionRequest =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            if (BluetoothPermissions.canScan(this)) model.scan() else model.permissionDenied()
+        }
+    private val knownDevicePermissionRequest =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            if (BluetoothPermissions.canConnect(this)) model.refreshKnownDevices() else model.permissionDenied()
+        }
+    private val reconnectPermissionRequest =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            if (BluetoothPermissions.canConnect(this)) model.reconnectRemembered() else model.permissionDenied()
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        model = (application as KronabyApplication).watchRuntime
+
+        setContent {
+            KronabyScreen(
+                model = model,
+                onBackgroundChange = { enabled ->
+                    if (!enabled) {
+                        model.setBackgroundEnabled(false)
+                    } else if (BluetoothPermissions.canConnect(this)) {
+                        requestBackgroundSetup()
+                    } else {
+                        backgroundPermissionRequest.launch(BluetoothPermissions.connectPermissions())
+                    }
+                },
+                onReconnect = {
+                    if (BluetoothPermissions.canConnect(this)) {
+                        model.reconnectRemembered()
+                    } else {
+                        reconnectPermissionRequest.launch(BluetoothPermissions.connectPermissions())
+                    }
+                },
+                onScan = {
+                    if (BluetoothPermissions.canScan(this)) {
+                        model.scan()
+                    } else {
+                        scanPermissionRequest.launch(BluetoothPermissions.scanPermissions())
+                    }
+                },
+                onKnownDevices = {
+                    if (BluetoothPermissions.canConnect(this)) {
+                        model.refreshKnownDevices()
+                    } else {
+                        knownDevicePermissionRequest.launch(BluetoothPermissions.connectPermissions())
+                    }
+                },
+                onShare = {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, model.diagnosticText())
+                    }
+                    startActivity(Intent.createChooser(intent, getString(R.string.share_title)))
+                },
+                onSave = {
+                    model.prepareDiagnosticExport()
+                    try {
+                        val timestamp = Instant.now().toString().replace(':', '-')
+                        saveDiagnosticsRequest.launch("kronaby-unofficial-$timestamp.log.txt")
+                    } catch (error: ActivityNotFoundException) {
+                        model.diagnosticExportFailed(error)
+                    } catch (error: SecurityException) {
+                        model.diagnosticExportFailed(error)
+                    }
+                },
+            )
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (Build.VERSION.SDK_INT < 29) model.onForeground()
+    }
+
+    override fun onPause() {
+        if (!isChangingConfigurations) model.stopForBackground()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        if (!isChangingConfigurations) model.stopForBackground()
+        super.onStop()
+    }
+
+    @TargetApi(29)
+    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+        super.onTopResumedActivityChanged(isTopResumedActivity)
+        if (!::model.isInitialized) return
+        if (isTopResumedActivity) model.onForeground() else model.stopForBackground()
+    }
+
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+    private fun requestBackgroundSetup() {
+        if (model.enableBackgroundIfAssociated()) return
+        val request = model.backgroundAssociationRequest() ?: return
+        val manager = getSystemService(CompanionDeviceManager::class.java) ?: return model.backgroundSetupFailed()
+        try {
+            manager.associate(
+                request,
+                object : CompanionDeviceManager.Callback() {
+                    override fun onDeviceFound(chooserLauncher: IntentSender) {
+                        launchConsent(chooserLauncher)
+                    }
+                    override fun onAssociationPending(intentSender: IntentSender) {
+                        launchConsent(intentSender)
+                    }
+
+                    @TargetApi(33)
+                    override fun onAssociationCreated(associationInfo: AssociationInfo) {
+                        model.completeBackgroundSetup()
+                    }
+                    override fun onFailure(error: CharSequence?) {
+                        model.backgroundSetupFailed()
+                    }
+                },
+                Handler(Looper.getMainLooper()),
+            )
+        } catch (_: Exception) {
+            model.backgroundSetupFailed()
+        }
+    }
+
+    private fun launchConsent(sender: IntentSender) {
+        try {
+            companionConsent.launch(IntentSenderRequest.Builder(sender).build())
+        } catch (_: Exception) {
+            model.backgroundSetupFailed()
+        }
+    }
+}

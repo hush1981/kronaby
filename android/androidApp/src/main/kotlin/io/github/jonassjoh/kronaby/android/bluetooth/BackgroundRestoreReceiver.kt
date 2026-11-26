@@ -1,0 +1,45 @@
+package io.github.jonassjoh.kronaby.android.bluetooth
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.util.Log
+import io.github.jonassjoh.kronaby.android.app.KronabyApplication
+import io.github.jonassjoh.kronaby.android.persistence.RememberedWatchStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+
+/** Restores registration after unlocked boot/update; CDM supplies real presence and owns service binding. */
+class BackgroundRestoreReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val reason = when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED -> "unlocked boot"
+            Intent.ACTION_MY_PACKAGE_REPLACED -> "package replaced"
+            else -> return
+        }
+        val application = context.applicationContext as KronabyApplication
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                withTimeout(RESTORE_TIMEOUT_MILLIS) {
+                    if (!BackgroundPreferences(application).enabled()) return@withTimeout
+                    if (RememberedWatchStore(application).load()?.reconnectOnOpen != true) return@withTimeout
+                    withContext(Dispatchers.Main.immediate) {
+                        application.watchRuntime.restoreBackground(reason)
+                    }
+                }
+            } catch (_: Exception) {
+                Log.w("BackgroundRestore", "Background registration could not be restored; identifiers omitted")
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    private companion object {
+        const val RESTORE_TIMEOUT_MILLIS = 8_000L
+    }
+}

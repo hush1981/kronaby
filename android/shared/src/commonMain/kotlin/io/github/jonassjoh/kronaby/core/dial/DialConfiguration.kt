@@ -1,0 +1,205 @@
+package io.github.jonassjoh.kronaby.core.dial
+
+import kotlin.math.ceil
+import kotlin.math.roundToInt
+
+enum class DialContent { TIME, WORLD_TIME, TEMPERATURE, SUN, RAIN, STEPS, PHONE_BATTERY, DATE, DAY_OF_WEEK, UV_INDEX }
+enum class TemperatureUnit { CELSIUS, FAHRENHEIT }
+enum class TemperatureScale { MINUTES, HUNDRED }
+enum class RainPeriod { NEXT_HOUR, REST_OF_DAY }
+
+enum class UvPeriod { CURRENT_HOUR, DAILY_MAXIMUM }
+
+/** Zone identifiers are interpreted by the platform's current timezone database. */
+data class DialSettings(
+    val content: DialContent = DialContent.TIME,
+    val zone: String = "UTC",
+    val homeTime: Boolean = false,
+    val homeZone: String = "UTC",
+    val feelsLike: Boolean = false,
+    val unit: TemperatureUnit = TemperatureUnit.CELSIUS,
+    val scale: TemperatureScale = TemperatureScale.MINUTES,
+    val rainPeriod: RainPeriod = RainPeriod.NEXT_HOUR,
+    val uvPeriod: UvPeriod = UvPeriod.CURRENT_HOUR,
+)
+
+data class DialConfiguration(
+    // An untouched installation never writes default complications on connection.
+    val configured: Boolean = false,
+    val followPhone: Boolean = true,
+    val timeZone: String = "UTC",
+    val dials: List<DialSettings> = List(3) { DialSettings() },
+    // Off leaves clock and dials to another app, such as the official one, while keeping these settings.
+    val controlled: Boolean = true,
+) {
+    init {
+        require(dials.size == 3)
+    }
+
+    /** Only a saved face that this app controls is written to the watch. */
+    val active: Boolean get() = configured && controlled
+}
+
+data class HandAngles(val hour: Int, val minute: Int) {
+    init {
+        require(hour in 0..359 && minute in 0..359)
+    }
+}
+
+/** Small reusable feature contract: data selection and rendering are independent of buttons and BLE. */
+interface DialFeature {
+    val content: DialContent
+    val requirement: DialRequirement get() = DialRequirement.REMOTE_DATA
+    val usesWeather: Boolean get() = false
+    val usesPhoneBattery: Boolean get() = false
+    val nativeMode: Int? get() = null
+    fun render(settings: DialSettings, input: DialInput): HandAngles?
+}
+
+enum class DialRequirement { CLOCK, WORLD_TIME, REMOTE_DATA, STEPS, PHONE_BATTERY, DATE, DAY_OF_WEEK, UV_INDEX }
+
+data class DialInput(
+    val hour: Int = 0,
+    val minute: Int = 0,
+    val temperatureCelsius: Double? = null,
+    val apparentCelsius: Double? = null,
+    val rainPercent: Double? = null,
+    val sunHour: Int? = null,
+    val sunMinute: Int? = null,
+    val phoneBatteryPercent: Double? = null,
+    val uvIndex: Double? = null,
+    val uvScale: UvDialScale? = null,
+)
+
+fun clockHands(hour: Int, minute: Int): HandAngles {
+    require(hour in 0..23 && minute in 0..59)
+    return HandAngles((hour % 12) * 30 + minute / 2, minute * 6)
+}
+
+class TimeDialFeature(override val content: DialContent = DialContent.TIME) : DialFeature {
+    override val requirement get() = if (content ==
+        DialContent.TIME
+    ) {
+        DialRequirement.CLOCK
+    } else {
+        DialRequirement.WORLD_TIME
+    }
+    init {
+        require(content == DialContent.TIME || content == DialContent.WORLD_TIME)
+    }
+    override fun render(settings: DialSettings, input: DialInput) = clockHands(input.hour, input.minute)
+}
+
+class TemperatureDialFeature : DialFeature {
+    override val content = DialContent.TEMPERATURE
+    override val usesWeather = true
+    override fun render(settings: DialSettings, input: DialInput): HandAngles? {
+        val value = temperatureValue(settings, input) ?: return null
+        // APK TemperatureModel: minute scale spans 60; the printed 0–100 scale spans 120.
+        val divisor = if (settings.scale == TemperatureScale.MINUTES) 60 else 120
+        val degrees = ((value.roundToInt() * 360 / divisor) % 360 + 360) % 360
+        return HandAngles(degrees, degrees)
+    }
+}
+
+class SunDialFeature : DialFeature {
+    override val content = DialContent.SUN
+    override val usesWeather = true
+    override fun render(settings: DialSettings, input: DialInput): HandAngles? =
+        input.sunHour?.let { hour -> input.sunMinute?.let { clockHands(hour, it) } }
+}
+
+class RainDialFeature : DialFeature {
+    override val content = DialContent.RAIN
+    override val usesWeather = true
+    override fun render(settings: DialSettings, input: DialInput): HandAngles? {
+        val percent = input.rainPercent ?: return null
+        if (!percent.isFinite() || percent !in 0.0..100.0) return null
+        // 2% per minute mark: 100% points to minute 50 (300 degrees).
+        val degrees = (percent * 3).roundToInt()
+        return HandAngles(degrees, degrees)
+    }
+}
+
+/** Firmware-owned progress; never renders a cached phone count as live watch data. */
+class StepsDialFeature : DialFeature {
+    override val content = DialContent.STEPS
+    override val requirement = DialRequirement.STEPS
+
+    // APK 12.14.4 Steps constructor; independently present in firmware 20180515's mode table.
+    override val nativeMode = 4
+    override fun render(settings: DialSettings, input: DialInput): HandAngles? = null
+}
+
+/** The watch owns date advancement, using the synchronized base clock. */
+class DateDialFeature : DialFeature {
+    override val content = DialContent.DATE
+    override val requirement = DialRequirement.DATE
+    override val nativeMode = 0
+    override fun render(settings: DialSettings, input: DialInput): HandAngles? = null
+}
+
+class DayOfWeekDialFeature : DialFeature {
+    override val content = DialContent.DAY_OF_WEEK
+    override val requirement = DialRequirement.DAY_OF_WEEK
+
+    // APK 12.14.4 DayOfWeek.deviceComplicationMode.
+    override val nativeMode = 28
+    override fun render(settings: DialSettings, input: DialInput): HandAngles? = null
+}
+
+class UvIndexDialFeature : DialFeature {
+    override val content = DialContent.UV_INDEX
+    override val requirement = DialRequirement.UV_INDEX
+    override val usesWeather = true
+    override fun render(settings: DialSettings, input: DialInput): HandAngles? {
+        val value = input.uvIndex ?: return null
+        val scale = input.uvScale ?: return null
+        if (!value.isFinite() || value < 0) return null
+        val angle = (value.coerceAtMost(scale.maximum) / scale.divisor * 360).toInt()
+        return HandAngles(angle, angle)
+    }
+}
+
+class PhoneBatteryDialFeature : DialFeature {
+    override val content = DialContent.PHONE_BATTERY
+    override val requirement = DialRequirement.PHONE_BATTERY
+    override val usesPhoneBattery = true
+    override fun render(settings: DialSettings, input: DialInput): HandAngles? {
+        val percent = input.phoneBatteryPercent ?: return null
+        if (!percent.isFinite() || percent !in 0.0..100.0) return null
+        // APK 12.14.4 PhoneBattery: ceil(fraction * 300), both hands use the same angle.
+        val angle = ceil(percent * 3).toInt()
+        return HandAngles(angle, angle)
+    }
+}
+
+fun phoneBatteryPercentage(level: Int, scale: Int): Double? =
+    if (scale > 0 && level in 0..scale) level.toDouble() * 100 / scale else null
+
+val dialFeatures: List<DialFeature> = listOf(
+    TimeDialFeature(),
+    TimeDialFeature(DialContent.WORLD_TIME),
+    TemperatureDialFeature(),
+    SunDialFeature(),
+    RainDialFeature(),
+    StepsDialFeature(),
+    DateDialFeature(),
+    DayOfWeekDialFeature(),
+    UvIndexDialFeature(),
+    PhoneBatteryDialFeature(),
+)
+
+fun dialFeature(content: DialContent): DialFeature = dialFeatures.single { it.content == content }
+
+fun temperatureValue(settings: DialSettings, input: DialInput): Double? {
+    val celsius = (if (settings.feelsLike) input.apparentCelsius else input.temperatureCelsius) ?: return null
+    if (!celsius.isFinite() || celsius !in -150.0..150.0) return null
+    return if (settings.unit == TemperatureUnit.FAHRENHEIT) celsius * 9 / 5 + 32 else celsius
+}
+
+/** A target five hours behind is represented by [19, 0], never a negative offset. */
+fun forwardTimeDifference(baseMinutes: Int, targetMinutes: Int): Pair<Int, Int> {
+    val difference = ((targetMinutes - baseMinutes) % 1440 + 1440) % 1440
+    return difference / 60 to difference % 60
+}

@@ -1,0 +1,279 @@
+package io.github.jonassjoh.kronaby.android.schedules
+
+import io.github.jonassjoh.kronaby.android.R
+import io.github.jonassjoh.kronaby.android.persistence.ModuleConfiguration
+import io.github.jonassjoh.kronaby.android.persistence.ModulePreferenceWriter
+import io.github.jonassjoh.kronaby.android.persistence.ModulePreferences
+import io.github.jonassjoh.kronaby.core.connection.WatchCommandClient
+import io.github.jonassjoh.kronaby.core.protocol.MessagePack
+import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
+import io.github.jonassjoh.kronaby.core.schedules.MovingReminder
+import io.github.jonassjoh.kronaby.core.schedules.WatchQuietHours
+import io.github.jonassjoh.kronaby.core.schedules.WeeklyAlarm
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ScheduleControllerTest {
+    private class Preferences : ModulePreferences {
+        val values = mutableMapOf<String, Any>()
+        var fail = false
+        var edits = 0
+        override fun boolean(key: String, default: Boolean) = values[key] as? Boolean ?: default
+        override fun integer(key: String, default: Int) = values[key] as? Int ?: default
+        override fun string(key: String, default: String) = values[key] as? String ?: default
+        override fun edit(durable: Boolean, write: ModuleConfiguration) {
+            assertTrue(durable)
+            if (fail) error("Storage failure")
+            val pending = mutableMapOf<String, Any>()
+            write.writeTo(object : ModulePreferenceWriter {
+                override fun boolean(key: String, value: Boolean) {
+                    pending[key] = value
+                }
+                override fun integer(key: String, value: Int) {
+                    pending[key] = value
+                }
+                override fun string(key: String, value: String) {
+                    pending[key] = value
+                }
+            })
+            values.putAll(pending)
+            edits++
+        }
+    }
+
+    private class Watch : WatchCommandClient {
+        val packets = mutableListOf<Pair<WatchCommand, ByteArray>>()
+        val commands = mutableSetOf(WatchCommand.ALARMS, WatchCommand.STILLNESS)
+        var gate: CompletableDeferred<Unit>? = null
+        var fail = false
+        override fun hasCommand(command: WatchCommand) = command in commands
+        override suspend fun send(command: WatchCommand, encode: (Int) -> ByteArray) {
+            gate?.await()
+            if (fail) error("BLE failure")
+            packets += command to encode(if (command == WatchCommand.ALARMS) 301 else 302)
+        }
+    }
+
+    private class Fixture(scope: TestScope) {
+        var eligible = true
+        var failures = 0
+        val store = Preferences()
+        val watch = Watch()
+        val controller = ScheduleController(scope, { eligible }, { failures++ })
+        init {
+            controller.load(store, "first-watch")
+            controller.bind(watch)
+            controller.ready()
+        }
+    }
+
+    @Test
+    fun watchQuietHoursRequireExplicitSaveAndPersistOnlyAfterWrite() = runTest {
+        val f = Fixture(this)
+        assertFalse(f.controller.saveQuietHours(WatchQuietHours(true)))
+        f.watch.commands += WatchCommand.DO_NOT_DISTURB
+        f.controller.ready()
+        advanceUntilIdle()
+        assertTrue(f.watch.packets.isEmpty())
+        assertFalse(f.controller.saveQuietHours(WatchQuietHours(true, 0, 0)))
+        f.watch.gate = CompletableDeferred()
+        val value = WatchQuietHours(true, 21 * 60, 7 * 60)
+        assertTrue(f.controller.saveQuietHours(value))
+        runCurrent()
+        assertFalse(SchedulePreferences(f.store).quietConfigured())
+        f.watch.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(mapOf(302L to listOf(true, 21L, 0L, 7L, 0L)), MessagePack.decode(f.watch.packets.single().second))
+        assertEquals(value, SchedulePreferences(f.store).quietHours())
+        assertTrue(SchedulePreferences(f.store).quietConfigured())
+        f.controller.bind(f.watch)
+        f.controller.ready()
+        advanceUntilIdle()
+        assertEquals(1, f.watch.packets.size)
+        f.watch.commands += WatchCommand.SHOW_VIEW
+        f.controller.ready()
+        assertFalse(f.controller.state.value.canSetQuietHours)
+    }
+
+    @Test
+    fun watchQuietStorageFailurePreservesPreviousSettingsAndCorruptionCannotBeResent() = runTest {
+        val f = Fixture(this)
+        f.watch.commands += WatchCommand.DO_NOT_DISTURB
+        f.controller.ready()
+        f.controller.saveQuietHours(WatchQuietHours(true))
+        advanceUntilIdle()
+        f.store.fail = true
+        f.controller.saveQuietHours(WatchQuietHours(false))
+        advanceUntilIdle()
+        assertTrue(f.controller.state.value.quietHours.enabled)
+        assertEquals(R.string.schedule_storage_failed, f.controller.state.value.message)
+        assertEquals(0, f.failures)
+        f.store.values["schedule.quiet.start"] = -1
+        assertFalse(SchedulePreferences(f.store).quietConfigured())
+        assertEquals(WatchQuietHours(), SchedulePreferences(f.store).quietHours())
+    }
+
+    @Test
+    fun openingAndReconnectingNeverWriteDefaultOrSavedSchedules() = runTest {
+        val f = Fixture(this)
+        advanceUntilIdle()
+        assertTrue(f.watch.packets.isEmpty())
+        assertEquals(0, f.store.edits)
+        val alarms = listOf(WeeklyAlarm(1, 450))
+        assertTrue(f.controller.saveAlarms(alarms))
+        advanceUntilIdle()
+        f.controller.disconnected()
+        f.controller.load(f.store, "first-watch")
+        f.controller.bind(f.watch)
+        f.controller.ready()
+        advanceUntilIdle()
+        assertEquals(1, f.watch.packets.size)
+        assertEquals(alarms, f.controller.state.value.alarms)
+        assertEquals(1, f.store.edits)
+    }
+
+    @Test
+    fun explicitSavesPersistOnlyAfterCompletedWriteAndPreserveOtherSettings() = runTest {
+        val f = Fixture(this)
+        f.store.values["unrelated"] = "keep"
+        val alarms = listOf(WeeklyAlarm(1, 450, WeeklyAlarm.WEEKDAYS), WeeklyAlarm(2, 900, enabled = false))
+        f.watch.gate = CompletableDeferred()
+        assertTrue(f.controller.saveAlarms(alarms))
+        runCurrent()
+        assertTrue(f.controller.working)
+        assertFalse(SchedulePreferences(f.store).alarmsConfigured())
+        assertFalse(f.controller.saveReminder(MovingReminder(true)))
+        f.watch.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(mapOf(301L to listOf(7L, 30L, 62L)), MessagePack.decode(f.watch.packets.single().second))
+        assertEquals(alarms, SchedulePreferences(f.store).alarms())
+        assertEquals("keep", f.store.values["unrelated"])
+        assertEquals(R.string.schedule_sent, f.controller.state.value.message)
+        assertTrue(f.controller.saveReminder(MovingReminder(true)))
+        advanceUntilIdle()
+        assertEquals(listOf(WatchCommand.ALARMS, WatchCommand.STILLNESS), f.watch.packets.map { it.first })
+        assertEquals(alarms, SchedulePreferences(f.store).alarms())
+        assertTrue(SchedulePreferences(f.store).reminder().enabled)
+    }
+
+    @Test
+    fun invalidUnavailableBusyAndStaleRequestsDoNotWrite() = runTest {
+        val f = Fixture(this)
+        assertFalse(f.controller.saveAlarms(listOf(WeeklyAlarm(1, 0, 0))))
+        f.watch.commands.remove(WatchCommand.ALARMS)
+        f.controller.ready()
+        assertFalse(f.controller.state.value.canSetAlarms)
+        assertFalse(f.controller.saveAlarms(emptyList()))
+        f.eligible = false
+        assertFalse(f.controller.saveReminder(MovingReminder(true)))
+        f.eligible = true
+        assertTrue(f.controller.saveReminder(MovingReminder(true)))
+        f.eligible = false
+        advanceUntilIdle()
+        assertTrue(f.watch.packets.isEmpty())
+        assertEquals(0, f.store.edits)
+        assertFalse(f.controller.working)
+    }
+
+    @Test
+    fun watchSwitchCancelsAnInflightWriteWithoutContaminatingTheNextWatch() = runTest {
+        val f = Fixture(this)
+        f.watch.gate = CompletableDeferred()
+        f.controller.saveAlarms(listOf(WeeklyAlarm(1, 0)))
+        runCurrent()
+        val nextStore = Preferences()
+        val nextWatch = Watch()
+        f.controller.load(nextStore, "second-watch")
+        f.controller.bind(nextWatch)
+        f.controller.ready()
+        nextWatch.gate = CompletableDeferred()
+        f.controller.saveReminder(MovingReminder(true))
+        runCurrent()
+        assertTrue(f.controller.working)
+        f.watch.gate?.complete(Unit)
+        runCurrent()
+        assertTrue(f.controller.working)
+        nextWatch.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertTrue(f.watch.packets.isEmpty())
+        assertEquals(0, f.store.edits)
+        assertTrue(SchedulePreferences(nextStore).reminder().enabled)
+        assertFalse(f.controller.state.value.alarmsConfigured)
+    }
+
+    @Test
+    fun failuresAreNotRetriedAndDoNotClaimLocalSuccess() = runTest {
+        val f = Fixture(this)
+        f.watch.fail = true
+        f.controller.saveAlarms(listOf(WeeklyAlarm(1, 0)))
+        advanceUntilIdle()
+        assertEquals(1, f.failures)
+        assertFalse(f.controller.state.value.alarmsConfigured)
+        assertEquals(R.string.schedule_write_uncertain, f.controller.state.value.message)
+        assertEquals(0, f.store.edits)
+        f.watch.fail = false
+        f.store.fail = true
+        f.controller.saveReminder(MovingReminder(true))
+        advanceUntilIdle()
+        assertEquals(1, f.watch.packets.size)
+        assertEquals(1, f.failures)
+        assertFalse(f.controller.state.value.reminderConfigured)
+        assertEquals(R.string.schedule_storage_failed, f.controller.state.value.message)
+    }
+
+    @Test
+    fun disablingAllAlarmsExplicitlySendsAnEmptyScheduleAndKeepsLocalChoices() = runTest {
+        val f = Fixture(this)
+        val disabled = listOf(WeeklyAlarm(1, 450, enabled = false))
+        f.controller.saveAlarms(disabled)
+        advanceUntilIdle()
+        assertEquals(mapOf(301L to emptyList<Long>()), MessagePack.decode(f.watch.packets.single().second))
+        assertEquals(disabled, f.controller.state.value.alarms)
+        f.controller.saveReminder(MovingReminder(false))
+        advanceUntilIdle()
+        assertEquals(mapOf(302L to listOf(0L, 0L, 0L, 0L)), MessagePack.decode(f.watch.packets.last().second))
+    }
+
+    @Test
+    fun sameWatchRebindDoesNotLetOldCleanupUnlockTheNewWrite() = runTest {
+        val f = Fixture(this)
+        f.watch.gate = CompletableDeferred()
+        f.controller.saveAlarms(listOf(WeeklyAlarm(1, 0)))
+        runCurrent()
+        f.controller.disconnected()
+        f.controller.bind(f.watch)
+        f.controller.ready()
+        f.watch.gate = CompletableDeferred()
+        f.controller.saveReminder(MovingReminder(true))
+        runCurrent()
+        assertTrue(f.controller.working)
+        f.watch.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf(WatchCommand.STILLNESS), f.watch.packets.map { it.first })
+    }
+
+    @Test
+    fun displayProtocolAndCorruptStoredAlarmsAreNotTreatedAsHybridSchedules() = runTest {
+        val f = Fixture(this)
+        f.watch.commands += WatchCommand.SHOW_VIEW
+        f.controller.ready()
+        assertFalse(f.controller.state.value.canSetAlarms)
+        assertFalse(f.controller.saveAlarms(listOf(WeeklyAlarm(1, 0))))
+        assertFalse(f.controller.saveReminder(MovingReminder(true)))
+        val corrupt = Preferences().apply { values["schedule.alarms.configured"] = true }
+        f.controller.load(corrupt, "other-watch")
+        assertFalse(f.controller.state.value.alarmsConfigured)
+        assertEquals(R.string.schedule_invalid_storage, f.controller.state.value.message)
+        advanceUntilIdle()
+        assertTrue(f.watch.packets.isEmpty())
+    }
+}

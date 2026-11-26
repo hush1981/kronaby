@@ -1,0 +1,138 @@
+package io.github.jonassjoh.kronaby.core.protocol
+
+import io.github.jonassjoh.kronaby.core.dial.HandAngles
+import io.github.jonassjoh.kronaby.core.schedules.MovingReminder
+import io.github.jonassjoh.kronaby.core.schedules.WeeklyAlarm
+import io.github.jonassjoh.kronaby.core.schedules.validAlarmSchedule
+
+object WatchProtocol {
+    // Diagnostic discovery bound; not a claim about the firmware's maximum map size.
+    const val COMMAND_MAP_PAGE_LIMIT = 16
+    const val SERVICE = "6e406d41-b5a3-f393-e0a9-e6414d494e41"
+    const val COMMAND = "6e401980-b5a3-f393-e0a9-e6414d494e41"
+    const val EVENTS = "6e401981-b5a3-f393-e0a9-e6414d494e41"
+    private const val COMMAND_MAP_BOOTSTRAP_ID: Byte = 0
+    private const val SHORT_VIBRATION_DURATION_MILLIS = 150
+    private const val FEEDBACK_PAUSE_MILLIS = 100
+    private const val STOP_VIBRATION_ARGUMENT = 0
+
+    // Verified mode table in firmware 20180515.01: main remote1=3, normal time=5.
+    private const val MAIN_REMOTE_MODE = 3
+    private const val NORMAL_TIME_MODE = 5
+
+    fun mainRemoteDisplay(commandId: Int): ByteArray = packet(commandId, listOf(MAIN_REMOTE_MODE))
+
+    fun normalTimeDisplay(commandId: Int): ByteArray = packet(commandId, listOf(NORMAL_TIME_MODE))
+
+    fun defaultDials(commandId: Int, modes: List<Int>): ByteArray {
+        require(modes.size in 1..3 && modes.all { it in setOf(0, 1, 3, 4, 5, 10, 28, 36) })
+        return packet(commandId, modes)
+    }
+
+    // APK 12.14.4 MsgPackWatch.writeAlarms flattens records; disabled entries stay phone-side.
+    fun alarms(commandId: Int, alarms: List<WeeklyAlarm>): ByteArray {
+        require(validAlarmSchedule(alarms))
+        return packet(
+            commandId,
+            alarms.filter { it.enabled }.flatMap {
+                listOf(it.minuteOfDay / 60, it.minuteOfDay % 60, it.weekdayMask)
+            },
+        )
+    }
+
+    // HybridWatch.writeStillness and bundled app_feature_get_moving_params, verified in fallback instructions.
+    fun stillness(commandId: Int, reminder: MovingReminder): ByteArray = packet(commandId, reminder.payload())
+
+    fun remoteDials(commandId: Int, hands: List<HandAngles>): ByteArray {
+        require(hands.size in 1..3)
+        return packet(commandId, hands.flatMap { listOf(it.hour, it.minute) })
+    }
+
+    fun timezone(commandId: Int, hours: Int, minutes: Int): ByteArray {
+        require(hours in 0..23 && minutes in 0..59)
+        return packet(commandId, listOf(hours, minutes))
+    }
+
+    fun clockTime(commandId: Int, fields: List<Int>, utcOffset: Boolean): ByteArray {
+        require(fields.size == if (utcOffset) 8 else 7)
+        require(fields[0] in 1..9999 && fields[1] in 1..12 && fields[2] in 1..31)
+        require(fields[3] in 0..23 && fields[4] in 0..59 && fields[5] in 0..59 && fields[6] in 0..6)
+        val leap = fields[0] % 4 == 0 && (fields[0] % 100 != 0 || fields[0] % 400 == 0)
+        val days = when (fields[1]) {
+            2 -> if (leap) 29 else 28
+            4, 6, 9, 11 -> 30
+            else -> 31
+        }
+        require(fields[2] <= days)
+        if (utcOffset) require(fields[7] in -1080..1080)
+        return packet(commandId, fields)
+    }
+
+    fun remoteHandAngles(commandId: Int, hours: Int, minutes: Int): ByteArray {
+        require(hours in 0..359 && minutes in 0..359)
+        return packet(commandId, listOf(hours, minutes))
+    }
+
+    // Bootstrap GET format observed on the Sekel: [command ID, page as int32].
+    fun mapRequest(page: Int): ByteArray {
+        require(page in 0 until COMMAND_MAP_PAGE_LIMIT) { "Invalid command-map page" }
+        return MessagePack.encodeInt32Pair(COMMAND_MAP_BOOTSTRAP_ID, page)
+    }
+
+    fun commandPage(bytes: ByteArray): Map<Int, String> {
+        val envelope = MessagePack.decode(bytes) as? Map<*, *> ?: error("Expected command-map envelope")
+        require(envelope.containsKey(0L)) { "Missing command-map response key" }
+        val payload = envelope[0L] ?: return emptyMap()
+        require(payload is Map<*, *>) { "Expected command-map entries" }
+
+        return payload.entries.associate { (key, value) ->
+            require(key is Long && key in 0..65535) { "Invalid command ID" }
+            require(value is String && value.isNotBlank()) { "Invalid command name" }
+            key.toInt() to value
+        }
+    }
+
+    fun vibration(commandId: Int): ByteArray = packet(commandId, listOf(SHORT_VIBRATION_DURATION_MILLIS))
+
+    fun feedbackVibrations(commandId: Int, count: Int): ByteArray {
+        require(count in 1..5)
+        // APK 12.14.4 MsgPackWatch accepts an odd on/off duration list, at most 17 entries.
+        val pattern = List(count * 2 - 1) { index ->
+            if (index % 2 == 0) SHORT_VIBRATION_DURATION_MILLIS else FEEDBACK_PAUSE_MILLIS
+        }
+        return packet(commandId, pattern)
+    }
+
+    fun feedbackDurationMillis(count: Int): Long {
+        require(count in 1..5)
+        return (count * SHORT_VIBRATION_DURATION_MILLIS + (count - 1) * FEEDBACK_PAUSE_MILLIS).toLong()
+    }
+
+    // APK 12.14.4 DeviceScanner.fetchAndParseResponse: [command ID, []].
+    fun informationRequest(commandId: Int): ByteArray {
+        require(commandId in 0..65535) { "Invalid command ID" }
+        return MessagePack.encode(listOf(commandId, emptyList<Int>()))
+    }
+
+    fun informationResponse(commandId: Int, bytes: ByteArray): Map<Long, Any?> {
+        val envelope = MessagePack.decode(bytes) as? Map<*, *> ?: error("Expected information envelope")
+        require(envelope.size == 1 && envelope.containsKey(commandId.toLong())) {
+            "Unexpected information response key"
+        }
+        val payload = envelope[commandId.toLong()] as? Map<*, *> ?: error("Expected information fields")
+        return payload.entries.associate { (key, value) ->
+            require(key is Long && key in 0..65535) { "Invalid information field ID" }
+            key to value
+        }
+    }
+
+    // APK 12.14.4 MsgPackWatch: vibrator_end takes integer zero, not nil.
+    fun stopVibration(commandId: Int): ByteArray = packet(commandId, STOP_VIBRATION_ARGUMENT)
+
+    private fun packet(commandId: Int, payload: Any): ByteArray {
+        require(commandId in 0..65535) { "Invalid command ID" }
+        return MessagePack.encode(mapOf(commandId to payload))
+    }
+}
+
+fun ByteArray.toHex(): String = joinToString(" ") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }

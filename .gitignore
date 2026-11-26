@@ -1,0 +1,27 @@
+# Gradle and Kotlin
+.gradle/
+.kotlin/
+**/build/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Local machine configuration
+local.properties
+
+# Signing material: never commit keys or keystore passwords
+*.jks
+*.keystore
+keystore.properties
+
+# Built and reference binaries
+*.apk
+*.aab
+*.apks
+*.xapk
+
+# OS clutter
+.DS_Store
+Thumbs.db

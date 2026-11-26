@@ -1,0 +1,17 @@
+{
+  "retrieved": "2026-10-25",
+  "assets": [
+    {
+      "file": "android/androidApp/src/main/res/font/hanken_grotesk.ttf",
+      "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/hankengrotesk/HankenGrotesk%5Bwght%5D.ttf",
+      "licence": "SIL OFL 1.1",
+      "sha256": "813b3f8fa0965405669a89b38e51bbefd95eef6b8e20d1cb2d8c10cce062662f"
+    },
+    {
+      "file": "android/androidApp/src/main/res/font/newsreader.ttf",
+      "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/newsreader/Newsreader%5Bopsz%2Cwght%5D.ttf",
+      "licence": "SIL OFL 1.1",
+      "sha256": "8a08d13f8a6c0d51be379a60af84f945f65369a67e509ee3c3bdcc421254d7c1"
+    }
+  ]
+}

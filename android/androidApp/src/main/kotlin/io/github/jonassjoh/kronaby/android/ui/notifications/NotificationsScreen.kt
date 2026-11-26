@@ -1,0 +1,331 @@
+package io.github.jonassjoh.kronaby.android.ui.notifications
+
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.provider.Settings
+import android.service.notification.NotificationListenerService
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.jonassjoh.kronaby.android.R
+import io.github.jonassjoh.kronaby.android.notifications.InstalledApp
+import io.github.jonassjoh.kronaby.android.notifications.InstalledAppRepository
+import io.github.jonassjoh.kronaby.android.notifications.NotificationAccess
+import io.github.jonassjoh.kronaby.android.notifications.NotificationRelay
+import io.github.jonassjoh.kronaby.android.notifications.phoneStateAccess
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionStyle
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
+import io.github.jonassjoh.kronaby.android.ui.designsystem.NumberStepper
+import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
+import io.github.jonassjoh.kronaby.android.ui.designsystem.SectionLabel
+import io.github.jonassjoh.kronaby.android.ui.designsystem.TimeSetting
+import io.github.jonassjoh.kronaby.android.ui.designsystem.WeekdaySetting
+import io.github.jonassjoh.kronaby.android.ui.designsystem.pageItem
+import io.github.jonassjoh.kronaby.android.ui.designsystem.pageItems
+import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
+import kotlinx.coroutines.CancellationException
+
+private val NotificationItemGap = 4.dp
+
+@Composable
+internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val repository = remember(context) { InstalledAppRepository(context) }
+    var apps by remember { mutableStateOf<List<InstalledApp>>(emptyList()) }
+    val settings by relay.settings.collectAsStateWithLifecycle()
+    val connected by relay.connected.collectAsStateWithLifecycle()
+    val drafts = settings.apps
+    var granted by remember { mutableStateOf(NotificationAccess.granted(context)) }
+    var phoneGranted by remember { mutableStateOf(phoneStateAccess(context)) }
+    val phonePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+        phoneGranted = allowed
+        relay.configure(relay.settings.value.copy(callsEnabled = allowed))
+        if (!allowed) Toast.makeText(context, R.string.notification_phone_required, Toast.LENGTH_SHORT).show()
+    }
+    var query by rememberSaveable { mutableStateOf("") }
+    var loading by remember { mutableStateOf(true) }
+    var failed by remember { mutableStateOf(false) }
+    var refresh by remember { mutableIntStateOf(0) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) refresh++ }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(repository, refresh) {
+        granted = NotificationAccess.granted(context)
+        phoneGranted = phoneStateAccess(context)
+        loading = true
+        failed = false
+        try {
+            apps = repository.load()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            failed = true
+        } finally {
+            loading = false
+        }
+    }
+    fun update(app: InstalledApp, pulses: Int?) {
+        relay.configure(
+            settings.copy(
+                apps = if (pulses ==
+                    null
+                ) {
+                    drafts - app.packageName
+                } else {
+                    drafts + (app.packageName to pulses)
+                },
+            ),
+        )
+    }
+    fun openAccess() {
+        try {
+            if (granted && !connected) NotificationListenerService.requestRebind(NotificationAccess.component(context))
+            context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, R.string.notification_access_unavailable, Toast.LENGTH_SHORT).show()
+        }
+    }
+    fun updateQuiet(start: Int, end: Int) {
+        if (start == end) {
+            Toast.makeText(context, R.string.notification_quiet_invalid, Toast.LENGTH_SHORT).show()
+        } else {
+            relay.configure(settings.copy(quietHours = settings.quietHours.copy(startMinute = start, endMinute = end)))
+        }
+    }
+    LazyColumn(
+        Modifier.fillMaxWidth(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = CompanionStyle.pageInset),
+        verticalArrangement = Arrangement.spacedBy(NotificationItemGap),
+    ) {
+        item(key = "watch-header") { header() }
+        pageItem {
+            Column(Modifier.padding(vertical = CompanionStyle.pageInset)) {
+                PageTitle(stringResource(R.string.menu_notifications))
+            }
+        }
+        pageItem {
+            CompanionSwitchRow(
+                stringResource(R.string.notification_forward),
+                "",
+                settings.enabled,
+                onChange = {
+                    relay.configure(settings.copy(enabled = it))
+                    if (it && !granted) openAccess()
+                },
+            )
+            CompanionRow(
+                stringResource(R.string.notification_access),
+                subtitle = stringResource(
+                    when {
+                        !granted -> R.string.notification_access_required
+                        !connected -> R.string.notification_listener_waiting
+                        else -> R.string.notification_listener_connected
+                    },
+                ),
+                onClick = ::openAccess,
+            )
+            CompanionSwitchRow(stringResource(R.string.notification_follow_dnd), "", settings.followPhoneDnd) {
+                relay.configure(settings.copy(followPhoneDnd = it))
+            }
+            CompanionSwitchRow(stringResource(R.string.notification_include_silent), "", settings.includeSilent) {
+                relay.configure(settings.copy(includeSilent = it))
+            }
+            CompanionSwitchRow(stringResource(R.string.notification_quiet_hours), "", settings.quietHours.enabled) {
+                relay.configure(settings.copy(quietHours = settings.quietHours.copy(enabled = it)))
+            }
+            if (settings.quietHours.enabled) {
+                SectionLabel(stringResource(R.string.notification_quiet_days))
+                WeekdaySetting(settings.quietHours.weekdayMask) { mask ->
+                    relay.configure(settings.copy(quietHours = settings.quietHours.copy(weekdayMask = mask)))
+                }
+                if (settings.quietHours.weekdayMask == 0 ||
+                    settings.quietHours.startMinute > settings.quietHours.endMinute
+                ) {
+                    Text(
+                        stringResource(
+                            if (settings.quietHours.weekdayMask == 0) {
+                                R.string.notification_quiet_no_days
+                            } else {
+                                R.string.notification_quiet_overnight
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                TimeSetting(stringResource(R.string.notification_quiet_start), settings.quietHours.startMinute) {
+                    updateQuiet(it, settings.quietHours.endMinute)
+                }
+                TimeSetting(stringResource(R.string.notification_quiet_end), settings.quietHours.endMinute) {
+                    updateQuiet(settings.quietHours.startMinute, it)
+                }
+            }
+        }
+        pageItem {
+            SectionLabel(
+                stringResource(R.string.notification_selected),
+                Modifier.padding(top = CompanionStyle.sectionGap - NotificationItemGap),
+            )
+        }
+        val selected = apps.filter { it.packageName in drafts }
+        if (selected.isEmpty()) pageItem { CompanionRow(stringResource(R.string.notification_none), muted = true) }
+        pageItems(selected, key = { "selected:${it.packageName}" }) { app ->
+            val pulses = drafts.getValue(app.packageName)
+            Column {
+                CompanionRow(
+                    app.label,
+                    leading = { AppIcon(app) },
+                    trailing = {
+                        SymbolButton(stringResource(R.string.notification_remove, app.label), CompanionSymbol.CLOSE) {
+                            update(app, null)
+                        }
+                    },
+                )
+                NumberStepper(
+                    label = stringResource(R.string.notification_pulse_label),
+                    value = pulses,
+                    range = NotificationSettings.PULSE_RANGE,
+                    description = pluralStringResource(R.plurals.notification_pulses, pulses, app.label, pulses),
+                ) { update(app, it) }
+            }
+        }
+        pageItem {
+            SectionLabel(
+                stringResource(R.string.notification_apps),
+                Modifier.padding(top = CompanionStyle.sectionGap - NotificationItemGap),
+            )
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text(stringResource(R.string.notification_search)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            )
+        }
+        when {
+            loading -> pageItem { Text(stringResource(R.string.notification_loading)) }
+            failed -> pageItem {
+                CompanionRow(stringResource(R.string.notification_load_failed), onClick = { refresh++ })
+            }
+            else -> {
+                val available = apps.filter {
+                    it.packageName !in drafts && (
+                        it.label.contains(query, ignoreCase = true) ||
+                            it.packageName.contains(query, ignoreCase = true)
+                        )
+                }
+                if (available.isEmpty()) pageItem { Text(stringResource(R.string.notification_no_apps)) }
+                pageItems(available, key = { "available:${it.packageName}" }) { app ->
+                    CompanionRow(
+                        app.label,
+                        leading = { AppIcon(app) },
+                        onClick = { update(app, 1) },
+                        trailing = { CompanionIcon(CompanionSymbol.PLUS) },
+                    )
+                }
+            }
+        }
+        pageItem {
+            Text(
+                stringResource(R.string.notification_delivery_limits),
+                Modifier.padding(top = 12.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        pageItem {
+            SectionLabel(stringResource(R.string.notification_calls))
+            CompanionSwitchRow(
+                stringResource(R.string.notification_forward_calls),
+                stringResource(R.string.notification_calls_description),
+                settings.callsEnabled,
+            ) { enabled ->
+                if (enabled && !phoneGranted) {
+                    phonePermission.launch(Manifest.permission.READ_PHONE_STATE)
+                } else {
+                    relay.configure(settings.copy(callsEnabled = enabled))
+                }
+            }
+            if (settings.callsEnabled) {
+                if (!phoneGranted) {
+                    CompanionRow(
+                        stringResource(R.string.notification_phone_required),
+                        onClick = { phonePermission.launch(Manifest.permission.READ_PHONE_STATE) },
+                    )
+                }
+                NumberStepper(
+                    label = stringResource(R.string.notification_pulse_label),
+                    value = settings.callPulses,
+                    range = NotificationSettings.PULSE_RANGE,
+                ) { relay.configure(settings.copy(callPulses = it)) }
+            }
+        }
+        pageItem {
+            SectionLabel(
+                stringResource(R.string.notification_other),
+                Modifier.padding(top = CompanionStyle.sectionGap - NotificationItemGap),
+            )
+            listOf(
+                R.string.notification_messages,
+                R.string.notification_contacts,
+            ).forEach {
+                CompanionRow(stringResource(it), subtitle = stringResource(R.string.action_planned), enabled = false)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppIcon(app: InstalledApp) {
+    Image(remember(app.icon) { app.icon.asImageBitmap() }, contentDescription = null, modifier = Modifier.size(28.dp))
+}
+
+@Composable
+private fun SymbolButton(label: String, symbol: CompanionSymbol, onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.semantics {
+            contentDescription = label
+        },
+    ) { CompanionIcon(symbol) }
+}

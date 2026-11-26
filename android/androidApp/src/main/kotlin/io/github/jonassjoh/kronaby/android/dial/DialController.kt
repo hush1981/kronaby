@@ -1,0 +1,557 @@
+package io.github.jonassjoh.kronaby.android.dial
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import io.github.jonassjoh.kronaby.android.R
+import io.github.jonassjoh.kronaby.android.app.LabState
+import io.github.jonassjoh.kronaby.android.persistence.WatchActionStore
+import io.github.jonassjoh.kronaby.core.actions.WatchAction
+import io.github.jonassjoh.kronaby.core.connection.SessionState
+import io.github.jonassjoh.kronaby.core.connection.WatchSession
+import io.github.jonassjoh.kronaby.core.dial.DialCapabilities
+import io.github.jonassjoh.kronaby.core.dial.DialConfiguration
+import io.github.jonassjoh.kronaby.core.dial.DialContent
+import io.github.jonassjoh.kronaby.core.dial.DialInput
+import io.github.jonassjoh.kronaby.core.dial.DialRequirement
+import io.github.jonassjoh.kronaby.core.dial.DialSettings
+import io.github.jonassjoh.kronaby.core.dial.DialWriter
+import io.github.jonassjoh.kronaby.core.dial.DisplayOwnership
+import io.github.jonassjoh.kronaby.core.dial.HandAngles
+import io.github.jonassjoh.kronaby.core.dial.WatchHandDisplay
+import io.github.jonassjoh.kronaby.core.dial.WeatherSnapshot
+import io.github.jonassjoh.kronaby.core.dial.dateDialAvailable
+import io.github.jonassjoh.kronaby.core.dial.dateDialSlotAvailable
+import io.github.jonassjoh.kronaby.core.dial.dayOfWeekDialAvailable
+import io.github.jonassjoh.kronaby.core.dial.dayOfWeekDialSlotAvailable
+import io.github.jonassjoh.kronaby.core.dial.dialFeature
+import io.github.jonassjoh.kronaby.core.dial.forwardTimeDifference
+import io.github.jonassjoh.kronaby.core.dial.percentageDialSlotAvailable
+import io.github.jonassjoh.kronaby.core.dial.phoneBatteryDialAvailable
+import io.github.jonassjoh.kronaby.core.dial.stepsDialAvailable
+import io.github.jonassjoh.kronaby.core.dial.uvDialScale
+import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.time.Instant
+import java.time.ZoneId
+
+data class DialState(
+    val configuration: DialConfiguration = DialConfiguration(),
+    val capabilities: DialCapabilities = DialCapabilities(),
+    val canSetDials: Boolean = false,
+    val canSetClock: Boolean = false,
+    val canSetWorldTime: Boolean = false,
+    val canSetWeather: Boolean = false,
+    val canSetSteps: Boolean = false,
+    val canSetDate: Boolean = false,
+    val canSetDayOfWeek: Boolean = false,
+    val canSetPhoneBattery: Boolean = false,
+    val location: WeatherLocation? = null,
+    val weather: WeatherSnapshot? = null,
+    val searching: Boolean = false,
+    val results: List<WeatherLocation> = emptyList(),
+    val busy: Boolean = false,
+    val message: Int? = null,
+    val previews: List<String> = emptyList(),
+)
+
+/** One serialized owner for persistent dials and temporary overrides, separate from button dispatch. */
+class DialController(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val host: StateFlow<LabState>,
+    private val disconnecting: () -> Boolean,
+    private val failConnection: () -> Unit,
+    private val blocked: () -> Boolean = { false },
+) : WatchHandDisplay {
+    private val mutableState = MutableStateFlow(DialState())
+    val state = mutableState.asStateFlow()
+    private var session: WatchSession? = null
+    private var preferences: DialPreferences? = null
+    private val mutex = Mutex()
+    private val weatherService = OpenMeteoWeather()
+    private val phoneBattery = PhoneBatterySource(context)
+    private var lastWeatherAttempt = 0L
+    private var lastClockWrite = 0L
+    private var clockSignature = ""
+    private var lastFrame: DialFrame? = null
+    private var override: Triple<Int, DialSettings, WatchAction>? = null
+    private var temporaryHands: Map<Int, HandAngles> = emptyMap()
+    private val ownership = DisplayOwnership()
+    private val temporaryPower = TemporaryDisplayPower.create(context)
+    private var writer: DialWriter? = null
+    val working get() = mutex.isLocked
+
+    init {
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_DATE_CHANGED)
+        }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                lastClockWrite = 0
+                requestSync()
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            context.registerReceiver(receiver, filter)
+        }
+        scope.launch {
+            while (true) {
+                delay(30_000)
+                // Remote clock hands and sunrise/sunset selection are refreshed while the connection is retained.
+                sync(override?.third)
+            }
+        }
+    }
+
+    fun load(store: WatchActionStore?) {
+        temporaryPower.clear()
+        preferences = store?.let(::DialPreferences)
+        override = null
+        temporaryHands = emptyMap()
+        ownership.disconnected()
+        lastWeatherAttempt = 0
+        lastClockWrite = 0
+        lastFrame = null
+        mutableState.value = DialState(
+            configuration = preferences?.load() ?: DialConfiguration(),
+            location = preferences?.location(),
+        )
+    }
+
+    fun bind(target: WatchSession) {
+        session = target
+        writer = DialWriter(target)
+        lastClockWrite = 0
+        lastFrame = null
+    }
+
+    fun ready() {
+        val target = session ?: return
+        val caps = target.dialCapabilities
+        val defaults = caps.faceCount in 1..3 && target.hasCommand(WatchCommand.DEFAULT_COMPLICATIONS)
+        val remote = defaults && caps.remoteDataFix && target.hasCommand(WatchCommand.REMOTE_DATA)
+        mutableState.value = state.value.copy(
+            capabilities = caps,
+            canSetDials = defaults,
+            canSetClock = target.hasCommand(WatchCommand.DATETIME),
+            canSetWorldTime = defaults && (remote || target.hasCommand(WatchCommand.TIMEZONE)),
+            canSetWeather = remote,
+            canSetSteps = stepsDialAvailable(caps, target::hasCommand, 0),
+            canSetDate = dateDialAvailable(caps, target::hasCommand, 0),
+            canSetDayOfWeek = (1 until caps.faceCount).any { dayOfWeekDialAvailable(caps, target::hasCommand, it) },
+            canSetPhoneBattery = phoneBatteryDialAvailable(caps, target::hasCommand, 0),
+        )
+        requestSync()
+    }
+
+    fun calibrationEnded() {
+        lastClockWrite = 0
+        lastFrame = null
+        requestSync()
+    }
+
+    fun disconnected() {
+        temporaryPower.clear()
+        override = null
+        temporaryHands = emptyMap()
+        ownership.disconnected()
+        writer?.reset()
+        lastFrame = null
+        mutableState.value = state.value.copy(
+            canSetDials = false,
+            canSetClock = false,
+            canSetWorldTime = false,
+            canSetWeather = false,
+            canSetSteps = false,
+            canSetDate = false,
+            canSetDayOfWeek = false,
+            canSetPhoneBattery = false,
+            busy = false,
+        )
+    }
+
+    fun save(configuration: DialConfiguration): Boolean {
+        if (preferences == null || host.value.activeAction != null || host.value.busy || state.value.busy ||
+            disconnecting()
+        ) {
+            return false
+        }
+        val configured = configuration.copy(configured = true)
+        if (configured.controlled && host.value.connection == SessionState.READY && !supported(configured)) {
+            mutableState.value = state.value.copy(message = R.string.dial_unsupported_selection)
+            return false
+        }
+        preferences?.save(configured)
+        mutableState.value = if (configured.controlled) {
+            state.value.copy(configuration = configured, message = R.string.dial_saved)
+        } else {
+            // Nothing is written while released; the watch keeps its current face until another app changes it.
+            state.value.copy(configuration = configured, previews = emptyList(), message = R.string.dial_released)
+        }
+        lastClockWrite = 0
+        requestSync()
+        return true
+    }
+
+    fun supports(content: DialContent, index: Int = 0): Boolean = when (dialFeature(content).requirement) {
+        DialRequirement.CLOCK -> state.value.canSetClock
+        DialRequirement.WORLD_TIME -> state.value.canSetWorldTime
+        DialRequirement.REMOTE_DATA -> state.value.canSetWeather
+        DialRequirement.UV_INDEX -> state.value.canSetWeather && uvDialScale(state.value.capabilities, index) != null
+        DialRequirement.DAY_OF_WEEK ->
+            state.value.canSetDayOfWeek && dayOfWeekDialSlotAvailable(state.value.capabilities, index)
+        DialRequirement.DATE -> state.value.canSetDate && dateDialSlotAvailable(state.value.capabilities, index)
+        DialRequirement.STEPS ->
+            state.value.canSetSteps && percentageDialSlotAvailable(state.value.capabilities, index)
+        DialRequirement.PHONE_BATTERY ->
+            state.value.canSetPhoneBattery && percentageDialSlotAvailable(state.value.capabilities, index)
+    }
+
+    private fun supported(configuration: DialConfiguration): Boolean {
+        if (!state.value.canSetClock) return false
+        val count = state.value.capabilities.faceCount.coerceAtLeast(1)
+        val dials = configuration.dials.take(count)
+        if (!state.value.canSetDials) return dials.all { dialFeature(it.content).requirement == DialRequirement.CLOCK }
+        if (!dials.withIndex().all { (index, dial) -> supports(dial.content, index) }) return false
+        if (!state.value.canSetWeather) {
+            // Native timezone is one global offset. Multiple independent world clocks need remote data.
+            val zones = dials.filter { dialFeature(it.content).requirement == DialRequirement.WORLD_TIME }
+                .map(::worldZone).toSet()
+            if (zones.size > 1) return false
+        }
+        return true
+    }
+
+    fun search(query: String) {
+        if (state.value.searching || query.trim().length !in 2..120) return
+        val store = preferences
+        mutableState.value = state.value.copy(searching = true, results = emptyList(), message = null)
+        scope.launch {
+            try {
+                val results = weatherService.search(query)
+                if (store !== preferences) return@launch
+                mutableState.value = state.value.copy(
+                    results = results,
+                    message = if (results.isEmpty()) R.string.dial_no_places else null,
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (store === preferences) mutableState.value = state.value.copy(message = R.string.dial_weather_failed)
+            } finally {
+                if (store === preferences) mutableState.value = state.value.copy(searching = false)
+            }
+        }
+    }
+
+    fun selectLocation(location: WeatherLocation) {
+        if (preferences == null || state.value.busy || host.value.activeAction != null) return
+        preferences?.saveLocation(location)
+        lastWeatherAttempt = 0
+        mutableState.value = state.value.copy(location = location, weather = null, results = emptyList())
+        requestSync()
+    }
+
+    fun requestSync() {
+        scope.launch { sync(override?.third) }
+    }
+
+    fun syncNow() {
+        lastClockWrite = 0
+        lastWeatherAttempt = 0
+        lastFrame = null
+        mutableState.value = state.value.copy(weather = null)
+        requestSync()
+    }
+
+    private fun eligible(target: WatchSession, owner: WatchAction?, cleanup: Boolean): Boolean =
+        session === target && target.state.value == SessionState.READY && !blocked() &&
+            ownership.allows(owner) && (cleanup || !disconnecting()) &&
+            (host.value.activeAction == null || host.value.activeAction == owner)
+
+    /** Fixed main-hand display also works before the user has configured a saved watch face. */
+    override suspend fun showMainHands(hands: HandAngles, owner: WatchAction): Boolean {
+        val target = session ?: return false
+        return mutex.withLock {
+            if (!eligible(target, owner, false) || !ownership.claim(owner)) return@withLock false
+            lastFrame = null
+            checkNotNull(writer).showMain(hands)
+            true
+        }
+    }
+
+    suspend fun showTemporary(
+        index: Int,
+        settings: DialSettings,
+        owner: WatchAction,
+        hands: HandAngles? = null,
+    ): Boolean {
+        if (!state.value.configuration.active || !state.value.canSetDials ||
+            index !in 0 until state.value.capabilities.faceCount || !supports(settings.content, index) ||
+            (hands != null && !state.value.canSetWeather)
+        ) {
+            return false
+        }
+        val target = session ?: return false
+        val claimed = mutex.withLock {
+            if (!eligible(target, owner, false) || !ownership.claim(owner)) return@withLock false
+            override = Triple(index, settings, owner)
+            temporaryHands = if (hands == null) emptyMap() else mapOf(index to hands)
+            true
+        }
+        if (!claimed) return false
+        return sync(owner)
+    }
+
+    /** Generic fixed-hand override; slots after the supplied prefix keep their saved content. */
+    suspend fun showTemporaryHands(hands: List<HandAngles>, owner: WatchAction): Boolean {
+        if (!state.value.configuration.active || !state.value.canSetWeather || hands.isEmpty() ||
+            hands.size > state.value.capabilities.faceCount
+        ) {
+            return false
+        }
+        val target = session ?: return false
+        val claimed = mutex.withLock {
+            if (!eligible(target, owner, false) || !ownership.claim(owner)) return@withLock false
+            override = Triple(0, DialSettings(content = DialContent.WORLD_TIME), owner)
+            temporaryHands = hands.withIndex().associate { it.index to it.value }
+            true
+        }
+        if (!claimed) return false
+        return sync(owner)
+    }
+
+    /** Acquired only once a temporary result has been written, never for ordinary/tally displays. */
+    fun keepTemporaryDisplayAwake(owner: WatchAction, seconds: Int): Boolean =
+        ownership.owner == owner && temporaryPower.hold(owner, seconds)
+
+    override suspend fun restore(owner: WatchAction, cleanup: Boolean): Boolean {
+        try {
+            val target = session ?: return false
+            val prepared = mutex.withLock {
+                if (!eligible(target, owner, cleanup)) return@withLock false
+                override = null
+                temporaryHands = emptyMap()
+                lastFrame = null
+                if (!state.value.configuration.active) checkNotNull(writer).returnToTime()
+                true
+            }
+            if (!prepared) return false
+            // Keep ownership until the complete saved face has been written, not just normal main-dial time.
+            val restored = !state.value.configuration.active || sync(owner, cleanup)
+            if (restored && session === target) ownership.release(owner)
+            if (!restored && session === target && target.state.value == SessionState.READY) failConnection()
+            return restored
+        } finally {
+            temporaryPower.release(owner)
+        }
+    }
+
+    private suspend fun sync(owner: WatchAction? = null, cleanup: Boolean = false): Boolean {
+        val target = session ?: return false
+        if (!eligible(target, owner, cleanup) || (host.value.busy && !cleanup)) return false
+        val savedDials = state.value.configuration.dials.take(state.value.capabilities.faceCount)
+        if (!cleanup && state.value.configuration.active &&
+            (
+                savedDials.any { dialFeature(it.content).usesWeather } ||
+                    override?.second?.let { dialFeature(it.content).usesWeather } == true
+                )
+        ) {
+            // Network requests do not hold the display lock or block unrelated phone actions.
+            refreshWeather(target)
+        }
+        return mutex.withLock {
+            if (!eligible(target, owner, cleanup)) return@withLock false
+            val saved = state.value.configuration
+            if (!saved.active) return@withLock false
+            val temporary = override
+            val configuration = if (temporary != null) {
+                if (owner != temporary.third) return@withLock false
+                saved.copy(dials = saved.dials.toMutableList().apply { this[temporary.first] = temporary.second })
+            } else {
+                saved
+            }
+            if (!supported(configuration)) {
+                mutableState.value = state.value.copy(message = R.string.dial_unsupported_selection)
+                return@withLock false
+            }
+            mutableState.value = state.value.copy(busy = true)
+            try {
+                val count = state.value.capabilities.faceCount.coerceAtLeast(1)
+                val selected = configuration.dials.take(count)
+                val usesWeather = selected.any { dialFeature(it.content).usesWeather }
+                if (!eligible(target, owner, cleanup)) return@withLock false
+                val now = Instant.now()
+                val baseZone = if (configuration.followPhone) {
+                    ZoneId.systemDefault()
+                } else {
+                    ZoneId.of(
+                        configuration.timeZone,
+                    )
+                }
+                val time = now.atZone(baseZone)
+                val signature = "${baseZone.id}/${time.offset.totalSeconds}"
+                val writer = checkNotNull(writer)
+                if (now.epochSecond - lastClockWrite !in 0..3599 || signature != clockSignature ||
+                    lastClockWrite == 0L
+                ) {
+                    val fields = DialClock.fields(now, baseZone, state.value.capabilities.utcOffset)
+                    writer.clock(fields, state.value.capabilities.utcOffset)
+                    lastClockWrite = now.epochSecond
+                    clockSignature = signature
+                }
+                if (!eligible(target, owner, cleanup)) return@withLock false
+                if (!state.value.canSetDials) {
+                    mutableState.value = state.value.copy(
+                        previews = listOf(time.toLocalTime().withSecond(0).withNano(0).toString()),
+                        message = R.string.dial_clock_only,
+                    )
+                    return@withLock true
+                }
+                val previews = mutableListOf<String>()
+                val hands = MutableList(count) { HandAngles(0, 0) }
+                var timezone: Pair<Int, Int>? = null
+                var remote = false
+                val batteryPercent = if (selected.any {
+                        dialFeature(it.content).usesPhoneBattery
+                    }
+                ) {
+                    phoneBattery.percent()
+                } else {
+                    null
+                }
+                val modes = selected.mapIndexed { index, dial ->
+                    val feature = dialFeature(dial.content)
+                    val fixedHands = temporaryHands[index].takeIf { temporary != null }
+                    if (fixedHands != null) {
+                        remote = true
+                        hands[index] = fixedHands
+                        previews += context.getString(R.string.dial_sent)
+                        REMOTE_MODES[index]
+                    } else if (feature.requirement == DialRequirement.CLOCK) {
+                        previews += time.toLocalTime().withSecond(0).withNano(0).toString()
+                        5
+                    } else if (feature.nativeMode != null) {
+                        previews += dialPreview(context, dial, DialInput(), null)
+                        checkNotNull(feature.nativeMode)
+                    } else if (feature.requirement == DialRequirement.WORLD_TIME && !state.value.canSetWeather) {
+                        val world = now.atZone(worldZone(dial))
+                        timezone = forwardTimeDifference(time.hour * 60 + time.minute, world.hour * 60 + world.minute)
+                        previews += "${world.toLocalTime().withSecond(0).withNano(0)} · ${world.zone.id}"
+                        1
+                    } else {
+                        val input = input(
+                            dial,
+                            now,
+                            batteryPercent,
+                        ).copy(uvScale = uvDialScale(state.value.capabilities, index))
+                        val angles = feature.render(dial, input)
+                        if (angles == null) {
+                            // Never turn unavailable/stale data into a real-looking zero. Fall back to time on this dial.
+                            previews += context.getString(R.string.dial_data_unavailable)
+                            5
+                        } else {
+                            remote = true
+                            hands[index] = angles
+                            previews +=
+                                dialPreview(
+                                    context,
+                                    dial,
+                                    input,
+                                    state.value.weather?.nextSun(now.epochSecond)?.sunrise,
+                                )
+                            REMOTE_MODES[index]
+                        }
+                    }
+                }
+                if (!eligible(target, owner, cleanup)) return@withLock false
+                val lastRemote = modes.indexOfLast { it in REMOTE_MODES }
+                val frame = DialFrame(modes, hands.take(lastRemote + 1).takeIf { remote }, timezone)
+                if (frame != lastFrame || remote) {
+                    // Remote values refresh before the watch's remote-data timeout, even when unchanged.
+                    writer.show(frame.modes, frame.hands, frame.timezone)
+                    lastFrame = frame
+                }
+                mutableState.value = state.value.copy(
+                    previews = previews,
+                    message = when {
+                        usesWeather && previews.any { it == context.getString(R.string.dial_data_unavailable) } ->
+                            R.string.dial_weather_missing
+                        !state.value.canSetDials -> R.string.dial_clock_only
+                        else -> R.string.dial_sent
+                    },
+                )
+                true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                failConnection()
+                mutableState.value = state.value.copy(message = R.string.dial_send_failed)
+                false
+            } finally {
+                mutableState.value = state.value.copy(busy = false)
+            }
+        }
+    }
+
+    private suspend fun refreshWeather(target: WatchSession) {
+        val location = state.value.location ?: return
+        val now = Instant.now().epochSecond
+        if (state.value.weather?.fresh(now) == true || now - lastWeatherAttempt in 0..299) return
+        lastWeatherAttempt = now
+        try {
+            val weather = weatherService.fetch(location)
+            if (target === session && location == state.value.location) {
+                mutableState.value = state.value.copy(weather = weather)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Provider/network errors are not Bluetooth failures. Missing data falls back to normal time.
+            mutableState.value = state.value.copy(message = R.string.dial_weather_failed)
+        }
+    }
+
+    private fun worldZone(settings: DialSettings): ZoneId = DialClock.worldZone(settings)
+
+    private fun input(settings: DialSettings, now: Instant, batteryPercent: Double?): DialInput {
+        val world = now.atZone(worldZone(settings))
+        val weather = state.value.weather?.takeIf { it.fresh(now.epochSecond) }
+        val hour = weather?.hour(now.epochSecond)
+        val locationZone = state.value.location?.zone?.let(ZoneId::of) ?: ZoneId.systemDefault()
+        val end = now.atZone(locationZone).toLocalDate().plusDays(1).atStartOfDay(locationZone).toEpochSecond()
+        val sun = weather?.nextSun(now.epochSecond)?.let { Instant.ofEpochSecond(it.epochSeconds).atZone(locationZone) }
+        return DialInput(
+            world.hour,
+            world.minute,
+            hour?.temperature,
+            hour?.apparent,
+            weather?.rain(now.epochSecond, end, settings.rainPeriod),
+            sun?.hour,
+            sun?.minute,
+            batteryPercent,
+            weather?.uv(now.epochSecond, now.atZone(locationZone).toLocalDate().toEpochDay(), settings.uvPeriod),
+        )
+    }
+
+    private companion object {
+        val REMOTE_MODES = listOf(3, 10, 36)
+    }
+}
+
+private data class DialFrame(val modes: List<Int>, val hands: List<HandAngles>?, val timezone: Pair<Int, Int>?)

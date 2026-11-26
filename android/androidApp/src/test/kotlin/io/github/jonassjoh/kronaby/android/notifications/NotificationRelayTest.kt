@@ -1,0 +1,229 @@
+package io.github.jonassjoh.kronaby.android.notifications
+
+import io.github.jonassjoh.kronaby.android.persistence.TestPreferences
+import io.github.jonassjoh.kronaby.core.connection.WatchCommandClient
+import io.github.jonassjoh.kronaby.core.notifications.NotificationEvent
+import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
+import io.github.jonassjoh.kronaby.core.notifications.QuietHours
+import io.github.jonassjoh.kronaby.core.protocol.MessagePack
+import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import java.time.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class NotificationRelayTest {
+    private val selected = NotificationSettings(enabled = true, apps = mapOf("chat" to 2))
+    private fun event(key: String = "one", time: Long = 1) = NotificationEvent("chat", key, time)
+
+    private class Watch : WatchCommandClient {
+        val packets = mutableListOf<ByteArray>()
+        var supported = true
+        var fail = false
+        var gate: CompletableDeferred<Unit>? = null
+        override fun hasCommand(command: WatchCommand) = supported
+        override suspend fun send(command: WatchCommand, encode: (Int) -> ByteArray) {
+            gate?.await()
+            if (fail) error("BLE failure")
+            packets += encode(201)
+        }
+    }
+
+    private class Fixture(scope: TestScope) {
+        val first = Watch()
+        var target: Watch? = first
+        var ready = true
+        var granted = true
+        var dnd = false
+        var minute = 12 * 60
+        var day = 1
+        var elapsed = 0L
+        var failures = 0
+        val store = NotificationSettingsStore(TestPreferences().instance, TestPreferences().instance)
+        val relay = NotificationRelay(
+            store, "self", scope, { target }, { ready }, { granted }, { elapsed },
+            { LocalDate.of(2026, 11, 9).plusDays((day - 1).toLong()).atStartOfDay().plusMinutes(minute.toLong()) },
+            { dnd }, { failures++ },
+        )
+    }
+
+    @Test
+    fun existingCardsAreSeededAndNewNotificationUsesOnePattern() = runTest {
+        val f = Fixture(this)
+        f.relay.configure(selected)
+        f.relay.listenerConnected(listOf(event("old")))
+        f.relay.posted(event("old"))
+        f.relay.posted(event())
+        runCurrent()
+        assertTrue(f.relay.working)
+        assertEquals(mapOf(201L to listOf(150L, 100L, 150L)), MessagePack.decode(f.first.packets.single()))
+        advanceUntilIdle()
+        assertFalse(f.relay.working)
+        f.elapsed = 10_000
+        f.relay.posted(event())
+        advanceUntilIdle()
+        assertEquals(1, f.first.packets.size)
+    }
+
+    @Test
+    fun disconnectAndSettingsChangeCancelPendingWorkWithoutReplay() = runTest {
+        val f = Fixture(this)
+        f.relay.configure(selected)
+        f.relay.listenerConnected(emptyList())
+        f.first.gate = CompletableDeferred()
+        f.relay.posted(event())
+        runCurrent()
+        f.relay.listenerDisconnected()
+        f.first.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertTrue(f.first.packets.isEmpty())
+        assertEquals(0, f.failures)
+        f.relay.listenerConnected(listOf(event()))
+        f.relay.posted(event("new"))
+        f.relay.configure(selected.copy(enabled = false))
+        advanceUntilIdle()
+        assertTrue(f.first.packets.isEmpty())
+    }
+
+    @Test
+    fun sessionChangeAndPermissionRevocationRejectStaleWork() = runTest {
+        val f = Fixture(this)
+        f.relay.configure(selected)
+        f.relay.listenerConnected(emptyList())
+        f.relay.posted(event())
+        f.target = Watch()
+        advanceUntilIdle()
+        assertTrue(f.first.packets.isEmpty())
+        assertTrue(f.target!!.packets.isEmpty())
+        f.elapsed = 10_000
+        f.relay.posted(event("permission"))
+        f.granted = false
+        advanceUntilIdle()
+        assertTrue(f.target!!.packets.isEmpty())
+    }
+
+    @Test
+    fun missingCommandBusyAndQuietHoursDropEvents() = runTest {
+        val f = Fixture(this)
+        f.relay.configure(selected)
+        f.relay.listenerConnected(emptyList())
+        f.first.supported = false
+        f.relay.posted(event("unsupported"))
+        f.first.supported = true
+        f.ready = false
+        f.relay.posted(event("busy"))
+        f.ready = true
+        f.dnd = true
+        f.relay.posted(event("dnd"))
+        f.dnd = false
+        f.relay.configure(selected.copy(quietHours = QuietHours(true)))
+        f.minute = 23 * 60
+        f.relay.posted(event("night"))
+        f.minute = 12 * 60
+        f.relay.posted(event("fresh"))
+        advanceUntilIdle()
+        assertEquals(1, f.first.packets.size)
+    }
+
+    @Test
+    fun failedBluetoothWriteIsReportedOnceAndNotRetried() = runTest {
+        val f = Fixture(this)
+        f.relay.configure(selected)
+        f.relay.listenerConnected(emptyList())
+        f.first.fail = true
+        f.relay.posted(event())
+        advanceUntilIdle()
+        f.elapsed = 10_000
+        f.relay.posted(event())
+        advanceUntilIdle()
+        assertEquals(1, f.failures)
+        assertFalse(f.relay.working)
+    }
+
+    @Test
+    fun weekdayScheduleIsRecheckedBeforeSendingAndDroppedEventsAreNotReplayed() = runTest {
+        val f = Fixture(this)
+        f.relay.configure(selected.copy(quietHours = QuietHours(true, weekdayMask = 1 shl 7)))
+        f.relay.listenerConnected(emptyList())
+        f.day = 7
+        f.minute = 22 * 60 - 1
+        f.relay.posted(event())
+        f.minute = 22 * 60
+        advanceUntilIdle()
+        assertTrue(f.first.packets.isEmpty())
+        f.day = 1
+        f.minute = 6 * 60
+        f.relay.posted(event("overnight"))
+        advanceUntilIdle()
+        assertTrue(f.first.packets.isEmpty())
+        f.minute = 7 * 60
+        f.elapsed = 10_000
+        f.relay.posted(event("overnight"))
+        advanceUntilIdle()
+        assertTrue(f.first.packets.isEmpty())
+        f.relay.posted(event("fresh"))
+        advanceUntilIdle()
+        assertEquals(1, f.first.packets.size)
+    }
+
+    @Test
+    fun weekdayPreferencesPreserveDailyUpgradesAndEmptySelections() {
+        val options = TestPreferences()
+        options.values["quiet.enabled"] = true
+        val store = NotificationSettingsStore(TestPreferences().instance, options.instance)
+        assertEquals(QuietHours(true), store.load().quietHours)
+        for (mask in listOf(1 shl 5, 0, QuietHours.EVERY_DAY)) {
+            val settings = selected.copy(quietHours = QuietHours(true, weekdayMask = mask))
+            store.save(settings)
+            assertEquals(settings, store.load())
+        }
+        for (invalid in listOf(-1, 1, 255, 256)) {
+            options.values["quiet.days"] = invalid
+            assertEquals(QuietHours.EVERY_DAY, store.load().quietHours.weekdayMask)
+        }
+    }
+
+    @Test
+    fun callOptionsAreOptInAndRoundTripAlongsideAppRules() {
+        val options = TestPreferences()
+        val store = NotificationSettingsStore(TestPreferences().instance, options.instance)
+        assertFalse(store.load().callsEnabled)
+        val value = selected.copy(callsEnabled = true, callPulses = 3)
+        store.save(value)
+        assertEquals(value, store.load())
+        options.values["calls.pulses"] = 99
+        assertEquals(2, store.load().callPulses)
+    }
+
+    @Test
+    fun oldAppSelectionsSurviveAndOptionsRoundTripWithoutNotificationContent() {
+        val apps = TestPreferences()
+        apps.values["chat"] = 3
+        apps.values["bad"] = 999
+        val options = TestPreferences()
+        val store = NotificationSettingsStore(apps.instance, options.instance)
+        assertEquals(mapOf("chat" to 3), store.load().apps)
+        assertFalse(store.load().enabled)
+        val settings = selected.copy(
+            followPhoneDnd = false,
+            includeSilent = true,
+            quietHours = QuietHours(true, 30, 120),
+        )
+        store.save(settings)
+        assertEquals(settings, NotificationSettingsStore(apps.instance, options.instance).load())
+        store.save(settings.copy(apps = emptyMap()))
+        assertTrue(store.load().apps.isEmpty())
+        assertFalse("bad" in apps.values)
+        options.values["quiet.start"] = -1
+        options.values["quiet.end"] = 5000
+        assertEquals(QuietHours(true), store.load().quietHours)
+    }
+}

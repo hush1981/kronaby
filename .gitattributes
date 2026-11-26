@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.jar binary
+*.png binary
+*.ttf binary
+
+# Licence notices are verified byte-for-byte by :androidApp:verifyThirdPartyNotices; never convert their line endings.
+android/androidApp/src/main/assets/notices/** -text
+android/androidApp/src/main/assets/licenses/** -text

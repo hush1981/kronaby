@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="saved_watches_title">Saved watches</string>
+    <string name="saved_watches_help">Select a watch to open its settings, then tap Reconnect saved watch when you want to connect. Only one watch can be connected at a time.</string>
+    <string name="saved_watches_disconnect">Disconnect the watch before changing the saved list.</string>
+    <string name="saved_watches_empty">No saved watches. Connect a watch to save it here.</string>
+    <string name="saved_watches_unnamed">Saved watch</string>
+    <string name="saved_watches_selected">Selected</string>
+    <string name="saved_watches_select">Select watch</string>
+    <string name="saved_watches_rename">Rename watch</string>
+    <string name="saved_watches_name">Name (optional)</string>
+    <string name="saved_watches_invalid_name">Use up to 60 characters without control characters.</string>
+    <string name="saved_watches_save">Save</string>
+    <string name="saved_watches_cancel">Cancel</string>
+    <string name="saved_watches_add">Find another watch</string>
+    <string name="saved_watches_forget_body">Remove this watch from the saved list? Its settings and history stay on this phone. Android pairing, companion association and watch settings are kept. No other watch is selected automatically.</string>
+    <string name="saved_watches_save_failed">Could not save the watch list. Try again.</string>
+    <string name="saved_watches_load_failed">Watch selected, but its settings could not be opened. Select it again to retry.</string>
+</resources>

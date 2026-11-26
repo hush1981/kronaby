@@ -1,0 +1,258 @@
+@file:Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+
+package io.github.jonassjoh.kronaby.android.bluetooth
+
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothGatt
+import android.bluetooth.BluetoothGattCallback
+import android.bluetooth.BluetoothGattCharacteristic
+import android.bluetooth.BluetoothGattDescriptor
+import android.bluetooth.BluetoothProfile
+import android.bluetooth.BluetoothStatusCodes
+import android.content.Context
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import io.github.jonassjoh.kronaby.android.R
+import io.github.jonassjoh.kronaby.core.compatibility.DeviceInformation
+import io.github.jonassjoh.kronaby.core.connection.WatchTransport
+import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeout
+import java.util.UUID
+
+/** Called on the main dispatcher after runtime permission checks; callbacks use that same looper. */
+@SuppressLint("MissingPermission")
+class AndroidWatchTransport(
+    private val context: Context,
+    private val device: BluetoothDevice,
+    private val onEvent: (ByteArray) -> Unit,
+    private val onDisconnected: (String) -> Unit,
+    private val log: (String) -> Unit,
+) : WatchTransport {
+    private var gatt: BluetoothGatt? = null
+    private var pending: CompletableDeferred<ByteArray>? = null
+    private var pendingKey: String? = null
+    private var command: BluetoothGattCharacteristic? = null
+    override var isConnected = false
+        private set
+    override var deviceInformation = DeviceInformation()
+        private set
+
+    private val callback = object : BluetoothGattCallback() {
+        override fun onConnectionStateChange(client: BluetoothGatt, status: Int, newState: Int) {
+            if (client !== gatt) return
+            if (status != BluetoothGatt.GATT_SUCCESS || newState == BluetoothProfile.STATE_DISCONNECTED) {
+                val reason = if (status == 5 || status == 15) {
+                    context.getString(R.string.transport_auth_failed, status)
+                } else {
+                    context.getString(R.string.transport_disconnected, status)
+                }
+                closeWithError(reason)
+                onDisconnected(reason)
+            } else if (newState == BluetoothProfile.STATE_CONNECTED) {
+                isConnected = true
+                complete("connect", status)
+            }
+        }
+
+        override fun onServicesDiscovered(client: BluetoothGatt, status: Int) {
+            if (client === gatt) complete("services", status)
+        }
+
+        override fun onCharacteristicRead(
+            client: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic,
+            value: ByteArray,
+            status: Int,
+        ) {
+            if (client === gatt) complete("read:${characteristic.uuid}", status, value.copyOf())
+        }
+
+        override fun onCharacteristicRead(
+            client: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic,
+            status: Int,
+        ) {
+            if (Build.VERSION.SDK_INT < 33) onCharacteristicRead(client, characteristic, characteristic.value, status)
+        }
+
+        override fun onCharacteristicWrite(
+            client: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic,
+            status: Int,
+        ) {
+            if (client === gatt) complete("write:${characteristic.uuid}", status)
+        }
+
+        override fun onDescriptorWrite(client: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
+            if (client === gatt) complete("descriptor:${descriptor.characteristic.uuid}", status)
+        }
+
+        override fun onCharacteristicChanged(
+            client: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic,
+            value: ByteArray,
+        ) {
+            if (client !== gatt) return
+            if (characteristic.uuid == UUID.fromString(WatchProtocol.EVENTS)) {
+                onEvent(value.copyOf())
+            } else {
+                log("Command notification: ${value.size} bytes; raw response omitted")
+            }
+        }
+
+        override fun onCharacteristicChanged(client: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
+            if (Build.VERSION.SDK_INT < 33) onCharacteristicChanged(client, characteristic, characteristic.value)
+        }
+    }
+
+    private fun complete(key: String, status: Int, value: ByteArray = byteArrayOf()) {
+        if (key != pendingKey) return
+        if (status == BluetoothGatt.GATT_SUCCESS) {
+            pending?.complete(value)
+        } else {
+            pending?.completeExceptionally(IllegalStateException("GATT $key failed (status $status)"))
+        }
+    }
+
+    private suspend fun operation(key: String, start: () -> Boolean): ByteArray {
+        check(Looper.myLooper() == Looper.getMainLooper()) { "GATT operations require the main dispatcher" }
+        check(pending == null) { "Another GATT operation is in progress" }
+        val result = CompletableDeferred<ByteArray>()
+        pending = result
+        pendingKey = key
+        try {
+            check(start()) { "Android rejected GATT operation: $key" }
+            return withTimeout(30_000) { result.await() }
+        } catch (error: Throwable) {
+            // A late callback cannot be allowed to complete a subsequent operation.
+            closeWithError("GATT operation ended before completion")
+            throw error
+        } finally {
+            pending = null
+            pendingKey = null
+        }
+    }
+
+    override suspend fun connect() {
+        check(gatt == null) { "Transport already in use" }
+        operation("connect") {
+            gatt =
+                device.connectGatt(
+                    context,
+                    false,
+                    callback,
+                    BluetoothDevice.TRANSPORT_LE,
+                    BluetoothDevice.PHY_LE_1M_MASK,
+                    Handler(Looper.getMainLooper()),
+                )
+            gatt != null
+        }
+        val client = checkNotNull(gatt)
+        operation("services") { client.discoverServices() }
+        val service = client.getService(UUID.fromString(WatchProtocol.SERVICE))
+            ?: error(context.getString(R.string.transport_service_missing))
+        command = service.getCharacteristic(UUID.fromString(WatchProtocol.COMMAND))
+            ?: error(context.getString(R.string.transport_command_missing))
+        val characteristic = checkNotNull(command)
+        require(characteristic.properties and BluetoothGattCharacteristic.PROPERTY_READ != 0) {
+            "Command characteristic does not support reads"
+        }
+        require(characteristic.properties and BluetoothGattCharacteristic.PROPERTY_WRITE != 0) {
+            "This diagnostic version requires writes with response"
+        }
+
+        subscribe(characteristic)
+        val events = service.getCharacteristic(UUID.fromString(WatchProtocol.EVENTS))
+        if (events != null) subscribe(events) else log("Separate event characteristic is unavailable")
+        readDeviceInformation(client)
+    }
+
+    private suspend fun subscribe(characteristic: BluetoothGattCharacteristic) {
+        val notify = characteristic.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0
+        val indicate = characteristic.properties and BluetoothGattCharacteristic.PROPERTY_INDICATE != 0
+        if (!notify && !indicate) return
+        val client = checkNotNull(gatt)
+        val descriptor = characteristic.getDescriptor(UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"))
+            ?: error("Notification descriptor is missing")
+        check(client.setCharacteristicNotification(characteristic, true)) { "Could not enable notifications" }
+        val value = if (notify) {
+            BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+        } else {
+            BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
+        }
+
+        operation("descriptor:${characteristic.uuid}") {
+            if (Build.VERSION.SDK_INT >= 33) {
+                client.writeDescriptor(descriptor, value) == BluetoothStatusCodes.SUCCESS
+            } else {
+                descriptor.value = value
+                client.writeDescriptor(descriptor)
+            }
+        }
+    }
+
+    private suspend fun readDeviceInformation(client: BluetoothGatt) {
+        val service = client.getService(UUID.fromString("0000180a-0000-1000-8000-00805f9b34fb")) ?: return
+        for ((field, shortId) in listOf("Model" to "2a24", "Firmware" to "2a26")) {
+            val characteristic = service.getCharacteristic(UUID.fromString("0000$shortId-0000-1000-8000-00805f9b34fb"))
+                ?: continue
+            // Do not read serial-number or manufacturer-specific identifier fields.
+            val value = operation("read:${characteristic.uuid}") { client.readCharacteristic(characteristic) }
+            // Cache keys must preserve the reported version, not a normalized/truncated approximation.
+            val text = value.decodeToString().trimEnd('\u0000').takeIf {
+                it.isNotBlank() && it.length <= DEVICE_INFORMATION_TEXT_LIMIT &&
+                    it.none { character -> character.isISOControl() || character == '\uFFFD' }
+            }
+            deviceInformation = if (shortId == "2a24") {
+                deviceInformation.copy(model = text)
+            } else {
+                deviceInformation.copy(firmware = text)
+            }
+            log("$field: ${text ?: "Unavailable"}")
+        }
+    }
+
+    override suspend fun readCommand(): ByteArray {
+        val client = checkNotNull(gatt) { "Disconnected" }
+        val characteristic = checkNotNull(command)
+        return operation("read:${characteristic.uuid}") { client.readCharacteristic(characteristic) }
+    }
+
+    override suspend fun writeCommand(bytes: ByteArray) {
+        val client = checkNotNull(gatt) { "Disconnected" }
+        val characteristic = checkNotNull(command)
+        operation("write:${characteristic.uuid}") {
+            if (Build.VERSION.SDK_INT >= 33) {
+                client.writeCharacteristic(
+                    characteristic,
+                    bytes,
+                    BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT,
+                ) == BluetoothStatusCodes.SUCCESS
+            } else {
+                characteristic.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                characteristic.value = bytes
+                client.writeCharacteristic(characteristic)
+            }
+        }
+    }
+
+    private fun closeWithError(reason: String) {
+        val client = gatt
+        gatt = null
+        command = null
+        isConnected = false
+        deviceInformation = DeviceInformation()
+        pending?.completeExceptionally(IllegalStateException(reason))
+        runCatching { client?.disconnect() }
+        runCatching { client?.close() }
+    }
+
+    override fun close() = closeWithError("Disconnected by user or session cleanup")
+
+    private companion object {
+        const val DEVICE_INFORMATION_TEXT_LIMIT = 80
+    }
+}

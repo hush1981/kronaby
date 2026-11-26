@@ -1,0 +1,129 @@
+package io.github.jonassjoh.kronaby.android.modules.location
+
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.jonassjoh.kronaby.android.R
+import io.github.jonassjoh.kronaby.android.modules.ModuleEditor
+import io.github.jonassjoh.kronaby.android.modules.ModuleEnvironment
+import io.github.jonassjoh.kronaby.android.modules.WatchModule
+import io.github.jonassjoh.kronaby.android.persistence.WatchActionStore
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
+import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
+import io.github.jonassjoh.kronaby.core.actions.PhoneActionFeature
+import io.github.jonassjoh.kronaby.core.actions.WatchAction
+import io.github.jonassjoh.kronaby.core.actions.WatchFeature
+import io.github.jonassjoh.kronaby.core.connection.WatchSession
+import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+class LocationBookmarkModule(
+    private val context: Context,
+    private val environment: ModuleEnvironment,
+    override val action: WatchAction = WatchAction.LOCATION_BOOKMARK,
+) : WatchModule {
+    override val title = R.string.bookmark_title
+    override val description = R.string.bookmark_description
+    private var trigger: PhoneActionFeature? = null
+    override val feature: WatchFeature? get() = trigger
+    private val location = AndroidBookmarkLocation(context)
+    private val capture = BookmarkCapture(
+        environment.scope,
+        environment.foreground,
+        location::fetch,
+        { effect ->
+            if (environment.busy() ||
+                environment.disconnecting()
+            ) {
+                false
+            } else {
+                environment.execute(action, effect)
+            }
+        },
+        { environment.report(context.getString(R.string.bookmark_failed)) },
+    )
+    override val working get() = capture.working
+    override fun load(store: WatchActionStore?) = capture.load(store)
+    override fun bind(session: WatchSession) {
+        deactivate()
+        trigger = PhoneActionFeature(session, action)
+    }
+    override fun deactivate() = capture.cancel()
+    override fun onDisconnected() = deactivate()
+
+    override fun onEvent(event: WatchButtonEvent, assignment: ActionAssignment?) {
+        if (trigger?.requested(event, assignment) == true) request()
+    }
+
+    private fun request() {
+        if (environment.busy() || environment.disconnecting() || working) return
+        if (!environment.foreground() || !location.permitted()) {
+            environment.report(context.getString(R.string.bookmark_access))
+            return
+        }
+        environment.execute(action) { capture.capture() }
+    }
+
+    private fun open(intent: Intent) {
+        try {
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (
+            _: ActivityNotFoundException,
+        ) {
+            environment.report(context.getString(R.string.bookmark_open_failed))
+        }
+    }
+
+    @Composable
+    override fun rememberEditor(): ModuleEditor {
+        val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+        return object : ModuleEditor {
+            @Composable
+            override fun Guide() {
+                val place by capture.place.collectAsStateWithLifecycle()
+                val busy by capture.busy.collectAsStateWithLifecycle()
+                Text(stringResource(R.string.bookmark_foreground))
+                CompanionRow(stringResource(R.string.bookmark_allow), onClick = {
+                    permission.launch(
+                        arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION),
+                    )
+                })
+                CompanionRow(stringResource(R.string.bookmark_app_settings), onClick = {
+                    open(
+                        Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:${context.packageName}"),
+                        ),
+                    )
+                })
+                CompanionRow(stringResource(R.string.bookmark_capture), enabled = !busy, onClick = ::request)
+                place?.let { saved ->
+                    Text(stringResource(R.string.bookmark_coordinates, saved.latitude, saved.longitude))
+                    Text(stringResource(R.string.bookmark_accuracy, saved.accuracyMeters))
+                    Text(
+                        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)
+                            .format(Instant.ofEpochMilli(saved.capturedAt).atZone(ZoneId.systemDefault())),
+                    )
+                    CompanionRow(stringResource(R.string.bookmark_open), onClick = {
+                        val point = "${saved.latitude},${saved.longitude}"
+                        open(Intent(Intent.ACTION_VIEW, Uri.parse("geo:$point?q=$point")))
+                    })
+                    CompanionRow(stringResource(R.string.bookmark_clear), onClick = { capture.clear() })
+                } ?: Text(stringResource(R.string.bookmark_none))
+            }
+        }
+    }
+}

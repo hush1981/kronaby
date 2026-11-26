@@ -1,0 +1,48 @@
+# Testing on a real watch
+
+## Hardware so far
+
+One **Sekel A1000-1600**, Android 16 (API 36), firmware **20170502.01** (74 commands) and **20180515.01** (83 commands, via official-app update). No `device_type`/`target_id` in build info; on 20180515.01 layout comes from `cap`. No other model tested.
+
+Confirmed on the Sekel:
+
+- Bonded connect; discovery on both firmwares and after the update; cache hit (~5 s vs ~40 s); build-info decode.
+- Single vibration; two-pulse feedback (with a longer pause than the current 100 ms).
+- Tally hands (led to the current hour-hand scale).
+- Next departure hands and face restore (found the loading-frame and screen-off timing bugs, both fixed).
+- Buttons on 20180515.01: every gesture on all three buttons, except ultra long (crown only). On 20170502.01: only top/bottom presses and plain long press; crown silent (maybe official-app config).
+
+## How to test
+
+1. Install a debug build ([README](../README.md#build-from-source)). Stop the official Kronaby app or revoke its Nearby devices permission; it reacts to the same buttons (crown ultra long = its Find Phone).
+2. Note watch model, firmware (Settings → Tools → Diagnostics), phone and Android version.
+3. Connect in the foreground, wait for "Connected and ready".
+4. Diagnostics: **Vibrate once**, then the **button explorer** for each gesture/button. A dash = not observed, not unsupported.
+5. Reconnect: log should say the map came from cache. **Clear cached watch data** (disconnected) forces discovery.
+6. Test with the app open, then screen off with background on.
+7. Record expected vs observed; "GATT write completed" is not "the watch did it".
+
+Diagnostics log: last 300 entries, memory only. Export includes command map, sent packets, raw events, model, firmware, profile; excludes names, addresses, serials, notification content, coordinates, steps. Packets may contain alarm times: **review before attaching**.
+
+## Reporting
+
+Open a [hardware report](https://github.com/jonassjoh/kronaby/issues/new/choose) or see [Contributing](../.github/CONTRIBUTING.md#issues). Include model, firmware, phone, Android version and results. No addresses or serials.
+
+## Needs physical verification
+
+| Feature | To verify |
+|---|---|
+| [Connection](architecture/connection.md) | Background screen-off/app closed; recovery after reboot, process death, BT toggle, range loss, Doze; retry schedule; switching watches |
+| [Watch face](features/watch-face.md) | Each content type per dial; scales; DST/zone; Control time; dials off; Temporary dial timing |
+| [Tally counter](features/tally-counter.md) | All controls; range loss; rapid input; Vibrate on input; long idle |
+| [Media control](features/media-control.md) | Real players; volume repeat; screen off |
+| [Phone controls](features/phone-controls.md) | Find my phone under DND; ringer toggle; call silencing across dialers |
+| [Next departure](features/next-departure.md) | Screen-off duration; delay/error pulses; subdials; cancelled trips |
+| [Habit tracker](features/habit-tracker.md) | Date and zone changes |
+| [Location](features/location.md) | Permissions, providers, range-loss capture |
+| [Webhooks](features/webhooks.md) | 150/100 ms feedback; screen-off requests; IFTTT |
+| [Notifications](features/notifications.md) | Delivery, pulses; DND, quiet hours; calls; listener lifecycle; watch `dnd` |
+| [Alarms](features/alarms.md) | Firing, snooze, dismiss; empty list; Get moving |
+| [Activity](features/activity.md) | Counts; four-field replies; goal; 7-day import; Health Connect |
+| [Hand calibration](features/hand-calibration.md) | Everything (never sent) |
+| [Help and privacy](features/help-and-privacy.md) | Visual, large text, TalkBack |

@@ -1,0 +1,23 @@
+name: Hardware report
+description: Tell us which features work on your watch
+labels: [hardware]
+body:
+  - type: input
+    id: watch
+    attributes:
+      label: Watch model and firmware
+      description: Settings → Tools → Diagnostics shows both.
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone model and Android version
+  - type: textarea
+    id: works
+    attributes:
+      label: What works
+  - type: textarea
+    id: broken
+    attributes:
+      label: What does not work or behaves differently

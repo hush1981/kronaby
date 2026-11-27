@@ -303,14 +303,6 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
             }
         }
         pageItem {
-            Text(
-                stringResource(R.string.notification_delivery_limits),
-                Modifier.padding(top = 12.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        pageItem {
             SectionLabel(
                 stringResource(R.string.notification_other),
                 Modifier.padding(top = CompanionStyle.sectionGap - NotificationItemGap),

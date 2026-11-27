@@ -86,6 +86,7 @@
     <string name="tally_feedback_title">Vibrate on input</string>
     <string name="tally_feedback_description">A short watch vibration for each recognized gesture, including start, reset and exit. Release events do not vibrate.</string>
     <string name="section_watch">Watch</string>
+    <string name="section_features">Features</string>
     <string name="section_settings">Settings</string>
     <string name="settings_tools">Tools</string>
     <string name="button_test">Test buttons</string>

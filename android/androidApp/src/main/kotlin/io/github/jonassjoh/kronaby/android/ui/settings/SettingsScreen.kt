@@ -62,7 +62,7 @@ internal fun SettingsScreen(
             )
         }
     }
-    CompanionSection(stringResource(R.string.section_watch)) {
+    CompanionSection(stringResource(R.string.section_features)) {
         CompanionRow(stringResource(R.string.lost_watch_title), onClick = onLostWatch, trailing = {
             CompanionIcon(CompanionSymbol.CHEVRON)
         })
@@ -72,9 +72,13 @@ internal fun SettingsScreen(
         CompanionRow(stringResource(R.string.moving_heading), onClick = onGetMoving, trailing = {
             CompanionIcon(CompanionSymbol.CHEVRON)
         })
-        CompanionRow(stringResource(R.string.watch_quiet_title), onClick = onWatchQuietHours, trailing = {
-            CompanionIcon(CompanionSymbol.CHEVRON)
-        })
+        // Hidden once a connected watch has shown it lacks the dnd command.
+        val schedules by model.schedules.state.collectAsStateWithLifecycle()
+        if (state.connection != SessionState.READY || schedules.canSetQuietHours) {
+            CompanionRow(stringResource(R.string.watch_quiet_title), onClick = onWatchQuietHours, trailing = {
+                CompanionIcon(CompanionSymbol.CHEVRON)
+            })
+        }
     }
     model.modules.forEach { it.Recovery() }
     CompanionSection(stringResource(R.string.background_heading)) {

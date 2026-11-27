@@ -282,7 +282,7 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
             }
             else -> {
                 val available = apps.filter {
-                    it.packageName !in drafts && (
+                    it.canNotify && it.packageName !in drafts && (
                         it.label.contains(query, ignoreCase = true) ||
                             it.packageName.contains(query, ignoreCase = true)
                         )

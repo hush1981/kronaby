@@ -64,6 +64,9 @@
     <string name="background_unsupported">Background buttons require Android 12 and companion-device support.</string>
     <string name="background_connect_first">Connect a watch to enable background buttons.</string>
     <string name="background_ready">Android companion link active. Button actions can continue when you leave the app.</string>
+    <string name="background_starts_on_reconnect">Starts the next time the watch connects to the phone. To start now, turn Bluetooth off and on.</string>
+    <string name="bluetooth_settings">Bluetooth settings</string>
+    <string name="bluetooth_settings_unavailable">Bluetooth settings could not be opened.</string>
     <string name="background_waiting">Waiting for the watch to reconnect.</string>
     <string name="background_setup">Allow background connection</string>
     <string name="background_setup_description">Android asks once for permission to reach your watch while the app is closed.</string>

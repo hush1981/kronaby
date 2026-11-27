@@ -3,6 +3,7 @@ package io.github.jonassjoh.kronaby.android.ui.settings
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -97,9 +98,10 @@ internal fun SettingsScreen(
                 R.string.background_restore_needed
             recovery.exhausted -> R.string.background_retries_exhausted
             state.backgroundReady -> null
-            // Associated and connected works even before Android reports presence; nothing to explain.
+            // Android binds the companion service (which keeps this app awake in the background) only when the
+            // watch connects or appears. Approving while the official app holds the link means no such event yet.
             state.backgroundEnabled && state.backgroundAssociated &&
-                state.connection != SessionState.DISCONNECTED -> null
+                state.connection != SessionState.DISCONNECTED -> R.string.background_starts_on_reconnect
             state.backgroundEnabled && state.backgroundAssociated -> R.string.background_waiting
             else -> null
         }
@@ -120,6 +122,7 @@ internal fun SettingsScreen(
         if (state.backgroundEnabled && state.backgroundAssociated && !state.backgroundObserving) {
             CompanionRow(stringResource(R.string.background_restore), onClick = { onBackgroundChange(true) })
         }
+        if (explanation == R.string.background_starts_on_reconnect) BluetoothSettingsRow()
     }
     CompanionSection(stringResource(R.string.settings_tools)) {
         CompanionRow(
@@ -169,6 +172,22 @@ private fun SourceCodeRow() {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE_CODE_URL)))
             } catch (_: ActivityNotFoundException) {
                 Toast.makeText(context, R.string.source_code_open_failed, Toast.LENGTH_SHORT).show()
+            }
+        },
+        trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
+    )
+}
+
+@Composable
+private fun BluetoothSettingsRow() {
+    val context = LocalContext.current
+    CompanionRow(
+        stringResource(R.string.bluetooth_settings),
+        onClick = {
+            try {
+                context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(context, R.string.bluetooth_settings_unavailable, Toast.LENGTH_SHORT).show()
             }
         },
         trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },

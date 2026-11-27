@@ -146,6 +146,7 @@ class WatchRuntime(application: Application) {
     private val reconnectPolicy = ForegroundReconnectPolicy()
     private val companionManager = CompanionWatchManager(context)
     private val backgroundPreferences = BackgroundPreferences(context)
+    private var lastBindingNudge = 0L
     private val backgroundPolicy = CompanionBackgroundPolicy().apply {
         enabled = backgroundPreferences.enabled()
     }
@@ -550,6 +551,7 @@ class WatchRuntime(application: Application) {
         ensureBackgroundObservation()
         if (BluetoothPermissions.canConnect(context)) refreshKnownDevices()
         attemptRememberedConnection()
+        nudgeCompanionBinding()
     }
 
     fun reconnectRemembered() {
@@ -738,6 +740,7 @@ class WatchRuntime(application: Application) {
             refreshSavedWatches()
             refreshBackgroundState()
             ensureBackgroundObservation()
+            nudgeCompanionBinding()
         }
     }
 
@@ -1107,6 +1110,7 @@ class WatchRuntime(application: Application) {
         }
         if (enabled) ensureBackgroundObservation() else stopBackgroundObservation()
         refreshBackgroundState()
+        if (enabled) nudgeCompanionBinding()
         if (!enabled && !reconnectPolicy.isForeground) disconnectSession()
     }
 
@@ -1149,6 +1153,29 @@ class WatchRuntime(application: Application) {
             refreshBackgroundState()
             backgroundSetupFailed()
         }
+    }
+
+    /**
+     * Android binds the companion service, which keeps this process out of the cached state (frozen, wake locks
+     * ignored), only on a presence event. Approving while the official app already holds the link produces none.
+     * Re-registering the observation while the watch is connected makes Android check presence again.
+     */
+    private fun nudgeCompanionBinding() {
+        val saved = rememberedWatch ?: return
+        if (!backgroundPolicy.enabled || !backgroundPolicy.associated || backgroundPolicy.serviceBound) return
+        if (state.value.connection != SessionState.READY || !BluetoothPermissions.canConnect(context)) return
+        val now = SystemClock.elapsedRealtime()
+        if (lastBindingNudge != 0L && now - lastBindingNudge < BINDING_NUDGE_INTERVAL_MILLIS) return
+        lastBindingNudge = now
+        try {
+            companionManager.observe(saved.address, false)
+            companionManager.observe(saved.address, true)
+            observedAddress = saved.address
+            log("Asked Android to check watch presence again for background use")
+        } catch (_: Exception) {
+            observedAddress = null
+        }
+        refreshBackgroundState()
     }
 
     private fun stopBackgroundObservation() {
@@ -1210,5 +1237,6 @@ class WatchRuntime(application: Application) {
     private companion object {
         const val SCAN_DURATION_MILLIS = 15_000L
         const val CALIBRATION_INTERRUPTED = "interrupted"
+        const val BINDING_NUDGE_INTERVAL_MILLIS = 60_000L
     }
 }

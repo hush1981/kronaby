@@ -10,6 +10,32 @@ enum class RainPeriod { NEXT_HOUR, REST_OF_DAY }
 
 enum class UvPeriod { CURRENT_HOUR, DAILY_MAXIMUM }
 
+/**
+ * Dials this app may change. `comp_def` and `remote_data` are positional, so the lock is a prefix of the faces:
+ * all, the main dial only, or none. DialWriter enforces it for every dial write.
+ */
+enum class DialAccess {
+    ALL,
+    MAIN,
+    NONE,
+    ;
+
+    fun writableFaces(faceCount: Int): Int {
+        val faces = faceCount.coerceIn(0, DialWriter.MAX_FACES)
+        return when (this) {
+            ALL -> faces
+            MAIN -> faces.coerceAtMost(1)
+            NONE -> 0
+        }
+    }
+
+    companion object {
+        /** Choices that differ on this watch: a single-face watch has no separate "main dial only". */
+        fun options(faceCount: Int): List<DialAccess> =
+            if (faceCount <= 1) listOf(ALL, NONE) else entries.toList()
+    }
+}
+
 /** Zone identifiers are interpreted by the platform's current timezone database. */
 data class DialSettings(
     val content: DialContent = DialContent.TIME,
@@ -31,6 +57,7 @@ data class DialConfiguration(
     val dials: List<DialSettings> = List(3) { DialSettings() },
     // Off leaves clock and dials to another app, such as the official one, while keeping these settings.
     val controlled: Boolean = true,
+    val access: DialAccess = DialAccess.ALL,
 ) {
     init {
         require(dials.size == 3)

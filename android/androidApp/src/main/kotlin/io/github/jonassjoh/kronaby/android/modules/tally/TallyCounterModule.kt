@@ -69,8 +69,11 @@ class TallyCounterModule(
     private var preferences: TallyPreferences? = null
     private val displayUpdates = Channel<WatchSession>(Channel.CONFLATED)
     private val feedback = Channel<WatchSession>(FEEDBACK_QUEUE_CAPACITY)
-    val canDisplay get() = session?.state?.value == SessionState.READY &&
+    private val displayReady get() = session?.state?.value == SessionState.READY &&
         counterFeature?.availability()?.available == true
+
+    /** Starting needs the main dial; leaving and recovery do not, so a lock never strands a saved marker. */
+    val canDisplay get() = displayReady && dials.mainDialWritable
 
     init {
         environment.scope.launch {
@@ -202,7 +205,7 @@ class TallyCounterModule(
         mutableState.update {
             it.copy(
                 counter = it.counter.copy(active = false),
-                exiting = it.exiting || it.counter.active || (it.restoreRequired && canDisplay),
+                exiting = it.exiting || it.counter.active || (it.restoreRequired && displayReady),
             )
         }
         environment.changed()
@@ -210,7 +213,7 @@ class TallyCounterModule(
     }
 
     fun returnToTime() {
-        if (canDisplay && !environment.busy() && !environment.disconnecting()) deactivate()
+        if (displayReady && !environment.busy() && !environment.disconnecting()) deactivate()
     }
 
     private fun requestDisplay() {
@@ -225,7 +228,7 @@ class TallyCounterModule(
     }
 
     override suspend fun cleanup() = mutex.withLock {
-        if (state.value.restoreRequired && canDisplay) {
+        if (state.value.restoreRequired && displayReady) {
             try {
                 check(dials.restore(action, cleanup = true))
                 markRestore(false)
@@ -271,6 +274,7 @@ class TallyCounterModule(
 
             @Composable
             override fun Settings(editable: Boolean) {
+                if (!dials.mainDialWritable) Text(stringResource(R.string.dial_main_locked))
                 CompanionSwitchRow(
                     stringResource(R.string.tally_feedback_title),
                     stringResource(R.string.tally_feedback_description),
@@ -303,7 +307,7 @@ class TallyCounterModule(
                 CompanionRow(
                     stringResource(if (current.counter.active) R.string.tally_exit else R.string.return_to_time),
                     onClick = { if (active) deactivate() else returnToTime() },
-                    enabled = canDisplay && !host.busy,
+                    enabled = displayReady && !host.busy,
                 )
             }
         }

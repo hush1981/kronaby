@@ -2,6 +2,7 @@ package io.github.jonassjoh.kronaby.android.dial
 
 import io.github.jonassjoh.kronaby.android.persistence.ModuleConfiguration
 import io.github.jonassjoh.kronaby.android.persistence.ModulePreferences
+import io.github.jonassjoh.kronaby.core.dial.DialAccess
 import io.github.jonassjoh.kronaby.core.dial.DialConfiguration
 import io.github.jonassjoh.kronaby.core.dial.DialContent
 import io.github.jonassjoh.kronaby.core.dial.DialSettings
@@ -52,6 +53,7 @@ internal class DialPreferences(private val store: ModulePreferences) {
             timeZone = selectedZone,
             dials = dials.map { it ?: DialSettings(zone = zone, homeZone = zone) },
             controlled = store.boolean("dial.controlled", true),
+            access = DialAccess.entries.firstOrNull { it.name == store.string(ACCESS) } ?: DialAccess.ALL,
         )
     }
 
@@ -62,6 +64,7 @@ internal class DialPreferences(private val store: ModulePreferences) {
             writer.boolean("dial.follow_phone", value.followPhone)
             writer.boolean("dial.controlled", value.controlled)
             writer.string("dial.timezone", value.timeZone)
+            writer.string(ACCESS, value.access.name)
             value.dials.forEachIndexed { index, dial -> writer.string("dial.$index", DialSettingsCodec.encode(dial)) }
         },
     )
@@ -81,4 +84,8 @@ internal class DialPreferences(private val store: ModulePreferences) {
             writer.string("dial.weather.zone", location.zone)
         },
     )
+
+    private companion object {
+        const val ACCESS = "dial.access"
+    }
 }

@@ -76,7 +76,7 @@ class TemporaryDialModule(
         val session = target ?: return
         if (!dials.state.value.configuration.active || !dials.state.value.canSetDials ||
             !dials.supports(selected.content, dialIndex) ||
-            dialIndex !in 0 until dials.state.value.capabilities.faceCount
+            dialIndex !in 0 until dials.state.value.capabilities.faceCount || dials.state.value.dialLocked(dialIndex)
         ) {
             environment.report(context.getString(R.string.dial_temporary_prerequisite))
             return
@@ -137,7 +137,7 @@ class TemporaryDialModule(
                 DialChoice(
                     stringResource(R.string.dial_target),
                     index,
-                    (0 until dialState.capabilities.faceCount.coerceAtLeast(1)).toList(),
+                    (0 until dialState.capabilities.faceCount.coerceAtLeast(1)).filterNot(dialState::dialLocked),
                     { stringResource(if (it == 0) R.string.dial_main else R.string.dial_sub, it) },
                     editable,
                     { index = it },

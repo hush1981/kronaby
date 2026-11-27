@@ -1,10 +1,14 @@
 package io.github.jonassjoh.kronaby.core
 
+import io.github.jonassjoh.kronaby.core.actions.FeatureAvailability
 import io.github.jonassjoh.kronaby.core.actions.FeatureRegistry
 import io.github.jonassjoh.kronaby.core.actions.TallyCounter
 import io.github.jonassjoh.kronaby.core.actions.TallyCounterFeature
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
+import io.github.jonassjoh.kronaby.core.actions.WatchFeature
 import io.github.jonassjoh.kronaby.core.connection.WatchCommandClient
+import io.github.jonassjoh.kronaby.core.dial.DialWriter
+import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.dial.syncModuleDisplay
 import io.github.jonassjoh.kronaby.core.protocol.MessagePack
 import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
@@ -44,15 +48,16 @@ class FeatureRegistryTest {
     fun disabledModuleDisplayIsSkippedButHostCleanupStillReturnsToTime() = runTest {
         val commands = Commands()
         val tally = TallyCounterFeature(commands)
+        val display = DialWriter(commands) { 3 }
         val registry = FeatureRegistry(listOf(tally)) { false }
         var restoreRequired = false
-        tally.syncDisplay({ TallyCounter(61, true) }, { registry.execute(tally.action) {} }, { restoreRequired }) {
+        display.syncDisplay({ TallyCounter(61, true) }, { registry.execute(tally.action) {} }, { restoreRequired }) {
             restoreRequired =
                 it
         }
         assertTrue(commands.writes.isEmpty())
         restoreRequired = true
-        tally.syncDisplay({ TallyCounter(61) }, { registry.execute(tally.action) {} }, { restoreRequired }) {
+        display.syncDisplay({ TallyCounter(61) }, { registry.execute(tally.action) {} }, { restoreRequired }) {
             restoreRequired =
                 it
         }
@@ -68,8 +73,9 @@ class FeatureRegistryTest {
         var restoreRequired = false
         val markers = mutableListOf<Boolean>()
         val tally = TallyCounterFeature(commands)
+        val display = DialWriter(commands) { 3 }
         val registry = FeatureRegistry(listOf(tally)) { enabled }
-        tally.syncDisplay({ counter }, { registry.execute(tally.action) {} }, { restoreRequired }) {
+        display.syncDisplay({ counter }, { registry.execute(tally.action) {} }, { restoreRequired }) {
             markers += it
             restoreRequired = it
             if (it) {
@@ -82,18 +88,17 @@ class FeatureRegistryTest {
     }
 
     @Test
-    fun lifecycleCleanupResetsDisabledInstancesForTheNextEnabledSession() = runTest {
-        val commands = Commands()
-        var enabled = true
-        val tally = TallyCounterFeature(commands)
-        val registry = FeatureRegistry(listOf(tally)) { enabled }
-        tally.show(TallyCounter(7, true))
-        commands.writes.clear()
-        enabled = false
-        registry.onDisconnected()
-        enabled = true
-        tally.show(TallyCounter(8, true))
-        assertEquals(2, commands.writes.size)
+    fun lifecycleCleanupReachesDisabledInstancesForTheNextEnabledSession() {
+        var disconnected = 0
+        val feature = object : WatchFeature {
+            override val action = WatchAction.TALLY_COUNTER
+            override fun availability() = FeatureAvailability(emptySet())
+            override fun onDisconnected() {
+                disconnected++
+            }
+        }
+        FeatureRegistry(listOf(feature)) { false }.onDisconnected()
+        assertEquals(1, disconnected)
     }
 
     private class Commands : WatchCommandClient {
@@ -109,7 +114,7 @@ class FeatureRegistryTest {
         }
     }
 
-    private suspend fun TallyCounterFeature.syncDisplay(
+    private suspend fun DialWriter.syncDisplay(
         counter: () -> TallyCounter,
         eligible: () -> Boolean,
         restoreRequired: () -> Boolean,
@@ -118,8 +123,8 @@ class FeatureRegistryTest {
         active = { counter().active },
         eligible = eligible,
         restoreRequired = restoreRequired,
-        show = { show(counter()) },
-        restore = ::returnToTime,
+        show = { showMain(HandAngles(counter().hourDegrees, counter().minuteDegrees)) },
+        restore = { returnToTime() },
         markRestore = markRestore,
     )
 }

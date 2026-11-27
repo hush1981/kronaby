@@ -78,7 +78,7 @@ class StepsDialTest {
                 packets += command to MessagePack.decode(encode(if (command == WatchCommand.REMOTE_DATA) 301 else 302))
             }
         }
-        val writer = DialWriter(watch)
+        val writer = DialWriter(watch) { 3 }
         writer.show(listOf(5, 4), null, null)
         assertEquals<List<Pair<WatchCommand, Any?>>>(
             listOf(WatchCommand.DEFAULT_COMPLICATIONS to mapOf(302L to listOf(5L, 4L))),

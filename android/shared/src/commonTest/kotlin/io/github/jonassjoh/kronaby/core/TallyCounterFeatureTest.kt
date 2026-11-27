@@ -15,7 +15,6 @@ import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -56,43 +55,6 @@ class TallyCounterFeatureTest {
         assertEquals(TallyCounter(0, true), feature.onEvent(active, event, assignment))
         assertEquals(TallyCounter(0, true), feature.reset(active))
         assertEquals(initial, feature.exit(active))
-    }
-
-    @Test
-    fun exitingAndReenteringSelectsRemoteDisplayAgain() = runTest {
-        val commands = Commands()
-        val feature = TallyCounterFeature(commands)
-        feature.show(TallyCounter(60, true))
-        feature.returnToTime()
-        commands.writes.clear()
-
-        feature.show(TallyCounter(61, true))
-        assertEquals<List<Any?>>(
-            listOf(mapOf(201L to listOf(6L, 6L)), mapOf(200L to listOf(3L))),
-            commands.writes,
-        )
-    }
-
-    @Test
-    fun disconnectClearsDisplayStateAndFeaturesDoNotShareIt() = runTest {
-        val commands = Commands()
-        val feature = TallyCounterFeature(commands)
-        feature.show(TallyCounter(60, true))
-        commands.writes.clear()
-        feature.onDisconnected()
-        feature.show(TallyCounter(61, true))
-        assertEquals(2, commands.writes.size)
-
-        val otherWatch = Commands()
-        TallyCounterFeature(otherWatch).show(TallyCounter(61, true))
-        assertEquals(2, otherWatch.writes.size)
-    }
-
-    @Test
-    fun inactiveCounterCannotAccidentallyMoveTheHands() = runTest {
-        val commands = Commands()
-        assertFailsWith<IllegalArgumentException> { TallyCounterFeature(commands).show(TallyCounter()) }
-        assertEquals(emptyList(), commands.writes)
     }
 
     private class Commands(feedback: Boolean = false) : WatchCommandClient {

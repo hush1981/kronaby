@@ -130,6 +130,8 @@ class TallyModuleLifecycleTest {
         val restoring = CompletableDeferred<Unit>()
         val finish = CompletableDeferred<Unit>()
         var succeeds = true
+        override val mainDialWritable = true
+
         override suspend fun showMainHands(hands: HandAngles, owner: WatchAction): Boolean {
             shown.complete(Unit)
             return true

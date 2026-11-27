@@ -84,7 +84,7 @@ class DepartureDisplayTest {
     @Test
     fun resultDuringGattWriteWaitsForFrameWithoutClosingTransportThenRestoresAfterFifteenSeconds() = runTest {
         val watch = SuspendedWatch()
-        val writer = DialWriter(watch)
+        val writer = DialWriter(watch) { 3 }
         var resultShownAt: Long? = null
         var restoredAt: Long? = null
         val job = launch {
@@ -130,7 +130,7 @@ class DepartureDisplayTest {
     @Test
     fun cancellingDuringGattWriteFinishesFrameBeforeRestorationWithoutShowingResult() = runTest {
         val watch = SuspendedWatch()
-        val writer = DialWriter(watch)
+        val writer = DialWriter(watch) { 3 }
         var restored = false
         val job = launch {
             displayDepartures(

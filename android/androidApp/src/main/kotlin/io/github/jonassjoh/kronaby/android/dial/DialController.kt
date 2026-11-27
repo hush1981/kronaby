@@ -63,7 +63,13 @@ data class DialState(
     val busy: Boolean = false,
     val message: Int? = null,
     val previews: List<String> = emptyList(),
-)
+) {
+    /** Faces the saved lock lets this app change; an unknown face count assumes the protocol's three. */
+    val writableFaces: Int get() = configuration.access.writableFaces(capabilities.faceCount)
+
+    fun dialLocked(index: Int): Boolean =
+        index >= configuration.access.writableFaces(capabilities.faceCount.takeIf { it > 0 } ?: DialWriter.MAX_FACES)
+}
 
 /** One serialized owner for persistent dials and temporary overrides, separate from button dispatch. */
 class DialController(
@@ -135,7 +141,8 @@ class DialController(
 
     fun bind(target: WatchSession) {
         session = target
-        writer = DialWriter(target)
+        // Every dial write goes through this writer, which applies the saved lock at write time.
+        writer = DialWriter(target) { state.value.writableFaces }
         lastClockWrite = 0
         lastFrame = null
     }
@@ -222,9 +229,10 @@ class DialController(
             state.value.canSetPhoneBattery && percentageDialSlotAvailable(state.value.capabilities, index)
     }
 
+    /** Locked dials are never written, so their saved content does not need to be supported. */
     private fun supported(configuration: DialConfiguration): Boolean {
         if (!state.value.canSetClock) return false
-        val count = state.value.capabilities.faceCount.coerceAtLeast(1)
+        val count = configuration.access.writableFaces(state.value.capabilities.faceCount.coerceAtLeast(1))
         val dials = configuration.dials.take(count)
         if (!state.value.canSetDials) return dials.all { dialFeature(it.content).requirement == DialRequirement.CLOCK }
         if (!dials.withIndex().all { (index, dial) -> supports(dial.content, index) }) return false
@@ -276,14 +284,16 @@ class DialController(
             ownership.allows(owner) && (cleanup || !disconnecting()) &&
             (host.value.activeAction == null || host.value.activeAction == owner)
 
+    override val mainDialWritable: Boolean get() = state.value.writableFaces >= 1
+
     /** Fixed main-hand display also works before the user has configured a saved watch face. */
     override suspend fun showMainHands(hands: HandAngles, owner: WatchAction): Boolean {
         val target = session ?: return false
+        if (!mainDialWritable) return false
         return mutex.withLock {
             if (!eligible(target, owner, false) || !ownership.claim(owner)) return@withLock false
             lastFrame = null
             checkNotNull(writer).showMain(hands)
-            true
         }
     }
 
@@ -294,7 +304,7 @@ class DialController(
         hands: HandAngles? = null,
     ): Boolean {
         if (!state.value.configuration.active || !state.value.canSetDials ||
-            index !in 0 until state.value.capabilities.faceCount || !supports(settings.content, index) ||
+            index !in 0 until state.value.writableFaces || !supports(settings.content, index) ||
             (hands != null && !state.value.canSetWeather)
         ) {
             return false
@@ -313,7 +323,7 @@ class DialController(
     /** Generic fixed-hand override; slots after the supplied prefix keep their saved content. */
     suspend fun showTemporaryHands(hands: List<HandAngles>, owner: WatchAction): Boolean {
         if (!state.value.configuration.active || !state.value.canSetWeather || hands.isEmpty() ||
-            hands.size > state.value.capabilities.faceCount
+            hands.size > state.value.writableFaces
         ) {
             return false
         }
@@ -340,6 +350,7 @@ class DialController(
                 override = null
                 temporaryHands = emptyMap()
                 lastFrame = null
+                // A locked main dial is left alone; there is nothing this app may restore there.
                 if (!state.value.configuration.active) checkNotNull(writer).returnToTime()
                 true
             }
@@ -357,7 +368,7 @@ class DialController(
     private suspend fun sync(owner: WatchAction? = null, cleanup: Boolean = false): Boolean {
         val target = session ?: return false
         if (!eligible(target, owner, cleanup) || (host.value.busy && !cleanup)) return false
-        val savedDials = state.value.configuration.dials.take(state.value.capabilities.faceCount)
+        val savedDials = state.value.configuration.dials.take(state.value.writableFaces)
         if (!cleanup && state.value.configuration.active &&
             (
                 savedDials.any { dialFeature(it.content).usesWeather } ||
@@ -384,7 +395,7 @@ class DialController(
             }
             mutableState.value = state.value.copy(busy = true)
             try {
-                val count = state.value.capabilities.faceCount.coerceAtLeast(1)
+                val count = configuration.access.writableFaces(state.value.capabilities.faceCount)
                 val selected = configuration.dials.take(count)
                 val usesWeather = selected.any { dialFeature(it.content).usesWeather }
                 if (!eligible(target, owner, cleanup)) return@withLock false
@@ -474,7 +485,7 @@ class DialController(
                 if (!eligible(target, owner, cleanup)) return@withLock false
                 val lastRemote = modes.indexOfLast { it in REMOTE_MODES }
                 val frame = DialFrame(modes, hands.take(lastRemote + 1).takeIf { remote }, timezone)
-                if (frame != lastFrame || remote) {
+                if (modes.isNotEmpty() && (frame != lastFrame || remote)) {
                     // Remote values refresh before the watch's remote-data timeout, even when unchanged.
                     writer.show(frame.modes, frame.hands, frame.timezone)
                     lastFrame = frame

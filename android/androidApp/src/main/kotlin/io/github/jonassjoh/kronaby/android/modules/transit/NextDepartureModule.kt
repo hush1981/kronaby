@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.dial.DialController
 import io.github.jonassjoh.kronaby.android.modules.ModuleEditor
@@ -79,7 +80,7 @@ class NextDepartureModule(
         val session = target ?: return
         val route = settings.route()
         if (route == null || !dials.state.value.configuration.active || !dials.state.value.canSetWeather ||
-            trigger?.availability()?.available != true
+            dials.state.value.dialLocked(0) || trigger?.availability()?.available != true
         ) {
             environment.report(context.getString(R.string.transit_prerequisite))
             return
@@ -100,7 +101,8 @@ class NextDepartureModule(
                 }
                 timing("request started")
                 try {
-                    val count = if (settings.multipleDials) dials.state.value.capabilities.faceCount else 1
+                    // Following departures use only small dials this app may change.
+                    val count = if (settings.multipleDials) dials.state.value.writableFaces.coerceAtLeast(1) else 1
                     displayDepartures(
                         seconds = displaySeconds,
                         fetch = { service.departures(route, Instant.now().epochSecond) },
@@ -200,6 +202,7 @@ class NextDepartureModule(
 
     @Composable
     override fun rememberEditor(): ModuleEditor {
+        val dialState by dials.state.collectAsStateWithLifecycle()
         var originId by rememberSaveable { mutableStateOf(settings.originId) }
         var originName by rememberSaveable { mutableStateOf(settings.originName) }
         var destinationId by rememberSaveable { mutableStateOf(settings.destinationId) }
@@ -261,7 +264,11 @@ class NextDepartureModule(
                     destinationId = it.id
                     destinationName = it.displayName
                 }
-                TitleSwitchRow(stringResource(R.string.transit_multiple_dials), multiple, editable) { multiple = it }
+                if (!dialState.dialLocked(1)) {
+                    TitleSwitchRow(stringResource(R.string.transit_multiple_dials), multiple, editable) {
+                        multiple = it
+                    }
+                }
                 CompanionSwitchRow(
                     stringResource(R.string.transit_warn_delay),
                     stringResource(R.string.transit_warn_delay_description),

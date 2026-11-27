@@ -70,7 +70,7 @@ class DayOfWeekDialTest {
                 packets += command to MessagePack.decode(encode(431))
             }
         }
-        val writer = DialWriter(client)
+        val writer = DialWriter(client) { 3 }
         writer.show(listOf(0, 28), null, null)
         writer.show(listOf(0, 4), null, null)
         writer.show(listOf(0, 28), null, null)

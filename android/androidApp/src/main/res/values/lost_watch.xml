@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="lost_watch_title">Location after connection loss</string>
-    <string name="lost_watch_explanation">Optionally save this phone’s location after an unexpected watch disconnection. This is an approximate search starting point, not the watch’s GPS location. The phone may have moved before the location was recorded. Old saved locations remain dated until replaced or cleared.</string>
+    <string name="lost_watch_explanation">Saves where your phone was when the watch disconnects unexpectedly, to help you find it.</string>
     <string name="lost_watch_enable">Save location after connection loss</string>
-    <string name="lost_watch_foreground">Only while the app stays open. Waits 10 seconds after loss; reconnecting cancels the request. Manual disconnect and closing the app do not record a place.</string>
+    <string name="lost_watch_foreground">Only while the app is open.</string>
     <string name="lost_watch_permission">Allow location access first, then enable this option.</string>
     <string name="lost_watch_failed">Could not save a location. Any previous saved location is kept.</string>
     <string name="lost_watch_waiting">Waiting for a phone location…</string>

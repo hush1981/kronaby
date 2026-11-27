@@ -20,7 +20,7 @@ Count with the buttons; main-dial hands show the count. Count and settings per w
 1. Recovery marker durably saved before the first display change.
 2. `remote_data` angles, then `comp_def` main dial → remote (3). Later changes send angles only; one pair, so subdials and crown complication untouched.
 3. A single worker sends the latest count; intermediate positions may be skipped.
-4. Exit: main dial → time (5), then saved face if any.
+4. Exit: Managed → saved face; Only after temporary displays → Return-to face; Off or no saved face → main dial time (5). Unavailable to start when the main dial is locked.
 
 - If the connection drops before restoring, the marker stays: **Return to time** appears after reconnect and blocks new sessions until it succeeds. Never resumes counting.
 - Needs `comp_def` and `remote_data`. No permissions. Prefs: `tally.value`, `tally.vibrate_on_input`, `display.restore_time`.

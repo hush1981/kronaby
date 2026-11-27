@@ -1,11 +1,17 @@
 # Watch face
 
-Per-dial content, saved per watch and reapplied on reconnect. Temporary dial shows other content briefly, then restores the saved face.
+Per-dial content, saved per watch. Temporary dial shows other content briefly, then restores the saved face. The official Kronaby app also writes dials and time, so each watch chooses how much this app does.
 
 ## Setup
 
-- Nothing is written until a face is saved for that watch; connecting only reads capabilities.
-- **Control time and dials** (default on; turning it on again shows the official-app warning). Off: no clock, mode, remote-data or zone writes; Temporary dial and Next departure unavailable; tally still returns to time. One global switch because `comp_def` always carries every dial's mode and modes can't be read back.
+- **Watch face control** (per watch, selector with descriptions; modes can't be read back, so this app either owns the face or stays away from it):
+  - **Managed by this app**: writes the saved face and clock on save, connect, after every action, on Android time/zone/date changes, hourly and in the 30 s loop. Choosing it shows the official-app warning.
+  - **Only after temporary displays** (default; also for any watch without a saved face, with every dial returning to normal time): no writes on connect, save, actions, broadcasts, hourly or in the loop; never `datetime` or `timezone`. Temporary dial and Next departure work; when they end, the chosen **Return to** face is written once. Return-to choices are watch-owned only (Time, Date, Day of week, Step progress, as supported per dial); remote content needs continuous writes. Other saved choices fall back to Time but are kept for Managed. Native world time (needs `timezone`) is unavailable here; world time on a temporary dial needs remote hands.
+  - **Off**: no dial or clock writes; Temporary dial and Next departure unavailable. Tally still shows its count and returns the main dial to time (5).
+  - Migration from the old **Control time and dials** switch (`dial.controlled`): on → Managed, off → Off; no saved face → Only after temporary displays. The new value is stored as `dial.mode`.
+- **Dials this app may change** (per watch, every mode): All / Main dial only / None; a one-face watch offers All / None. `comp_def` and `remote_data` are positional, so this is a prefix length (`writableFaces` 3/2/1/0, clamped to the face count). `DialWriter` truncates every mode list and hand-pair list to it and writes nothing at 0, reporting not-written. `datetime` is not a dial and follows the mode only. Stored as `dial.access`.
+  - Locked main dial: Temporary dial, Next departure and the tally's start are unavailable (explained in their settings or prerequisite toast). Locked small dials are hidden in the Managed editor, the Return-to rows, Temporary dial's target list and Next departure's "following departures" switch. A recovery restore never fails because of the lock; it simply writes nothing there.
+  - A shorter `comp_def` is assumed to leave later faces untouched, as the tally's main-only `[3]`/`[5]` already relies on. **Needs hardware verification** for 2- and 3-face lists on each model; a watch that resets omitted faces would defeat the lock.
 
 ## Content
 
@@ -29,16 +35,16 @@ Per-dial content, saved per watch and reapplied on reconnect. Temporary dial sho
 
 ## Temporary dial
 
-Button module: dial, content, duration (1–300 s, default 10). Needs a saved face. Countdown starts after the write; repeat presses don't extend. Owns the display. Timeout, disable, cancel and disconnect restore; after process death, restored on next connection.
+Button module: dial, content, duration (1–300 s, default 10). Needs Managed with a saved face, or Only after temporary displays, and the target dial allowed. Countdown starts after the write; repeat presses don't extend. Owns the display. Timeout, disable, cancel and disconnect restore; after process death, restored on next connection.
 
 ## How it works
 
 - `comp_def` modes: time 5, world 1, date 0, steps 4, weekday 28, remote 3 (main) / 10 (subdial 1) / 36 (subdial 2). Unchanged native modes not rewritten.
 - `remote_data`: angle pairs up to the last visible remote dial, preserving slot 4 (crown double-press complication).
 - `datetime`: local time, plus UTC offset if `cap` field 37. `timezone`: native world-time offset.
-- Clock sync on save, connect, Android time/zone change, hourly. 30 s loop refreshes remote data and catches DST; DST changes while disconnected apply on reconnect.
-- Only legacy `complications` command → clock sync only. Unknown layouts → no dial writes.
-- `DialController`: zones, forecasts, serialized writes, per-watch reconciliation. `DialWriter`: encoding. Each content is a `DialFeature`.
+- Managed only: clock sync on save, connect, Android time/zone change, hourly. 30 s loop refreshes remote data and catches DST; DST changes while disconnected apply on reconnect.
+- Only legacy `complications` command → clock sync only (Managed). Unknown layouts → no dial writes.
+- `DialController`: zones, forecasts, serialized writes, per-watch reconciliation; asks `syncPlan(trigger)` (`WatchFaceMode.kt`) before every write. `DialWriter`: encoding and the dial lock; the only code that sends `comp_def` or `remote_data` (`DialWriteBoundaryTest` fails otherwise). Each content is a `DialFeature`.
 
 ## Weather data
 
@@ -47,12 +53,12 @@ Button module: dial, content, duration (1–300 s, default 10). Needs a saved fa
 
 ## Limits
 
-Remote hands and return to time seen on the Sekel (via tally, Next departure). Content types, subdial scales, world/home time and DST unchecked; see [hardware testing](../hardware-testing.md).
+Remote hands and return to time seen on the Sekel (via tally, Next departure). Content types, subdial scales, world/home time and DST unchecked. Unverified: the three modes alongside the official app, and that a shorter `comp_def` leaves later faces untouched (the lock depends on it); see [hardware testing](../hardware-testing.md).
 
 ## Code
 
-- `core/dial/`: `DialConfiguration.kt`, `DialCapabilities.kt`, `DialWriter.kt`, `DateDialSupport.kt`, `DayOfWeekDialSupport.kt`, `StepsDialSupport.kt`, `PercentageDialSupport.kt`, `UvDialScale.kt`, `WeatherSnapshot.kt`.
+- `core/dial/`: `DialConfiguration.kt` (incl. `DialAccess`), `WatchFaceMode.kt`, `DialCapabilities.kt`, `DialWriter.kt`, `DateDialSupport.kt`, `DayOfWeekDialSupport.kt`, `StepsDialSupport.kt`, `PercentageDialSupport.kt`, `UvDialScale.kt`, `WeatherSnapshot.kt`.
 - `core/actions/TemporaryDialFeature.kt`, `TemporaryDialDisplay.kt`.
 - `android/dial/`: `DialController.kt`, `DialClock.kt`, `DialPreferences.kt`, `DialPresentation.kt`, `OpenMeteoWeather.kt`, `PhoneBatterySource.kt`.
-- `android/modules/dial/TemporaryDialModule.kt`, `android/ui/dial/WatchFaceEditor.kt`, `DialSettingsEditor.kt`.
-- Tests: `DialFeatureTest`, `DialSessionTest`, `DialWriterTest`, `DateDialTest`, `DayOfWeekDialTest`, `StepsDialTest`, `UvDialTest`, `PhoneBatteryDialTest`, `TemporaryDialFeatureTest` (shared); `DialClockTest`, `DialPreferencesTest`, `TemporaryDisplayPowerTest` (Android).
+- `android/modules/dial/TemporaryDialModule.kt`, `android/ui/dial/WatchFaceEditor.kt`, `WatchFaceControls.kt`, `DialSettingsEditor.kt`; `ui/designsystem/OfficialAppSwitch.kt` (`OfficialAppConfirmation`).
+- Tests: `DialFeatureTest`, `DialSessionTest`, `DialWriterTest`, `DateDialTest`, `DayOfWeekDialTest`, `StepsDialTest`, `UvDialTest`, `PhoneBatteryDialTest`, `TemporaryDialFeatureTest`, `WatchFaceModeTest` (shared); `DialClockTest`, `DialPreferencesTest`, `DialWriteBoundaryTest`, `TemporaryDisplayPowerTest`, `WatchFaceEditorTest` (Android).

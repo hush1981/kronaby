@@ -29,7 +29,7 @@
 | Bluetooth off | Cleanup, no pause; one foreground attempt when back |
 | Lost in background | Bounded attempts (below) |
 
-Reconnect replays nothing (tally stays off, with Return to time if cleanup failed). The saved face is reapplied; unknown alarms and step goals are never overwritten.
+Reconnect replays nothing (tally stays off, with Return to time if cleanup failed). The saved face is reapplied in Managed mode only; unknown alarms and step goals are never overwritten.
 
 ## Background operation
 

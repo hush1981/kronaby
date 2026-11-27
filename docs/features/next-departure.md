@@ -1,10 +1,10 @@
 # Next departure
 
-Button module: hands show the next departure for a saved SL/Waxholmsbolaget route. Needs Watch face's **Control time and dials**.
+Button module: hands show the next departure for a saved SL/Waxholmsbolaget route. Needs Watch face control set to Managed (with a saved face) or Only after temporary displays, and the main dial allowed under **Dials this app may change**.
 
 ## Settings (per watch and module copy)
 
-Origin and destination stops; allowed modes (commuter train, metro, tram/local train, bus, ferry, on-demand, national train, accessible bus); following departures on subdials; vibrate for delays; error pulses 0–5 (default 3); duration 1–300 s (default 15).
+Origin and destination stops; allowed modes (commuter train, metro, tram/local train, bus, ferry, on-demand, national train, accessible bus); following departures on subdials (hidden when small dials are locked; only allowed dials are used); vibrate for delays; error pulses 0–5 (default 3); duration 1–300 s (default 15).
 
 ## How it works
 
@@ -12,7 +12,7 @@ Origin and destination stops; allowed modes (commuter train, metro, tram/local t
 2. SL Journey-planner v2, up to 3 journeys. Every transit leg must use an allowed mode; walking-only dropped.
 3. Time = first transit boarding; realtime if supplied, else scheduled. Past and duplicate boardings removed.
 4. First → main dial (12-hour, Stockholm time); 2nd/3rd → subdials if enabled. Other dials keep saved content.
-5. Countdown starts after the write, then the saved face is restored.
+5. Countdown starts after the write, then the saved face (Managed) or the Return-to face (Only after temporary displays) is restored.
 
 - Cancelled excluded (`isCancelled`, or `CANCELLED`/`DELETED` on journey, leg or stop); may be incomplete since SL's schema doesn't list all realtime fields.
 - Delay ≥ 60 s on any shown departure: one 150 ms pulse.

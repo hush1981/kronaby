@@ -33,7 +33,7 @@ Open a [hardware report](https://github.com/jonassjoh/kronaby/issues/new/choose)
 | Feature | To verify |
 |---|---|
 | [Connection](architecture/connection.md) | Background screen-off/app closed; recovery after reboot, process death, BT toggle, range loss, Doze; retry schedule; switching watches |
-| [Watch face](features/watch-face.md) | Each content type per dial; scales; DST/zone; Control time; dials off; Temporary dial timing |
+| [Watch face](features/watch-face.md) | Each content type per dial; scales; DST/zone; each Watch face control mode with the official app installed; Main dial only lock leaves small dials untouched (shorter `comp_def`); Temporary dial timing |
 | [Tally counter](features/tally-counter.md) | All controls; range loss; rapid input; Vibrate on input; long idle |
 | [Media control](features/media-control.md) | Real players; volume repeat; screen off |
 | [Phone controls](features/phone-controls.md) | Find my phone under DND; ringer toggle; call silencing across dialers |

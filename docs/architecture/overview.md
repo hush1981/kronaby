@@ -8,7 +8,7 @@
 | Session | `core/connection/WatchSession.kt` | Discovery, identification, capabilities, serialized queue, events |
 | Runtime | `android/app/WatchRuntime.kt` | Owns Bluetooth, session, watch, module binding; app-scoped |
 | Modules | `android/modules/…` | One folder per button module, listed in `ModuleCatalogue.kt` |
-| Dial controller | `android/dial/DialController.kt` | Sole writer of face and hand packets |
+| Dial controller | `android/dial/DialController.kt` | Sole writer of face and hand packets, via `DialWriter` |
 | Companion controllers | `android/schedules/`, `activity/`, `notifications/`, `calibration/`, `location/` | Non-button features |
 | UI | `android/ui/…` | Compose; shared components in `ui/designsystem/` |
 
@@ -39,7 +39,8 @@ Shared features depend on `WatchCommandClient` and small platform interfaces. `C
 
 ## Display ownership
 
-- `core/dial/DialWriter.kt` encodes; `DialController` serializes all display writes.
+- `core/dial/DialWriter.kt` encodes and enforces the per-watch dial lock (writable prefix); it is the only sender of `comp_def`/`remote_data` (`DialWriteBoundaryTest`). `DialController` owns the one writer and serializes all display writes; the watch-face mode (`WatchFaceMode.kt`, `syncPlan`) decides when it may write.
+- Modules never hold their own writer: tally uses `WatchHandDisplay` (`mainDialWritable`, `showMainHands`, `restore`); Temporary dial and Next departure use `DialController`. Each reports itself unavailable when its dial is locked.
 - `core/dial/DisplayOwnership.kt`: only the current owner may change or restore. Restore checks ownership before clearing overrides and releases only after writes succeed. Cleanup uses cached weather.
 - `ModuleTask`: cancellable temporary mode; restoration is non-cancellable; no new job until cleanup finishes.
 - `syncModuleDisplay`: writes a recovery marker before the first display write, restores the full face before clearing it (tally).

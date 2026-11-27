@@ -146,8 +146,6 @@ internal fun rememberMovingEditor(controller: ScheduleController, host: LabState
                     onClick = { save() },
                 )
             }
-            Text(stringResource(R.string.moving_preset))
-            Text(stringResource(R.string.schedule_existing_alerts))
         }
     }
 }

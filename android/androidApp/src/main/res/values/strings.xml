@@ -120,8 +120,6 @@
     <string name="moving_heading">Get moving</string>
     <string name="moving_enabled">Inactivity reminders</string>
     <string name="moving_send_again">Send reminder setting again</string>
-    <string name="moving_preset">Uses the official preset: one hour of inactivity, during 08:00–19:00.</string>
-    <string name="schedule_existing_alerts">Uses the watch’s existing alarm and reminder vibration settings.</string>
     <string name="schedule_connect">Connect the watch to send these settings.</string>
     <string name="schedule_unsupported">These settings require a hybrid watch with the corresponding command.</string>
     <string name="schedule_sent">Saved</string>

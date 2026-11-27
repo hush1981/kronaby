@@ -74,6 +74,8 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
     val connected by relay.connected.collectAsStateWithLifecycle()
     val drafts = settings.apps
     var granted by remember { mutableStateOf(NotificationAccess.granted(context)) }
+    // Set while Android's notification-access screen is open, so forwarding turns on only once access is granted.
+    var enableAfterAccess by rememberSaveable { mutableStateOf(false) }
     var phoneGranted by remember { mutableStateOf(phoneStateAccess(context)) }
     val phonePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
         phoneGranted = allowed
@@ -92,6 +94,11 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
     }
     LaunchedEffect(repository, refresh) {
         granted = NotificationAccess.granted(context)
+        if (enableAfterAccess && granted) relay.configure(relay.settings.value.copy(enabled = true))
+        enableAfterAccess = false
+        if (granted && relay.settings.value.enabled && !relay.connected.value) {
+            NotificationListenerService.requestRebind(NotificationAccess.component(context))
+        }
         phoneGranted = phoneStateAccess(context)
         loading = true
         failed = false
@@ -118,10 +125,15 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
             ),
         )
     }
-    fun openAccess() {
+    fun setForwarding(enabled: Boolean) {
+        if (!enabled || granted) {
+            relay.configure(settings.copy(enabled = enabled))
+            return
+        }
+
         try {
-            if (granted && !connected) NotificationListenerService.requestRebind(NotificationAccess.component(context))
             context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            enableAfterAccess = true
         } catch (_: ActivityNotFoundException) {
             Toast.makeText(context, R.string.notification_access_unavailable, Toast.LENGTH_SHORT).show()
         }
@@ -145,31 +157,25 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
             }
         }
         pageItem {
+            val forwarding = settings.enabled && granted
             CompanionSwitchRow(
                 stringResource(R.string.notification_forward),
-                "",
-                settings.enabled,
-                onChange = {
-                    relay.configure(settings.copy(enabled = it))
-                    if (it && !granted) openAccess()
+                when {
+                    !granted -> stringResource(R.string.notification_access_required)
+                    forwarding && !connected -> stringResource(R.string.notification_listener_waiting)
+                    else -> ""
                 },
-            )
-            CompanionRow(
-                stringResource(R.string.notification_access),
-                subtitle = stringResource(
-                    when {
-                        !granted -> R.string.notification_access_required
-                        !connected -> R.string.notification_listener_waiting
-                        else -> R.string.notification_listener_connected
-                    },
-                ),
-                onClick = ::openAccess,
-                trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
+                forwarding,
+                onChange = ::setForwarding,
             )
             CompanionSwitchRow(stringResource(R.string.notification_follow_dnd), "", settings.followPhoneDnd) {
                 relay.configure(settings.copy(followPhoneDnd = it))
             }
-            CompanionSwitchRow(stringResource(R.string.notification_include_silent), "", settings.includeSilent) {
+            CompanionSwitchRow(
+                stringResource(R.string.notification_include_silent),
+                stringResource(R.string.notification_include_silent_description),
+                settings.includeSilent,
+            ) {
                 relay.configure(settings.copy(includeSilent = it))
             }
             CompanionSwitchRow(stringResource(R.string.notification_quiet_hours), "", settings.quietHours.enabled) {
@@ -200,6 +206,36 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
                 TimeSetting(stringResource(R.string.notification_quiet_end), settings.quietHours.endMinute) {
                     updateQuiet(settings.quietHours.startMinute, it)
                 }
+            }
+        }
+        pageItem {
+            SectionLabel(
+                stringResource(R.string.notification_calls),
+                Modifier.padding(top = CompanionStyle.sectionGap - NotificationItemGap),
+            )
+            CompanionSwitchRow(
+                stringResource(R.string.notification_forward_calls),
+                stringResource(R.string.notification_calls_description),
+                settings.callsEnabled,
+            ) { enabled ->
+                if (enabled && !phoneGranted) {
+                    phonePermission.launch(Manifest.permission.READ_PHONE_STATE)
+                } else {
+                    relay.configure(settings.copy(callsEnabled = enabled))
+                }
+            }
+            if (settings.callsEnabled) {
+                if (!phoneGranted) {
+                    CompanionRow(
+                        stringResource(R.string.notification_phone_required),
+                        onClick = { phonePermission.launch(Manifest.permission.READ_PHONE_STATE) },
+                    )
+                }
+                NumberStepper(
+                    label = stringResource(R.string.notification_pulse_label),
+                    value = settings.callPulses,
+                    range = NotificationSettings.PULSE_RANGE,
+                ) { relay.configure(settings.copy(callPulses = it)) }
             }
         }
         pageItem {
@@ -250,7 +286,7 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
             }
             else -> {
                 val available = apps.filter {
-                    it.packageName !in drafts && (
+                    it.canNotify && it.packageName !in drafts && (
                         it.label.contains(query, ignoreCase = true) ||
                             it.packageName.contains(query, ignoreCase = true)
                         )
@@ -264,41 +300,6 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
                         trailing = { CompanionIcon(CompanionSymbol.PLUS) },
                     )
                 }
-            }
-        }
-        pageItem {
-            Text(
-                stringResource(R.string.notification_delivery_limits),
-                Modifier.padding(top = 12.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        pageItem {
-            SectionLabel(stringResource(R.string.notification_calls))
-            CompanionSwitchRow(
-                stringResource(R.string.notification_forward_calls),
-                stringResource(R.string.notification_calls_description),
-                settings.callsEnabled,
-            ) { enabled ->
-                if (enabled && !phoneGranted) {
-                    phonePermission.launch(Manifest.permission.READ_PHONE_STATE)
-                } else {
-                    relay.configure(settings.copy(callsEnabled = enabled))
-                }
-            }
-            if (settings.callsEnabled) {
-                if (!phoneGranted) {
-                    CompanionRow(
-                        stringResource(R.string.notification_phone_required),
-                        onClick = { phonePermission.launch(Manifest.permission.READ_PHONE_STATE) },
-                    )
-                }
-                NumberStepper(
-                    label = stringResource(R.string.notification_pulse_label),
-                    value = settings.callPulses,
-                    range = NotificationSettings.PULSE_RANGE,
-                ) { relay.configure(settings.copy(callPulses = it)) }
             }
         }
         pageItem {

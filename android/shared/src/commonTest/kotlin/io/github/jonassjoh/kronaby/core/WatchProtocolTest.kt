@@ -30,8 +30,13 @@ class WatchProtocolTest {
         val payload = MessagePack.decode(WatchProtocol.feedbackVibrations(81, 5)) as Map<*, *>
         assertEquals(listOf(150L, 100L, 150L, 100L, 150L, 100L, 150L, 100L, 150L), payload[81L])
         assertEquals(400L, WatchProtocol.feedbackDurationMillis(2))
+
+        // The longest pattern, pauses included, fills the 17-entry vibrator_start limit exactly.
+        val longest = MessagePack.decode(WatchProtocol.feedbackVibrations(81, 9)) as Map<*, *>
+        assertEquals(List(17) { if (it % 2 == 0) 150L else 100L }, longest[81L])
+        assertEquals(2150L, WatchProtocol.feedbackDurationMillis(9))
         assertFails { WatchProtocol.feedbackVibrations(72, 0) }
-        assertFails { WatchProtocol.feedbackVibrations(72, 6) }
+        assertFails { WatchProtocol.feedbackVibrations(72, 10) }
     }
 
     @Test

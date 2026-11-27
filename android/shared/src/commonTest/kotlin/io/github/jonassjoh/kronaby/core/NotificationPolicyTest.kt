@@ -139,7 +139,10 @@ class NotificationPolicyTest {
     @Test
     fun settingsRejectInvalidRulesAndEventRenderingIsRedacted() {
         assertFails { settings.copy(apps = mapOf("" to 1)) }
-        assertFails { settings.copy(apps = mapOf("chat" to 4)) }
+        assertFails { settings.copy(apps = mapOf("chat" to 0)) }
+        assertFails { settings.copy(apps = mapOf("chat" to 10)) }
+        assertFails { settings.copy(callPulses = 10) }
+        assertEquals(9, settings.copy(apps = mapOf("chat" to 9), callPulses = 9).apps.getValue("chat"))
         assertEquals("NotificationEvent(redacted)", event("private-tag").toString())
     }
 }

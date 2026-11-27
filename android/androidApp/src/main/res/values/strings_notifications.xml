@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Importance below Default: notifications Android shows without sound. -->
+    <string name="notification_include_silent_description">Also silent notifications</string>
+</resources>

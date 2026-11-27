@@ -10,7 +10,7 @@ import kotlin.coroutines.coroutineContext
 
 /** Optional feedback shared by network modules. A BLE failure is separate from the HTTP result. */
 suspend fun sendWatchFeedback(watch: WatchCommandClient, count: Int, eligible: () -> Boolean, failed: () -> Unit) {
-    val pulses = count.coerceIn(0, 5)
+    val pulses = count.coerceIn(0, WatchProtocol.MAX_VIBRATION_PULSES)
     if (pulses == 0 || !watch.hasCommand(WatchCommand.VIBRATOR_START)) return
     coroutineContext.ensureActive()
     if (!eligible()) return

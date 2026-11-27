@@ -11,6 +11,11 @@ object WatchProtocol {
     const val SERVICE = "6e406d41-b5a3-f393-e0a9-e6414d494e41"
     const val COMMAND = "6e401980-b5a3-f393-e0a9-e6414d494e41"
     const val EVENTS = "6e401981-b5a3-f393-e0a9-e6414d494e41"
+
+    // vibrator_start takes an odd-length on/off duration list of at most 17 entries (docs/protocol.md),
+    // so one pattern holds at most 9 pulses with a pause between each.
+    private const val MAX_VIBRATION_PATTERN_ENTRIES = 17
+    const val MAX_VIBRATION_PULSES = (MAX_VIBRATION_PATTERN_ENTRIES + 1) / 2
     private const val COMMAND_MAP_BOOTSTRAP_ID: Byte = 0
     private const val SHORT_VIBRATION_DURATION_MILLIS = 150
     private const val FEEDBACK_PAUSE_MILLIS = 100
@@ -95,8 +100,7 @@ object WatchProtocol {
     fun vibration(commandId: Int): ByteArray = packet(commandId, listOf(SHORT_VIBRATION_DURATION_MILLIS))
 
     fun feedbackVibrations(commandId: Int, count: Int): ByteArray {
-        require(count in 1..5)
-        // Odd-length on/off duration list, at most 17 entries.
+        require(count in 1..MAX_VIBRATION_PULSES)
         val pattern = List(count * 2 - 1) { index ->
             if (index % 2 == 0) SHORT_VIBRATION_DURATION_MILLIS else FEEDBACK_PAUSE_MILLIS
         }
@@ -104,7 +108,7 @@ object WatchProtocol {
     }
 
     fun feedbackDurationMillis(count: Int): Long {
-        require(count in 1..5)
+        require(count in 1..MAX_VIBRATION_PULSES)
         return (count * SHORT_VIBRATION_DURATION_MILLIS + (count - 1) * FEEDBACK_PAUSE_MILLIS).toLong()
     }
 

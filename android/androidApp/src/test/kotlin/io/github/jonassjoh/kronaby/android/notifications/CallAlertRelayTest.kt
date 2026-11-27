@@ -5,6 +5,7 @@ import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
 import io.github.jonassjoh.kronaby.core.notifications.QuietHours
 import io.github.jonassjoh.kronaby.core.protocol.MessagePack
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
+import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -43,6 +44,12 @@ class CallAlertRelayTest {
             scope, { target }, { eligible }, { ringing }, { settings }, { now }, { dnd },
             { scope.testScheduler.currentTime + clockJump }, { failures++ },
         )
+    }
+
+    @Test
+    fun longestPulsePatternEndsBeforeTheNextRepeat() {
+        val longest = WatchProtocol.feedbackDurationMillis(NotificationSettings.PULSE_RANGE.last)
+        assertTrue(longest < CallAlertRelay.INTERVAL_MILLIS)
     }
 
     @Test

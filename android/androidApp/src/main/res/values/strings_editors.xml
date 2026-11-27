@@ -18,5 +18,11 @@
     <string name="weekday_saturday">Saturday</string>
     <string name="weekday_sunday">Sunday</string>
     <string name="activity_manual">Manual</string>
+    <string name="managed_description">Turn off to let the official app manage this.</string>
+    <string name="alarm_managed">Manage alarms in this app</string>
+    <string name="moving_managed">Manage Get moving in this app</string>
+    <string name="watch_quiet_managed">Manage quiet hours in this app</string>
+    <string name="activity_managed">Manage step goal and activity</string>
+    <string name="schedule_release_failed">Could not save the setting on the phone.</string>
     <string name="unsaved_back">Unsaved changes. Press back again to discard.</string>
 </resources>

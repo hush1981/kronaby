@@ -320,6 +320,31 @@ class ActivityControllerTest {
     }
 
     @Test
+    fun unmanagedActivityNeverWritesTheGoalOrCollectsAndKeepsChoices() = runTest {
+        val f = Fixture(this)
+        f.controller.setAutomaticCollection(true)
+        assertTrue(f.controller.setManaged(false))
+        assertFalse(ActivityPreferences(f.store).managed())
+        assertFalse(f.controller.saveGoal(12000))
+        advanceTimeBy(ActivityController.COLLECTION_INTERVAL_MILLIS * 2)
+        runCurrent()
+        assertTrue(f.watch.packets.isEmpty())
+        assertTrue(f.controller.state.value.automaticCollection)
+        f.controller.load(Preferences(), "second")
+        assertTrue(f.controller.state.value.managed)
+        f.controller.load(f.store, "first")
+        f.controller.bind(f.watch)
+        f.controller.ready()
+        assertFalse(f.controller.state.value.managed)
+        assertTrue(f.controller.setManaged(true))
+        advanceTimeBy(ActivityController.INITIAL_COLLECTION_DELAY_MILLIS)
+        runCurrent()
+        assertEquals(1, f.watch.packets.size)
+        f.controller.setAutomaticCollection(false)
+        advanceUntilIdle()
+    }
+
+    @Test
     fun automaticErrorsDoNotToastOrRetryImmediatelyAndTransportStopsCollection() = runTest {
         val f = Fixture(this)
         f.watch.response = MessagePack.encode(mapOf(345 to listOf(999, 0)))

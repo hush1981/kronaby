@@ -7,7 +7,20 @@ import io.github.jonassjoh.kronaby.core.schedules.MovingReminder
 import io.github.jonassjoh.kronaby.core.schedules.WatchQuietHours
 import io.github.jonassjoh.kronaby.core.schedules.WeeklyAlarm
 
+/** A schedule this app can leave to another app, such as the official one, by never writing it. */
+enum class ManagedSchedule(internal val key: String) {
+    ALARMS("schedule.alarms.managed"),
+    REMINDER("schedule.moving.managed"),
+    QUIET_HOURS("schedule.quiet.managed"),
+}
+
 class SchedulePreferences(private val store: ModulePreferences) {
+    fun managed(setting: ManagedSchedule): Boolean = store.boolean(setting.key, true)
+
+    fun saveManaged(setting: ManagedSchedule, managed: Boolean) {
+        store.edit(durable = true) { it.boolean(setting.key, managed) }
+    }
+
     fun alarms(): List<WeeklyAlarm>? =
         AlarmScheduleCodec.decode(store.string(ALARMS, if (alarmsConfigured()) "" else "1;"))
     fun alarmsConfigured(): Boolean = store.boolean(ALARM_CONFIGURED)
@@ -31,6 +44,7 @@ class SchedulePreferences(private val store: ModulePreferences) {
             it.integer(QUIET_START, value.startMinute)
             it.integer(QUIET_END, value.endMinute)
             it.boolean(QUIET_CONFIGURED, true)
+            it.boolean(ManagedSchedule.QUIET_HOURS.key, true)
         }
     }
 
@@ -39,6 +53,7 @@ class SchedulePreferences(private val store: ModulePreferences) {
         write = ModuleConfiguration {
             it.string(ALARMS, AlarmScheduleCodec.encode(alarms))
             it.boolean(ALARM_CONFIGURED, true)
+            it.boolean(ManagedSchedule.ALARMS.key, true)
         },
     )
 
@@ -47,6 +62,7 @@ class SchedulePreferences(private val store: ModulePreferences) {
         write = ModuleConfiguration {
             it.boolean(MOVING, reminder.enabled)
             it.boolean(MOVING_CONFIGURED, true)
+            it.boolean(ManagedSchedule.REMINDER.key, true)
         },
     )
 

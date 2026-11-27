@@ -33,6 +33,10 @@ internal fun rememberActivityEditor(controller: ActivityController, host: LabSta
     val state by controller.state.collectAsStateWithLifecycle()
     var goal by rememberSaveable(state.generation) { mutableStateOf(state.goal ?: StepGoal.DEFAULT) }
     var edited by rememberSaveable(state.generation) { mutableStateOf(false) }
+    var managed by rememberSaveable(state.generation) { mutableStateOf(state.managed) }
+
+    // An untouched default is not a saved goal; once stepped, even back to the default, Save sends it.
+    val goalDirty = managed && goal != state.goal && (edited || state.goal != null)
     val available = host.hasSelectedWatch && host.connection == SessionState.READY &&
         !host.busy && host.activeAction == null && !state.busy
     val context = LocalContext.current
@@ -44,14 +48,31 @@ internal fun rememberActivityEditor(controller: ActivityController, host: LabSta
         }
     }
     return object : PageEditor {
-        // An untouched default is not a saved goal; once stepped, even back to the default, Save sends it.
-        override val dirty = goal != state.goal && (edited || state.goal != null)
-        override val canSend = available && state.canSetGoal
-        override fun save(): Boolean = controller.saveGoal(goal)
+        override val dirty = managed != state.managed || goalDirty
+        override val canSend = if (goalDirty) {
+            available && state.canSetGoal
+        } else {
+            host.hasSelectedWatch && !state.busy
+        }
+
+        override fun save(): Boolean {
+            if (!controller.setManaged(managed)) return false
+            if (goalDirty) return controller.saveGoal(goal)
+            Toast.makeText(context, R.string.saved, Toast.LENGTH_SHORT).show()
+            return true
+        }
 
         @Composable
         override fun Content() {
             PageTitle(stringResource(R.string.menu_activity))
+            CompanionSwitchRow(
+                stringResource(R.string.activity_managed),
+                stringResource(R.string.managed_description),
+                managed,
+                enabled = host.hasSelectedWatch && !state.busy,
+                onChange = { managed = it },
+            )
+            if (!managed) return
             when {
                 !host.hasSelectedWatch -> Text(stringResource(R.string.select_watch_to_assign))
                 host.connection != SessionState.READY -> Text(stringResource(R.string.schedule_connect))

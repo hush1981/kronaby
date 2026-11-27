@@ -262,6 +262,27 @@ class ScheduleControllerTest {
     }
 
     @Test
+    fun releasingASettingStoresOnlyThatChoicePerWatchAndASaveManagesItAgain() = runTest {
+        val f = Fixture(this)
+        assertTrue(ManagedSchedule.entries.all(f.controller.state.value::manages))
+        assertTrue(f.controller.release(ManagedSchedule.ALARMS))
+        advanceUntilIdle()
+        assertTrue(f.watch.packets.isEmpty())
+        assertFalse(f.controller.state.value.manages(ManagedSchedule.ALARMS))
+        assertTrue(f.controller.state.value.manages(ManagedSchedule.REMINDER))
+        f.controller.load(Preferences(), "second-watch")
+        assertTrue(f.controller.state.value.manages(ManagedSchedule.ALARMS))
+        f.controller.load(f.store, "first-watch")
+        assertFalse(f.controller.state.value.manages(ManagedSchedule.ALARMS))
+        f.controller.bind(f.watch)
+        f.controller.ready()
+        assertTrue(f.controller.saveAlarms(listOf(WeeklyAlarm(1, 450))))
+        advanceUntilIdle()
+        assertTrue(f.controller.state.value.manages(ManagedSchedule.ALARMS))
+        assertTrue(SchedulePreferences(f.store).managed(ManagedSchedule.ALARMS))
+    }
+
+    @Test
     fun displayProtocolAndCorruptStoredAlarmsAreNotTreatedAsHybridSchedules() = runTest {
         val f = Fixture(this)
         f.watch.commands += WatchCommand.SHOW_VIEW

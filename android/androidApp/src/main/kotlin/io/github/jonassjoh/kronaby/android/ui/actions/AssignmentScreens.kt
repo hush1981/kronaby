@@ -81,7 +81,7 @@ internal fun ModuleScreen(
         gestureLabel(draft.gesture),
         WatchGesture.entries.filter { it != WatchGesture.LONG_PRESS_RELEASE },
         { gestureLabel(it) },
-        enabled && draft.button != null,
+        enabled,
         { onChange(draft.copy(gesture = it)) },
         draft.gesture,
     )

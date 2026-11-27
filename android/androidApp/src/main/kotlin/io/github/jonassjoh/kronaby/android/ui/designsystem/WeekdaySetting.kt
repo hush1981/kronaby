@@ -4,10 +4,9 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -26,7 +25,8 @@ import java.time.DayOfWeek
 /** ISO weekday bits shared by recurring schedule editors. */
 @Composable
 internal fun WeekdaySetting(mask: Int, enabled: Boolean = true, onChange: (Int) -> Unit) {
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    // Seven equal-width chips keep the whole week on one line on a normal phone width.
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         DayOfWeek.entries.forEach { day ->
             val bit = 1 shl day.value
             val description = stringResource(day.fullName)
@@ -36,6 +36,7 @@ internal fun WeekdaySetting(mask: Int, enabled: Boolean = true, onChange: (Int) 
                 selected = mask and bit != 0,
                 enabled = enabled,
                 onChange = { onChange(mask xor bit) },
+                modifier = Modifier.weight(1f),
             )
         }
     }
@@ -63,8 +64,8 @@ private fun DayChip(
         border = if (selected) null else BorderStroke(1.dp, colors.outline.copy(alpha = alpha)),
         modifier = modifier.semantics { contentDescription = description },
     ) {
-        Box(Modifier.heightIn(min = 36.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-            Text(label, style = MaterialTheme.typography.labelLarge)
+        Box(Modifier.heightIn(min = 36.dp), contentAlignment = Alignment.Center) {
+            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
         }
     }
 }

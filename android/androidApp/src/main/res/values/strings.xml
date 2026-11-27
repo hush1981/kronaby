@@ -382,7 +382,7 @@
     <string name="activity_refresh">Read steps now</string>
     <string name="watch_quiet_title">Watch quiet hours</string>
     <string name="watch_quiet_enabled">Enable watch quiet hours</string>
-    <string name="watch_quiet_description">Daily schedule in the watch’s local time. Save replaces its quiet-hours setting. This is separate from phone notification quiet hours; which watch alerts are silenced needs verification.</string>
+    <string name="watch_quiet_description">Runs daily on the watch, separate from notification quiet hours.</string>
     <string name="watch_quiet_resend">Send watch quiet hours again</string>
     <string name="habit_title">Habit tracker</string>
     <string name="habit_description">Record one completion per assigned gesture. Daily counts and a goal are saved on this phone, separately for each watch and module copy.</string>

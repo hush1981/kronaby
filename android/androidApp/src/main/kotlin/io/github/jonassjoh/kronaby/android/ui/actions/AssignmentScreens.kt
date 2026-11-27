@@ -138,9 +138,16 @@ internal fun <T> SelectionRow(
 }
 
 @Composable
-internal fun ActionCatalogue(onModule: (WatchAction) -> Unit, state: LabState, modules: List<WatchModule>) {
-    CompanionSection(stringResource(R.string.available_modules)) {
-        modules.filter { it.action.number == 1 }.forEach { ModuleCatalogueRow(it, state, onModule) }
+internal fun ActionCatalogue(
+    onModule: (WatchAction) -> Unit,
+    state: LabState,
+    modules: List<WatchModule>,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier) {
+        CompanionSection(stringResource(R.string.available_modules)) {
+            modules.filter { it.action.number == 1 }.forEach { ModuleCatalogueRow(it, state, onModule) }
+        }
     }
     val copies = modules.filter {
         it.action.number > 1

@@ -1,8 +1,13 @@
 package io.github.jonassjoh.kronaby.android.ui.actions
 
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.LabState
@@ -17,6 +22,7 @@ import io.github.jonassjoh.kronaby.android.ui.diagnostics.buttonLabel
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun PushersScreen(
@@ -25,6 +31,8 @@ internal fun PushersScreen(
     onAssignment: (WatchButton, WatchGesture) -> Unit,
     onModule: (WatchAction) -> Unit,
 ) {
+    val catalogue = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
     PageTitle(stringResource(R.string.menu_pushers))
     WatchButton.entries.forEach { button ->
         CompanionSection(stringResource(R.string.pusher_name, buttonLabel(button))) {
@@ -35,6 +43,7 @@ internal fun PushersScreen(
                 CompanionRow(
                     stringResource(R.string.button_unassigned),
                     muted = true,
+                    onClick = { scope.launch { catalogue.bringIntoView() } },
                 )
             } else {
                 assigned.forEach { assignment ->
@@ -55,7 +64,7 @@ internal fun PushersScreen(
             }
         }
     }
-    ActionCatalogue(onModule, state, modules)
+    ActionCatalogue(onModule, state, modules, Modifier.bringIntoViewRequester(catalogue))
     if (!state.hasSelectedWatch) {
         Text(
             stringResource(R.string.select_watch_to_assign),

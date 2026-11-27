@@ -17,9 +17,11 @@ import io.github.jonassjoh.kronaby.core.dial.DialContent
 import io.github.jonassjoh.kronaby.core.dial.DialInput
 import io.github.jonassjoh.kronaby.core.dial.DialRequirement
 import io.github.jonassjoh.kronaby.core.dial.DialSettings
+import io.github.jonassjoh.kronaby.core.dial.DialSyncTrigger
 import io.github.jonassjoh.kronaby.core.dial.DialWriter
 import io.github.jonassjoh.kronaby.core.dial.DisplayOwnership
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
+import io.github.jonassjoh.kronaby.core.dial.WatchFaceMode
 import io.github.jonassjoh.kronaby.core.dial.WatchHandDisplay
 import io.github.jonassjoh.kronaby.core.dial.WeatherSnapshot
 import io.github.jonassjoh.kronaby.core.dial.dateDialAvailable
@@ -30,6 +32,7 @@ import io.github.jonassjoh.kronaby.core.dial.dialFeature
 import io.github.jonassjoh.kronaby.core.dial.forwardTimeDifference
 import io.github.jonassjoh.kronaby.core.dial.percentageDialSlotAvailable
 import io.github.jonassjoh.kronaby.core.dial.phoneBatteryDialAvailable
+import io.github.jonassjoh.kronaby.core.dial.syncPlan
 import io.github.jonassjoh.kronaby.core.dial.stepsDialAvailable
 import io.github.jonassjoh.kronaby.core.dial.uvDialScale
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
@@ -199,15 +202,17 @@ class DialController(
             return false
         }
         val configured = configuration.copy(configured = true)
-        if (configured.controlled && host.value.connection == SessionState.READY && !supported(configured)) {
+        if (configured.mode != WatchFaceMode.OFF && host.value.connection == SessionState.READY &&
+            !supported(configured)
+        ) {
             mutableState.value = state.value.copy(message = R.string.dial_unsupported_selection)
             return false
         }
         preferences?.save(configured)
-        // The page confirms a save itself. Nothing is written while released; the watch keeps its current face.
+        // The page confirms a save itself. Only Managed writes now; otherwise the watch keeps its current face.
         mutableState.value = state.value.copy(
             configuration = configured,
-            previews = if (configured.controlled) state.value.previews else emptyList(),
+            previews = if (configured.managed) state.value.previews else emptyList(),
             message = null,
         )
         lastClockWrite = 0
@@ -215,9 +220,15 @@ class DialController(
         return true
     }
 
-    fun supports(content: DialContent, index: Int = 0): Boolean = when (dialFeature(content).requirement) {
+    fun supports(
+        content: DialContent,
+        index: Int = 0,
+        mode: WatchFaceMode = state.value.configuration.mode,
+    ): Boolean = when (dialFeature(content).requirement) {
         DialRequirement.CLOCK -> state.value.canSetClock
-        DialRequirement.WORLD_TIME -> state.value.canSetWorldTime
+        // Restore only never writes the native world-time offset, so world time needs remote hands there.
+        DialRequirement.WORLD_TIME ->
+            if (mode == WatchFaceMode.RESTORE_ONLY) state.value.canSetWeather else state.value.canSetWorldTime
         DialRequirement.REMOTE_DATA -> state.value.canSetWeather
         DialRequirement.UV_INDEX -> state.value.canSetWeather && uvDialScale(state.value.capabilities, index) != null
         DialRequirement.DAY_OF_WEEK ->
@@ -231,11 +242,16 @@ class DialController(
 
     /** Locked dials are never written, so their saved content does not need to be supported. */
     private fun supported(configuration: DialConfiguration): Boolean {
-        if (!state.value.canSetClock) return false
+        val restoreOnly = configuration.mode == WatchFaceMode.RESTORE_ONLY
+        if (!state.value.canSetClock && !restoreOnly) return false
         val count = configuration.access.writableFaces(state.value.capabilities.faceCount.coerceAtLeast(1))
-        val dials = configuration.dials.take(count)
-        if (!state.value.canSetDials) return dials.all { dialFeature(it.content).requirement == DialRequirement.CLOCK }
-        if (!dials.withIndex().all { (index, dial) -> supports(dial.content, index) }) return false
+        val dials = configuration.writtenDials().take(count)
+        if (!state.value.canSetDials) {
+            return !restoreOnly && dials.all { dialFeature(it.content).requirement == DialRequirement.CLOCK }
+        }
+        if (!dials.withIndex().all { (index, dial) -> supports(dial.content, index, configuration.mode) }) {
+            return false
+        }
         if (!state.value.canSetWeather) {
             // Native timezone is one global offset. Multiple independent world clocks need remote data.
             val zones = dials.filter { dialFeature(it.content).requirement == DialRequirement.WORLD_TIME }
@@ -275,6 +291,7 @@ class DialController(
         requestSync()
     }
 
+    /** Background sync: connect, save, finished actions, time broadcasts. Only Managed writes for these. */
     fun requestSync() {
         scope.launch { sync(override?.third) }
     }
@@ -303,7 +320,7 @@ class DialController(
         owner: WatchAction,
         hands: HandAngles? = null,
     ): Boolean {
-        if (!state.value.configuration.active || !state.value.canSetDials ||
+        if (!state.value.configuration.temporaryDisplays || !state.value.canSetDials ||
             index !in 0 until state.value.writableFaces || !supports(settings.content, index) ||
             (hands != null && !state.value.canSetWeather)
         ) {
@@ -317,12 +334,12 @@ class DialController(
             true
         }
         if (!claimed) return false
-        return sync(owner)
+        return sync(owner, trigger = DialSyncTrigger.TEMPORARY)
     }
 
     /** Generic fixed-hand override; slots after the supplied prefix keep their saved content. */
     suspend fun showTemporaryHands(hands: List<HandAngles>, owner: WatchAction): Boolean {
-        if (!state.value.configuration.active || !state.value.canSetWeather || hands.isEmpty() ||
+        if (!state.value.configuration.temporaryDisplays || !state.value.canSetWeather || hands.isEmpty() ||
             hands.size > state.value.writableFaces
         ) {
             return false
@@ -335,7 +352,7 @@ class DialController(
             true
         }
         if (!claimed) return false
-        return sync(owner)
+        return sync(owner, trigger = DialSyncTrigger.TEMPORARY)
     }
 
     /** Acquired only once a temporary result has been written, never for ordinary/tally displays. */
@@ -345,18 +362,21 @@ class DialController(
     override suspend fun restore(owner: WatchAction, cleanup: Boolean): Boolean {
         try {
             val target = session ?: return false
+            val restoresFace =
+                state.value.canSetDials && state.value.configuration.syncPlan(DialSyncTrigger.RESTORE).face
             val prepared = mutex.withLock {
                 if (!eligible(target, owner, cleanup)) return@withLock false
                 override = null
                 temporaryHands = emptyMap()
                 lastFrame = null
+                // Without a face to restore (Off, or nothing saved in Managed) the main dial returns to normal time.
                 // A locked main dial is left alone; there is nothing this app may restore there.
-                if (!state.value.configuration.active) checkNotNull(writer).returnToTime()
+                if (!restoresFace) checkNotNull(writer).returnToTime()
                 true
             }
             if (!prepared) return false
-            // Keep ownership until the complete saved face has been written, not just normal main-dial time.
-            val restored = !state.value.configuration.active || sync(owner, cleanup)
+            // Keep ownership until the complete saved or return-to face is written, not just main-dial time.
+            val restored = !restoresFace || sync(owner, cleanup, DialSyncTrigger.RESTORE)
             if (restored && session === target) ownership.release(owner)
             if (!restored && session === target && target.state.value == SessionState.READY) failConnection()
             return restored
@@ -365,11 +385,17 @@ class DialController(
         }
     }
 
-    private suspend fun sync(owner: WatchAction? = null, cleanup: Boolean = false): Boolean {
+    private suspend fun sync(
+        owner: WatchAction? = null,
+        cleanup: Boolean = false,
+        trigger: DialSyncTrigger = DialSyncTrigger.BACKGROUND,
+    ): Boolean {
         val target = session ?: return false
         if (!eligible(target, owner, cleanup) || (host.value.busy && !cleanup)) return false
-        val savedDials = state.value.configuration.dials.take(state.value.writableFaces)
-        if (!cleanup && state.value.configuration.active &&
+        // Restore only and Off make no background writes at all: no face, clock or time zone.
+        if (!state.value.configuration.syncPlan(trigger).face) return false
+        val savedDials = state.value.configuration.writtenDials().take(state.value.writableFaces)
+        if (!cleanup &&
             (
                 savedDials.any { dialFeature(it.content).usesWeather } ||
                     override?.second?.let { dialFeature(it.content).usesWeather } == true
@@ -381,13 +407,15 @@ class DialController(
         return mutex.withLock {
             if (!eligible(target, owner, cleanup)) return@withLock false
             val saved = state.value.configuration
-            if (!saved.active) return@withLock false
+            val plan = saved.syncPlan(trigger)
+            if (!plan.face) return@withLock false
+            val face = saved.copy(dials = saved.writtenDials())
             val temporary = override
             val configuration = if (temporary != null) {
                 if (owner != temporary.third) return@withLock false
-                saved.copy(dials = saved.dials.toMutableList().apply { this[temporary.first] = temporary.second })
+                face.copy(dials = face.dials.toMutableList().apply { this[temporary.first] = temporary.second })
             } else {
-                saved
+                face
             }
             if (!supported(configuration)) {
                 mutableState.value = state.value.copy(message = R.string.dial_unsupported_selection)
@@ -410,9 +438,9 @@ class DialController(
                 val time = now.atZone(baseZone)
                 val signature = "${baseZone.id}/${time.offset.totalSeconds}"
                 val writer = checkNotNull(writer)
-                if (now.epochSecond - lastClockWrite !in 0..3599 || signature != clockSignature ||
+                val clockDue = now.epochSecond - lastClockWrite !in 0..3599 || signature != clockSignature ||
                     lastClockWrite == 0L
-                ) {
+                if (plan.clock && clockDue) {
                     val fields = DialClock.fields(now, baseZone, state.value.capabilities.utcOffset)
                     writer.clock(fields, state.value.capabilities.utcOffset)
                     lastClockWrite = now.epochSecond
@@ -420,6 +448,7 @@ class DialController(
                 }
                 if (!eligible(target, owner, cleanup)) return@withLock false
                 if (!state.value.canSetDials) {
+                    if (!plan.clock) return@withLock false
                     mutableState.value = state.value.copy(
                         previews = listOf(time.toLocalTime().withSecond(0).withNano(0).toString()),
                         message = R.string.dial_clock_only,

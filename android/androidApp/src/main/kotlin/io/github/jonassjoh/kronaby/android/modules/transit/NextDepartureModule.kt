@@ -79,7 +79,7 @@ class NextDepartureModule(
         if (engaged || environment.busy() || environment.disconnecting()) return
         val session = target ?: return
         val route = settings.route()
-        if (route == null || !dials.state.value.configuration.active || !dials.state.value.canSetWeather ||
+        if (route == null || !dials.state.value.configuration.temporaryDisplays || !dials.state.value.canSetWeather ||
             dials.state.value.dialLocked(0) || trigger?.availability()?.available != true
         ) {
             environment.report(context.getString(R.string.transit_prerequisite))

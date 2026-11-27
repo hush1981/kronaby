@@ -10,6 +10,7 @@ import io.github.jonassjoh.kronaby.core.dial.RainPeriod
 import io.github.jonassjoh.kronaby.core.dial.TemperatureScale
 import io.github.jonassjoh.kronaby.core.dial.TemperatureUnit
 import io.github.jonassjoh.kronaby.core.dial.UvPeriod
+import io.github.jonassjoh.kronaby.core.dial.WatchFaceMode
 import java.time.ZoneId
 
 internal object DialSettingsCodec {
@@ -52,7 +53,7 @@ internal class DialPreferences(private val store: ModulePreferences) {
             followPhone = store.boolean("dial.follow_phone", true),
             timeZone = selectedZone,
             dials = dials.map { it ?: DialSettings(zone = zone, homeZone = zone) },
-            controlled = store.boolean("dial.controlled", true),
+            mode = mode(),
             access = DialAccess.entries.firstOrNull { it.name == store.string(ACCESS) } ?: DialAccess.ALL,
         )
     }
@@ -62,12 +63,22 @@ internal class DialPreferences(private val store: ModulePreferences) {
         write = ModuleConfiguration { writer ->
             writer.boolean("dial.configured", value.configured)
             writer.boolean("dial.follow_phone", value.followPhone)
-            writer.boolean("dial.controlled", value.controlled)
+            writer.string(MODE, value.mode.name)
             writer.string("dial.timezone", value.timeZone)
             writer.string(ACCESS, value.access.name)
             value.dials.forEachIndexed { index, dial -> writer.string("dial.$index", DialSettingsCodec.encode(dial)) }
         },
     )
+
+    /**
+     * Migrates the old "Control time and dials" switch: on → Managed, off → Off. A watch without a saved face
+     * starts in Restore only. The old key is left in place but no longer read once a mode is saved.
+     */
+    private fun mode(): WatchFaceMode {
+        WatchFaceMode.entries.firstOrNull { it.name == store.string(MODE) }?.let { return it }
+        if (!store.boolean("dial.configured")) return WatchFaceMode.RESTORE_ONLY
+        return if (store.boolean(LEGACY_CONTROLLED, true)) WatchFaceMode.MANAGED else WatchFaceMode.OFF
+    }
 
     fun location(): WeatherLocation? = runCatching {
         val latitude = store.string("dial.weather.latitude").toDouble()
@@ -87,5 +98,7 @@ internal class DialPreferences(private val store: ModulePreferences) {
 
     private companion object {
         const val ACCESS = "dial.access"
+        const val MODE = "dial.mode"
+        const val LEGACY_CONTROLLED = "dial.controlled"
     }
 }

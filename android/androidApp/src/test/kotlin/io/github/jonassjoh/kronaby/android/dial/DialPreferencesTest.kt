@@ -3,10 +3,12 @@ package io.github.jonassjoh.kronaby.android.dial
 import io.github.jonassjoh.kronaby.android.persistence.ModuleConfiguration
 import io.github.jonassjoh.kronaby.android.persistence.ModulePreferenceWriter
 import io.github.jonassjoh.kronaby.android.persistence.ModulePreferences
+import io.github.jonassjoh.kronaby.core.dial.DialAccess
 import io.github.jonassjoh.kronaby.core.dial.DialConfiguration
 import io.github.jonassjoh.kronaby.core.dial.DialContent
 import io.github.jonassjoh.kronaby.core.dial.DialSettings
 import io.github.jonassjoh.kronaby.core.dial.UvPeriod
+import io.github.jonassjoh.kronaby.core.dial.WatchFaceMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -118,21 +120,52 @@ class DialPreferencesTest {
     }
 
     @Test
-    fun releasedFaceKeepsDialChoicesAndExistingFacesStayControlled() {
+    fun oldControlSwitchMigratesToManagedOrOffAndUnsavedWatchesStartInRestoreOnly() {
         val storage = Memory()
+        val preferences = DialPreferences(storage)
+        assertEquals(WatchFaceMode.RESTORE_ONLY, preferences.load().mode)
+        assertEquals(DialAccess.ALL, preferences.load().access)
+        // An unsaved face ignores a stale switch value: nothing was ever written for it.
+        storage.values["dial.controlled"] = true
+        assertEquals(WatchFaceMode.RESTORE_ONLY, preferences.load().mode)
+
         storage.values["dial.configured"] = true
         repeat(3) { storage.values["dial.$it"] = DialSettingsCodec.encode(DialSettings()) }
+        storage.values.remove("dial.controlled")
+        assertEquals(WatchFaceMode.MANAGED, preferences.load().mode)
+        assertTrue(preferences.load().managed)
+        storage.values["dial.controlled"] = true
+        assertEquals(WatchFaceMode.MANAGED, preferences.load().mode)
+        storage.values["dial.controlled"] = false
+        assertEquals(WatchFaceMode.OFF, preferences.load().mode)
+        assertFalse(preferences.load().temporaryDisplays)
+    }
+
+    @Test
+    fun savedModeAndDialAccessWinOverTheOldSwitchAndKeepDialChoices() {
+        val storage = Memory()
+        storage.values["dial.configured"] = true
+        storage.values["dial.controlled"] = false
+        repeat(3) { storage.values["dial.$it"] = DialSettingsCodec.encode(DialSettings()) }
         val preferences = DialPreferences(storage)
-        assertTrue(preferences.load().controlled)
-        assertTrue(preferences.load().active)
 
         val rain = DialSettings(content = DialContent.RAIN)
-        val released = preferences.load().copy(dials = listOf(DialSettings(), rain, DialSettings()), controlled = false)
-        preferences.save(released)
-        assertEquals(released, preferences.load())
-        assertTrue(preferences.load().configured)
-        assertFalse(preferences.load().active)
-        assertEquals(rain, preferences.load().dials[1])
+        WatchFaceMode.entries.forEach { mode ->
+            DialAccess.entries.forEach { access ->
+                val value = preferences.load().copy(
+                    dials = listOf(DialSettings(), rain, DialSettings()),
+                    mode = mode,
+                    access = access,
+                )
+                preferences.save(value)
+                assertEquals(value, preferences.load())
+                assertEquals(rain, preferences.load().dials[1])
+            }
+        }
+        storage.values["dial.mode"] = "UNKNOWN"
+        storage.values["dial.access"] = "UNKNOWN"
+        assertEquals(WatchFaceMode.OFF, preferences.load().mode)
+        assertEquals(DialAccess.ALL, preferences.load().access)
     }
 
     @Test

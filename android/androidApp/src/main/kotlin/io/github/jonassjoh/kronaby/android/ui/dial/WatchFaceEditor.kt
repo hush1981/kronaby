@@ -21,6 +21,7 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.dial.DialConfiguration
 import io.github.jonassjoh.kronaby.core.dial.DialContent
+import io.github.jonassjoh.kronaby.core.dial.WatchFaceMode
 import io.github.jonassjoh.kronaby.core.dial.dialFeature
 
 internal interface WatchFaceEditor {
@@ -37,13 +38,13 @@ internal fun watchFaceDirty(draft: DialConfiguration, saved: DialConfiguration):
 @Composable
 internal fun rememberWatchFaceEditor(controller: DialController, host: LabState): WatchFaceEditor {
     val state by controller.state.collectAsStateWithLifecycle()
-    var controlled by rememberSaveable { mutableStateOf(state.configuration.controlled) }
+    var mode by rememberSaveable { mutableStateOf(state.configuration.mode) }
     var followPhone by rememberSaveable { mutableStateOf(state.configuration.followPhone) }
     var zone by rememberSaveable { mutableStateOf(state.configuration.timeZone) }
     var dials by rememberSaveable { mutableStateOf(state.configuration.dials.map(DialSettingsCodec::encode)) }
     var cityQuery by rememberSaveable { mutableStateOf("") }
     val settings = dials.map { requireNotNull(DialSettingsCodec.decode(it)) }
-    val configuration = DialConfiguration(true, followPhone, zone, settings, controlled)
+    val configuration = DialConfiguration(true, followPhone, zone, settings, mode, state.configuration.access)
     val editable = host.hasSelectedWatch && host.activeAction == null && !host.busy && !state.busy
     return object : WatchFaceEditor {
         override val dirty = watchFaceDirty(configuration, state.configuration)
@@ -58,11 +59,11 @@ internal fun rememberWatchFaceEditor(controller: DialController, host: LabState)
             OfficialAppSwitch(
                 stringResource(R.string.dial_controlled),
                 stringResource(R.string.dial_controlled_description),
-                checked = controlled,
+                checked = mode == WatchFaceMode.MANAGED,
                 enabled = editable,
-                onChange = { controlled = it },
+                onChange = { mode = if (it) WatchFaceMode.MANAGED else WatchFaceMode.OFF },
             )
-            if (!controlled) {
+            if (mode != WatchFaceMode.MANAGED) {
                 state.message?.let { Text(stringResource(it)) }
                 return
             }

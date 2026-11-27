@@ -55,16 +55,26 @@ data class DialConfiguration(
     val followPhone: Boolean = true,
     val timeZone: String = "UTC",
     val dials: List<DialSettings> = List(3) { DialSettings() },
-    // Off leaves clock and dials to another app, such as the official one, while keeping these settings.
-    val controlled: Boolean = true,
+    // Restore only and Off leave clock and dials to another app, such as the official one, keeping these settings.
+    val mode: WatchFaceMode = WatchFaceMode.RESTORE_ONLY,
     val access: DialAccess = DialAccess.ALL,
 ) {
     init {
         require(dials.size == 3)
     }
 
-    /** Only a saved face that this app controls is written to the watch. */
-    val active: Boolean get() = configured && controlled
+    /** Only a saved face in Managed mode is kept up to date on the watch. */
+    val managed: Boolean get() = configured && mode == WatchFaceMode.MANAGED
+
+    /** Temporary displays need a face to return to: the managed face, or the return-to face. */
+    val temporaryDisplays: Boolean get() = managed || mode == WatchFaceMode.RESTORE_ONLY
+
+    /** In Restore only, dials return to watch-owned content; other saved choices fall back to normal time. */
+    fun writtenDials(): List<DialSettings> = if (mode == WatchFaceMode.RESTORE_ONLY) {
+        dials.map { if (returnToContent(it.content)) it else DialSettings(zone = it.zone, homeZone = it.homeZone) }
+    } else {
+        dials
+    }
 }
 
 data class HandAngles(val hour: Int, val minute: Int) {

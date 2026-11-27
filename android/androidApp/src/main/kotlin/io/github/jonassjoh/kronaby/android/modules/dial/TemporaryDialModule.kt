@@ -74,7 +74,7 @@ class TemporaryDialModule(
             return
         }
         val session = target ?: return
-        if (!dials.state.value.configuration.active || !dials.state.value.canSetDials ||
+        if (!dials.state.value.configuration.temporaryDisplays || !dials.state.value.canSetDials ||
             !dials.supports(selected.content, dialIndex) ||
             dialIndex !in 0 until dials.state.value.capabilities.faceCount || dials.state.value.dialLocked(dialIndex)
         ) {

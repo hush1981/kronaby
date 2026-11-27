@@ -323,7 +323,7 @@
     <string name="dial_duration_range">1–300 seconds</string>
     <string name="profile_capabilities_dials_read">Dial capabilities read; other capability fields are not interpreted.</string>
     <string name="dial_seconds">%1$d seconds</string>
-    <string name="dial_temporary_prerequisite">Needs a saved Watch face with Control time and dials on. Weather and sun use its city.</string>
+    <string name="dial_temporary_prerequisite">Needs Watch face control on and the target dial allowed. Weather and sun use the Watch face city.</string>
     <string name="dial_end_temporary">Restore saved watch face</string>
     <string name="action_previous_track">Previous track</string>
     <string name="action_previous_track_description">Go back to the previous track in your media app.</string>
@@ -358,7 +358,7 @@
     <string name="transit_scheduled">Scheduled time</string>
     <string name="transit_no_departure">No upcoming transit journey was returned for these options.</string>
     <string name="transit_request_failed">Could not fetch a departure. Check your internet connection and try again later.</string>
-    <string name="transit_prerequisite">Save a route and a normal Watch face first. The watch must report support for remote hand display.</string>
+    <string name="transit_prerequisite">Save a route first. Needs Watch face control on, the main dial allowed and remote hand support on the watch.</string>
     <string name="transit_guide">The hands show when you board your first vehicle, in Stockholm time.</string>
     <string name="transit_attribution">Data from SL via Trafiklab.se</string>
     <string name="transit_stations_failed">Could not refresh stations. Previously loaded stations remain available. Try again later.</string>

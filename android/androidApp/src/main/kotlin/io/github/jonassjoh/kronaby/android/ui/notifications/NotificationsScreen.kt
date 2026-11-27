@@ -74,6 +74,8 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
     val connected by relay.connected.collectAsStateWithLifecycle()
     val drafts = settings.apps
     var granted by remember { mutableStateOf(NotificationAccess.granted(context)) }
+    // Set while Android's notification-access screen is open, so forwarding turns on only once access is granted.
+    var enableAfterAccess by rememberSaveable { mutableStateOf(false) }
     var phoneGranted by remember { mutableStateOf(phoneStateAccess(context)) }
     val phonePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
         phoneGranted = allowed
@@ -92,6 +94,11 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
     }
     LaunchedEffect(repository, refresh) {
         granted = NotificationAccess.granted(context)
+        if (enableAfterAccess && granted) relay.configure(relay.settings.value.copy(enabled = true))
+        enableAfterAccess = false
+        if (granted && relay.settings.value.enabled && !relay.connected.value) {
+            NotificationListenerService.requestRebind(NotificationAccess.component(context))
+        }
         phoneGranted = phoneStateAccess(context)
         loading = true
         failed = false
@@ -118,10 +125,15 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
             ),
         )
     }
-    fun openAccess() {
+    fun setForwarding(enabled: Boolean) {
+        if (!enabled || granted) {
+            relay.configure(settings.copy(enabled = enabled))
+            return
+        }
+
         try {
-            if (granted && !connected) NotificationListenerService.requestRebind(NotificationAccess.component(context))
             context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            enableAfterAccess = true
         } catch (_: ActivityNotFoundException) {
             Toast.makeText(context, R.string.notification_access_unavailable, Toast.LENGTH_SHORT).show()
         }
@@ -145,26 +157,16 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
             }
         }
         pageItem {
+            val forwarding = settings.enabled && granted
             CompanionSwitchRow(
                 stringResource(R.string.notification_forward),
-                "",
-                settings.enabled,
-                onChange = {
-                    relay.configure(settings.copy(enabled = it))
-                    if (it && !granted) openAccess()
+                when {
+                    !granted -> stringResource(R.string.notification_access_required)
+                    forwarding && !connected -> stringResource(R.string.notification_listener_waiting)
+                    else -> ""
                 },
-            )
-            CompanionRow(
-                stringResource(R.string.notification_access),
-                subtitle = stringResource(
-                    when {
-                        !granted -> R.string.notification_access_required
-                        !connected -> R.string.notification_listener_waiting
-                        else -> R.string.notification_listener_connected
-                    },
-                ),
-                onClick = ::openAccess,
-                trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
+                forwarding,
+                onChange = ::setForwarding,
             )
             CompanionSwitchRow(stringResource(R.string.notification_follow_dnd), "", settings.followPhoneDnd) {
                 relay.configure(settings.copy(followPhoneDnd = it))

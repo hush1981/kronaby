@@ -221,10 +221,8 @@
     <string name="source_code_open_failed">No browser app is available to open the link.</string>
     <string name="notification_listener_name">Kronaby Unofficial watch notifications</string>
     <string name="notification_forward">Forward app notifications</string>
-    <string name="notification_access">Notification access</string>
-    <string name="notification_access_required">Allow Android notification access</string>
-    <string name="notification_listener_waiting">Waiting for Android. Tap to reconnect.</string>
-    <string name="notification_listener_connected">Connected to Android</string>
+    <string name="notification_access_required">Needs Android notification access</string>
+    <string name="notification_listener_waiting">Waiting for Android</string>
     <string name="notification_access_unavailable">Notification access settings are unavailable on this phone.</string>
     <string name="notification_follow_dnd">Follow phone Do Not Disturb</string>
     <string name="notification_include_silent">Include low-priority notifications</string>

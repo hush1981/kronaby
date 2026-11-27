@@ -31,8 +31,7 @@ enum class DialAccess {
 
     companion object {
         /** Choices that differ on this watch: a single-face watch has no separate "main dial only". */
-        fun options(faceCount: Int): List<DialAccess> =
-            if (faceCount <= 1) listOf(ALL, NONE) else entries.toList()
+        fun options(faceCount: Int): List<DialAccess> = if (faceCount <= 1) listOf(ALL, NONE) else entries.toList()
     }
 }
 

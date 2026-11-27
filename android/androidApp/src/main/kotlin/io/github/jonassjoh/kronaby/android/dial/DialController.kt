@@ -32,8 +32,8 @@ import io.github.jonassjoh.kronaby.core.dial.dialFeature
 import io.github.jonassjoh.kronaby.core.dial.forwardTimeDifference
 import io.github.jonassjoh.kronaby.core.dial.percentageDialSlotAvailable
 import io.github.jonassjoh.kronaby.core.dial.phoneBatteryDialAvailable
-import io.github.jonassjoh.kronaby.core.dial.syncPlan
 import io.github.jonassjoh.kronaby.core.dial.stepsDialAvailable
+import io.github.jonassjoh.kronaby.core.dial.syncPlan
 import io.github.jonassjoh.kronaby.core.dial.uvDialScale
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import kotlinx.coroutines.CancellationException
@@ -220,24 +220,21 @@ class DialController(
         return true
     }
 
-    fun supports(
-        content: DialContent,
-        index: Int = 0,
-        mode: WatchFaceMode = state.value.configuration.mode,
-    ): Boolean = when (dialFeature(content).requirement) {
-        DialRequirement.CLOCK -> state.value.canSetClock
-        // Restore only never writes the native world-time offset, so world time needs remote hands there.
-        DialRequirement.WORLD_TIME ->
-            if (mode == WatchFaceMode.RESTORE_ONLY) state.value.canSetWeather else state.value.canSetWorldTime
-        DialRequirement.REMOTE_DATA -> state.value.canSetWeather
-        DialRequirement.UV_INDEX -> state.value.canSetWeather && uvDialScale(state.value.capabilities, index) != null
-        DialRequirement.DAY_OF_WEEK ->
-            state.value.canSetDayOfWeek && dayOfWeekDialSlotAvailable(state.value.capabilities, index)
-        DialRequirement.DATE -> state.value.canSetDate && dateDialSlotAvailable(state.value.capabilities, index)
-        DialRequirement.STEPS ->
-            state.value.canSetSteps && percentageDialSlotAvailable(state.value.capabilities, index)
-        DialRequirement.PHONE_BATTERY ->
-            state.value.canSetPhoneBattery && percentageDialSlotAvailable(state.value.capabilities, index)
+    fun supports(content: DialContent, index: Int = 0, mode: WatchFaceMode = state.value.configuration.mode): Boolean {
+        val dial = state.value
+        val caps = dial.capabilities
+        return when (dialFeature(content).requirement) {
+            DialRequirement.CLOCK -> dial.canSetClock
+            // Restore only never writes the native world-time offset, so world time needs remote hands there.
+            DialRequirement.WORLD_TIME ->
+                if (mode == WatchFaceMode.RESTORE_ONLY) dial.canSetWeather else dial.canSetWorldTime
+            DialRequirement.REMOTE_DATA -> dial.canSetWeather
+            DialRequirement.UV_INDEX -> dial.canSetWeather && uvDialScale(caps, index) != null
+            DialRequirement.DAY_OF_WEEK -> dial.canSetDayOfWeek && dayOfWeekDialSlotAvailable(caps, index)
+            DialRequirement.DATE -> dial.canSetDate && dateDialSlotAvailable(caps, index)
+            DialRequirement.STEPS -> dial.canSetSteps && percentageDialSlotAvailable(caps, index)
+            DialRequirement.PHONE_BATTERY -> dial.canSetPhoneBattery && percentageDialSlotAvailable(caps, index)
+        }
     }
 
     /** Locked dials are never written, so their saved content does not need to be supported. */

@@ -11,10 +11,16 @@ enum class DialSyncTrigger { BACKGROUND, TEMPORARY, RESTORE }
 
 data class DialSyncPlan(val face: Boolean, val clock: Boolean)
 
-/** Restore only never writes `datetime` or `timezone`; Off writes nothing (tally falls back to normal time). */
+/**
+ * Restore only writes `datetime` only when it puts the face back (if [DialConfiguration.restoreSetsTime]), never
+ * `timezone`; Off writes nothing (tally falls back to normal time).
+ */
 fun DialConfiguration.syncPlan(trigger: DialSyncTrigger): DialSyncPlan = when (mode) {
     WatchFaceMode.MANAGED -> DialSyncPlan(face = configured, clock = configured)
-    WatchFaceMode.RESTORE_ONLY -> DialSyncPlan(face = trigger != DialSyncTrigger.BACKGROUND, clock = false)
+    WatchFaceMode.RESTORE_ONLY -> DialSyncPlan(
+        face = trigger != DialSyncTrigger.BACKGROUND,
+        clock = trigger == DialSyncTrigger.RESTORE && restoreSetsTime,
+    )
     WatchFaceMode.OFF -> DialSyncPlan(face = false, clock = false)
 }
 

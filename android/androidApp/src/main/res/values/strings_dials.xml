@@ -16,4 +16,6 @@
     <string name="dial_access_none">None</string>
     <string name="dial_access_none_description">No dial is ever changed by this app.</string>
     <string name="dial_return_to">Return to</string>
+    <string name="dial_restore_time">Set the time when returning</string>
+    <string name="dial_restore_time_description">Corrects the watch after travel or daylight saving changes.</string>
 </resources>

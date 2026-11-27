@@ -57,6 +57,8 @@ data class DialConfiguration(
     // Restore only and Off leave clock and dials to another app, such as the official one, keeping these settings.
     val mode: WatchFaceMode = WatchFaceMode.RESTORE_ONLY,
     val access: DialAccess = DialAccess.ALL,
+    // Restore only: also set the watch clock (phone or chosen zone) when a temporary display ends.
+    val restoreSetsTime: Boolean = true,
 ) {
     init {
         require(dials.size == 3)

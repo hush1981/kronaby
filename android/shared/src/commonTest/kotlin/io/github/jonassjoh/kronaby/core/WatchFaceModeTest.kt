@@ -29,13 +29,18 @@ class WatchFaceModeTest {
     }
 
     @Test
-    fun restoreOnlyNeverWritesInTheBackgroundOrTheClockButWritesTemporaryDisplaysAndRestores() {
+    fun restoreOnlyNeverWritesInTheBackgroundButWritesTemporaryDisplaysAndRestoresWithTime() {
         for (configured in listOf(false, true)) {
             val restoreOnly = DialConfiguration(configured = configured, mode = WatchFaceMode.RESTORE_ONLY)
             // Connect, save, finished actions, time broadcasts, hourly clock and the 30 s loop are all background.
             assertEquals(nothing, restoreOnly.syncPlan(DialSyncTrigger.BACKGROUND))
             assertEquals(DialSyncPlan(face = true, clock = false), restoreOnly.syncPlan(DialSyncTrigger.TEMPORARY))
-            assertEquals(DialSyncPlan(face = true, clock = false), restoreOnly.syncPlan(DialSyncTrigger.RESTORE))
+            // The restore also corrects the clock unless the user turned that off.
+            assertEquals(DialSyncPlan(face = true, clock = true), restoreOnly.syncPlan(DialSyncTrigger.RESTORE))
+            assertEquals(
+                DialSyncPlan(face = true, clock = false),
+                restoreOnly.copy(restoreSetsTime = false).syncPlan(DialSyncTrigger.RESTORE),
+            )
             assertFalse(restoreOnly.managed)
             assertTrue(restoreOnly.temporaryDisplays)
         }

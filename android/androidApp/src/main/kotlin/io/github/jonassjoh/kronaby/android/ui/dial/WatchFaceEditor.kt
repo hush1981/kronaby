@@ -41,11 +41,12 @@ internal fun rememberWatchFaceEditor(controller: DialController, host: LabState)
     var mode by rememberSaveable { mutableStateOf(state.configuration.mode) }
     var access by rememberSaveable { mutableStateOf(state.configuration.access) }
     var followPhone by rememberSaveable { mutableStateOf(state.configuration.followPhone) }
+    var restoreSetsTime by rememberSaveable { mutableStateOf(state.configuration.restoreSetsTime) }
     var zone by rememberSaveable { mutableStateOf(state.configuration.timeZone) }
     var dials by rememberSaveable { mutableStateOf(state.configuration.dials.map(DialSettingsCodec::encode)) }
     var cityQuery by rememberSaveable { mutableStateOf("") }
     val settings = dials.map { requireNotNull(DialSettingsCodec.decode(it)) }
-    val configuration = DialConfiguration(true, followPhone, zone, settings, mode, access)
+    val configuration = DialConfiguration(true, followPhone, zone, settings, mode, access, restoreSetsTime)
     val editable = host.hasSelectedWatch && host.activeAction == null && !host.busy && !state.busy
     return object : WatchFaceEditor {
         override val dirty = watchFaceDirty(configuration, state.configuration)
@@ -86,17 +87,25 @@ internal fun rememberWatchFaceEditor(controller: DialController, host: LabState)
                         }
                     }
                 }
+                CompanionSection(stringResource(R.string.dial_clock_settings)) {
+                    CompanionSwitchRow(
+                        stringResource(R.string.dial_restore_time),
+                        stringResource(R.string.dial_restore_time_description),
+                        checked = restoreSetsTime,
+                        enabled = editable,
+                        onChange = { restoreSetsTime = it },
+                    )
+                    if (restoreSetsTime) {
+                        ClockZoneSettings(followPhone, zone, editable, { followPhone = it }) {
+                            zone =
+                                it
+                        }
+                    }
+                }
                 if (!state.canSetDials && ready) Text(stringResource(R.string.dial_legacy_limit))
             } else {
                 CompanionSection(stringResource(R.string.dial_clock_settings)) {
-                    CompanionSwitchRow(
-                        stringResource(R.string.dial_follow_phone),
-                        stringResource(R.string.dial_follow_description),
-                        checked = followPhone,
-                        enabled = editable,
-                        onChange = { followPhone = it },
-                    )
-                    if (!followPhone) ZoneSetting(stringResource(R.string.dial_zone), zone, editable) { zone = it }
+                    ClockZoneSettings(followPhone, zone, editable, { followPhone = it }) { zone = it }
                 }
                 if (writable > 0) {
                     CompanionSection(stringResource(R.string.dial_dials)) {
@@ -154,3 +163,21 @@ internal fun rememberWatchFaceEditor(controller: DialController, host: LabState)
 @Composable
 private fun dialTitle(index: Int): String =
     stringResource(if (index == 0) R.string.dial_main else R.string.dial_sub, index)
+
+@Composable
+private fun ClockZoneSettings(
+    followPhone: Boolean,
+    zone: String,
+    editable: Boolean,
+    onFollowPhone: (Boolean) -> Unit,
+    onZone: (String) -> Unit,
+) {
+    CompanionSwitchRow(
+        stringResource(R.string.dial_follow_phone),
+        stringResource(R.string.dial_follow_description),
+        checked = followPhone,
+        enabled = editable,
+        onChange = onFollowPhone,
+    )
+    if (!followPhone) ZoneSetting(stringResource(R.string.dial_zone), zone, editable, onZone)
+}

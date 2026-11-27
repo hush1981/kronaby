@@ -435,8 +435,9 @@ class DialController(
                 val time = now.atZone(baseZone)
                 val signature = "${baseZone.id}/${time.offset.totalSeconds}"
                 val writer = checkNotNull(writer)
-                val clockDue = now.epochSecond - lastClockWrite !in 0..3599 || signature != clockSignature ||
-                    lastClockWrite == 0L
+                // A restore in Restore only always sets the time: another app may have changed it meanwhile.
+                val clockDue = trigger == DialSyncTrigger.RESTORE || now.epochSecond - lastClockWrite !in 0..3599 ||
+                    signature != clockSignature || lastClockWrite == 0L
                 if (plan.clock && clockDue) {
                     val fields = DialClock.fields(now, baseZone, state.value.capabilities.utcOffset)
                     writer.clock(fields, state.value.capabilities.utcOffset)

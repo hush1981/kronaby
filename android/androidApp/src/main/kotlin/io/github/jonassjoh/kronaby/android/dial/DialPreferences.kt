@@ -51,6 +51,7 @@ internal class DialPreferences(private val store: ModulePreferences) {
         return DialConfiguration(
             configured = store.boolean("dial.configured") && dials.all { it != null },
             followPhone = store.boolean("dial.follow_phone", true),
+            restoreSetsTime = store.boolean("dial.restore_time", true),
             timeZone = selectedZone,
             dials = dials.map { it ?: DialSettings(zone = zone, homeZone = zone) },
             mode = mode(),
@@ -63,6 +64,7 @@ internal class DialPreferences(private val store: ModulePreferences) {
         write = ModuleConfiguration { writer ->
             writer.boolean("dial.configured", value.configured)
             writer.boolean("dial.follow_phone", value.followPhone)
+            writer.boolean("dial.restore_time", value.restoreSetsTime)
             writer.string(MODE, value.mode.name)
             writer.string("dial.timezone", value.timeZone)
             writer.string(ACCESS, value.access.name)

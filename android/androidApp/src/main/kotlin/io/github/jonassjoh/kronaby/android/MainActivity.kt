@@ -120,7 +120,11 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 model.state
-                    .map { it.connection == SessionState.READY && it.backgroundEnabled && !it.backgroundAssociated }
+                    // The watch is saved after the session reports READY, so wait until connecting has finished.
+                    .map {
+                        it.connection == SessionState.READY && !it.busy && it.hasRememberedWatch &&
+                            it.backgroundEnabled && !it.backgroundAssociated
+                    }
                     .distinctUntilChanged()
                     .collect { eligible ->
                         if (eligible && model.takeCompanionOffer()) requestBackgroundSetup()

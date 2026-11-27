@@ -66,7 +66,6 @@
     <string name="background_connect_first">Connect a watch to enable background buttons.</string>
     <string name="background_ready">Android companion link active. Button actions can continue when you leave the app.</string>
     <string name="background_waiting">Waiting for the watch to reconnect.</string>
-    <string name="background_connected">Waiting for Android companion access.</string>
     <string name="background_setup">Allow background connection</string>
     <string name="background_setup_description">Android asks once for permission to reach your watch while the app is closed.</string>
     <string name="background_setup_declined">Not allowed yet. Until then, the watch only works while the app is open.</string>

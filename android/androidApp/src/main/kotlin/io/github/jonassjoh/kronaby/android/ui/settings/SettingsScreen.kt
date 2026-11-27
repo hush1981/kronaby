@@ -93,8 +93,9 @@ internal fun SettingsScreen(
                 R.string.background_restore_needed
             recovery.exhausted -> R.string.background_retries_exhausted
             state.backgroundReady -> null
-            state.backgroundEnabled && state.backgroundAssociated && state.connection != SessionState.DISCONNECTED ->
-                R.string.background_connected
+            // Associated and connected works even before Android reports presence; nothing to explain.
+            state.backgroundEnabled && state.backgroundAssociated &&
+                state.connection != SessionState.DISCONNECTED -> null
             state.backgroundEnabled && state.backgroundAssociated -> R.string.background_waiting
             else -> null
         }

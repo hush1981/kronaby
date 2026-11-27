@@ -59,12 +59,14 @@ internal fun CalibrationScreen(controller: CalibrationController) {
             enabled = state.available && !state.busy,
             onClick = { controller.start() },
         )
-        CompanionRow(
-            stringResource(R.string.calibration_recover),
-            subtitle = stringResource(R.string.calibration_recover_description),
-            enabled = state.canEnd && !state.busy,
-            onClick = { controller.endWatchMode() },
-        )
+        if (state.needsRecovery) {
+            CompanionRow(
+                stringResource(R.string.calibration_recover),
+                subtitle = stringResource(R.string.calibration_recover_description),
+                enabled = state.canEnd && !state.busy,
+                onClick = { controller.endWatchMode() },
+            )
+        }
     } else {
         if (state.hands.isNotEmpty()) {
             DialChoice(

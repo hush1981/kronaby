@@ -17,6 +17,8 @@ import kotlinx.coroutines.launch
 data class CalibrationState(
     val available: Boolean = false,
     val canEnd: Boolean = false,
+    /** A calibration was started but never confirmed as ended, e.g. after a lost connection. */
+    val needsRecovery: Boolean = false,
     val hands: List<CalibrationHand> = emptyList(),
     val active: Boolean = false,
     val busy: Boolean = false,
@@ -30,6 +32,8 @@ class CalibrationController(
     private val eligible: () -> Boolean,
     private val failed: (WatchCommandClient) -> Unit,
     private val ended: () -> Unit = {},
+    private val interrupted: () -> Boolean = { false },
+    private val markInterrupted: (Boolean) -> Unit = {},
 ) {
     private val mutableState = MutableStateFlow(CalibrationState())
     val state = mutableState.asStateFlow()
@@ -48,6 +52,7 @@ class CalibrationController(
         mutableState.value = CalibrationState(
             available = movement != null && hands.isNotEmpty(),
             canEnd = watch.hasCommand(WatchCommand.RECALIBRATE) && !watch.hasCommand(WatchCommand.SHOW_VIEW),
+            needsRecovery = interrupted(),
             hands = hands,
         )
     }
@@ -68,7 +73,10 @@ class CalibrationController(
     fun start(): Boolean {
         if (!state.value.available || working || !eligible()) return false
         mutableState.value = state.value.copy(active = true)
-        return write(WatchCommand.RECALIBRATE, { HandCalibration.mode(it, true) }) { armTimeout() }
+        return write(WatchCommand.RECALIBRATE, { HandCalibration.mode(it, true) }) {
+            markInterrupted(true)
+            armTimeout()
+        }
     }
 
     fun move(hand: CalibrationHand, increment: Int): Boolean {
@@ -107,7 +115,8 @@ class CalibrationController(
 
     private fun sendEnd(): Boolean = write(WatchCommand.RECALIBRATE, { HandCalibration.mode(it, false) }) {
         timeout?.cancel()
-        mutableState.value = state.value.copy(active = false, ending = false)
+        markInterrupted(false)
+        mutableState.value = state.value.copy(active = false, ending = false, needsRecovery = false)
     }
 
     private fun armTimeout() {

@@ -193,8 +193,11 @@ class WatchRuntime(application: Application) {
         phoneLocation::permitted,
         phoneLocation::fetch,
     )
+    private val calibrationMarker = context.getSharedPreferences("calibration", Context.MODE_PRIVATE)
     val calibration: CalibrationController = CalibrationController(
         scope = runtimeScope,
+        interrupted = { calibrationMarker.getBoolean(CALIBRATION_INTERRUPTED, false) },
+        markInterrupted = { calibrationMarker.edit().putBoolean(CALIBRATION_INTERRUPTED, it).apply() },
         eligible = {
             state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
                 actionJob?.isActive != true && state.value.activeAction == null &&
@@ -1206,5 +1209,6 @@ class WatchRuntime(application: Application) {
 
     private companion object {
         const val SCAN_DURATION_MILLIS = 15_000L
+        const val CALIBRATION_INTERRUPTED = "interrupted"
     }
 }

@@ -43,7 +43,13 @@ private val CompanionTypography = Typography(
     displaySmall = TextStyle(fontFamily = DisplayFont, fontSize = 32.sp, lineHeight = 38.sp),
     headlineLarge = TextStyle(fontFamily = DisplayFont, fontSize = 30.sp, lineHeight = 36.sp),
     headlineMedium = TextStyle(fontFamily = DisplayFont, fontSize = 28.sp, lineHeight = 34.sp),
-    headlineSmall = TextStyle(fontFamily = DisplayFont, fontSize = 24.sp, lineHeight = 30.sp),
+    // Dialog titles use headlineSmall; keep them in the body font like the rest of the UI.
+    headlineSmall = TextStyle(
+        fontFamily = BodyFont,
+        fontWeight = FontWeight.Medium,
+        fontSize = 20.sp,
+        lineHeight = 26.sp,
+    ),
     titleLarge = TextStyle(fontFamily = BodyFont, fontSize = 18.sp, lineHeight = 24.sp),
     titleMedium = TextStyle(fontFamily = BodyFont, fontSize = 15.sp, lineHeight = 22.sp),
     titleSmall = TextStyle(fontFamily = BodyFont, fontSize = 14.sp, lineHeight = 20.sp),

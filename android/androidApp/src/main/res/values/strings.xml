@@ -43,9 +43,9 @@
     <string name="webhook_headers">Headers (one header per line)</string>
     <string name="webhook_body">Body (UTF-8 text)</string>
     <string name="webhook_invalid">Check the URL, HTTP method, headers and body.</string>
-    <string name="webhook_feedback_start">Before sending (0 = off)</string>
-    <string name="webhook_feedback_success">On success (0 = off)</string>
-    <string name="webhook_feedback_error">On error (0 = off)</string>
+    <string name="webhook_feedback_start">Before sending</string>
+    <string name="webhook_feedback_success">On success</string>
+    <string name="webhook_feedback_error">On error</string>
     <string name="webhook_test">Send saved request now</string>
     <string name="webhook_not_configured">Save a valid request for this gesture or a default request first.</string>
     <string name="webhook_success">Response received: HTTP %1$d</string>
@@ -382,7 +382,7 @@
     <string name="transit_multiple_dials">Show following departures on small dials</string>
     <string name="transit_warn_delay">Vibrate for delays</string>
     <string name="transit_warn_delay_description">One short vibration if a departure is late.</string>
-    <string name="transit_error_vibrations">Vibrations on error (0 = off)</string>
+    <string name="transit_error_vibrations">Vibrations on error</string>
     <string name="activity_refresh">Read steps from watch</string>
     <string name="watch_quiet_title">Watch quiet hours</string>
     <string name="watch_quiet_enabled">Enable watch quiet hours</string>

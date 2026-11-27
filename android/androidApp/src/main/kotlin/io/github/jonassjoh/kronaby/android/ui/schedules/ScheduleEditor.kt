@@ -18,9 +18,11 @@ import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.schedules.ScheduleController
 import io.github.jonassjoh.kronaby.android.schedules.ScheduleState
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageEditor
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.android.ui.designsystem.TimeSetting
@@ -76,10 +78,15 @@ internal fun rememberAlarmEditor(controller: ScheduleController, host: LabState)
                 }
             }
             if (alarms.size < WeeklyAlarm.MAX_ALARMS) {
-                CompanionRow(stringResource(R.string.alarm_add), enabled = editable, onClick = {
-                    val next = (1..WeeklyAlarm.MAX_ALARMS).first { id -> alarms.none { it.id == id } }
-                    alarms = alarms + WeeklyAlarm(next, 7 * 60)
-                })
+                CompanionRow(
+                    stringResource(R.string.alarm_add),
+                    enabled = editable,
+                    onClick = {
+                        val next = (1..WeeklyAlarm.MAX_ALARMS).first { id -> alarms.none { it.id == id } }
+                        alarms = alarms + WeeklyAlarm(next, 7 * 60)
+                    },
+                    trailing = { CompanionIcon(CompanionSymbol.PLUS) },
+                )
             }
             if (!dirty) {
                 CompanionRow(
@@ -89,7 +96,6 @@ internal fun rememberAlarmEditor(controller: ScheduleController, host: LabState)
                 )
             }
             Text(stringResource(R.string.alarm_replace_notice))
-            Text(stringResource(R.string.schedule_existing_alerts))
         }
     }
 }

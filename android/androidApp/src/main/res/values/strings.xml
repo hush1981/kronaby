@@ -115,7 +115,7 @@
     <string name="alarm_add">Add alarm</string>
     <string name="alarm_remove">Remove alarm</string>
     <string name="alarm_send_again">Send alarm schedule again</string>
-    <string name="alarm_replace_notice">Saving replaces the watch alarm schedule. Existing watch alarms cannot be imported. Times repeat weekly on the selected days.</string>
+    <string name="alarm_replace_notice">Replaces the alarms on the watch.</string>
     <string name="alarm_invalid">Choose at least one weekday for each alarm. At most 8 alarms are supported.</string>
     <string name="moving_heading">Get moving</string>
     <string name="moving_enabled">Inactivity reminders</string>

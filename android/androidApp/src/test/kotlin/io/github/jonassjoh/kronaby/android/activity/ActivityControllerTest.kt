@@ -91,6 +91,8 @@ class ActivityControllerTest {
         init {
             // Most tests drive reads by hand; automatic collection is covered explicitly below.
             ActivityPreferences(store).saveAutomaticCollection(false)
+            // Off by default (the official app usually manages it); these tests cover the opted-in behaviour.
+            ActivityPreferences(store).saveManaged(true)
             controller.load(store, "first")
             controller.bind(watch)
             controller.ready()
@@ -331,7 +333,7 @@ class ActivityControllerTest {
         assertTrue(f.watch.packets.isEmpty())
         assertTrue(f.controller.state.value.automaticCollection)
         f.controller.load(Preferences(), "second")
-        assertTrue(f.controller.state.value.managed)
+        assertFalse(f.controller.state.value.managed, "A new watch starts unmanaged")
         f.controller.load(f.store, "first")
         f.controller.bind(f.watch)
         f.controller.ready()

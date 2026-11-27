@@ -7,7 +7,7 @@ Watch step count, daily goal, local history and Health Connect export. Dial disp
 - `steps_day` = `[id, daysAgo]`. Reply: 2 or 4 ints; first = steps, last = day of month; middle fields unused.
 - Accepted only if day of month matches and phone date/zone didn't change mid-request. No month/year in reply, so a wrong watch calendar isn't fully detectable.
 - History: one value per date per watch, 31 dates. Newer reading replaces, even if lower (values are partial totals).
-- **Manage step goal and activity** (default on, per watch). Off: the goal is never written and nothing is collected automatically; the page is hidden and choices are kept.
+- **Manage step goal and activity** (default off, per watch; turning it on asks for confirmation because the official app may manage it too). Off: the goal is never written and nothing is collected automatically; the page is hidden and choices are kept.
 - Auto collection (on by default, per watch): 5 s after ready, then 30 min after each attempt; 1 min retry if busy. No service or wake lock; stops on disconnect, switch, disable or unmanage. Bad replies skipped.
 - Manual: read today, or import 7 days: offsets 0–7; all 8 must be valid or nothing is saved. Replaces those dates.
 - Goal: `steps_target` = int, 1,000–30,000 step 1,000; editor suggests 10,000. Sent with the page Save once stepped; stored after write and prefs commit. Never sent on reconnect.

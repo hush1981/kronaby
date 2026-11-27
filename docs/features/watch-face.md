@@ -5,7 +5,7 @@ Per-dial content, saved per watch and reapplied on reconnect. Temporary dial sho
 ## Setup
 
 - Nothing is written until a face is saved for that watch; connecting only reads capabilities.
-- **Control time and dials** (default on). Off: no clock, mode, remote-data or zone writes; Temporary dial and Next departure unavailable; tally still returns to time. One global switch because `comp_def` always carries every dial's mode and modes can't be read back.
+- **Control time and dials** (default on; turning it on again shows the official-app warning). Off: no clock, mode, remote-data or zone writes; Temporary dial and Next departure unavailable; tally still returns to time. One global switch because `comp_def` always carries every dial's mode and modes can't be read back.
 
 ## Content
 

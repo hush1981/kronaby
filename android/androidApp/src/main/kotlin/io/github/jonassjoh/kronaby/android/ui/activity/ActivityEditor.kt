@@ -20,6 +20,7 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.NumberStepper
+import io.github.jonassjoh.kronaby.android.ui.designsystem.OfficialAppSwitch
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageEditor
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.core.activity.StepGoal
@@ -65,7 +66,7 @@ internal fun rememberActivityEditor(controller: ActivityController, host: LabSta
         @Composable
         override fun Content() {
             PageTitle(stringResource(R.string.menu_activity))
-            CompanionSwitchRow(
+            OfficialAppSwitch(
                 stringResource(R.string.activity_managed),
                 stringResource(R.string.managed_description),
                 managed,

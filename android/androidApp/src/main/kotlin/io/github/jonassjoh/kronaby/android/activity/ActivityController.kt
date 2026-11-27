@@ -26,7 +26,7 @@ data class ActivityState(
     val canSetGoal: Boolean = false,
     val busy: Boolean = false,
     val automaticCollection: Boolean = false,
-    val managed: Boolean = true,
+    val managed: Boolean = false,
     val message: Int? = null,
 )
 
@@ -63,7 +63,7 @@ class ActivityController(
             goal = preferences?.goal(),
             observations = preferences?.observations().orEmpty(),
             automaticCollection = preferences?.automaticCollection() == true,
-            managed = preferences?.managed() != false,
+            managed = preferences?.managed() == true,
         )
     }
 

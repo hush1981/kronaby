@@ -15,7 +15,7 @@ enum class ManagedSchedule(internal val key: String) {
 }
 
 class SchedulePreferences(private val store: ModulePreferences) {
-    fun managed(setting: ManagedSchedule): Boolean = store.boolean(setting.key, true)
+    fun managed(setting: ManagedSchedule): Boolean = store.boolean(setting.key, false)
 
     fun saveManaged(setting: ManagedSchedule, managed: Boolean) {
         store.edit(durable = true) { it.boolean(setting.key, managed) }

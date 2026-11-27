@@ -27,7 +27,7 @@ data class ScheduleState(
     val quietHours: WatchQuietHours = WatchQuietHours(),
     val quietConfigured: Boolean = false,
     val canSetQuietHours: Boolean = false,
-    val released: Set<ManagedSchedule> = emptySet(),
+    val released: Set<ManagedSchedule> = ManagedSchedule.entries.toSet(),
     val busy: Boolean = false,
     val message: Int? = null,
 ) {
@@ -67,7 +67,7 @@ class ScheduleController(
             quietConfigured = preferences?.quietConfigured() == true,
             released = preferences?.let { store ->
                 ManagedSchedule.entries.filterNot(store::managed).toSet()
-            }.orEmpty(),
+            } ?: ManagedSchedule.entries.toSet(),
             message = if (preferences != null && alarms == null) R.string.schedule_invalid_storage else null,
         )
     }

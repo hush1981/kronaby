@@ -22,7 +22,7 @@ class ActivityPreferences(private val store: ModulePreferences) {
     }
 
     /** Off leaves goal and collection to another app, such as the official one. */
-    fun managed(): Boolean = store.boolean(MANAGED, true)
+    fun managed(): Boolean = store.boolean(MANAGED, false)
 
     fun saveManaged(managed: Boolean) {
         store.edit(durable = true) { it.boolean(MANAGED, managed) }

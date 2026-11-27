@@ -16,6 +16,7 @@ import io.github.jonassjoh.kronaby.android.dial.DialSettingsCodec
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
+import io.github.jonassjoh.kronaby.android.ui.designsystem.OfficialAppSwitch
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.dial.DialConfiguration
@@ -54,7 +55,7 @@ internal fun rememberWatchFaceEditor(controller: DialController, host: LabState)
             if (!host.hasSelectedWatch) Text(stringResource(R.string.select_watch_to_assign))
             if (host.connection != SessionState.READY) Text(stringResource(R.string.dial_connect))
             if (host.activeAction != null) Text(stringResource(R.string.exit_to_edit))
-            CompanionSwitchRow(
+            OfficialAppSwitch(
                 stringResource(R.string.dial_controlled),
                 stringResource(R.string.dial_controlled_description),
                 checked = controlled,

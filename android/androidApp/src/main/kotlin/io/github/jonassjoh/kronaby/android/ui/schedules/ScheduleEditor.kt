@@ -24,6 +24,7 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
+import io.github.jonassjoh.kronaby.android.ui.designsystem.OfficialAppSwitch
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageEditor
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.android.ui.designsystem.TimeSetting
@@ -208,7 +209,7 @@ internal fun rememberWatchQuietEditor(controller: ScheduleController, host: LabS
 /** Off leaves the setting to another app, such as the official one: this app then never writes it to the watch. */
 @Composable
 private fun ManagedSwitch(title: String, managed: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    CompanionSwitchRow(title, stringResource(R.string.managed_description), managed, enabled, onChange)
+    OfficialAppSwitch(title, stringResource(R.string.managed_description), managed, enabled, onChange)
 }
 
 // Turning management off only stores a local choice, so it needs no connection.

@@ -1,6 +1,7 @@
 package io.github.jonassjoh.kronaby.android.ui.schedules
 
 import android.widget.Toast
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,9 +69,9 @@ internal fun rememberAlarmEditor(controller: ScheduleController, host: LabState)
                         WeekdaySetting(alarm.weekdayMask, editable) { mask ->
                             alarms = alarms.map { if (it.id == alarm.id) it.copy(weekdayMask = mask) else it }
                         }
-                        CompanionRow(stringResource(R.string.alarm_remove), enabled = editable, onClick = {
+                        DestructiveRow(stringResource(R.string.alarm_remove), enabled = editable) {
                             alarms = alarms.filterNot { it.id == alarm.id }
-                        })
+                        }
                     }
                 }
             }
@@ -165,6 +166,26 @@ internal fun rememberWatchQuietEditor(controller: ScheduleController, host: LabS
         }
     }
 }
+
+/** A standard row whose label uses the error colour, for actions that remove something. */
+@Composable
+private fun DestructiveRow(title: String, enabled: Boolean, onClick: () -> Unit) {
+    val color = MaterialTheme.colorScheme.error
+    CompanionRow(
+        title = "",
+        enabled = enabled,
+        onClick = onClick,
+        leading = {
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (enabled) color else color.copy(alpha = DISABLED_ALPHA),
+            )
+        },
+    )
+}
+
+private const val DISABLED_ALPHA = 0.38f
 
 @Composable
 private fun ScheduleAvailability(host: LabState, supported: Boolean) {

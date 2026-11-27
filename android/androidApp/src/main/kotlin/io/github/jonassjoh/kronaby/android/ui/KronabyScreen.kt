@@ -213,10 +213,7 @@ fun KronabyScreen(
                             }
                             Destination.NOTICE -> NoticeScreen(notice)
                             Destination.LOST_WATCH -> LostWatchScreen(model.lostWatch)
-                            Destination.HEALTH_STEPS -> HealthStepsScreen(model) {
-                                privacyOrigin = Destination.HEALTH_STEPS
-                                destination = Destination.PRIVACY
-                            }
+                            Destination.HEALTH_STEPS -> HealthStepsScreen(model)
                             Destination.WATCH_DETAIL -> WatchDetailScreen(
                                 model,
                                 state,

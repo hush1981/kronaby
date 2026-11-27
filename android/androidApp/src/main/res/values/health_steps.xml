@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="health_title">Health Connect steps</string>
-    <string name="health_description">Explicitly send this watch’s latest reading from today to Health Connect on this phone. Read steps again first if the reading predates this feature or a timezone change. The total covers local midnight to the reading time; hourly detail is unknown. Sending the same watch and date again replaces its older export instead of adding another total. Exporting overlapping totals from multiple watches can overcount. No automatic export, health-data reading or Google Fit connection is enabled.</string>
+    <string name="health_description">Send today’s step count from the watch to Health Connect.</string>
     <string name="health_unavailable">This feature requires Android 14 or later with Health Connect available.</string>
     <string name="health_allow">Allow writing steps</string>
     <string name="health_manage">Manage Health Connect access and data</string>
@@ -10,6 +10,6 @@
     <string name="health_reading">%1$s · %2$d steps</string>
     <string name="health_fresh_reading">Read today’s steps again in Activity before exporting.</string>
     <string name="health_permission_needed">Allow Health Connect step writing first.</string>
-    <string name="health_failed">The export could not be confirmed. Check Health Connect access and data before trying again.</string>
-    <string name="health_sent">Export request completed. Health Connect keeps the newest reading time for this watch and date.</string>
+    <string name="health_failed">Couldn’t send to Health Connect. Check access and try again.</string>
+    <string name="health_sent">Sent to Health Connect.</string>
 </resources>

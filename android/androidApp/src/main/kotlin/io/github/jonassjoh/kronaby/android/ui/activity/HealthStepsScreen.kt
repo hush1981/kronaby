@@ -22,16 +22,13 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 
 @Composable
-internal fun HealthStepsScreen(model: WatchRuntime, onPrivacy: () -> Unit) {
+internal fun HealthStepsScreen(model: WatchRuntime) {
     val activity by model.activity.state.collectAsStateWithLifecycle()
     val state by model.healthSteps.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
     PageTitle(stringResource(R.string.health_title))
     Text(stringResource(R.string.health_description))
-    CompanionRow(stringResource(R.string.privacy_title), onClick = onPrivacy, trailing = {
-        CompanionIcon(CompanionSymbol.CHEVRON)
-    })
     if (!model.healthAccess.available()) {
         Text(stringResource(R.string.health_unavailable))
         return

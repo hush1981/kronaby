@@ -1,13 +1,21 @@
 package io.github.jonassjoh.kronaby.android.ui.designsystem
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -22,16 +30,46 @@ internal fun WeekdaySetting(mask: Int, enabled: Boolean = true, onChange: (Int) 
         DayOfWeek.entries.forEach { day ->
             val bit = 1 shl day.value
             val description = stringResource(day.fullName)
-            FilterChip(
+            DayChip(
+                label = stringResource(day.shortName),
+                description = description,
                 selected = mask and bit != 0,
-                onClick = { onChange(mask xor bit) },
                 enabled = enabled,
-                label = { Text(stringResource(day.shortName)) },
-                modifier = Modifier.semantics { contentDescription = description },
+                onChange = { onChange(mask xor bit) },
             )
         }
     }
 }
+
+/** Selected days are filled in the theme's ink colour; unselected days are outlined. */
+@Composable
+private fun DayChip(
+    label: String,
+    description: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val alpha = if (enabled) 1f else DISABLED_ALPHA
+    Surface(
+        checked = selected,
+        onCheckedChange = onChange,
+        enabled = enabled,
+        shape = RoundedCornerShape(8.dp),
+        color = if (selected) colors.primary.copy(alpha = alpha) else Color.Transparent,
+        contentColor = if (selected) colors.onPrimary else colors.onSurface.copy(alpha = alpha),
+        border = if (selected) null else BorderStroke(1.dp, colors.outline.copy(alpha = alpha)),
+        modifier = modifier.semantics { contentDescription = description },
+    ) {
+        Box(Modifier.heightIn(min = 36.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+            Text(label, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+private const val DISABLED_ALPHA = 0.38f
 
 // Day names come from app resources, so they match the app's language rather than the phone's locale.
 @get:StringRes

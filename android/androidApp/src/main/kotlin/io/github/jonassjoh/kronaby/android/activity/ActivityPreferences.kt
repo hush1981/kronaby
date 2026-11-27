@@ -14,10 +14,18 @@ class ActivityPreferences(private val store: ModulePreferences) {
 
     fun observations(): List<StepSnapshot> = decode(store.string(OBSERVATIONS))
 
-    fun automaticCollection(): Boolean = store.boolean(AUTOMATIC_COLLECTION)
+    // On unless the user turned it off; collection only reads, it never writes to the watch.
+    fun automaticCollection(): Boolean = store.boolean(AUTOMATIC_COLLECTION, true)
 
     fun saveAutomaticCollection(enabled: Boolean) {
         store.edit(durable = true) { it.boolean(AUTOMATIC_COLLECTION, enabled) }
+    }
+
+    /** Off leaves goal and collection to another app, such as the official one. */
+    fun managed(): Boolean = store.boolean(MANAGED, true)
+
+    fun saveManaged(managed: Boolean) {
+        store.edit(durable = true) { it.boolean(MANAGED, managed) }
     }
 
     fun saveGoal(goal: Int) {
@@ -68,5 +76,6 @@ class ActivityPreferences(private val store: ModulePreferences) {
         private const val GOAL = "activity.goal"
         private const val OBSERVATIONS = "activity.observations.v1"
         private const val AUTOMATIC_COLLECTION = "activity.automatic"
+        private const val MANAGED = "activity.managed"
     }
 }

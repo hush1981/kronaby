@@ -89,6 +89,8 @@ class ActivityControllerTest {
         var failures = 0
         val controller = ActivityController(scope, { eligible }, { time }, { failures++ })
         init {
+            // Most tests drive reads by hand; automatic collection is covered explicitly below.
+            ActivityPreferences(store).saveAutomaticCollection(false)
             controller.load(store, "first")
             controller.bind(watch)
             controller.ready()
@@ -237,7 +239,15 @@ class ActivityControllerTest {
     }
 
     @Test
-    fun automaticCollectionIsOptInAndPeriodicallyReadsWithoutWritingGoals() = runTest {
+    fun automaticCollectionIsOnByDefaultAndCanBeTurnedOff() {
+        assertTrue(ActivityPreferences(Preferences()).automaticCollection())
+        val store = Preferences()
+        ActivityPreferences(store).saveAutomaticCollection(false)
+        assertFalse(ActivityPreferences(store).automaticCollection())
+    }
+
+    @Test
+    fun automaticCollectionPeriodicallyReadsWithoutWritingGoals() = runTest {
         val f = Fixture(this)
         assertFalse(f.controller.state.value.automaticCollection)
         assertTrue(f.controller.setAutomaticCollection(true))
@@ -301,13 +311,37 @@ class ActivityControllerTest {
         advanceUntilIdle()
         assertTrue(f.controller.state.value.observations.isEmpty())
         assertFalse(f.controller.working)
-        f.controller.setAutomaticCollection(true)
         f.controller.load(Preferences(), "second")
-        assertFalse(f.controller.state.value.automaticCollection)
+        assertTrue(f.controller.state.value.automaticCollection)
         advanceUntilIdle()
         assertEquals(1, f.watch.packets.size)
         f.controller.load(f.store, "first")
+        assertFalse(f.controller.state.value.automaticCollection)
+    }
+
+    @Test
+    fun unmanagedActivityNeverWritesTheGoalOrCollectsAndKeepsChoices() = runTest {
+        val f = Fixture(this)
+        f.controller.setAutomaticCollection(true)
+        assertTrue(f.controller.setManaged(false))
+        assertFalse(ActivityPreferences(f.store).managed())
+        assertFalse(f.controller.saveGoal(12000))
+        advanceTimeBy(ActivityController.COLLECTION_INTERVAL_MILLIS * 2)
+        runCurrent()
+        assertTrue(f.watch.packets.isEmpty())
         assertTrue(f.controller.state.value.automaticCollection)
+        f.controller.load(Preferences(), "second")
+        assertTrue(f.controller.state.value.managed)
+        f.controller.load(f.store, "first")
+        f.controller.bind(f.watch)
+        f.controller.ready()
+        assertFalse(f.controller.state.value.managed)
+        assertTrue(f.controller.setManaged(true))
+        advanceTimeBy(ActivityController.INITIAL_COLLECTION_DELAY_MILLIS)
+        runCurrent()
+        assertEquals(1, f.watch.packets.size)
+        f.controller.setAutomaticCollection(false)
+        advanceUntilIdle()
     }
 
     @Test

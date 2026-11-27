@@ -124,10 +124,11 @@ internal fun DialSettingsEditor(
     settings: DialSettings,
     editable: Boolean,
     supports: (DialContent) -> Boolean,
+    title: String = stringResource(R.string.dial_content),
     onChange: (DialSettings) -> Unit,
 ) {
     DialChoice(
-        stringResource(R.string.dial_content),
+        title,
         settings.content,
         DialContent.entries.filter(supports),
         { contentLabel(it) },

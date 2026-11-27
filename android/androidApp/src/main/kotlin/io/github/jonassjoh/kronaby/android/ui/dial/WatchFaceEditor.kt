@@ -29,6 +29,10 @@ internal interface WatchFaceEditor {
     @Composable fun Content()
 }
 
+/** Only edits count: an untouched, never-saved face is not an unsaved change. */
+internal fun watchFaceDirty(draft: DialConfiguration, saved: DialConfiguration): Boolean =
+    draft.copy(configured = saved.configured) != saved
+
 @Composable
 internal fun rememberWatchFaceEditor(controller: DialController, host: LabState): WatchFaceEditor {
     val state by controller.state.collectAsStateWithLifecycle()
@@ -36,19 +40,17 @@ internal fun rememberWatchFaceEditor(controller: DialController, host: LabState)
     var followPhone by rememberSaveable { mutableStateOf(state.configuration.followPhone) }
     var zone by rememberSaveable { mutableStateOf(state.configuration.timeZone) }
     var dials by rememberSaveable { mutableStateOf(state.configuration.dials.map(DialSettingsCodec::encode)) }
-    var accepted by rememberSaveable { mutableStateOf(false) }
     var cityQuery by rememberSaveable { mutableStateOf("") }
     val settings = dials.map { requireNotNull(DialSettingsCodec.decode(it)) }
     val configuration = DialConfiguration(true, followPhone, zone, settings, controlled)
     val editable = host.hasSelectedWatch && host.activeAction == null && !host.busy && !state.busy
     return object : WatchFaceEditor {
-        override val dirty = configuration != state.configuration || (!state.configuration.configured && !accepted)
-        override fun save(): Boolean = controller.save(configuration).also { if (it) accepted = true }
+        override val dirty = watchFaceDirty(configuration, state.configuration)
+        override fun save(): Boolean = controller.save(configuration)
 
         @Composable
         override fun Content() {
             PageTitle(stringResource(R.string.menu_watch_face))
-            Text(stringResource(R.string.dial_intro))
             if (!host.hasSelectedWatch) Text(stringResource(R.string.select_watch_to_assign))
             if (host.connection != SessionState.READY) Text(stringResource(R.string.dial_connect))
             if (host.activeAction != null) Text(stringResource(R.string.exit_to_edit))
@@ -74,14 +76,15 @@ internal fun rememberWatchFaceEditor(controller: DialController, host: LabState)
                 if (!followPhone) ZoneSetting(stringResource(R.string.dial_zone), zone, editable) { zone = it }
             }
             val count = state.capabilities.faceCount.coerceAtLeast(1)
-            repeat(count) { index ->
-                CompanionSection(stringResource(if (index == 0) R.string.dial_main else R.string.dial_sub, index)) {
+            CompanionSection(stringResource(R.string.dial_dials)) {
+                repeat(count) { index ->
                     DialSettingsEditor(
                         settings[index],
                         editable && (index == 0 || state.canSetDials || host.connection != SessionState.READY),
                         supports = { content ->
                             if (host.connection != SessionState.READY) true else controller.supports(content, index)
                         },
+                        title = stringResource(if (index == 0) R.string.dial_main else R.string.dial_sub, index),
                     ) { changed ->
                         dials =
                             dials.toMutableList().apply { this[index] = DialSettingsCodec.encode(changed) }
@@ -115,13 +118,7 @@ internal fun rememberWatchFaceEditor(controller: DialController, host: LabState)
                     }
                 }
             }
-            CompanionRow(
-                stringResource(R.string.dial_sync_now),
-                enabled = editable && host.connection == SessionState.READY && state.configuration.configured && !dirty,
-                onClick = controller::syncNow,
-            )
             state.message?.let { Text(stringResource(it)) }
-            Text(stringResource(R.string.dial_sync_limits))
         }
     }
 }

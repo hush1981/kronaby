@@ -26,10 +26,14 @@ data class ActivityState(
     val canSetGoal: Boolean = false,
     val busy: Boolean = false,
     val automaticCollection: Boolean = false,
+    val managed: Boolean = true,
     val message: Int? = null,
 )
 
-/** Optional read-only collection; goals are written only through explicit Save. Never clears watch steps. */
+/**
+ * Optional read-only collection; goals are written only through explicit Save. Never clears watch steps.
+ * When not managed, neither the goal is written nor steps are collected automatically.
+ */
 class ActivityController(
     private val scope: CoroutineScope,
     private val eligible: () -> Boolean,
@@ -59,6 +63,7 @@ class ActivityController(
             goal = preferences?.goal(),
             observations = preferences?.observations().orEmpty(),
             automaticCollection = preferences?.automaticCollection() == true,
+            managed = preferences?.managed() != false,
         )
     }
 
@@ -99,20 +104,39 @@ class ActivityController(
             return false
         }
         mutableState.value = state.value.copy(automaticCollection = enabled)
+        if (!enabled) stopAutomaticRead()
+        startCollection()
+        return true
+    }
+
+    fun setManaged(managed: Boolean): Boolean {
+        val store = preferences ?: return false
+        if (managed == state.value.managed) return true
+        try {
+            store.saveManaged(managed)
+        } catch (_: Exception) {
+            mutableState.value = state.value.copy(message = R.string.activity_storage_failed)
+            return false
+        }
+        mutableState.value = state.value.copy(managed = managed)
+        if (!managed) stopAutomaticRead()
+        startCollection()
+        return true
+    }
+
+    private fun stopAutomaticRead() {
         collectionJob?.cancel()
-        if (!enabled && automaticRead) {
+        if (automaticRead) {
             operation++
             job?.cancel()
             automaticRead = false
             mutableState.value = state.value.copy(busy = false)
         }
-        startCollection()
-        return true
     }
 
     private fun startCollection() {
         collectionJob?.cancel()
-        if (!ready || !state.value.automaticCollection || !state.value.canRead) return
+        if (!ready || !state.value.managed || !state.value.automaticCollection || !state.value.canRead) return
         collectionJob = scope.launch {
             delay(INITIAL_COLLECTION_DELAY_MILLIS)
             while (isActive) {
@@ -182,6 +206,7 @@ class ActivityController(
     }
 
     fun saveGoal(goal: Int): Boolean {
+        if (!state.value.managed) return false
         if (!StepGoal.valid(goal)) {
             mutableState.value = state.value.copy(message = R.string.activity_invalid_goal)
             return false

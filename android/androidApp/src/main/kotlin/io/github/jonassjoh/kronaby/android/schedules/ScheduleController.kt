@@ -27,9 +27,12 @@ data class ScheduleState(
     val quietHours: WatchQuietHours = WatchQuietHours(),
     val quietConfigured: Boolean = false,
     val canSetQuietHours: Boolean = false,
+    val released: Set<ManagedSchedule> = emptySet(),
     val busy: Boolean = false,
     val message: Int? = null,
-)
+) {
+    fun manages(setting: ManagedSchedule): Boolean = setting !in released
+}
 
 /** Only explicit saves write schedules. Loading, binding and reconnecting never reconcile defaults. */
 class ScheduleController(
@@ -62,6 +65,9 @@ class ScheduleController(
             reminderConfigured = preferences?.reminderConfigured() == true,
             quietHours = preferences?.quietHours() ?: WatchQuietHours(),
             quietConfigured = preferences?.quietConfigured() == true,
+            released = preferences?.let { store ->
+                ManagedSchedule.entries.filterNot(store::managed).toSet()
+            }.orEmpty(),
             message = if (preferences != null && alarms == null) R.string.schedule_invalid_storage else null,
         )
     }
@@ -109,7 +115,7 @@ class ScheduleController(
             WatchCommand.ALARMS,
             { WatchProtocol.alarms(it, snapshot) },
             { it.saveAlarms(snapshot) },
-            { it.copy(alarms = snapshot, alarmsConfigured = true) },
+            { it.copy(alarms = snapshot, alarmsConfigured = true, released = it.released - ManagedSchedule.ALARMS) },
         )
     }
 
@@ -117,7 +123,7 @@ class ScheduleController(
         WatchCommand.STILLNESS,
         { WatchProtocol.stillness(it, reminder) },
         { it.saveReminder(reminder) },
-        { it.copy(reminder = reminder, reminderConfigured = true) },
+        { it.copy(reminder = reminder, reminderConfigured = true, released = it.released - ManagedSchedule.REMINDER) },
     )
 
     fun saveQuietHours(value: WatchQuietHours): Boolean {
@@ -129,8 +135,29 @@ class ScheduleController(
             WatchCommand.DO_NOT_DISTURB,
             value::packet,
             { it.saveQuietHours(value) },
-            { it.copy(quietHours = value, quietConfigured = true) },
+            {
+                it.copy(
+                    quietHours = value,
+                    quietConfigured = true,
+                    released = it.released - ManagedSchedule.QUIET_HOURS,
+                )
+            },
         )
+    }
+
+    /** Stops this app from writing the setting; the saved choices are kept for when it is managed again. */
+    fun release(setting: ManagedSchedule): Boolean {
+        val store = preferences ?: return false
+        if (working) return false
+        try {
+            store.saveManaged(setting, false)
+        } catch (_: Exception) {
+            mutableState.value = state.value.copy(message = R.string.schedule_release_failed)
+            return false
+        }
+        mutableState.value =
+            state.value.copy(released = state.value.released + setting, message = R.string.schedule_sent)
+        return true
     }
 
     private fun write(

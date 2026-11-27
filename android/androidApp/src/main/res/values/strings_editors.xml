@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="schedule_send">Send to watch</string>
+    <string name="saved">Saved</string>
+    <string name="dial_dials">Dials</string>
+    <string name="weekday_mon">Mon</string>
+    <string name="weekday_tue">Tue</string>
+    <string name="weekday_wed">Wed</string>
+    <string name="weekday_thu">Thu</string>
+    <string name="weekday_fri">Fri</string>
+    <string name="weekday_sat">Sat</string>
+    <string name="weekday_sun">Sun</string>
+    <string name="weekday_monday">Monday</string>
+    <string name="weekday_tuesday">Tuesday</string>
+    <string name="weekday_wednesday">Wednesday</string>
+    <string name="weekday_thursday">Thursday</string>
+    <string name="weekday_friday">Friday</string>
+    <string name="weekday_saturday">Saturday</string>
+    <string name="weekday_sunday">Sunday</string>
+    <string name="activity_manual">Manual</string>
+    <string name="managed_description">Turn off to let the official app manage this.</string>
+    <string name="alarm_managed">Manage alarms in this app</string>
+    <string name="moving_managed">Manage Get moving in this app</string>
+    <string name="watch_quiet_managed">Manage quiet hours in this app</string>
+    <string name="activity_managed">Manage step goal and activity</string>
+    <string name="schedule_release_failed">Could not save the setting on the phone.</string>
+    <string name="unsaved_back">Unsaved changes. Press back again to discard.</string>
+</resources>

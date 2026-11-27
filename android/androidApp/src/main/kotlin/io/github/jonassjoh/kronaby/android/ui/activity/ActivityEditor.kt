@@ -33,6 +33,10 @@ internal fun rememberActivityEditor(controller: ActivityController, host: LabSta
     val state by controller.state.collectAsStateWithLifecycle()
     var goal by rememberSaveable(state.generation) { mutableStateOf(state.goal ?: StepGoal.DEFAULT) }
     var edited by rememberSaveable(state.generation) { mutableStateOf(false) }
+    var managed by rememberSaveable(state.generation) { mutableStateOf(state.managed) }
+
+    // An untouched default is not a saved goal; once stepped, even back to the default, Save sends it.
+    val goalDirty = managed && goal != state.goal && (edited || state.goal != null)
     val available = host.hasSelectedWatch && host.connection == SessionState.READY &&
         !host.busy && host.activeAction == null && !state.busy
     val context = LocalContext.current
@@ -44,28 +48,36 @@ internal fun rememberActivityEditor(controller: ActivityController, host: LabSta
         }
     }
     return object : PageEditor {
-        override val dirty = goal != state.goal && (edited || state.goal != null)
-        override val canSend = available && state.canSetGoal
-        override fun save(): Boolean = controller.saveGoal(goal)
+        override val dirty = managed != state.managed || goalDirty
+        override val canSend = if (goalDirty) {
+            available && state.canSetGoal
+        } else {
+            host.hasSelectedWatch && !state.busy
+        }
+
+        override fun save(): Boolean {
+            if (!controller.setManaged(managed)) return false
+            if (goalDirty) return controller.saveGoal(goal)
+            Toast.makeText(context, R.string.saved, Toast.LENGTH_SHORT).show()
+            return true
+        }
 
         @Composable
         override fun Content() {
             PageTitle(stringResource(R.string.menu_activity))
+            CompanionSwitchRow(
+                stringResource(R.string.activity_managed),
+                stringResource(R.string.managed_description),
+                managed,
+                enabled = host.hasSelectedWatch && !state.busy,
+                onChange = { managed = it },
+            )
+            if (!managed) return
             when {
                 !host.hasSelectedWatch -> Text(stringResource(R.string.select_watch_to_assign))
                 host.connection != SessionState.READY -> Text(stringResource(R.string.schedule_connect))
                 !state.canRead -> Text(stringResource(R.string.activity_unsupported))
             }
-            CompanionRow(
-                stringResource(R.string.activity_refresh),
-                enabled = available && state.canRead,
-                onClick = { controller.refresh() },
-            )
-            CompanionRow(
-                stringResource(R.string.activity_import_history),
-                enabled = available && state.canRead,
-                onClick = { controller.importHistory() },
-            )
             CompanionSwitchRow(
                 stringResource(R.string.activity_automatic),
                 stringResource(R.string.activity_automatic_description),
@@ -73,6 +85,18 @@ internal fun rememberActivityEditor(controller: ActivityController, host: LabSta
                 enabled = host.hasSelectedWatch,
                 onChange = { controller.setAutomaticCollection(it) },
             )
+            CompanionSection(stringResource(R.string.activity_manual)) {
+                CompanionRow(
+                    stringResource(R.string.activity_refresh),
+                    enabled = available && state.canRead,
+                    onClick = { controller.refresh() },
+                )
+                CompanionRow(
+                    stringResource(R.string.activity_import_history),
+                    enabled = available && state.canRead,
+                    onClick = { controller.importHistory() },
+                )
+            }
             if (state.busy) LinearProgressIndicator()
             val latest = state.observations.maxByOrNull { it.date }
             if (latest == null) {
@@ -105,15 +129,6 @@ internal fun rememberActivityEditor(controller: ActivityController, host: LabSta
                     goal = it
                     edited = true
                 }
-                // An untouched default is not a saved goal; explicitly accept it using this action.
-                if (!dirty) {
-                    val label = if (state.goal == null) R.string.activity_send_goal else R.string.activity_resend_goal
-                    CompanionRow(
-                        stringResource(label),
-                        enabled = canSend,
-                        onClick = { save() },
-                    )
-                }
                 if (host.connection == SessionState.READY && !state.canSetGoal) {
                     Text(stringResource(R.string.activity_goal_unsupported))
                 }
@@ -130,7 +145,6 @@ internal fun rememberActivityEditor(controller: ActivityController, host: LabSta
                     }
                 }
             }
-            Text(stringResource(R.string.activity_readings_notice))
         }
     }
 }

@@ -281,7 +281,7 @@ class NextDepartureModule(
                 TransitModesSetting(modes, editable) { selected ->
                     modesText = selected.joinToString(",") { it.name }
                 }
-                if (dials.state.value.dialLocked(0)) Text(stringResource(R.string.dial_main_locked))
+                if (dialState.dialLocked(0)) Text(stringResource(R.string.dial_main_locked))
                 CompanionRow(
                     stringResource(R.string.transit_check),
                     enabled = editable && !engaged && !dirty && valid,

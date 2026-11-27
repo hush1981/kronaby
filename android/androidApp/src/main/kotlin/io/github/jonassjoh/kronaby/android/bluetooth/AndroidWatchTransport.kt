@@ -20,6 +20,7 @@ import io.github.jonassjoh.kronaby.core.connection.GattStatusException
 import io.github.jonassjoh.kronaby.core.connection.WatchTransport
 import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 import java.util.UUID
 
@@ -132,7 +133,16 @@ class AndroidWatchTransport(
         pending = result
         pendingKey = key
         try {
-            check(start()) { "Android rejected GATT operation: $key" }
+            // Android briefly rejects requests while its GATT client is still busy, e.g. right after another app
+            // interrupted a long read. A rejected request was never sent, so trying again is safe.
+            var attempt = 1
+            while (!start()) {
+                check(key != "connect" && attempt < REJECTED_ATTEMPTS) { "Android rejected GATT operation: $key" }
+                log("Android busy, retrying $key")
+                delay(REJECTED_RETRY_MILLIS * attempt)
+                check(gatt != null) { "Disconnected" }
+                attempt++
+            }
             return withTimeout(30_000) { result.await() }
         } catch (error: Throwable) {
             // A late callback cannot be allowed to complete a subsequent operation. An error status is the final
@@ -279,6 +289,8 @@ class AndroidWatchTransport(
     private companion object {
         const val DEVICE_INFORMATION_TEXT_LIMIT = 80
         const val DEFAULT_MTU = 23
+        const val REJECTED_ATTEMPTS = 5
+        const val REJECTED_RETRY_MILLIS = 200L
 
         // Largest MTU Android accepts; a full 512-byte attribute value fits in one read.
         const val MAX_MTU = 517

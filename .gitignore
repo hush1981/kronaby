@@ -25,3 +25,6 @@ keystore.properties
 # OS clutter
 .DS_Store
 Thumbs.db
+
+# Local agent worktrees
+.claude/worktrees/

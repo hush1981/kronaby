@@ -17,7 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -27,8 +26,6 @@ import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionPage
 import io.github.jonassjoh.kronaby.android.ui.designsystem.NavigationFont
 import io.github.jonassjoh.kronaby.android.ui.designsystem.NavigationTitleStyle
-
-private val MenuMuted = Color(0xFF9E978D)
 
 @Composable
 internal fun MainMenu(
@@ -73,17 +70,6 @@ private fun MenuBrand() {
         lineHeight = 16.5.sp,
         letterSpacing = 3.3.sp,
         color = MaterialTheme.colorScheme.outline,
-        textAlign = TextAlign.Center,
-    )
-    Spacer(Modifier.height(6.dp))
-    Text(
-        stringResource(R.string.menu_unofficial).uppercase(),
-        fontFamily = NavigationFont,
-        fontWeight = FontWeight.Light,
-        fontSize = 9.5.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 2.375.sp,
-        color = MenuMuted,
         textAlign = TextAlign.Center,
     )
     Spacer(Modifier.height(14.dp))

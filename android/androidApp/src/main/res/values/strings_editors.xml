@@ -2,5 +2,6 @@
 <resources>
     <string name="schedule_send">Send to watch</string>
     <string name="saved">Saved</string>
+    <string name="dial_dials">Dials</string>
     <string name="unsaved_back">Unsaved changes. Press back again to discard.</string>
 </resources>

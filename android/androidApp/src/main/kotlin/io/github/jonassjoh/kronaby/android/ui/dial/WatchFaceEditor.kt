@@ -76,14 +76,15 @@ internal fun rememberWatchFaceEditor(controller: DialController, host: LabState)
                 if (!followPhone) ZoneSetting(stringResource(R.string.dial_zone), zone, editable) { zone = it }
             }
             val count = state.capabilities.faceCount.coerceAtLeast(1)
-            repeat(count) { index ->
-                CompanionSection(stringResource(if (index == 0) R.string.dial_main else R.string.dial_sub, index)) {
+            CompanionSection(stringResource(R.string.dial_dials)) {
+                repeat(count) { index ->
                     DialSettingsEditor(
                         settings[index],
                         editable && (index == 0 || state.canSetDials || host.connection != SessionState.READY),
                         supports = { content ->
                             if (host.connection != SessionState.READY) true else controller.supports(content, index)
                         },
+                        title = stringResource(if (index == 0) R.string.dial_main else R.string.dial_sub, index),
                     ) { changed ->
                         dials =
                             dials.toMutableList().apply { this[index] = DialSettingsCodec.encode(changed) }

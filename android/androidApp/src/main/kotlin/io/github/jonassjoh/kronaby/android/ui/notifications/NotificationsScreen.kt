@@ -171,7 +171,11 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
             CompanionSwitchRow(stringResource(R.string.notification_follow_dnd), "", settings.followPhoneDnd) {
                 relay.configure(settings.copy(followPhoneDnd = it))
             }
-            CompanionSwitchRow(stringResource(R.string.notification_include_silent), "", settings.includeSilent) {
+            CompanionSwitchRow(
+                stringResource(R.string.notification_include_silent),
+                stringResource(R.string.notification_include_silent_description),
+                settings.includeSilent,
+            ) {
                 relay.configure(settings.copy(includeSilent = it))
             }
             CompanionSwitchRow(stringResource(R.string.notification_quiet_hours), "", settings.quietHours.enabled) {

@@ -29,6 +29,10 @@ internal interface WatchFaceEditor {
     @Composable fun Content()
 }
 
+/** Only edits count: an untouched, never-saved face is not an unsaved change. */
+internal fun watchFaceDirty(draft: DialConfiguration, saved: DialConfiguration): Boolean =
+    draft.copy(configured = saved.configured) != saved
+
 @Composable
 internal fun rememberWatchFaceEditor(controller: DialController, host: LabState): WatchFaceEditor {
     val state by controller.state.collectAsStateWithLifecycle()
@@ -36,14 +40,13 @@ internal fun rememberWatchFaceEditor(controller: DialController, host: LabState)
     var followPhone by rememberSaveable { mutableStateOf(state.configuration.followPhone) }
     var zone by rememberSaveable { mutableStateOf(state.configuration.timeZone) }
     var dials by rememberSaveable { mutableStateOf(state.configuration.dials.map(DialSettingsCodec::encode)) }
-    var accepted by rememberSaveable { mutableStateOf(false) }
     var cityQuery by rememberSaveable { mutableStateOf("") }
     val settings = dials.map { requireNotNull(DialSettingsCodec.decode(it)) }
     val configuration = DialConfiguration(true, followPhone, zone, settings, controlled)
     val editable = host.hasSelectedWatch && host.activeAction == null && !host.busy && !state.busy
     return object : WatchFaceEditor {
-        override val dirty = configuration != state.configuration || (!state.configuration.configured && !accepted)
-        override fun save(): Boolean = controller.save(configuration).also { if (it) accepted = true }
+        override val dirty = watchFaceDirty(configuration, state.configuration)
+        override fun save(): Boolean = controller.save(configuration)
 
         @Composable
         override fun Content() {

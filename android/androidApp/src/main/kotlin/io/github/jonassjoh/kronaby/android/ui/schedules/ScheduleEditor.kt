@@ -80,9 +80,9 @@ internal fun rememberAlarmEditor(controller: ScheduleController, host: LabState)
                     alarms = alarms + WeeklyAlarm(next, 7 * 60)
                 })
             }
-            if (state.alarmsConfigured && !dirty) {
+            if (!dirty) {
                 CompanionRow(
-                    stringResource(R.string.alarm_send_again),
+                    stringResource(if (state.alarmsConfigured) R.string.alarm_send_again else R.string.schedule_send),
                     enabled = canSend,
                     onClick = { save() },
                 )
@@ -100,7 +100,7 @@ internal fun rememberMovingEditor(controller: ScheduleController, host: LabState
     val editable = host.hasSelectedWatch && !host.busy && host.activeAction == null && !state.busy
     ScheduleFeedback(controller, state)
     return object : PageEditor {
-        override val dirty = enabled != state.reminder.enabled || !state.reminderConfigured
+        override val dirty = enabled != state.reminder.enabled
         override val canSend = editable && state.canSetReminder && host.connection == SessionState.READY
         override fun save(): Boolean = controller.saveReminder(MovingReminder(enabled))
 
@@ -109,8 +109,12 @@ internal fun rememberMovingEditor(controller: ScheduleController, host: LabState
             PageTitle(stringResource(R.string.moving_heading))
             ScheduleAvailability(host, state.canSetReminder)
             CompanionSwitchRow(stringResource(R.string.moving_enabled), "", enabled, editable) { enabled = it }
-            if (state.reminderConfigured && !dirty) {
-                CompanionRow(stringResource(R.string.moving_send_again), enabled = canSend, onClick = { save() })
+            if (!dirty) {
+                CompanionRow(
+                    stringResource(if (state.reminderConfigured) R.string.moving_send_again else R.string.schedule_send),
+                    enabled = canSend,
+                    onClick = { save() },
+                )
             }
             Text(stringResource(R.string.moving_preset))
             Text(stringResource(R.string.schedule_existing_alerts))
@@ -139,7 +143,7 @@ internal fun rememberWatchQuietEditor(controller: ScheduleController, host: LabS
     val editable = host.hasSelectedWatch && !host.busy && host.activeAction == null && !state.busy
     ScheduleFeedback(controller, state)
     return object : PageEditor {
-        override val dirty = value != state.quietHours || !state.quietConfigured
+        override val dirty = value != state.quietHours
         override val canSend = editable && state.canSetQuietHours && host.connection == SessionState.READY
         override fun save() = controller.saveQuietHours(value)
 
@@ -151,9 +155,9 @@ internal fun rememberWatchQuietEditor(controller: ScheduleController, host: LabS
             TimeSetting(stringResource(R.string.notification_quiet_start), start, editable) { start = it }
             TimeSetting(stringResource(R.string.notification_quiet_end), end, editable) { end = it }
             Text(stringResource(R.string.watch_quiet_description))
-            if (state.quietConfigured && !dirty) {
+            if (!dirty) {
                 CompanionRow(
-                    stringResource(R.string.watch_quiet_resend),
+                    stringResource(if (state.quietConfigured) R.string.watch_quiet_resend else R.string.schedule_send),
                     enabled = canSend,
                     onClick = { save() },
                 )

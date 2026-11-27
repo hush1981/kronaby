@@ -397,13 +397,12 @@
     <string name="habit_record">Record a completion</string>
     <string name="habit_save_failed">Could not save the habit completion.</string>
     <string name="bookmark_title">Remember this place</string>
-    <string name="bookmark_description">Save the phone’s current location, then open the saved place in a map app. This app must be open when saving.</string>
-    <string name="bookmark_foreground">Save while this app is open. Each save replaces this action’s previous place. Approximate location is accepted; accuracy and capture time are shown below.</string>
+    <string name="bookmark_description">Save where your phone is, then open the place in a map app. This app must be open when saving.</string>
     <string name="bookmark_clear">Clear saved place</string>
     <string name="bookmark_access">Open the app and allow location access to save a place.</string>
     <string name="bookmark_failed">Could not update the saved place. Check location access and phone location settings before trying again.</string>
     <string name="bookmark_allow">Allow location access</string>
-    <string name="bookmark_app_settings">Review app permissions</string>
+    <string name="bookmark_app_settings">Allow location access in Android settings</string>
     <string name="bookmark_capture">Save current place</string>
     <string name="bookmark_coordinates">%1$.5f, %2$.5f</string>
     <string name="bookmark_accuracy">Accuracy: about %1$.0f m</string>

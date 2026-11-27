@@ -16,7 +16,18 @@ internal class BackgroundPreferences internal constructor(private val preference
         value = enabled
     }
 
+    /** Watches for which Android's companion consent was already offered automatically. */
+    fun companionOffered(address: String): Boolean = address in offered()
+
+    fun markCompanionOffered(address: String) {
+        preferences.edit().putStringSet(OFFERED, offered() + address).apply()
+    }
+
+    private fun offered(): Set<String> =
+        runCatching { preferences.getStringSet(OFFERED, emptySet()).orEmpty() }.getOrDefault(emptySet())
+
     private companion object {
         const val ENABLED = "enabled"
+        const val OFFERED = "companion-offered"
     }
 }

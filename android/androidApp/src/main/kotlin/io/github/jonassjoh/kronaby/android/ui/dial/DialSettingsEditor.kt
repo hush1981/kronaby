@@ -22,8 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.jonassjoh.kronaby.android.R
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.core.dial.DialContent
 import io.github.jonassjoh.kronaby.core.dial.DialSettings
 import io.github.jonassjoh.kronaby.core.dial.RainPeriod
@@ -43,7 +45,9 @@ internal fun <T> DialChoice(
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box {
-        CompanionRow(title, subtitle = label(selected), enabled = enabled, onClick = { expanded = true })
+        CompanionRow(title, subtitle = label(selected), enabled = enabled, onClick = {
+            expanded = true
+        }, trailing = { CompanionIcon(CompanionSymbol.CHEVRON_DOWN) })
         DropdownMenu(expanded && enabled, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
                 DropdownMenuItem(text = { Text(label(option)) }, onClick = {
@@ -79,7 +83,7 @@ internal fun ZoneSetting(title: String, zone: String, enabled: Boolean, onSelect
     CompanionRow(title, subtitle = zone.replace('_', ' '), enabled = enabled, onClick = {
         query = ""
         open = true
-    })
+    }, trailing = { CompanionIcon(CompanionSymbol.CHEVRON_DOWN) })
     if (open && enabled) {
         AlertDialog(
             onDismissRequest = { open = false },

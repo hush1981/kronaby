@@ -34,3 +34,5 @@
 Module pages: `ModuleTitle`, `ModuleEnabledSetting`, `ModuleModeEntry` in `android/ui/actions/`.
 
 Check contrast, large text, touch targets, labels, narrow screens and TalkBack. No manufacturer logos, photos or screenshots; launcher icon source in `artwork/`.
+- Row affordances: `CHEVRON` (→) when the row opens another screen or app, `CHEVRON_DOWN` when it opens a dialog, picker or dropdown on the same screen. Plain actions have no icon.
+- The save bar animates its reserved height together with the slide, so content never jumps when it hides.

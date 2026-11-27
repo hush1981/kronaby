@@ -1052,6 +1052,20 @@ class WatchRuntime(application: Application) {
         return companionManager.request(checkNotNull(rememberedWatch).address)
     }
 
+    /**
+     * True once per watch, right after it connects with background use on but without Android's companion
+     * association, so the consent dialog appears without the user having to find the setting.
+     */
+    fun takeCompanionOffer(): Boolean {
+        val address = rememberedWatch?.address ?: return false
+        val current = state.value
+        val eligible = current.connection == SessionState.READY && current.backgroundEnabled &&
+            current.backgroundSupported && !current.backgroundAssociated
+        if (!eligible || backgroundPreferences.companionOffered(address)) return false
+        backgroundPreferences.markCompanionOffered(address)
+        return true
+    }
+
     fun enableBackgroundIfAssociated(): Boolean {
         refreshBackgroundState()
         if (!backgroundPolicy.associated) return false

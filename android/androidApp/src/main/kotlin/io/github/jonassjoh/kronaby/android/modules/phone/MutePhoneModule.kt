@@ -12,7 +12,9 @@ import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.modules.ModuleEditor
 import io.github.jonassjoh.kronaby.android.modules.ModuleEnvironment
 import io.github.jonassjoh.kronaby.android.modules.WatchModule
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
 import io.github.jonassjoh.kronaby.core.actions.MutePhoneFeature
 import io.github.jonassjoh.kronaby.core.actions.PhoneRinger
@@ -90,7 +92,7 @@ class MutePhoneModule(
                 } catch (_: ActivityNotFoundException) {
                     environment.report(context.getString(R.string.mute_phone_failed))
                 }
-            })
+            }, trailing = { CompanionIcon(CompanionSymbol.CHEVRON) })
         }
     }
 }

@@ -24,4 +24,14 @@ class BackgroundPreferencesTest {
         assertTrue(BackgroundPreferences(preferences.instance).enabled())
         assertEquals(2, preferences.commits)
     }
+
+    @Test
+    fun companionConsentIsOfferedOncePerWatch() {
+        val preferences = TestPreferences()
+        val store = BackgroundPreferences(preferences.instance)
+        assertFalse(store.companionOffered("AA:BB:CC:DD:EE:01"))
+        store.markCompanionOffered("AA:BB:CC:DD:EE:01")
+        assertTrue(BackgroundPreferences(preferences.instance).companionOffered("AA:BB:CC:DD:EE:01"))
+        assertFalse(store.companionOffered("AA:BB:CC:DD:EE:02"))
+    }
 }

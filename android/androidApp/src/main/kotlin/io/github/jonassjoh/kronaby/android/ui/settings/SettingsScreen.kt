@@ -63,10 +63,18 @@ internal fun SettingsScreen(
         }
     }
     CompanionSection(stringResource(R.string.section_watch)) {
-        CompanionRow(stringResource(R.string.lost_watch_title), onClick = onLostWatch)
-        CompanionRow(stringResource(R.string.health_title), onClick = onHealth)
-        CompanionRow(stringResource(R.string.moving_heading), onClick = onGetMoving)
-        CompanionRow(stringResource(R.string.watch_quiet_title), onClick = onWatchQuietHours)
+        CompanionRow(stringResource(R.string.lost_watch_title), onClick = onLostWatch, trailing = {
+            CompanionIcon(CompanionSymbol.CHEVRON)
+        })
+        CompanionRow(stringResource(R.string.health_title), onClick = onHealth, trailing = {
+            CompanionIcon(CompanionSymbol.CHEVRON)
+        })
+        CompanionRow(stringResource(R.string.moving_heading), onClick = onGetMoving, trailing = {
+            CompanionIcon(CompanionSymbol.CHEVRON)
+        })
+        CompanionRow(stringResource(R.string.watch_quiet_title), onClick = onWatchQuietHours, trailing = {
+            CompanionIcon(CompanionSymbol.CHEVRON)
+        })
     }
     model.modules.forEach { it.Recovery() }
     CompanionSection(stringResource(R.string.background_heading)) {
@@ -125,8 +133,12 @@ internal fun SettingsScreen(
             stringResource(R.string.app_name),
             subtitle = stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
         )
-        CompanionRow(stringResource(R.string.privacy_title), onClick = onPrivacy)
-        CompanionRow(stringResource(R.string.notices_title), onClick = onLicences)
+        CompanionRow(stringResource(R.string.privacy_title), onClick = onPrivacy, trailing = {
+            CompanionIcon(CompanionSymbol.CHEVRON)
+        })
+        CompanionRow(stringResource(R.string.notices_title), onClick = onLicences, trailing = {
+            CompanionIcon(CompanionSymbol.CHEVRON)
+        })
         SourceCodeRow()
     }
 }

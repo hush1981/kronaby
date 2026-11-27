@@ -4,6 +4,8 @@ import android.app.TimePickerDialog
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import java.util.Calendar
 
 /** A shared local-time setting using Android's accessible, locale-aware picker. */
@@ -27,5 +29,6 @@ internal fun TimeSetting(title: String, minuteOfDay: Int, enabled: Boolean = tru
                 DateFormat.is24HourFormat(context),
             ).show()
         },
+        trailing = { CompanionIcon(CompanionSymbol.CHEVRON_DOWN) },
     )
 }

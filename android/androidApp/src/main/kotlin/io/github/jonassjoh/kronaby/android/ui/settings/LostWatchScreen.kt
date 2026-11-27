@@ -15,8 +15,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.location.LostWatchController
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import java.time.Instant
 import java.time.ZoneId
@@ -55,7 +57,7 @@ internal fun LostWatchScreen(controller: LostWatchController) {
             } catch (_: ActivityNotFoundException) {
                 Toast.makeText(context, R.string.bookmark_open_failed, Toast.LENGTH_SHORT).show()
             }
-        })
+        }, trailing = { CompanionIcon(CompanionSymbol.CHEVRON) })
         CompanionRow(stringResource(R.string.bookmark_clear), onClick = { controller.clear() })
     } ?: Text(stringResource(R.string.lost_watch_none))
     state.message?.let { Text(stringResource(it)) }

@@ -21,7 +21,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.jonassjoh.kronaby.android.R
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.core.actions.TransitStop
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -70,6 +72,7 @@ internal fun StopSetting(
             query = ""
             open = true
         },
+        trailing = { CompanionIcon(CompanionSymbol.CHEVRON_DOWN) },
     )
     if (open && editable) {
         AlertDialog(onDismissRequest = { open = false }, title = { Text(title) }, text = {

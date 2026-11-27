@@ -164,6 +164,7 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
                     },
                 ),
                 onClick = ::openAccess,
+                trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
             )
             CompanionSwitchRow(stringResource(R.string.notification_follow_dnd), "", settings.followPhoneDnd) {
                 relay.configure(settings.copy(followPhoneDnd = it))

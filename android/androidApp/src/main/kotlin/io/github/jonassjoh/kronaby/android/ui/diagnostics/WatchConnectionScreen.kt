@@ -115,6 +115,7 @@ private fun WatchList(state: LabState, model: WatchRuntime, onScan: () -> Unit, 
                 stringResource(R.string.other_devices, otherDevices.size),
                 onClick = { showOtherDevices = true },
                 muted = true,
+                trailing = { CompanionIcon(CompanionSymbol.CHEVRON_DOWN) },
             )
         }
     }

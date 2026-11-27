@@ -16,7 +16,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
 import io.github.jonassjoh.kronaby.android.health.AndroidHealthSteps
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 
 @Composable
@@ -27,7 +29,9 @@ internal fun HealthStepsScreen(model: WatchRuntime, onPrivacy: () -> Unit) {
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
     PageTitle(stringResource(R.string.health_title))
     Text(stringResource(R.string.health_description))
-    CompanionRow(stringResource(R.string.privacy_title), onClick = onPrivacy)
+    CompanionRow(stringResource(R.string.privacy_title), onClick = onPrivacy, trailing = {
+        CompanionIcon(CompanionSymbol.CHEVRON)
+    })
     if (!model.healthAccess.available()) {
         Text(stringResource(R.string.health_unavailable))
         return
@@ -46,7 +50,7 @@ internal fun HealthStepsScreen(model: WatchRuntime, onPrivacy: () -> Unit) {
                 Toast.makeText(context, R.string.health_unavailable, Toast.LENGTH_SHORT).show()
             }
         }
-    })
+    }, trailing = { CompanionIcon(CompanionSymbol.CHEVRON) })
     val snapshot = activity.observations.maxByOrNull { it.date }
     snapshot?.let { Text(stringResource(R.string.health_reading, it.date.toString(), it.count)) }
     CompanionRow(

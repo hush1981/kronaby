@@ -18,7 +18,9 @@ import io.github.jonassjoh.kronaby.android.modules.ModuleEditor
 import io.github.jonassjoh.kronaby.android.modules.ModuleEnvironment
 import io.github.jonassjoh.kronaby.android.modules.WatchModule
 import io.github.jonassjoh.kronaby.android.persistence.WatchActionStore
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
 import io.github.jonassjoh.kronaby.core.actions.PhoneActionFeature
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
@@ -108,7 +110,7 @@ class LocationBookmarkModule(
                             Uri.parse("package:${context.packageName}"),
                         ),
                     )
-                })
+                }, trailing = { CompanionIcon(CompanionSymbol.CHEVRON) })
                 CompanionRow(stringResource(R.string.bookmark_capture), enabled = !busy, onClick = ::request)
                 place?.let { saved ->
                     Text(stringResource(R.string.bookmark_coordinates, saved.latitude, saved.longitude))
@@ -120,7 +122,7 @@ class LocationBookmarkModule(
                     CompanionRow(stringResource(R.string.bookmark_open), onClick = {
                         val point = "${saved.latitude},${saved.longitude}"
                         open(Intent(Intent.ACTION_VIEW, Uri.parse("geo:$point?q=$point")))
-                    })
+                    }, trailing = { CompanionIcon(CompanionSymbol.CHEVRON) })
                     CompanionRow(stringResource(R.string.bookmark_clear), onClick = { capture.clear() })
                 } ?: Text(stringResource(R.string.bookmark_none))
             }

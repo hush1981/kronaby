@@ -1,6 +1,8 @@
 package io.github.jonassjoh.kronaby.android.ui.shell
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
@@ -49,8 +51,9 @@ internal fun CompanionShell(
             Box(Modifier.weight(1f)) { content { Spacer(Modifier.height(HEADER_SPACE)) } }
             AnimatedVisibility(
                 visible = saveAction != null,
-                enter = slideInVertically { it },
-                exit = slideOutVertically { it },
+                // Animate the reserved height together with the slide, so content above never jumps.
+                enter = slideInVertically { it } + expandVertically(expandFrom = Alignment.Top),
+                exit = slideOutVertically { it } + shrinkVertically(shrinkTowards = Alignment.Top),
             ) {
                 shownAction?.let { SaveBar(it) }
             }

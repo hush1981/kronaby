@@ -15,10 +15,17 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
 import io.github.jonassjoh.kronaby.android.permissions.BluetoothPermissions
 import io.github.jonassjoh.kronaby.android.ui.KronabyScreen
+import io.github.jonassjoh.kronaby.core.connection.SessionState
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import java.time.Instant
 
 class MainActivity : ComponentActivity() {
@@ -105,6 +112,21 @@ class MainActivity : ComponentActivity() {
                 },
             )
         }
+        offerCompanionAccessOnConnect()
+    }
+
+    /** Ask for Android's companion consent automatically the first time a watch connects. */
+    private fun offerCompanionAccessOnConnect() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                model.state
+                    .map { it.connection == SessionState.READY && it.backgroundEnabled && !it.backgroundAssociated }
+                    .distinctUntilChanged()
+                    .collect { eligible ->
+                        if (eligible && model.takeCompanionOffer()) requestBackgroundSetup()
+                    }
+            }
+        }
     }
 
     override fun onResume() {
@@ -112,11 +134,8 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT < 29) model.onForeground()
     }
 
-    override fun onPause() {
-        if (!isChangingConfigurations) model.stopForBackground()
-        super.onPause()
-    }
-
+    // Only leaving the app counts as background. System dialogs (permissions, companion consent) pause the
+    // activity but keep it visible, and must not drop the watch connection.
     override fun onStop() {
         if (!isChangingConfigurations) model.stopForBackground()
         super.onStop()
@@ -126,7 +145,7 @@ class MainActivity : ComponentActivity() {
     override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
         super.onTopResumedActivityChanged(isTopResumedActivity)
         if (!::model.isInitialized) return
-        if (isTopResumedActivity) model.onForeground() else model.stopForBackground()
+        if (isTopResumedActivity) model.onForeground()
     }
 
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")

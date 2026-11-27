@@ -13,8 +13,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.LabState
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.android.ui.watch.connectionLabel
 import kotlinx.coroutines.Dispatchers
@@ -47,7 +49,9 @@ internal fun LicencesScreen(onDocument: (NoticeDocument) -> Unit) {
     PageTitle(stringResource(R.string.notices_title))
     Text(stringResource(R.string.notices_intro), style = MaterialTheme.typography.bodyMedium)
     NoticeDocument.entries.forEach { document ->
-        CompanionRow(stringResource(document.title), onClick = { onDocument(document) })
+        CompanionRow(stringResource(document.title), onClick = {
+            onDocument(document)
+        }, trailing = { CompanionIcon(CompanionSymbol.CHEVRON) })
     }
 }
 

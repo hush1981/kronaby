@@ -76,7 +76,6 @@ internal fun WatchDetailScreen(
             onClick = {
                 if (selected || model.selectSavedWatch(watch.address)) onReconnect()
             },
-            trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
         )
     } else if (selected) {
         CompanionRow(stringResource(R.string.cancel_connection), onClick = model::disconnect)
@@ -86,7 +85,7 @@ internal fun WatchDetailScreen(
         CompanionRow(stringResource(R.string.saved_watches_rename), enabled = idle, onClick = {
             name = watch.name
             renaming = true
-        })
+        }, trailing = { CompanionIcon(CompanionSymbol.CHEVRON_DOWN) })
         CompanionRow(stringResource(R.string.forget_watch), enabled = idle, onClick = { forgetting = true })
         if (!idle) {
             Text(

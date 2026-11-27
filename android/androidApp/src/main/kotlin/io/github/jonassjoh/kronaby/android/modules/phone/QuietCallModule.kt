@@ -19,7 +19,9 @@ import io.github.jonassjoh.kronaby.android.notifications.CallSoundAccess
 import io.github.jonassjoh.kronaby.android.notifications.NotificationAccess
 import io.github.jonassjoh.kronaby.android.notifications.phoneIsRinging
 import io.github.jonassjoh.kronaby.android.notifications.phoneStateAccess
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
 import io.github.jonassjoh.kronaby.core.actions.PhoneActionFeature
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
@@ -94,7 +96,7 @@ class QuietCallModule(
                     } catch (_: ActivityNotFoundException) {
                         environment.report(context.getString(R.string.quiet_call_unavailable))
                     }
-                })
+                }, trailing = { CompanionIcon(CompanionSymbol.CHEVRON) })
                 CompanionRow(stringResource(R.string.quiet_call_try), onClick = ::request)
                 CompanionRow(stringResource(R.string.quiet_call_release), onClick = { controller.stop() })
             }

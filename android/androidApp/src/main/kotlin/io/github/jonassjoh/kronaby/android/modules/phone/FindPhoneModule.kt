@@ -27,8 +27,10 @@ import io.github.jonassjoh.kronaby.android.modules.ModuleEnvironment
 import io.github.jonassjoh.kronaby.android.modules.WatchModule
 import io.github.jonassjoh.kronaby.android.persistence.ModuleConfiguration
 import io.github.jonassjoh.kronaby.android.persistence.WatchActionStore
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
 import io.github.jonassjoh.kronaby.core.actions.PhoneActionFeature
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
@@ -200,6 +202,7 @@ class FindPhoneModule(
                             environment.report(context.getString(R.string.find_phone_picker_unavailable))
                         }
                     },
+                    trailing = { CompanionIcon(CompanionSymbol.CHEVRON_DOWN) },
                 )
                 CompanionSwitchRow(stringResource(R.string.find_phone_max_volume), "", maxVolume, editable) {
                     maxVolume = it

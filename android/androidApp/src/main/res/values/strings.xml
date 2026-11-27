@@ -441,8 +441,6 @@
     <string name="activity_steps">%1$,d steps</string>
     <string name="activity_progress">%1$,d / %2$,d steps</string>
     <string name="activity_goal">Daily step goal</string>
-    <string name="activity_send_goal">Send goal to watch</string>
-    <string name="activity_resend_goal">Send goal again</string>
     <string name="activity_history">Earlier readings</string>
     <string name="activity_date_mismatch">Watch and phone dates differ, or the date changed during reading. Check the watch time and try again.</string>
     <string name="activity_storage_failed">Could not save activity data on the phone.</string>

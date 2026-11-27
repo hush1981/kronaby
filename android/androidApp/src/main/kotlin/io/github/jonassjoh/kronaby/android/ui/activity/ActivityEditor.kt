@@ -44,6 +44,7 @@ internal fun rememberActivityEditor(controller: ActivityController, host: LabSta
         }
     }
     return object : PageEditor {
+        // An untouched default is not a saved goal; once stepped, even back to the default, Save sends it.
         override val dirty = goal != state.goal && (edited || state.goal != null)
         override val canSend = available && state.canSetGoal
         override fun save(): Boolean = controller.saveGoal(goal)
@@ -106,15 +107,6 @@ internal fun rememberActivityEditor(controller: ActivityController, host: LabSta
                 ) {
                     goal = it
                     edited = true
-                }
-                // An untouched default is not a saved goal; explicitly accept it using this action.
-                if (!dirty) {
-                    val label = if (state.goal == null) R.string.activity_send_goal else R.string.activity_resend_goal
-                    CompanionRow(
-                        stringResource(label),
-                        enabled = canSend,
-                        onClick = { save() },
-                    )
                 }
                 if (host.connection == SessionState.READY && !state.canSetGoal) {
                     Text(stringResource(R.string.activity_goal_unsupported))

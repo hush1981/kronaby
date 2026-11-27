@@ -742,8 +742,9 @@ class WatchRuntime(application: Application) {
         rememberedWatch?.let { forgetSavedWatch(it.address) }
     }
 
+    /** Renaming only changes the local label, so it is allowed while connected. */
     fun renameSavedWatch(address: String, name: String): Boolean {
-        if (!canBeginConnection()) return false
+        if (state.value.busy) return false
         return try {
             rememberedWatchStore.rename(address, name)
             refreshSavedWatches()

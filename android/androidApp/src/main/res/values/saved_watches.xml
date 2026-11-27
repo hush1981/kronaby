@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="saved_watches_title">Saved watches</string>
-    <string name="saved_watches_disconnect">Disconnect the watch before changing the saved list.</string>
     <string name="saved_watches_unnamed">Saved watch</string>
     <string name="saved_watches_rename">Rename watch</string>
     <string name="saved_watches_name">Name (optional)</string>

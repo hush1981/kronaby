@@ -7,6 +7,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,6 +57,7 @@ internal fun WatchDetailScreen(
     var renaming by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
     var forgetting by rememberSaveable { mutableStateOf(false) }
+    var forgetPending by rememberSaveable { mutableStateOf(false) }
 
     PageTitle(savedWatchName(watch))
     Text(savedWatchStatus(watch, state), style = MaterialTheme.typography.titleMedium)
@@ -82,21 +84,22 @@ internal fun WatchDetailScreen(
     }
 
     CompanionSection(stringResource(R.string.saved_watches_manage)) {
-        CompanionRow(stringResource(R.string.saved_watches_rename), enabled = idle, onClick = {
+        CompanionRow(stringResource(R.string.saved_watches_rename), enabled = !state.busy, onClick = {
             name = watch.name
             renaming = true
         }, trailing = { CompanionIcon(CompanionSymbol.CHEVRON_DOWN) })
-        CompanionRow(stringResource(R.string.forget_watch), enabled = idle, onClick = { forgetting = true })
-        if (!idle) {
-            Text(
-                stringResource(R.string.saved_watches_disconnect),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        CompanionRow(stringResource(R.string.forget_watch), onClick = { forgetting = true })
+    }
+
+    // Forgetting a connected watch disconnects first; the actual forget waits until the link is closed.
+    LaunchedEffect(forgetPending, idle) {
+        if (forgetPending && idle) {
+            forgetPending = false
+            if (model.forgetSavedWatch(watch.address)) onForgotten()
         }
     }
 
-    if (renaming && idle) {
+    if (renaming) {
         AlertDialog(
             onDismissRequest = { renaming = false },
             title = { Text(stringResource(R.string.saved_watches_rename)) },
@@ -122,17 +125,16 @@ internal fun WatchDetailScreen(
             },
         )
     }
-    if (forgetting && idle) {
+    if (forgetting) {
         AlertDialog(
             onDismissRequest = { forgetting = false },
             title = { Text(stringResource(R.string.forget_watch)) },
             text = { Text(stringResource(R.string.saved_watches_forget_body)) },
             confirmButton = {
                 TextButton(onClick = {
-                    if (model.forgetSavedWatch(watch.address)) {
-                        forgetting = false
-                        onForgotten()
-                    }
+                    forgetting = false
+                    if (!idle && selected) model.disconnect()
+                    forgetPending = true
                 }) { Text(stringResource(R.string.forget_watch)) }
             },
             dismissButton = {

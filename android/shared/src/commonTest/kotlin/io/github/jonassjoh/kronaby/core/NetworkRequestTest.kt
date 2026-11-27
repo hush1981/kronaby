@@ -3,11 +3,13 @@ package io.github.jonassjoh.kronaby.core
 import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
 import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.actions.FeatureRegistry
+import io.github.jonassjoh.kronaby.core.actions.MqttFeature
 import io.github.jonassjoh.kronaby.core.actions.RequestStage
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.actions.WebhookFeature
 import io.github.jonassjoh.kronaby.core.actions.parseRequestHeaders
 import io.github.jonassjoh.kronaby.core.actions.performNetworkRequest
+import io.github.jonassjoh.kronaby.core.actions.performWithFeedback
 import io.github.jonassjoh.kronaby.core.connection.WatchCommandClient
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
@@ -55,6 +57,25 @@ class NetworkRequestTest {
     }
 
     @Test
+    fun genericFeedbackUsesTheCallersSuccessRuleAndFallback() = runTest {
+        val stages = mutableListOf<RequestStage>()
+        assertEquals("ok", performWithFeedback({ "ok" }, "failed", { it == "ok" }, { stages += it }))
+        assertEquals("refused", performWithFeedback({ "refused" }, "failed", { it == "ok" }, { stages += it }))
+        assertEquals("failed", performWithFeedback({ error("Network") }, "failed", { it == "ok" }, { stages += it }))
+        assertEquals(
+            listOf(
+                RequestStage.START,
+                RequestStage.SUCCESS,
+                RequestStage.START,
+                RequestStage.ERROR,
+                RequestStage.START,
+                RequestStage.ERROR,
+            ),
+            stages,
+        )
+    }
+
+    @Test
     fun cancellationDoesNotEmitFailureOrRetry() = runTest {
         val stages = mutableListOf<RequestStage>()
         try {
@@ -72,8 +93,12 @@ class NetworkRequestTest {
             override fun hasCommand(command: WatchCommand) = supported && command == WatchCommand.BUTTON
             override suspend fun send(command: WatchCommand, encode: (Int) -> ByteArray) = Unit
         }
-        for (action in listOf(WatchAction.WEBHOOK, WatchAction.IFTTT)) {
-            val feature = WebhookFeature(commands, action)
+        for (action in listOf(WatchAction.WEBHOOK, WatchAction.IFTTT, WatchAction.MQTT)) {
+            val feature = if (action == WatchAction.MQTT) {
+                MqttFeature(commands, action)
+            } else {
+                WebhookFeature(commands, action)
+            }
             val assignment = ActionAssignment(ActionTrigger(WatchButton.TOP, WatchGesture.DOUBLE_PRESS), action)
             assertTrue(feature.requested(WatchButtonEvent(0, 3), assignment))
             listOf(WatchButtonEvent(2, 3), WatchButtonEvent(0, 12), WatchButtonEvent(99, 3), WatchButtonEvent(0, 99))

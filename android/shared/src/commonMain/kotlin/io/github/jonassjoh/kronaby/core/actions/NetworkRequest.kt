@@ -23,20 +23,36 @@ data class RequestOutcome(val status: Int?) {
     val successful: Boolean get() = status != null && status in 200..299
 }
 
+class MqttFeature(watch: WatchCommandClient, action: WatchAction = WatchAction.MQTT) :
+    ButtonActionFeature(watch, action)
+
 /** One attempt. Cancellation is not a failure notification and never retries an uncertain side effect. */
 suspend fun performNetworkRequest(
     request: suspend () -> Int,
     feedback: suspend (RequestStage) -> Unit,
-): RequestOutcome {
+): RequestOutcome = performWithFeedback(
+    attempt = { RequestOutcome(request()) },
+    failed = RequestOutcome(null),
+    successful = { it.successful },
+    feedback = feedback,
+)
+
+/** Shared stages for network actions: start pulse, one attempt, then a success or error pulse. */
+suspend fun <T> performWithFeedback(
+    attempt: suspend () -> T,
+    failed: T,
+    successful: (T) -> Boolean,
+    feedback: suspend (RequestStage) -> Unit,
+): T {
     feedback(RequestStage.START)
     val result = try {
-        RequestOutcome(request())
+        attempt()
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (_: Exception) {
-        RequestOutcome(null)
+        failed
     }
-    feedback(if (result.successful) RequestStage.SUCCESS else RequestStage.ERROR)
+    feedback(if (successful(result)) RequestStage.SUCCESS else RequestStage.ERROR)
     return result
 }
 

@@ -41,13 +41,14 @@ value class WatchAction private constructor(val name: String) {
         val LOCATION_BOOKMARK = WatchAction("LOCATION_BOOKMARK")
         val HABIT_TRACKER = WatchAction("HABIT_TRACKER")
         val NEXT_DEPARTURE = WatchAction("NEXT_DEPARTURE")
+        val MQTT = WatchAction("MQTT")
 
         // Retired in-app camera identity, retained for safe upgrade cleanup; not installed in the catalogue.
         val CAMERA = WatchAction("CAMERA")
         val entries: List<WatchAction> = listOf(
             WEBHOOK, IFTTT, TALLY_COUNTER, MEDIA_PLAY_PAUSE, MEDIA_NEXT_TRACK, MEDIA_PLAY,
             TEMPORARY_DIAL, MEDIA_PREVIOUS_TRACK, VOLUME_UP, VOLUME_DOWN, FIND_PHONE, NEXT_DEPARTURE,
-            CAMERA, MUTE_PHONE, LOCATION_BOOKMARK, HABIT_TRACKER, QUIET_CALL,
+            CAMERA, MUTE_PHONE, LOCATION_BOOKMARK, HABIT_TRACKER, QUIET_CALL, MQTT,
         )
 
         fun valueOf(name: String): WatchAction {

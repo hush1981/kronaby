@@ -11,6 +11,7 @@ import io.github.jonassjoh.kronaby.android.modules.media.MediaPlayPauseModule
 import io.github.jonassjoh.kronaby.android.modules.media.MediaPreviousTrackModule
 import io.github.jonassjoh.kronaby.android.modules.media.VolumeDownModule
 import io.github.jonassjoh.kronaby.android.modules.media.VolumeUpModule
+import io.github.jonassjoh.kronaby.android.modules.mqtt.MqttModule
 import io.github.jonassjoh.kronaby.android.modules.phone.FindPhoneModule
 import io.github.jonassjoh.kronaby.android.modules.phone.MutePhoneModule
 import io.github.jonassjoh.kronaby.android.modules.phone.QuietCallModule
@@ -42,6 +43,7 @@ private fun moduleFactories(
     WatchAction.TEMPORARY_DIAL to { TemporaryDialModule(context, environment, dials, it) },
     WatchAction.WEBHOOK to { WebhookModule(context, environment, action = it) },
     WatchAction.IFTTT to { IftttModule(context, environment, it) },
+    WatchAction.MQTT to { MqttModule(context, environment, it) },
 )
 
 fun installedModules(context: Context, environment: ModuleEnvironment, dials: DialController): List<WatchModule> =

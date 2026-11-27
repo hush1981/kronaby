@@ -14,7 +14,8 @@ class ActivityPreferences(private val store: ModulePreferences) {
 
     fun observations(): List<StepSnapshot> = decode(store.string(OBSERVATIONS))
 
-    fun automaticCollection(): Boolean = store.boolean(AUTOMATIC_COLLECTION)
+    // On unless the user turned it off; collection only reads, it never writes to the watch.
+    fun automaticCollection(): Boolean = store.boolean(AUTOMATIC_COLLECTION, true)
 
     fun saveAutomaticCollection(enabled: Boolean) {
         store.edit(durable = true) { it.boolean(AUTOMATIC_COLLECTION, enabled) }

@@ -56,16 +56,6 @@ internal fun rememberActivityEditor(controller: ActivityController, host: LabSta
                 host.connection != SessionState.READY -> Text(stringResource(R.string.schedule_connect))
                 !state.canRead -> Text(stringResource(R.string.activity_unsupported))
             }
-            CompanionRow(
-                stringResource(R.string.activity_refresh),
-                enabled = available && state.canRead,
-                onClick = { controller.refresh() },
-            )
-            CompanionRow(
-                stringResource(R.string.activity_import_history),
-                enabled = available && state.canRead,
-                onClick = { controller.importHistory() },
-            )
             CompanionSwitchRow(
                 stringResource(R.string.activity_automatic),
                 stringResource(R.string.activity_automatic_description),
@@ -73,6 +63,18 @@ internal fun rememberActivityEditor(controller: ActivityController, host: LabSta
                 enabled = host.hasSelectedWatch,
                 onChange = { controller.setAutomaticCollection(it) },
             )
+            CompanionSection(stringResource(R.string.activity_manual)) {
+                CompanionRow(
+                    stringResource(R.string.activity_refresh),
+                    enabled = available && state.canRead,
+                    onClick = { controller.refresh() },
+                )
+                CompanionRow(
+                    stringResource(R.string.activity_import_history),
+                    enabled = available && state.canRead,
+                    onClick = { controller.importHistory() },
+                )
+            }
             if (state.busy) LinearProgressIndicator()
             val latest = state.observations.maxByOrNull { it.date }
             if (latest == null) {
@@ -130,7 +132,6 @@ internal fun rememberActivityEditor(controller: ActivityController, host: LabSta
                     }
                 }
             }
-            Text(stringResource(R.string.activity_readings_notice))
         }
     }
 }

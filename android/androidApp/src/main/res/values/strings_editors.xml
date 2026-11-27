@@ -17,5 +17,6 @@
     <string name="weekday_friday">Friday</string>
     <string name="weekday_saturday">Saturday</string>
     <string name="weekday_sunday">Sunday</string>
+    <string name="activity_manual">Manual</string>
     <string name="unsaved_back">Unsaved changes. Press back again to discard.</string>
 </resources>

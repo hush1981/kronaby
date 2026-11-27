@@ -381,7 +381,7 @@
     <string name="transit_warn_delay_description">One short vibration if a displayed departure is estimated at least one minute later than planned. Requires watch vibration support.</string>
     <string name="transit_error_vibrations">Vibrations on error or no departure (0 = off)</string>
     <string name="transit_loading_guide">While fetching, both hands move together around the selected dials in quarter turns. Explicitly cancelled journeys are excluded when the provider supplies cancellation status. Cancellation status may be incomplete. Error vibrations and delay warnings require discovered vibration support.</string>
-    <string name="activity_refresh">Read steps from watch</string>
+    <string name="activity_refresh">Read steps now</string>
     <string name="watch_quiet_title">Watch quiet hours</string>
     <string name="watch_quiet_enabled">Enable watch quiet hours</string>
     <string name="watch_quiet_description">Daily schedule in the watch’s local time. Save replaces its quiet-hours setting. This is separate from phone notification quiet hours; which watch alerts are silenced needs verification.</string>
@@ -429,10 +429,10 @@
     <string name="action_mute_phone_description">Switch normal ringing to silent, or silent/vibrate to normal. Media and alarm volumes are unchanged. Android may also change Do Not Disturb.</string>
     <string name="mute_phone_access">Allow silent-mode control in Android settings.</string>
     <string name="mute_phone_failed">Could not change the phone’s ringer mode.</string>
-    <string name="activity_import_history">Import previous seven days</string>
+    <string name="activity_import_history">Import last 7 days</string>
     <string name="activity_history_imported">Previous seven days imported.</string>
     <string name="activity_automatic">Collect steps automatically</string>
-    <string name="activity_automatic_description">Every 30 minutes while connected. The app must be running.</string>
+    <string name="activity_automatic_description">Every 30 minutes while connected.</string>
     <string name="activity_unsupported">Step reading is unavailable for this watch.</string>
     <string name="activity_goal_unsupported">Step goal configuration is unavailable for this watch.</string>
     <string name="activity_no_readings">No step readings yet.</string>
@@ -444,7 +444,6 @@
     <string name="activity_send_goal">Send goal to watch</string>
     <string name="activity_resend_goal">Send goal again</string>
     <string name="activity_history">Earlier readings</string>
-    <string name="activity_readings_notice">Readings are saved locally and may be partial daily totals.</string>
     <string name="activity_date_mismatch">Watch and phone dates differ, or the date changed during reading. Check the watch time and try again.</string>
     <string name="activity_storage_failed">Could not save activity data on the phone.</string>
     <string name="activity_invalid_goal">Choose a goal from 1,000 to 30,000 in steps of 1,000.</string>

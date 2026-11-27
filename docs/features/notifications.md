@@ -4,7 +4,9 @@ Phone notifications and incoming calls as watch vibrations; phone-side and watch
 
 ## App notifications
 
-- Phone-wide: selected launcher apps, 1–3 pulses. Needs notification access; closed-app forwarding needs [background operation](../architecture/connection.md#background-operation).
+- Phone-wide: selected launcher apps, 1–9 pulses (one `vibrator_start` pattern holds at most 17 entries). Closed-app forwarding needs [background operation](../architecture/connection.md#background-operation).
+- App list hides apps Android blocks from notifying (Android 13+, target 33+, no `POST_NOTIFICATIONS`); selected apps stay listed.
+- Needs notification access. Turning the switch on without it opens Android's access settings; the switch is on only with access, rechecked on resume.
 - Forwarded: importance Default+ (option to include low). Never ongoing, group summaries, local-only, suspended apps, other profiles, own notifications.
 - Follow phone DND (default on): suppress when interruption filter ≠ "all".
 - Dedup: 128-key in-memory history; repeats, older updates and only-alert-once updates ignored.
@@ -13,7 +15,7 @@ Phone notifications and incoming calls as watch vibrations; phone-side and watch
 
 ## Incoming calls
 
-- Off by default; requests `READ_PHONE_STATE`. Own 1–3 pulses; shares quiet hours and DND.
+- Off by default; requests `READ_PHONE_STATE`. Own 1–9 pulses (at most 2.15 s, within the 3 s repeat); shares quiet hours and DND.
 - On ringing: pulse every 3 s, max 30 within 90 s, each rechecking state. Stops on answer, end, lost permission, DND, quiet hours, settings change, disconnect. Duplicate broadcasts don't restart it; no catch-up after suspension.
 - Doesn't silence calls; see [Quiet ringing calls](phone-controls.md#quiet-ringing-calls).
 
@@ -46,4 +48,4 @@ Unverified on hardware: delivery, pulse feel, listener lifecycle, SIM setups, `d
 - `core/notifications/NotificationPolicy.kt`, `core/schedules/WatchSchedules.kt` (`WatchQuietHours`).
 - `android/notifications/`: `WatchNotificationListener.kt`, `NotificationRelay.kt`, `CallAlertRelay.kt`, `PhoneCallStateReceiver.kt`, `NotificationAccess.kt`, `NotificationSettingsStore.kt`, `InstalledAppRepository.kt`.
 - `android/schedules/ScheduleController.kt`; `android/ui/notifications/NotificationsScreen.kt`.
-- Tests: `NotificationPolicyTest`, `WatchSchedulesTest` (shared); `NotificationRelayTest`, `CallAlertRelayTest`, `ScheduleControllerTest` (Android).
+- Tests: `NotificationPolicyTest`, `WatchSchedulesTest`, `WatchProtocolTest` (shared); `NotificationRelayTest`, `CallAlertRelayTest`, `InstalledAppRepositoryTest`, `ScheduleControllerTest` (Android).

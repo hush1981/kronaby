@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transit_modes">Transport types</string>
+    <string name="transit_modes_all">All</string>
+    <string name="transit_modes_none">None</string>
+    <string name="webhook_vibrate">Vibrate</string>
+    <string name="find_phone_max_volume_description">Turn the alarm volume up fully while the sound plays, then set it back.</string>
+</resources>

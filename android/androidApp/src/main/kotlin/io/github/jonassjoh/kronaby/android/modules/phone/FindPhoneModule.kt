@@ -204,9 +204,12 @@ class FindPhoneModule(
                     },
                     trailing = { CompanionIcon(CompanionSymbol.CHEVRON_DOWN) },
                 )
-                CompanionSwitchRow(stringResource(R.string.find_phone_max_volume), "", maxVolume, editable) {
-                    maxVolume = it
-                }
+                CompanionSwitchRow(
+                    stringResource(R.string.find_phone_max_volume),
+                    stringResource(R.string.find_phone_max_volume_description),
+                    maxVolume,
+                    editable,
+                ) { maxVolume = it }
             }
         }
     }

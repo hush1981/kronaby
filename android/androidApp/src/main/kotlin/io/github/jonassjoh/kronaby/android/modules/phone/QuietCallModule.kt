@@ -8,7 +8,6 @@ import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.github.jonassjoh.kronaby.android.R
@@ -82,7 +81,6 @@ class QuietCallModule(
         return object : ModuleEditor {
             @Composable
             override fun Guide() {
-                Text(stringResource(R.string.quiet_call_guide))
                 CompanionRow(stringResource(R.string.quiet_call_phone_access), onClick = {
                     permission.launch(Manifest.permission.READ_PHONE_STATE)
                 })

@@ -6,12 +6,19 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.core.app.ActivityCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.modules.ModuleEditor
@@ -91,26 +98,38 @@ class LocationBookmarkModule(
 
     @Composable
     override fun rememberEditor(): ModuleEditor {
-        val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+        val activity = LocalActivity.current
+        var granted by remember { mutableStateOf(location.permitted()) }
+        var blocked by rememberSaveable { mutableStateOf(false) }
+        val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            granted = location.permitted()
+            // Without a rationale after a refusal, Android no longer shows its dialog: offer app settings instead.
+            blocked = !granted && activity != null &&
+                LOCATION_PERMISSIONS.none { ActivityCompat.shouldShowRequestPermissionRationale(activity, it) }
+        }
+        LifecycleResumeEffect(Unit) {
+            granted = location.permitted()
+            onPauseOrDispose { }
+        }
         return object : ModuleEditor {
             @Composable
             override fun Guide() {
                 val place by capture.place.collectAsStateWithLifecycle()
                 val busy by capture.busy.collectAsStateWithLifecycle()
-                Text(stringResource(R.string.bookmark_foreground))
-                CompanionRow(stringResource(R.string.bookmark_allow), onClick = {
-                    permission.launch(
-                        arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION),
-                    )
-                })
-                CompanionRow(stringResource(R.string.bookmark_app_settings), onClick = {
-                    open(
-                        Intent(
-                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.parse("package:${context.packageName}"),
-                        ),
-                    )
-                }, trailing = { CompanionIcon(CompanionSymbol.CHEVRON) })
+                if (!granted && !blocked) {
+                    CompanionRow(stringResource(R.string.bookmark_allow), onClick = {
+                        permission.launch(LOCATION_PERMISSIONS)
+                    })
+                } else if (!granted) {
+                    CompanionRow(stringResource(R.string.bookmark_app_settings), onClick = {
+                        open(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:${context.packageName}"),
+                            ),
+                        )
+                    }, trailing = { CompanionIcon(CompanionSymbol.CHEVRON) })
+                }
                 CompanionRow(stringResource(R.string.bookmark_capture), enabled = !busy, onClick = ::request)
                 place?.let { saved ->
                     Text(stringResource(R.string.bookmark_coordinates, saved.latitude, saved.longitude))
@@ -129,3 +148,6 @@ class LocationBookmarkModule(
         }
     }
 }
+
+private val LOCATION_PERMISSIONS =
+    arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)

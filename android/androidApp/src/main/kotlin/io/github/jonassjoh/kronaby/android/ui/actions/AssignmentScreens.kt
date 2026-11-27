@@ -11,9 +11,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -34,6 +36,7 @@ import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
+import java.text.Collator
 
 @Composable
 internal fun ModuleScreen(
@@ -78,7 +81,7 @@ internal fun ModuleScreen(
         gestureLabel(draft.gesture),
         WatchGesture.entries.filter { it != WatchGesture.LONG_PRESS_RELEASE },
         { gestureLabel(it) },
-        enabled && draft.button != null,
+        enabled,
         { onChange(draft.copy(gesture = it)) },
         draft.gesture,
     )
@@ -138,13 +141,24 @@ internal fun <T> SelectionRow(
 }
 
 @Composable
-internal fun ActionCatalogue(onModule: (WatchAction) -> Unit, state: LabState, modules: List<WatchModule>) {
-    CompanionSection(stringResource(R.string.available_modules)) {
-        modules.filter { it.action.number == 1 }.forEach { ModuleCatalogueRow(it, state, onModule) }
+internal fun ActionCatalogue(
+    onModule: (WatchAction) -> Unit,
+    state: LabState,
+    modules: List<WatchModule>,
+    modifier: Modifier = Modifier,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    val collator = remember(locale) { Collator.getInstance(locale) }
+    val titles = modules.associate { it.action to stringResource(it.title) }
+    val alphabetical = compareBy<WatchModule, String>(collator) { titles.getValue(it.action) }
+        .thenBy { it.action.number }
+    Box(modifier) {
+        CompanionSection(stringResource(R.string.available_modules)) {
+            modules.filter { it.action.number == 1 }.sortedWith(alphabetical)
+                .forEach { ModuleCatalogueRow(it, state, onModule) }
+        }
     }
-    val copies = modules.filter {
-        it.action.number > 1
-    }.sortedWith(compareBy({ it.action.base.name }, { it.action.number }))
+    val copies = modules.filter { it.action.number > 1 }.sortedWith(alphabetical)
     if (copies.isNotEmpty()) {
         CompanionSection(stringResource(R.string.modules_copied)) {
             copies.forEach { ModuleCatalogueRow(it, state, onModule) }

@@ -79,11 +79,11 @@ internal fun SettingsScreen(
     model.modules.forEach { it.Recovery() }
     CompanionSection(stringResource(R.string.background_heading)) {
         CompanionSwitchRow(
-            stringResource(R.string.foreground_only_title),
-            stringResource(R.string.foreground_only_description),
-            checked = !state.backgroundEnabled,
+            stringResource(R.string.background_title),
+            stringResource(R.string.background_description),
+            checked = state.backgroundEnabled,
             enabled = state.backgroundSupported && state.hasRememberedWatch && !state.busy,
-            onChange = { onBackgroundChange(!it) },
+            onChange = onBackgroundChange,
         )
         val explanation = when {
             !state.backgroundSupported -> R.string.background_unsupported
@@ -100,7 +100,17 @@ internal fun SettingsScreen(
         }
         explanation?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
         if (state.backgroundEnabled && !state.backgroundAssociated) {
-            CompanionRow(stringResource(R.string.background_setup), onClick = { onBackgroundChange(true) })
+            val setupHint = if (state.companionOffered) {
+                R.string.background_setup_declined
+            } else {
+                R.string.background_setup_description
+            }
+            CompanionRow(
+                stringResource(R.string.background_setup),
+                subtitle = stringResource(setupHint),
+                onClick = { onBackgroundChange(true) },
+                trailing = { CompanionIcon(CompanionSymbol.CHEVRON_DOWN) },
+            )
         }
         if (state.backgroundEnabled && state.backgroundAssociated && !state.backgroundObserving) {
             CompanionRow(stringResource(R.string.background_restore), onClick = { onBackgroundChange(true) })

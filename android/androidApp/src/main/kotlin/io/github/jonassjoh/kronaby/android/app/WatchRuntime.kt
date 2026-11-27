@@ -120,6 +120,7 @@ data class LabState(
     val backgroundAssociated: Boolean = false,
     val backgroundReady: Boolean = false,
     val backgroundObserving: Boolean = false,
+    val companionOffered: Boolean = false,
     val savedWatches: List<SavedWatch> = emptyList(),
     val selectedWatchAddress: String? = null,
 )
@@ -1063,6 +1064,7 @@ class WatchRuntime(application: Application) {
             current.backgroundSupported && !current.backgroundAssociated
         if (!eligible || backgroundPreferences.companionOffered(address)) return false
         backgroundPreferences.markCompanionOffered(address)
+        refreshBackgroundState()
         return true
     }
 
@@ -1119,6 +1121,7 @@ class WatchRuntime(application: Application) {
                 backgroundReady = backgroundPolicy.canKeepConnection && rememberedWatch?.reconnectOnOpen == true &&
                     observedAddress == rememberedWatch?.address,
                 backgroundObserving = observedAddress != null,
+                companionOffered = rememberedWatch?.address?.let(backgroundPreferences::companionOffered) == true,
             )
         }
         backgroundRecovery.refresh()

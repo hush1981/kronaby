@@ -124,7 +124,6 @@ internal fun rememberWatchFaceEditor(controller: DialController, host: LabState)
                 onClick = controller::syncNow,
             )
             state.message?.let { Text(stringResource(it)) }
-            Text(stringResource(R.string.dial_sync_limits))
         }
     }
 }

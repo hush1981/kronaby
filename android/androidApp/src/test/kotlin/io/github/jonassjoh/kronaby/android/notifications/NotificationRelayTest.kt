@@ -196,10 +196,10 @@ class NotificationRelayTest {
         val options = TestPreferences()
         val store = NotificationSettingsStore(TestPreferences().instance, options.instance)
         assertFalse(store.load().callsEnabled)
-        val value = selected.copy(callsEnabled = true, callPulses = 3)
+        val value = selected.copy(callsEnabled = true, callPulses = 9)
         store.save(value)
         assertEquals(value, store.load())
-        options.values["calls.pulses"] = 99
+        options.values["calls.pulses"] = 10
         assertEquals(2, store.load().callPulses)
     }
 
@@ -207,10 +207,11 @@ class NotificationRelayTest {
     fun oldAppSelectionsSurviveAndOptionsRoundTripWithoutNotificationContent() {
         val apps = TestPreferences()
         apps.values["chat"] = 3
-        apps.values["bad"] = 999
+        apps.values["long"] = 9
+        apps.values["bad"] = 10
         val options = TestPreferences()
         val store = NotificationSettingsStore(apps.instance, options.instance)
-        assertEquals(mapOf("chat" to 3), store.load().apps)
+        assertEquals(mapOf("chat" to 3, "long" to 9), store.load().apps)
         assertFalse(store.load().enabled)
         val settings = selected.copy(
             followPhoneDnd = false,

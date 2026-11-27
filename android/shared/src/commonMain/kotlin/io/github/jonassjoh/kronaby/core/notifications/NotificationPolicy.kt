@@ -1,5 +1,7 @@
 package io.github.jonassjoh.kronaby.core.notifications
 
+import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
+
 data class QuietHours(
     val enabled: Boolean = false,
     val startMinute: Int = 22 * 60,
@@ -56,7 +58,8 @@ data class NotificationSettings(
         callsEnabled && !(followPhoneDnd && phoneDnd) && !quietHours.contains(minute, isoDayOfWeek)
 
     companion object {
-        val PULSE_RANGE = 1..3
+        // One vibrator_start pattern; no artificial cap below what the watch accepts.
+        val PULSE_RANGE = 1..WatchProtocol.MAX_VIBRATION_PULSES
     }
 }
 

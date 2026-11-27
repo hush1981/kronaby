@@ -14,7 +14,7 @@ Most things are not tested. I've mainly tested features I use myself.
 
 ## Features
 
-- Assign actions to the pushers and crown: media, find phone, mute, webhooks/IFTTT, tally counter, habit tracker, next SL departure, save location
+- Assign actions to the pushers and crown: media, find phone, mute, webhooks/IFTTT, MQTT, tally counter, habit tracker, next SL departure, save location
 - Watch face: world time, weather, UV, sunrise/sunset, phone battery, steps, date
 - App notifications and call alerts, quiet hours
 - Alarms, step goal, Health Connect export, hand calibration

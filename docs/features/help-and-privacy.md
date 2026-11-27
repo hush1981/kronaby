@@ -4,7 +4,7 @@ Offline information screens; no watch or permission needed.
 
 ## Privacy and data
 
-Settings → Privacy and data must describe the build: private storage, backup disabled, unencrypted webhook credentials; each permission's use; network (Open-Meteo, SL, user webhooks/IFTTT); map hand-off only on tap; diagnostics in memory, shared on request; forgetting a watch ≠ clearing storage, and neither resets the watch or deletes external data. No account or analytics.
+Settings → Privacy and data must describe the build: private storage, backup disabled, unencrypted webhook and MQTT credentials; each permission's use; network (Open-Meteo, SL, user webhooks/IFTTT, MQTT broker); map hand-off only on tap; diagnostics in memory, shared on request; forgetting a watch ≠ clearing storage, and neither resets the watch or deletes external data. No account or analytics.
 
 Text: `android/androidApp/src/main/res/values/information.xml`. **Update it when permissions, stored data, exports or network use change**; keep [privacy.md](../privacy.md) consistent.
 

@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-11-26_
+_Last updated: 2026-11-28_
 
 Kronaby Unofficial ("the app") is an independent, open-source companion app for Kronaby hybrid watches. It has no user accounts, no analytics, no advertising and no server of its own. The developer does not receive any data from the app.
 
@@ -12,7 +12,7 @@ The app stores the following in its private storage on your phone. It is exclude
 - Your settings: button assignments, watch-face choices, alarms, quiet hours and selected notification apps
 - Activity: step counts read from the watch, habit and tally counts
 - Location, only if you use these features: places saved with *Remember this place*, and the phone's location recorded when the watch connection is lost unexpectedly (*Lost watch location*)
-- Webhook and IFTTT settings you enter, including URLs, headers and keys. These are stored in plain app storage, not encrypted separately.
+- Webhook, IFTTT and MQTT settings you enter, including URLs, headers, keys, broker addresses, usernames and passwords. These are stored in plain app storage, not encrypted separately.
 
 ## Permissions
 
@@ -36,6 +36,7 @@ Only when you use these features:
 - **Weather, UV and sunrise/sunset:** your city search and the selected city's coordinates are sent to [Open-Meteo](https://open-meteo.com/en/terms).
 - **Next departure:** stop searches and journey queries are sent to SL (Storstockholms Lokaltrafik).
 - **Webhooks and IFTTT:** the requests you configure, including any credentials, are sent to the addresses you choose. Plain HTTP addresses are sent unencrypted.
+- **MQTT:** the messages you configure, including the username and password, are sent to the broker you enter. Without TLS they are sent unencrypted.
 - **Opening a saved place** passes its coordinates to the map app you choose.
 - **Health Connect:** step counts you export are written to Health Connect on your phone and governed by its settings.
 - **Diagnostics:** nothing is sent automatically. If you save or share a diagnostic export, you choose the recipient.

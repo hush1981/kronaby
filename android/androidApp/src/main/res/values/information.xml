@@ -5,7 +5,7 @@
     <string-array name="privacy_local_points">
         <item>No account, no analytics and no automatic uploads.</item>
         <item>Stored only on this phone: saved watches, your settings, selected notification apps, step and habit counts, and places you choose to save.</item>
-        <item>Webhook addresses and IFTTT keys are stored as you enter them.</item>
+        <item>Webhook addresses, IFTTT keys and MQTT broker logins are stored as you enter them.</item>
         <item>Not included in Android backups or phone-to-phone transfers.</item>
     </string-array>
     <string name="privacy_permissions_title">Permissions and optional features</string>
@@ -23,6 +23,7 @@
         <item>Weather: your city search and the chosen city’s position go to Open-Meteo.</item>
         <item>Next departure: station searches and your journey go to SL.</item>
         <item>Webhooks and IFTTT: the requests you set up go to the addresses you enter.</item>
+        <item>MQTT: the messages you set up go to the broker you enter.</item>
         <item>Opening a saved place passes its position to your map app.</item>
         <item>These services handle data under their own policies.</item>
     </string-array>

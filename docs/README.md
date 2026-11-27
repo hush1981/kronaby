@@ -22,6 +22,7 @@ Code paths: `core/…` = `android/shared/src/commonMain/kotlin/io/github/jonassj
 - [Habit tracker](features/habit-tracker.md)
 - [Location](features/location.md)
 - [Webhooks and IFTTT](features/webhooks.md)
+- [MQTT](features/mqtt.md)
 - [Notifications](features/notifications.md)
 - [Alarms and Get moving](features/alarms.md)
 - [Activity](features/activity.md)

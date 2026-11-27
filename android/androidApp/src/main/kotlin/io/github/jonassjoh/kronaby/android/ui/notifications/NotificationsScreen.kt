@@ -204,6 +204,36 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
         }
         pageItem {
             SectionLabel(
+                stringResource(R.string.notification_calls),
+                Modifier.padding(top = CompanionStyle.sectionGap - NotificationItemGap),
+            )
+            CompanionSwitchRow(
+                stringResource(R.string.notification_forward_calls),
+                stringResource(R.string.notification_calls_description),
+                settings.callsEnabled,
+            ) { enabled ->
+                if (enabled && !phoneGranted) {
+                    phonePermission.launch(Manifest.permission.READ_PHONE_STATE)
+                } else {
+                    relay.configure(settings.copy(callsEnabled = enabled))
+                }
+            }
+            if (settings.callsEnabled) {
+                if (!phoneGranted) {
+                    CompanionRow(
+                        stringResource(R.string.notification_phone_required),
+                        onClick = { phonePermission.launch(Manifest.permission.READ_PHONE_STATE) },
+                    )
+                }
+                NumberStepper(
+                    label = stringResource(R.string.notification_pulse_label),
+                    value = settings.callPulses,
+                    range = NotificationSettings.PULSE_RANGE,
+                ) { relay.configure(settings.copy(callPulses = it)) }
+            }
+        }
+        pageItem {
+            SectionLabel(
                 stringResource(R.string.notification_selected),
                 Modifier.padding(top = CompanionStyle.sectionGap - NotificationItemGap),
             )
@@ -273,33 +303,6 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-        pageItem {
-            SectionLabel(stringResource(R.string.notification_calls))
-            CompanionSwitchRow(
-                stringResource(R.string.notification_forward_calls),
-                stringResource(R.string.notification_calls_description),
-                settings.callsEnabled,
-            ) { enabled ->
-                if (enabled && !phoneGranted) {
-                    phonePermission.launch(Manifest.permission.READ_PHONE_STATE)
-                } else {
-                    relay.configure(settings.copy(callsEnabled = enabled))
-                }
-            }
-            if (settings.callsEnabled) {
-                if (!phoneGranted) {
-                    CompanionRow(
-                        stringResource(R.string.notification_phone_required),
-                        onClick = { phonePermission.launch(Manifest.permission.READ_PHONE_STATE) },
-                    )
-                }
-                NumberStepper(
-                    label = stringResource(R.string.notification_pulse_label),
-                    value = settings.callPulses,
-                    range = NotificationSettings.PULSE_RANGE,
-                ) { relay.configure(settings.copy(callPulses = it)) }
-            }
         }
         pageItem {
             SectionLabel(

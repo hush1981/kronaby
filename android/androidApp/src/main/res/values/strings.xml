@@ -276,7 +276,6 @@
     <string name="action_next_track_description">Use the assigned gesture to skip to the next track in the current media player on your phone. Open a music or media app first. Skipping depends on that app accepting media buttons and having a next track. Counter mode takes priority while active.</string>
     <string name="action_media_description">Use the assigned gesture to play or pause the current media player on your phone. Open a music or media app first. Playback depends on that app accepting media buttons. Counter mode takes priority while active.</string>
     <string name="media_dispatch_failed">Could not send the media control. Open your media app and try again.</string>
-    <string name="dial_intro">Choose what each dial shows. These settings do not change your pusher assignments.</string>
     <string name="dial_clock_settings">Clock</string>
     <string name="dial_controlled">Control time and dials</string>
     <string name="dial_controlled_description">Turn off to let another app, such as the official Kronaby app, set the main dial and subdials. Your choices here are kept.</string>

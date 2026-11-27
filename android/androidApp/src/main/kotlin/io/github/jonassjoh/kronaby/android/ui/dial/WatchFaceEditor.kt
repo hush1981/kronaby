@@ -51,7 +51,6 @@ internal fun rememberWatchFaceEditor(controller: DialController, host: LabState)
         @Composable
         override fun Content() {
             PageTitle(stringResource(R.string.menu_watch_face))
-            Text(stringResource(R.string.dial_intro))
             if (!host.hasSelectedWatch) Text(stringResource(R.string.select_watch_to_assign))
             if (host.connection != SessionState.READY) Text(stringResource(R.string.dial_connect))
             if (host.activeAction != null) Text(stringResource(R.string.exit_to_edit))

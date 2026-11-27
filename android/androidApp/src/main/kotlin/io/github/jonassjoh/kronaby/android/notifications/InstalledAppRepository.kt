@@ -1,6 +1,7 @@
 package io.github.jonassjoh.kronaby.android.notifications
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -14,12 +15,7 @@ import kotlinx.coroutines.withContext
 import java.text.Collator
 
 /** [canNotify] is false for apps Android blocks from posting notifications; they are hidden unless selected. */
-internal data class InstalledApp(
-    val packageName: String,
-    val label: String,
-    val icon: Bitmap,
-    val canNotify: Boolean,
-)
+internal data class InstalledApp(val packageName: String, val label: String, val icon: Bitmap, val canNotify: Boolean)
 
 /** Launcher apps in the current Android profile; no broad installed-package permission or network lookup. */
 internal class InstalledAppRepository(private val context: Context) {
@@ -71,7 +67,9 @@ internal class InstalledAppRepository(private val context: Context) {
 /**
  * Android 13 and later block notifications from an app that targets Android 13 or later without requesting
  * POST_NOTIFICATIONS, so such an app can never alert. Older apps and older Android versions may still post.
+ * The permission name is only compared as text, so its API level does not matter here.
  */
+@SuppressLint("InlinedApi")
 internal fun canPostNotifications(deviceSdk: Int, targetSdk: Int, requestedPermissions: Array<String>?): Boolean =
     deviceSdk < Build.VERSION_CODES.TIRAMISU ||
         targetSdk < Build.VERSION_CODES.TIRAMISU ||

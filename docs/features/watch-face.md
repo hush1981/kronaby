@@ -36,7 +36,7 @@ Button module: dial, content, duration (1–300 s, default 10). Needs a saved fa
 - `comp_def` modes: time 5, world 1, date 0, steps 4, weekday 28, remote 3 (main) / 10 (subdial 1) / 36 (subdial 2). Unchanged native modes not rewritten.
 - `remote_data`: angle pairs up to the last visible remote dial, preserving slot 4 (crown double-press complication).
 - `datetime`: local time, plus UTC offset if `cap` field 37. `timezone`: native world-time offset.
-- Clock sync on connect, Sync now, Android time/zone change, hourly. 30 s loop refreshes remote data and catches DST; DST changes while disconnected apply on reconnect.
+- Clock sync on save, connect, Android time/zone change, hourly. 30 s loop refreshes remote data and catches DST; DST changes while disconnected apply on reconnect.
 - Only legacy `complications` command → clock sync only. Unknown layouts → no dial writes.
 - `DialController`: zones, forecasts, serialized writes, per-watch reconciliation. `DialWriter`: encoding. Each content is a `DialFeature`.
 

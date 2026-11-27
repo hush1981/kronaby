@@ -16,6 +16,8 @@ Weekly alarms and the inactivity reminder, stored on the watch.
 
 ## Shared rules
 
+- Each page (and Watch quiet hours) starts with a **Manage … in this app** switch (default on, per watch). Off is saved locally only: the page is hidden, the setting is never written and the draft is kept. Turning it back on sends the setting on Save.
+- Untouched pages show no Save bar; "Send to watch" (or "Send … again") writes the current values.
 - Need the discovered command; hidden on display watches (`show_view`).
 - Writes need a ready watch and no other operation running; disconnect cancels; stale completions ignored.
 - Never write `alert_assign`, `dnd`, clock, onboarding or reset. No permissions.

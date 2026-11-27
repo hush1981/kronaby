@@ -10,7 +10,8 @@
 
 ## Editing
 
-- Pages edit a draft. Centred floating Save shows only with unsaved changes.
+- Pages edit a draft. Centred floating Save shows only when the draft differs from the saved value; a never-saved default is not a change. A successful save toasts "Saved".
+- Back with unsaved changes toasts once and stays; a second Back within 3 s discards and leaves.
 - Validate on Save; invalid input → short toast, Save stays tappable. No permanent validation text.
 - Bounded numbers: `NumberStepper`, never dropdowns. Finite choices: selectors.
 - Opening a module's mode with unsaved changes → save-first toast.

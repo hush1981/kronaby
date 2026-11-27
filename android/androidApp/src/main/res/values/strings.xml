@@ -303,7 +303,7 @@
     <string name="dial_search">Search cities</string>
     <string name="dial_searching">Searching…</string>
     <string name="dial_no_places">No matching places. Try a city and country.</string>
-    <string name="dial_weather_privacy">Weather data by Open-Meteo.com (CC BY 4.0); place data by GeoNames. Searching sends your search text to Open-Meteo. Selecting a city enables forecast requests for its coordinates. No phone location permission is used. Change the city manually when travelling.</string>
+    <string name="dial_weather_privacy">Weather by Open-Meteo.com. Your search text is sent to Open-Meteo.</string>
     <string name="dial_connect">Connect your watch to discover its dials and supported displays. Saved settings are applied on the next connection.</string>
     <string name="dial_legacy_limit">This watch does not report a separate default-dial command and known layout. Only clock synchronization is available here; legacy dial writes also affect crown behavior.</string>
     <string name="dial_remote_limit">Phone battery, weather, sun and independent world clocks require remote-data support reported by the watch. Native world time uses a single shared zone for all dials.</string>

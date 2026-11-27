@@ -152,6 +152,7 @@ class TemporaryDialModule(
                     settingsText = DialSettingsCodec.encode(it)
                 }
                 Text(stringResource(R.string.dial_temporary_prerequisite))
+                if (dials.state.value.dialLocked(0)) Text(stringResource(R.string.dial_main_locked))
             }
         }
     }

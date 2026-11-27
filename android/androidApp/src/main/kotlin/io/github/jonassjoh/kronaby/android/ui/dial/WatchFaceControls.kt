@@ -91,7 +91,7 @@ internal fun DialAccessSetting(access: DialAccess, faceCount: Int, enabled: Bool
     val shown = if (access in options) access else DialAccess.ALL
     DescribedChoice(
         stringResource(R.string.dial_access),
-        stringResource(R.string.dial_choice_summary, accessLabel(shown), accessDescription(shown)),
+        accessLabel(shown),
         options,
         { accessLabel(it) },
         { accessDescription(it) },

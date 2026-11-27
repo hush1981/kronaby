@@ -39,5 +39,5 @@ Origin and destination stops; allowed modes (commuter train, metro, tram/local t
 ## Code
 
 - `core/actions/NextDeparture.kt`, `DepartureDisplay.kt`.
-- `android/modules/transit/NextDepartureModule.kt`, `SlTransitService.kt`, `StopSetting.kt`, `TransitSettings.kt`; `android/modules/feedback/WatchFeedback.kt`.
+- `android/modules/transit/NextDepartureModule.kt`, `SlTransitService.kt`, `StopSetting.kt`, `TransitModesSetting.kt`, `TransitSettings.kt`; `android/modules/feedback/WatchFeedback.kt`.
 - Tests: `DepartureDisplayTest` (shared); `TransitSettingsTest` (Android).

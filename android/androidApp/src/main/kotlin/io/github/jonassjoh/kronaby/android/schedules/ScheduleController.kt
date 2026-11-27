@@ -172,7 +172,7 @@ class ScheduleController(
         return true
     }
 
-    // APK 12.14.4 CommandCenter.hasDisplay uses show_view; these packets belong to the hybrid path.
+    // Watches with a display use show_view; these packets belong to the hybrid (hands-only) path.
     private fun supports(target: WatchCommandClient, command: WatchCommand): Boolean =
         target.hasCommand(command) && !target.hasCommand(WatchCommand.SHOW_VIEW)
 }

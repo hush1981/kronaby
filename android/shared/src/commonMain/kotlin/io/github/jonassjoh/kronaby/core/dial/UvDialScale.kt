@@ -1,6 +1,6 @@
 package io.github.jonassjoh.kronaby.core.dial
 
-/** APK 12.14.4 UvIndexModelKt: caps prevent high UV values wrapping to a misleading low value. */
+/** Caps prevent high UV values wrapping to a misleading low value. */
 enum class UvDialScale(val divisor: Double, val maximum: Double) {
     TWELVE(12.0, 11.0),
     TWENTY_FOUR(24.0, 23.0),

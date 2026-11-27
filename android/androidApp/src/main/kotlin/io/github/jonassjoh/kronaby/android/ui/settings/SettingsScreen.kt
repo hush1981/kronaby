@@ -33,6 +33,7 @@ internal fun SettingsScreen(
     onReconnect: () -> Unit,
     onDiagnostics: () -> Unit,
     onButtonTest: () -> Unit,
+    onDiagnosticDetails: () -> Unit,
     onGetMoving: () -> Unit,
     onCalibration: () -> Unit,
     onWatchQuietHours: () -> Unit,
@@ -145,6 +146,11 @@ internal fun SettingsScreen(
         CompanionRow(
             stringResource(R.string.diagnostics),
             onClick = onDiagnostics,
+            trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
+        )
+        CompanionRow(
+            stringResource(R.string.diagnostics_title),
+            onClick = onDiagnosticDetails,
             trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
         )
     }

@@ -1,6 +1,6 @@
 package io.github.jonassjoh.kronaby.core.protocol
 
-// IDs from reference APK 12.14.4: watch.device.Button and ButtonAction.
+// Button and gesture IDs as sent in `button` events.
 // Definitions describe possible events, not support on every button or firmware.
 enum class WatchButton(val wireId: Int) { TOP(0), CROWN(1), BOTTOM(2) }
 

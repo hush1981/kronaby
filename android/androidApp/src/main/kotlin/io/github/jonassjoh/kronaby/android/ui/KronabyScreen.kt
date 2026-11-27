@@ -26,7 +26,8 @@ import io.github.jonassjoh.kronaby.android.ui.calibration.CalibrationScreen
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionPage
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionTheme
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.ButtonTestScreen
-import io.github.jonassjoh.kronaby.android.ui.diagnostics.LabScreen
+import io.github.jonassjoh.kronaby.android.ui.diagnostics.DiagnosticsScreen
+import io.github.jonassjoh.kronaby.android.ui.diagnostics.WatchConnectionScreen
 import io.github.jonassjoh.kronaby.android.ui.dial.rememberWatchFaceEditor
 import io.github.jonassjoh.kronaby.android.ui.notifications.NotificationsScreen
 import io.github.jonassjoh.kronaby.android.ui.schedules.rememberAlarmEditor
@@ -57,6 +58,7 @@ private enum class Destination {
     NOTIFICATIONS,
     SETTINGS,
     DIAGNOSTICS,
+    DIAGNOSTIC_DETAILS,
     BUTTON_TEST,
     ALARMS,
     GET_MOVING,
@@ -84,6 +86,7 @@ fun KronabyScreen(
 ) {
     var destination by rememberSaveable { mutableStateOf(Destination.MENU) }
     var helpOrigin by rememberSaveable { mutableStateOf(Destination.MENU) }
+    var diagnosticsOrigin by rememberSaveable { mutableStateOf(Destination.SETTINGS) }
     var privacyOrigin by rememberSaveable { mutableStateOf(Destination.SETTINGS) }
     var notice by rememberSaveable { mutableStateOf(NoticeDocument.ANDROIDX) }
     var selectedActionName by rememberSaveable { mutableStateOf(model.modules.first().action.name) }
@@ -123,6 +126,7 @@ fun KronabyScreen(
     fun back() {
         destination = when (destination) {
             Destination.HELP -> helpOrigin
+            Destination.DIAGNOSTIC_DETAILS -> diagnosticsOrigin
             Destination.PRIVACY -> privacyOrigin
             Destination.LICENCES -> Destination.SETTINGS
             Destination.NOTICE -> Destination.LICENCES
@@ -208,7 +212,6 @@ fun KronabyScreen(
                     },
                 )
                 Destination.NOTIFICATIONS -> NotificationsScreen(model.notifications, header)
-                Destination.DIAGNOSTICS -> LabScreen(model, onScan, onKnownDevices, onShare, onSave, header)
                 else -> key(destination) {
                     CompanionPage(header) {
                         when (destination) {
@@ -283,6 +286,17 @@ fun KronabyScreen(
                             )
                             Destination.MODE -> module.Mode()
                             Destination.BUTTON_TEST -> ButtonTestScreen(model, state)
+                            Destination.DIAGNOSTICS -> WatchConnectionScreen(
+                                model,
+                                state,
+                                onScan,
+                                onKnownDevices,
+                                onDiagnostics = {
+                                    diagnosticsOrigin = Destination.DIAGNOSTICS
+                                    destination = Destination.DIAGNOSTIC_DETAILS
+                                },
+                            )
+                            Destination.DIAGNOSTIC_DETAILS -> DiagnosticsScreen(model, state, onShare, onSave)
                             Destination.SETTINGS -> SettingsScreen(
                                 model,
                                 state,
@@ -290,6 +304,10 @@ fun KronabyScreen(
                                 onReconnect,
                                 onDiagnostics = { destination = Destination.DIAGNOSTICS },
                                 onButtonTest = { destination = Destination.BUTTON_TEST },
+                                onDiagnosticDetails = {
+                                    diagnosticsOrigin = Destination.SETTINGS
+                                    destination = Destination.DIAGNOSTIC_DETAILS
+                                },
                                 onGetMoving = { destination = Destination.GET_MOVING },
                                 onCalibration = { destination = Destination.CALIBRATION },
                                 onWatchQuietHours = { destination = Destination.WATCH_QUIET_HOURS },
@@ -308,7 +326,9 @@ fun KronabyScreen(
                             )
                             else -> Unit
                         }
-                        state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        if (destination != Destination.DIAGNOSTICS) {
+                            state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        }
                     }
                 }
             }

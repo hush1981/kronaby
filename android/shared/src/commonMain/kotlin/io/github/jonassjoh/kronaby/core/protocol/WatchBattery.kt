@@ -18,7 +18,7 @@ data class WatchBattery(val percent: Int? = null, val charging: Boolean? = null,
         val values = payload as? List<*> ?: return this
         if (values.size != 2) return this
         val value = values[1] as? Long ?: return this
-        // APK 12.14.4 DeviceEventHandler.handleEvent: bat=[0,percent] or [1,charger].
+        // Battery event: bat=[0,percent] or [1,charger].
         return when (values[0]) {
             0L -> if (value in 0L..100L) copy(percent = value.toInt()) else this
             1L -> if (value in 0L..1L) copy(charging = value == 1L) else this

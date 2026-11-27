@@ -57,3 +57,10 @@ Screen off, Android suspends timers (an 8 s Next departure result stayed ~30 s).
 - `android/app/WatchRuntime.kt`; `android/bluetooth/`: `AndroidWatchTransport.kt`, `DeviceListing.kt`, `CompanionWatchManager.kt`, `WatchCompanionService.kt`, `CompanionBackgroundPolicy.kt`, `BackgroundReconnectController.kt`, `BackgroundRestoreReceiver.kt`, `ForegroundReconnectPolicy.kt`, `BackgroundPreferences.kt`.
 - `android/persistence/RememberedWatchStore.kt`, `android/ui/settings/SavedWatchesScreen.kt`, `android/dial/TemporaryDisplayPower.kt`.
 - Tests: `BackgroundReconnectControllerTest`, `CompanionBackgroundPolicyTest`, `ForegroundReconnectPolicyTest`, `BackgroundPreferencesTest`, `DeviceListingTest`, `RememberedWatchTest`, `SavedWatchesTest`, `TemporaryDisplayPowerTest`.
+
+## Sharing the link with other apps
+
+- The official app usually stays connected; all apps share one BLE link and one command characteristic.
+- Long responses (command-map pages) need several partial reads at the default MTU. Another client can change the value in between, and Android fails the read with status 7.
+- The transport requests MTU 517 (the Sekel stays at 23). Read-only queries (command map, build info, `cap`) retry up to 3 times on a GATT error status; writes are never retried.
+- A GATT error status no longer closes the link (`GattStatusException`); timeouts and rejected operations still do.

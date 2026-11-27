@@ -1,5 +1,6 @@
 package io.github.jonassjoh.kronaby.core
 
+import io.github.jonassjoh.kronaby.core.connection.GattStatusException
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.connection.WatchSession
 import io.github.jonassjoh.kronaby.core.connection.WatchTransport
@@ -98,6 +99,30 @@ class WatchProtocolTest {
     }
 
     @Test
+    fun interruptedCommandMapReadsAreRetried() = runTest {
+        val transport = FakeTransport(mutableListOf(capturedPage, hex("81 00 c0")))
+        transport.failedReads = 2
+        val logs = mutableListOf<String>()
+        val session = WatchSession(transport) { logs += it }
+        session.connect()
+
+        assertEquals(SessionState.READY, session.state.value)
+        assertEquals(4, transport.writes.size)
+        assertEquals(2, logs.count { it.contains("retrying") })
+    }
+
+    @Test
+    fun commandMapGivesUpAfterThreeInterruptedReads() = runTest {
+        val transport = FakeTransport(mutableListOf(capturedPage, hex("81 00 c0")))
+        transport.failedReads = 3
+        val session = WatchSession(transport) {}
+
+        assertFailsWith<GattStatusException> { session.connect() }
+        assertEquals(3, transport.writes.size)
+        assertEquals(SessionState.DISCONNECTED, session.state.value)
+    }
+
+    @Test
     fun mapCannotSilentlyChangeAnId() = runTest {
         val transport = FakeTransport(mutableListOf(hex("81 00 81 01 a1 61"), hex("81 00 81 01 a1 62")))
         val session = WatchSession(transport) {}
@@ -180,13 +205,20 @@ class WatchProtocolTest {
         override var isConnected = false
         val writes = mutableListOf<ByteArray>()
         var failWrites = false
+        var failedReads = 0
         var writeGate: CompletableDeferred<Unit>? = null
 
         override suspend fun connect() {
             isConnected = true
         }
 
-        override suspend fun readCommand(): ByteArray = pages.removeAt(0)
+        override suspend fun readCommand(): ByteArray {
+            if (failedReads > 0) {
+                failedReads--
+                throw GattStatusException("GATT read failed (status 7)")
+            }
+            return pages.removeAt(0)
+        }
 
         override suspend fun writeCommand(bytes: ByteArray) {
             check(isConnected)

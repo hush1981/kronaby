@@ -1,6 +1,6 @@
 package io.github.jonassjoh.kronaby.core.dial
 
-/** Capability field numbers come from APK 12.14.4 Capabilities; these are not command IDs. */
+/** Capability field numbers in the `cap` response; these are not command IDs. */
 data class DialCapabilities(
     val faceCount: Int = 0,
     val remoteDataFix: Boolean = false,
@@ -39,12 +39,12 @@ data class DialCapabilities(
                     val face = faces[index] as List<*>
                     (face[1] as Long).toInt() and (1 shl 3) != 0
                 } else {
-                    // Official field-1 fallback assigns ZeroToHundred and ZeroToTwelve to each subdial.
+                    // Without field 1 details, each subdial supports ZeroToHundred and ZeroToTwelve.
                     index > 0
                 }
             }.toSet()
             fun explicitScaleDials(position: Int): Set<Int> = faces.indices.filter { index ->
-                // Calendar scales are never implied by the official field-1 legacy fallback.
+                // Calendar scales are never implied by the legacy field-1 fallback.
                 modern != null && ((faces[index] as List<*>)[1] as Long).toInt() and (1 shl position) != 0
             }.toSet()
             return DialCapabilities(

@@ -8,7 +8,7 @@ data class WatchSteps(val count: Int, val dayOfMonth: Int)
 class InvalidStepsResponse : IllegalArgumentException("Invalid steps response")
 
 object StepGoal {
-    // APK 12.14.4 ActivityStepGoalDialogFragment's range and interval.
+    // Same goal range and step size as the official app offers.
     const val DEFAULT = 10_000
     const val INTERVAL = 1_000
     val RANGE = 1_000..30_000
@@ -17,10 +17,10 @@ object StepGoal {
 }
 
 object StepsProtocol {
-    // MsgPackWatch.readStepsDay(0), CommandCenterKt.createReadCommand: [command, day offset].
+    // Read request shape: [command, day offset]; offset 0 is today.
     fun today(commandId: Int): ByteArray = day(commandId, 0)
 
-    // APK 12.14.4 StepFetcher.save instruction output reads previous-day offsets 1 through 7.
+    // Previous days are offsets 1 through 7.
     fun day(commandId: Int, daysAgo: Int): ByteArray {
         require(commandId in 0..65535 && daysAgo in 0..HISTORY_DAYS)
         return MessagePack.encode(listOf(commandId, daysAgo))
@@ -43,7 +43,7 @@ object StepsProtocol {
         val count = values.first() as Long
         val day = values.last() as Long
         require(day in 1..31)
-        // StepFetcher.fetch uses index 0 and either index 1 or 3; other fields are not step totals.
+        // Index 0 and either index 1 or 3 carry step totals; other fields do not.
         WatchSteps(count.toInt(), day.toInt())
     } catch (_: IllegalArgumentException) {
         throw InvalidStepsResponse()

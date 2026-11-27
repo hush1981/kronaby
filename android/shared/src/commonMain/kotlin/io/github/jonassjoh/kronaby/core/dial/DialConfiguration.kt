@@ -95,7 +95,7 @@ class TemperatureDialFeature : DialFeature {
     override val usesWeather = true
     override fun render(settings: DialSettings, input: DialInput): HandAngles? {
         val value = temperatureValue(settings, input) ?: return null
-        // APK TemperatureModel: minute scale spans 60; the printed 0–100 scale spans 120.
+        // Minute scale spans 60; the printed 0–100 scale spans 120.
         val divisor = if (settings.scale == TemperatureScale.MINUTES) 60 else 120
         val degrees = ((value.roundToInt() * 360 / divisor) % 360 + 360) % 360
         return HandAngles(degrees, degrees)
@@ -126,7 +126,7 @@ class StepsDialFeature : DialFeature {
     override val content = DialContent.STEPS
     override val requirement = DialRequirement.STEPS
 
-    // APK 12.14.4 Steps constructor; independently present in firmware 20180515's mode table.
+    // Steps complication mode, also present in firmware 20180515's mode table.
     override val nativeMode = 4
     override fun render(settings: DialSettings, input: DialInput): HandAngles? = null
 }
@@ -143,7 +143,7 @@ class DayOfWeekDialFeature : DialFeature {
     override val content = DialContent.DAY_OF_WEEK
     override val requirement = DialRequirement.DAY_OF_WEEK
 
-    // APK 12.14.4 DayOfWeek.deviceComplicationMode.
+    // Weekday complication mode.
     override val nativeMode = 28
     override fun render(settings: DialSettings, input: DialInput): HandAngles? = null
 }
@@ -168,7 +168,7 @@ class PhoneBatteryDialFeature : DialFeature {
     override fun render(settings: DialSettings, input: DialInput): HandAngles? {
         val percent = input.phoneBatteryPercent ?: return null
         if (!percent.isFinite() || percent !in 0.0..100.0) return null
-        // APK 12.14.4 PhoneBattery: ceil(fraction * 300), both hands use the same angle.
+        // ceil(fraction * 300); both hands use the same angle.
         val angle = ceil(percent * 3).toInt()
         return HandAngles(angle, angle)
     }

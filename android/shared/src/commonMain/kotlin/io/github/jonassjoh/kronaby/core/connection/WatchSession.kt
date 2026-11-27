@@ -13,6 +13,7 @@ import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
 import io.github.jonassjoh.kronaby.core.protocol.toHex
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -128,8 +129,7 @@ class WatchSession(
         for (page in 0 until WatchProtocol.COMMAND_MAP_PAGE_LIMIT) {
             val request = WatchProtocol.mapRequest(page)
             log("TX map_cmd page $page: ${request.toHex()}")
-            transport.writeCommand(request)
-            val response = transport.readCommand()
+            val response = readOnlyQuery("map_cmd page $page", request)
             log("RX map_cmd page $page: ${response.toHex()}")
             val entries = WatchProtocol.commandPage(response)
             var added = 0
@@ -213,10 +213,28 @@ class WatchSession(
     private suspend fun readInformation(command: WatchCommand, id: Int): ByteArray {
         val request = WatchProtocol.informationRequest(id)
         log("TX ${command.wireName} (information read): ${request.toHex()}")
-        transport.writeCommand(request)
-        return transport.readCommand().also {
+        return readOnlyQuery(command.wireName, request).also {
             // Build information may include serial numbers; do not export the raw response.
             log("RX ${command.wireName}: ${it.size} bytes; raw identity fields omitted")
+        }
+    }
+
+    /**
+     * Write a request that changes nothing on the watch and read its response, retrying when the radio reports an
+     * error status. The official app often stays connected and shares the link, which can interrupt long reads.
+     */
+    private suspend fun readOnlyQuery(name: String, request: ByteArray): ByteArray {
+        var attempt = 1
+        while (true) {
+            try {
+                transport.writeCommand(request)
+                return transport.readCommand()
+            } catch (error: GattStatusException) {
+                if (attempt >= READ_ONLY_QUERY_ATTEMPTS || !transport.isConnected) throw error
+                log("$name interrupted (${error.message}); retrying")
+                delay(READ_ONLY_QUERY_RETRY_MILLIS * attempt)
+                attempt++
+            }
         }
     }
 
@@ -309,5 +327,7 @@ class WatchSession(
     private companion object {
         // Diagnostic timeout policy, not a firmware-defined duration.
         const val COMMAND_MAP_TIMEOUT_MILLIS = 120_000L
+        const val READ_ONLY_QUERY_ATTEMPTS = 3
+        const val READ_ONLY_QUERY_RETRY_MILLIS = 300L
     }
 }

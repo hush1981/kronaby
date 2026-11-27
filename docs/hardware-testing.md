@@ -17,7 +17,7 @@ Confirmed on the Sekel:
 1. Install a debug build ([README](../README.md#build-from-source)). Stop the official Kronaby app or revoke its Nearby devices permission; it reacts to the same buttons (crown ultra long = its Find Phone).
 2. Note watch model, firmware (Settings → Tools → Diagnostics), phone and Android version.
 3. Connect in the foreground, wait for "Connected and ready".
-4. Diagnostics: **Vibrate once**, then the **button explorer** for each gesture/button. A dash = not observed, not unsupported.
+4. Watch connection: **Vibrate to test**, then Settings → Tools → **Button test** for each gesture/button. A dash = not observed, not unsupported.
 5. Reconnect: log should say the map came from cache. **Clear cached watch data** (disconnected) forces discovery.
 6. Test with the app open, then screen off with background on.
 7. Record expected vs observed; "GATT write completed" is not "the watch did it".

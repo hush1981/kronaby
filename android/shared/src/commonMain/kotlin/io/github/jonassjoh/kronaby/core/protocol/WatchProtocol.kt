@@ -29,7 +29,7 @@ object WatchProtocol {
         return packet(commandId, modes)
     }
 
-    // APK 12.14.4 MsgPackWatch.writeAlarms flattens records; disabled entries stay phone-side.
+    // Alarm records are flattened into one list; disabled entries stay phone-side.
     fun alarms(commandId: Int, alarms: List<WeeklyAlarm>): ByteArray {
         require(validAlarmSchedule(alarms))
         return packet(
@@ -40,7 +40,7 @@ object WatchProtocol {
         )
     }
 
-    // HybridWatch.writeStillness and bundled app_feature_get_moving_params, verified in fallback instructions.
+    // Stillness (Get moving) takes four ordered integers; zeros disable it.
     fun stillness(commandId: Int, reminder: MovingReminder): ByteArray = packet(commandId, reminder.payload())
 
     fun remoteDials(commandId: Int, hands: List<HandAngles>): ByteArray {
@@ -96,7 +96,7 @@ object WatchProtocol {
 
     fun feedbackVibrations(commandId: Int, count: Int): ByteArray {
         require(count in 1..5)
-        // APK 12.14.4 MsgPackWatch accepts an odd on/off duration list, at most 17 entries.
+        // Odd-length on/off duration list, at most 17 entries.
         val pattern = List(count * 2 - 1) { index ->
             if (index % 2 == 0) SHORT_VIBRATION_DURATION_MILLIS else FEEDBACK_PAUSE_MILLIS
         }
@@ -108,7 +108,7 @@ object WatchProtocol {
         return (count * SHORT_VIBRATION_DURATION_MILLIS + (count - 1) * FEEDBACK_PAUSE_MILLIS).toLong()
     }
 
-    // APK 12.14.4 DeviceScanner.fetchAndParseResponse: [command ID, []].
+    // Information read request: [command ID, []].
     fun informationRequest(commandId: Int): ByteArray {
         require(commandId in 0..65535) { "Invalid command ID" }
         return MessagePack.encode(listOf(commandId, emptyList<Int>()))
@@ -126,7 +126,7 @@ object WatchProtocol {
         }
     }
 
-    // APK 12.14.4 MsgPackWatch: vibrator_end takes integer zero, not nil.
+    // vibrator_end takes integer zero, not nil.
     fun stopVibration(commandId: Int): ByteArray = packet(commandId, STOP_VIBRATION_ARGUMENT)
 
     private fun packet(commandId: Int, payload: Any): ByteArray {

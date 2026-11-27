@@ -16,6 +16,7 @@ import android.os.Handler
 import android.os.Looper
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.core.compatibility.DeviceInformation
+import io.github.jonassjoh.kronaby.core.connection.GattStatusException
 import io.github.jonassjoh.kronaby.core.connection.WatchTransport
 import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
 import kotlinx.coroutines.CompletableDeferred
@@ -35,6 +36,7 @@ class AndroidWatchTransport(
     private var pending: CompletableDeferred<ByteArray>? = null
     private var pendingKey: String? = null
     private var command: BluetoothGattCharacteristic? = null
+    private var negotiatedMtu = DEFAULT_MTU
     override var isConnected = false
         private set
     override var deviceInformation = DeviceInformation()
@@ -55,6 +57,12 @@ class AndroidWatchTransport(
                 isConnected = true
                 complete("connect", status)
             }
+        }
+
+        override fun onMtuChanged(client: BluetoothGatt, mtu: Int, status: Int) {
+            if (client !== gatt) return
+            if (status == BluetoothGatt.GATT_SUCCESS) negotiatedMtu = mtu
+            complete("mtu", status)
         }
 
         override fun onServicesDiscovered(client: BluetoothGatt, status: Int) {
@@ -113,7 +121,7 @@ class AndroidWatchTransport(
         if (status == BluetoothGatt.GATT_SUCCESS) {
             pending?.complete(value)
         } else {
-            pending?.completeExceptionally(IllegalStateException("GATT $key failed (status $status)"))
+            pending?.completeExceptionally(GattStatusException("GATT $key failed (status $status)"))
         }
     }
 
@@ -127,8 +135,9 @@ class AndroidWatchTransport(
             check(start()) { "Android rejected GATT operation: $key" }
             return withTimeout(30_000) { result.await() }
         } catch (error: Throwable) {
-            // A late callback cannot be allowed to complete a subsequent operation.
-            closeWithError("GATT operation ended before completion")
+            // A late callback cannot be allowed to complete a subsequent operation. An error status is the final
+            // callback, so the link stays open and the caller may retry.
+            if (error !is GattStatusException) closeWithError("GATT operation ended before completion")
             throw error
         } finally {
             pending = null
@@ -151,6 +160,7 @@ class AndroidWatchTransport(
             gatt != null
         }
         val client = checkNotNull(gatt)
+        requestLargeMtu(client)
         operation("services") { client.discoverServices() }
         val service = client.getService(UUID.fromString(WatchProtocol.SERVICE))
             ?: error(context.getString(R.string.transport_service_missing))
@@ -168,6 +178,20 @@ class AndroidWatchTransport(
         val events = service.getCharacteristic(UUID.fromString(WatchProtocol.EVENTS))
         if (events != null) subscribe(events) else log("Separate event characteristic is unavailable")
         readDeviceInformation(client)
+    }
+
+    /**
+     * With the default 23-byte MTU, command-map pages need several partial reads. Another app on the same link
+     * (usually the official app) can change the value between them, and Android then fails the read with status 7.
+     * A large MTU lets a whole response arrive in one read.
+     */
+    private suspend fun requestLargeMtu(client: BluetoothGatt) {
+        try {
+            operation("mtu") { client.requestMtu(MAX_MTU) }
+            log("MTU: $negotiatedMtu")
+        } catch (error: GattStatusException) {
+            log("Larger MTU unavailable (${error.message}); long responses use several reads")
+        }
     }
 
     private suspend fun subscribe(characteristic: BluetoothGattCharacteristic) {
@@ -254,5 +278,9 @@ class AndroidWatchTransport(
 
     private companion object {
         const val DEVICE_INFORMATION_TEXT_LIMIT = 80
+        const val DEFAULT_MTU = 23
+
+        // Largest MTU Android accepts; a full 512-byte attribute value fits in one read.
+        const val MAX_MTU = 517
     }
 }

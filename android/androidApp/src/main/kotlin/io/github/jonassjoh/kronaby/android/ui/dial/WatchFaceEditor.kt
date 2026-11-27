@@ -118,11 +118,6 @@ internal fun rememberWatchFaceEditor(controller: DialController, host: LabState)
                     }
                 }
             }
-            CompanionRow(
-                stringResource(R.string.dial_sync_now),
-                enabled = editable && host.connection == SessionState.READY && state.configuration.configured && !dirty,
-                onClick = controller::syncNow,
-            )
             state.message?.let { Text(stringResource(it)) }
         }
     }

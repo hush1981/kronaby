@@ -271,14 +271,6 @@ class DialController(
         scope.launch { sync(override?.third) }
     }
 
-    fun syncNow() {
-        lastClockWrite = 0
-        lastWeatherAttempt = 0
-        lastFrame = null
-        mutableState.value = state.value.copy(weather = null)
-        requestSync()
-    }
-
     private fun eligible(target: WatchSession, owner: WatchAction?, cleanup: Boolean): Boolean =
         session === target && target.state.value == SessionState.READY && !blocked() &&
             ownership.allows(owner) && (cleanup || !disconnecting()) &&

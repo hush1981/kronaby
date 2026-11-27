@@ -28,19 +28,25 @@ internal fun OfficialAppSwitch(
         if (on) confirming = true else onChange(false)
     }
     if (confirming) {
-        AlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text(stringResource(R.string.official_app_conflict_title)) },
-            text = { Text(stringResource(R.string.official_app_conflict_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirming = false
-                    onChange(true)
-                }) { Text(stringResource(R.string.official_app_conflict_confirm)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.saved_watches_cancel)) }
-            },
-        )
+        OfficialAppConfirmation(onDismiss = { confirming = false }) {
+            confirming = false
+            onChange(true)
+        }
     }
+}
+
+/** Asks before this app takes over a setting the official Kronaby app may also manage. */
+@Composable
+internal fun OfficialAppConfirmation(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.official_app_conflict_title)) },
+        text = { Text(stringResource(R.string.official_app_conflict_body)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text(stringResource(R.string.official_app_conflict_confirm)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.saved_watches_cancel)) }
+        },
+    )
 }

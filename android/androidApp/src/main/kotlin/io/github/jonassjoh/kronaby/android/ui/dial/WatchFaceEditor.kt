@@ -16,13 +16,13 @@ import io.github.jonassjoh.kronaby.android.dial.DialSettingsCodec
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
-import io.github.jonassjoh.kronaby.android.ui.designsystem.OfficialAppSwitch
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.dial.DialConfiguration
-import io.github.jonassjoh.kronaby.core.dial.DialContent
+import io.github.jonassjoh.kronaby.core.dial.DialSettings
 import io.github.jonassjoh.kronaby.core.dial.WatchFaceMode
 import io.github.jonassjoh.kronaby.core.dial.dialFeature
+import io.github.jonassjoh.kronaby.core.dial.returnToContent
 
 internal interface WatchFaceEditor {
     val dirty: Boolean
@@ -39,12 +39,13 @@ internal fun watchFaceDirty(draft: DialConfiguration, saved: DialConfiguration):
 internal fun rememberWatchFaceEditor(controller: DialController, host: LabState): WatchFaceEditor {
     val state by controller.state.collectAsStateWithLifecycle()
     var mode by rememberSaveable { mutableStateOf(state.configuration.mode) }
+    var access by rememberSaveable { mutableStateOf(state.configuration.access) }
     var followPhone by rememberSaveable { mutableStateOf(state.configuration.followPhone) }
     var zone by rememberSaveable { mutableStateOf(state.configuration.timeZone) }
     var dials by rememberSaveable { mutableStateOf(state.configuration.dials.map(DialSettingsCodec::encode)) }
     var cityQuery by rememberSaveable { mutableStateOf("") }
     val settings = dials.map { requireNotNull(DialSettingsCodec.decode(it)) }
-    val configuration = DialConfiguration(true, followPhone, zone, settings, mode, state.configuration.access)
+    val configuration = DialConfiguration(true, followPhone, zone, settings, mode, access)
     val editable = host.hasSelectedWatch && host.activeAction == null && !host.busy && !state.busy
     return object : WatchFaceEditor {
         override val dirty = watchFaceDirty(configuration, state.configuration)
@@ -56,50 +57,75 @@ internal fun rememberWatchFaceEditor(controller: DialController, host: LabState)
             if (!host.hasSelectedWatch) Text(stringResource(R.string.select_watch_to_assign))
             if (host.connection != SessionState.READY) Text(stringResource(R.string.dial_connect))
             if (host.activeAction != null) Text(stringResource(R.string.exit_to_edit))
-            OfficialAppSwitch(
-                stringResource(R.string.dial_controlled),
-                stringResource(R.string.dial_controlled_description),
-                checked = mode == WatchFaceMode.MANAGED,
-                enabled = editable,
-                onChange = { mode = if (it) WatchFaceMode.MANAGED else WatchFaceMode.OFF },
-            )
-            if (mode != WatchFaceMode.MANAGED) {
+            WatchFaceModeSetting(mode, editable) { mode = it }
+            DialAccessSetting(access, state.capabilities.faceCount, editable) { access = it }
+            if (mode == WatchFaceMode.OFF) {
                 state.message?.let { Text(stringResource(it)) }
                 return
             }
-            CompanionSection(stringResource(R.string.dial_clock_settings)) {
-                CompanionSwitchRow(
-                    stringResource(R.string.dial_follow_phone),
-                    stringResource(R.string.dial_follow_description),
-                    checked = followPhone,
-                    enabled = editable,
-                    onChange = { followPhone = it },
-                )
-                if (!followPhone) ZoneSetting(stringResource(R.string.dial_zone), zone, editable) { zone = it }
+            val ready = host.connection == SessionState.READY
+            // Locked dials are never written, so their settings are hidden rather than offered.
+            val writable = access.writableFaces(state.capabilities.faceCount.coerceAtLeast(1))
+            fun update(index: Int, changed: DialSettings) {
+                dials = dials.toMutableList().apply { this[index] = DialSettingsCodec.encode(changed) }
             }
-            val count = state.capabilities.faceCount.coerceAtLeast(1)
-            CompanionSection(stringResource(R.string.dial_dials)) {
-                repeat(count) { index ->
-                    DialSettingsEditor(
-                        settings[index],
-                        editable && (index == 0 || state.canSetDials || host.connection != SessionState.READY),
-                        supports = { content ->
-                            if (host.connection != SessionState.READY) true else controller.supports(content, index)
-                        },
-                        title = stringResource(if (index == 0) R.string.dial_main else R.string.dial_sub, index),
-                    ) { changed ->
-                        dials =
-                            dials.toMutableList().apply { this[index] = DialSettingsCodec.encode(changed) }
+            if (mode == WatchFaceMode.RESTORE_ONLY) {
+                if (writable > 0) {
+                    CompanionSection(stringResource(R.string.dial_return_to)) {
+                        val returnTo = configuration.writtenDials()
+                        repeat(writable) { index ->
+                            DialSettingsEditor(
+                                returnTo[index],
+                                editable && (index == 0 || state.canSetDials || !ready),
+                                supports = { content ->
+                                    returnToContent(content) &&
+                                        (!ready || controller.supports(content, index, WatchFaceMode.RESTORE_ONLY))
+                                },
+                                title = dialTitle(index),
+                            ) { update(index, it) }
+                        }
                     }
-                    state.previews.getOrNull(index)?.let { Text(it) }
+                }
+                if (!state.canSetDials && ready) Text(stringResource(R.string.dial_legacy_limit))
+            } else {
+                CompanionSection(stringResource(R.string.dial_clock_settings)) {
+                    CompanionSwitchRow(
+                        stringResource(R.string.dial_follow_phone),
+                        stringResource(R.string.dial_follow_description),
+                        checked = followPhone,
+                        enabled = editable,
+                        onChange = { followPhone = it },
+                    )
+                    if (!followPhone) ZoneSetting(stringResource(R.string.dial_zone), zone, editable) { zone = it }
+                }
+                if (writable > 0) {
+                    CompanionSection(stringResource(R.string.dial_dials)) {
+                        repeat(writable) { index ->
+                            DialSettingsEditor(
+                                settings[index],
+                                editable && (index == 0 || state.canSetDials || !ready),
+                                supports = { content ->
+                                    !ready || controller.supports(content, index, WatchFaceMode.MANAGED)
+                                },
+                                title = dialTitle(index),
+                            ) { update(index, it) }
+                            state.previews.getOrNull(index)?.let { Text(it) }
+                        }
+                    }
+                }
+                if (!state.canSetDials && ready) {
+                    Text(stringResource(R.string.dial_legacy_limit))
+                } else if (!state.canSetWeather && ready) {
+                    Text(stringResource(R.string.dial_remote_limit))
                 }
             }
-            if (!state.canSetDials && host.connection == SessionState.READY) {
-                Text(stringResource(R.string.dial_legacy_limit))
-            } else if (!state.canSetWeather && host.connection == SessionState.READY) {
-                Text(stringResource(R.string.dial_remote_limit))
+            // Temporary dial's weather and sun use this city in either mode.
+            val weatherCity = if (mode == WatchFaceMode.MANAGED) {
+                settings.take(writable).any { dialFeature(it.content).usesWeather }
+            } else {
+                state.canSetWeather || state.location != null
             }
-            if (settings.any { dialFeature(it.content).usesWeather }) {
+            if (weatherCity) {
                 CompanionSection(stringResource(R.string.dial_weather_location)) {
                     Text(stringResource(R.string.dial_weather_privacy))
                     state.location?.let { Text(it.name) }
@@ -124,3 +150,7 @@ internal fun rememberWatchFaceEditor(controller: DialController, host: LabState)
         }
     }
 }
+
+@Composable
+private fun dialTitle(index: Int): String =
+    stringResource(if (index == 0) R.string.dial_main else R.string.dial_sub, index)

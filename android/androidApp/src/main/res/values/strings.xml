@@ -266,8 +266,6 @@
     <string name="action_media_description">Play or pause the media app on your phone.</string>
     <string name="media_dispatch_failed">Could not send the media control. Open your media app and try again.</string>
     <string name="dial_clock_settings">Clock</string>
-    <string name="dial_controlled">Control time and dials</string>
-    <string name="dial_controlled_description">Turn off to let the official app control the dials.</string>
     <string name="dial_time">Time</string>
     <string name="dial_world_time">World time</string>
     <string name="dial_temperature">Temperature</string>

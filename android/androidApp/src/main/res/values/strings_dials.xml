@@ -1,4 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dial_main_locked">Unavailable: this app may not change the main dial.</string>
+    <string name="dial_mode">Watch face control</string>
+    <string name="dial_mode_managed">Managed by this app</string>
+    <string name="dial_mode_managed_description">Keeps time and the dials below up to date.</string>
+    <string name="dial_mode_restore_only">Only after temporary displays</string>
+    <string name="dial_mode_restore_only_description">Sets the dials below only when a temporary display ends.</string>
+    <string name="dial_mode_off">Off</string>
+    <string name="dial_mode_off_description">Never changes time or dials. Temporary displays are unavailable.</string>
+    <string name="dial_access">Dials this app may change</string>
+    <string name="dial_access_all">All</string>
+    <string name="dial_access_all_description">Any dial can be changed by this app.</string>
+    <string name="dial_access_main">Main dial only</string>
+    <string name="dial_access_main_description">Other dials are never changed by this app.</string>
+    <string name="dial_access_none">None</string>
+    <string name="dial_access_none_description">No dial is ever changed by this app.</string>
+    <string name="dial_choice_summary">%1$s. %2$s</string>
+    <string name="dial_return_to">Return to</string>
 </resources>

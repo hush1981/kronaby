@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="schedule_send">Send to watch</string>
+    <string name="saved">Saved</string>
+    <string name="unsaved_back">Unsaved changes. Press back again to discard.</string>
 </resources>

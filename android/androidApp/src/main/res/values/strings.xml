@@ -124,7 +124,7 @@
     <string name="schedule_existing_alerts">Uses the watch’s existing alarm and reminder vibration settings.</string>
     <string name="schedule_connect">Connect the watch to send these settings.</string>
     <string name="schedule_unsupported">These settings require a hybrid watch with the corresponding command.</string>
-    <string name="schedule_sent">Sent to watch.</string>
+    <string name="schedule_sent">Saved</string>
     <string name="schedule_write_uncertain">Could not confirm the write. The watch may have received it. Reconnect and send again to verify.</string>
     <string name="schedule_storage_failed">Sent to watch, but could not save locally. Try saving again.</string>
     <string name="schedule_invalid_storage">Saved alarms could not be loaded. They have not been sent to the watch.</string>
@@ -323,8 +323,6 @@
     <string name="dial_remote_limit">Phone battery, weather, sun and independent world clocks require remote-data support reported by the watch. Native world time uses a single shared zone for all dials.</string>
     <string name="dial_sync_limits">Saved settings sync on connection, time changes and while the app keeps a connection. Android background operation must be enabled to retain updates after closing the app. Disconnected daylight saving changes are not guaranteed. Unavailable or hour-old forecast data shows normal time on that dial.</string>
     <string name="dial_sync_now">Sync now</string>
-    <string name="dial_saved">Saved for this watch.</string>
-    <string name="dial_released">Saved. This app no longer changes the time or dials on this watch.</string>
     <string name="dial_sent">Watch writes completed. Check the physical hands.</string>
     <string name="dial_clock_only">Clock write completed. The existing dial and crown configuration was preserved.</string>
     <string name="dial_send_failed">Watch update failed. Reconnect to apply your saved dials.</string>

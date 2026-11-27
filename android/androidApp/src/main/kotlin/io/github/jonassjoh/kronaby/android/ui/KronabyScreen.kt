@@ -1,5 +1,6 @@
 package io.github.jonassjoh.kronaby.android.ui
 
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.MaterialTheme
@@ -8,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -47,6 +49,8 @@ import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
+
+private const val DISCARD_WINDOW_MILLIS = 3_000L
 
 private enum class Destination {
     MENU,
@@ -119,6 +123,11 @@ fun KronabyScreen(
     val previous = originalGesture?.let { gesture -> originalButton?.let { ActionTrigger(it, gesture) } }
     val moduleEnabled = state.moduleEnablement.isEnabled(selectedAction)
     val dirty = draft.isDirty(previous, moduleEnabled) || editor.dirty
+    val unsaved = (destination == Destination.MODULE && dirty) || faceEditor?.dirty == true ||
+        pageEditor?.dirty == true
+    var discardArmedAt by remember { mutableStateOf<Long?>(null) }
+
+    fun showSaved() = Toast.makeText(context, R.string.saved, Toast.LENGTH_SHORT).show()
 
     fun back() {
         destination = when (destination) {
@@ -149,7 +158,18 @@ fun KronabyScreen(
         editorGeneration++
         destination = Destination.MODULE
     }
-    BackHandler(enabled = destination != Destination.MENU, onBack = ::back)
+    BackHandler(enabled = destination != Destination.MENU) {
+        // The first Back on a page with unsaved changes only warns; a second one soon after discards them.
+        val now = SystemClock.elapsedRealtime()
+        val armedAt = discardArmedAt
+        if (unsaved && (armedAt == null || now - armedAt > DISCARD_WINDOW_MILLIS)) {
+            discardArmedAt = now
+            Toast.makeText(context, R.string.unsaved_back, Toast.LENGTH_SHORT).show()
+        } else {
+            discardArmedAt = null
+            back()
+        }
+    }
     CompanionTheme {
         val saveAction = if (destination == Destination.MODULE && dirty) {
             PageSaveAction(
@@ -175,6 +195,7 @@ fun KronabyScreen(
                         if (editor.dirty) editor.configuration else ModuleConfiguration {},
                     )
                     if (saved) {
+                        showSaved()
                         if (editor.dirty) editor.saved()
                         originalButton = draft.button
                         originalGesture = draft.trigger?.gesture
@@ -184,7 +205,7 @@ fun KronabyScreen(
         } else if (faceEditor?.dirty == true) {
             PageSaveAction(
                 enabled = state.hasSelectedWatch && state.activeAction == null && !state.busy && !faceState.busy,
-                onSave = { faceEditor.save() },
+                onSave = { if (faceEditor.save()) showSaved() },
             )
         } else if (pageEditor?.dirty == true) {
             PageSaveAction(enabled = pageEditor.canSend, onSave = { pageEditor.save() })

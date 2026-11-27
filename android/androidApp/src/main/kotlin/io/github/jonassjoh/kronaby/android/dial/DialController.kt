@@ -197,12 +197,12 @@ class DialController(
             return false
         }
         preferences?.save(configured)
-        mutableState.value = if (configured.controlled) {
-            state.value.copy(configuration = configured, message = R.string.dial_saved)
-        } else {
-            // Nothing is written while released; the watch keeps its current face until another app changes it.
-            state.value.copy(configuration = configured, previews = emptyList(), message = R.string.dial_released)
-        }
+        // The page confirms a save itself. Nothing is written while released; the watch keeps its current face.
+        mutableState.value = state.value.copy(
+            configuration = configured,
+            previews = if (configured.controlled) state.value.previews else emptyList(),
+            message = null,
+        )
         lastClockWrite = 0
         requestSync()
         return true

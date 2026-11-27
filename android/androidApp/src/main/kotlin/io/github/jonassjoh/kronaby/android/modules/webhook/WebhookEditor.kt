@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.modules.ModuleEditor
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
 import io.github.jonassjoh.kronaby.android.ui.designsystem.NumberStepper
 import io.github.jonassjoh.kronaby.core.actions.RequestFeedback
 
@@ -69,14 +70,21 @@ fun rememberWebhookEditor(
         @Composable
         override fun Settings(editable: Boolean) {
             fields(request, ::update, editable)
-            NumberStepper(stringResource(R.string.webhook_feedback_start), request.feedback.start, 0..5, editable) {
-                update(request.copy(feedback = request.feedback.copy(start = it)))
-            }
-            NumberStepper(stringResource(R.string.webhook_feedback_success), request.feedback.success, 0..5, editable) {
-                update(request.copy(feedback = request.feedback.copy(success = it)))
-            }
-            NumberStepper(stringResource(R.string.webhook_feedback_error), request.feedback.error, 0..5, editable) {
-                update(request.copy(feedback = request.feedback.copy(error = it)))
+            CompanionSection(stringResource(R.string.webhook_vibrate)) {
+                NumberStepper(stringResource(R.string.webhook_feedback_start), request.feedback.start, 0..5, editable) {
+                    update(request.copy(feedback = request.feedback.copy(start = it)))
+                }
+                NumberStepper(
+                    stringResource(R.string.webhook_feedback_success),
+                    request.feedback.success,
+                    0..5,
+                    editable,
+                ) {
+                    update(request.copy(feedback = request.feedback.copy(success = it)))
+                }
+                NumberStepper(stringResource(R.string.webhook_feedback_error), request.feedback.error, 0..5, editable) {
+                    update(request.copy(feedback = request.feedback.copy(error = it)))
+                }
             }
             CompanionRow(
                 stringResource(R.string.webhook_test),

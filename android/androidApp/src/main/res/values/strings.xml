@@ -36,23 +36,23 @@
     <string name="ifttt_event">Event name (letters, numbers, underscores)</string>
     <string name="ifttt_key">Personal Webhooks key</string>
     <string name="ifttt_body">JSON payload (optional)</string>
-    <string name="ifttt_guide">Use the same event name as your IFTTT JSON Webhooks trigger and enter your personal key. Empty JSON is sent as {}. Requires IFTTT Webhooks access.</string>
+    <string name="ifttt_guide">Use the event name from your IFTTT Webhooks trigger.</string>
     <string name="webhook_description">Send an HTTP request using a watch button or gesture.</string>
     <string name="webhook_url">URL</string>
-    <string name="webhook_method">HTTP method</string>
+    <string name="webhook_method">Method</string>
     <string name="webhook_headers">Headers (one header per line)</string>
     <string name="webhook_body">Body (UTF-8 text)</string>
     <string name="webhook_invalid">Check the URL, HTTP method, headers and body.</string>
-    <string name="webhook_feedback_start">Vibrations before sending (0 = off)</string>
-    <string name="webhook_feedback_success">Vibrations on HTTP 2xx (0 = off)</string>
-    <string name="webhook_feedback_error">Vibrations on HTTP or network error (0 = off)</string>
+    <string name="webhook_feedback_start">Before sending (0 = off)</string>
+    <string name="webhook_feedback_success">On success (0 = off)</string>
+    <string name="webhook_feedback_error">On error (0 = off)</string>
     <string name="webhook_test">Send saved request now</string>
     <string name="webhook_not_configured">Save a valid request for this gesture or a default request first.</string>
     <string name="webhook_success">Response received: HTTP %1$d</string>
     <string name="webhook_http_error">Request failed: HTTP %1$d</string>
     <string name="webhook_network_error">No HTTP response confirmed. The request may have reached the server; check before sending again.</string>
     <string name="webhook_cancel">Cancel webhook request</string>
-    <string name="webhook_guide">Set Content-Type in Headers when needed, for example application/json. Requests time out after 30 seconds.</string>
+    <string name="webhook_guide">Add a Content-Type header if the server needs one, for example application/json.</string>
     <string name="watch_battery_title">Watch battery</string>
     <string name="watch_battery_percent">%1$d%%</string>
     <string name="watch_battery_normal">Normal</string>

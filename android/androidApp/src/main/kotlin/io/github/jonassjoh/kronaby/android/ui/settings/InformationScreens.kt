@@ -1,5 +1,9 @@
 package io.github.jonassjoh.kronaby.android.ui.settings
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -9,8 +13,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
@@ -25,11 +32,11 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun PrivacyScreen() {
     PageTitle(stringResource(R.string.privacy_title))
-    InformationSection(R.string.privacy_local_title, R.string.privacy_local_body)
-    InformationSection(R.string.privacy_permissions_title, R.string.privacy_permissions_body)
-    InformationSection(R.string.privacy_network_title, R.string.privacy_network_body)
-    InformationSection(R.string.privacy_diagnostics_title, R.string.privacy_diagnostics_body)
-    InformationSection(R.string.privacy_delete_title, R.string.privacy_delete_body)
+    InformationSection(R.string.privacy_local_title, R.array.privacy_local_points)
+    InformationSection(R.string.privacy_permissions_title, R.array.privacy_permissions_points)
+    InformationSection(R.string.privacy_network_title, R.array.privacy_network_points)
+    InformationSection(R.string.privacy_diagnostics_title, R.array.privacy_diagnostics_points)
+    InformationSection(R.string.privacy_delete_title, R.array.privacy_delete_points)
 }
 
 internal enum class NoticeDocument(val title: Int, val fileName: String) {
@@ -47,7 +54,6 @@ internal enum class NoticeDocument(val title: Int, val fileName: String) {
 @Composable
 internal fun LicencesScreen(onDocument: (NoticeDocument) -> Unit) {
     PageTitle(stringResource(R.string.notices_title))
-    Text(stringResource(R.string.notices_intro), style = MaterialTheme.typography.bodyMedium)
     NoticeDocument.entries.forEach { document ->
         CompanionRow(stringResource(document.title), onClick = {
             onDocument(document)
@@ -77,9 +83,15 @@ internal fun NoticeScreen(document: NoticeDocument) {
 }
 
 @Composable
-private fun InformationSection(title: Int, body: Int, links: @Composable () -> Unit = {}) {
+private fun InformationSection(title: Int, points: Int) {
     CompanionSection(stringResource(title)) {
-        Text(stringResource(body), style = MaterialTheme.typography.bodyMedium)
-        links()
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            stringArrayResource(points).forEach { point ->
+                Row {
+                    Text("•", Modifier.width(18.dp), style = MaterialTheme.typography.bodyMedium)
+                    Text(point, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
     }
 }

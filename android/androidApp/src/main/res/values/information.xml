@@ -2,17 +2,44 @@
 <resources>
     <string name="privacy_title">Privacy and data</string>
     <string name="privacy_local_title">Data kept on this phone</string>
-    <string name="privacy_local_body">Kronaby Unofficial has no account, analytics service or automatic diagnostic upload. Private app storage holds saved watch names and Bluetooth addresses, watch metadata, per-watch button and dial settings, selected notification apps, activity observations, habit counts, optional location bookmarks and optional phone locations recorded after unexpected watch connection loss. Webhook URLs, headers and IFTTT keys are also stored locally; they are not protected by a separate app password. Android cloud backup and phone-to-phone transfer are disabled for this app.</string>
+    <string-array name="privacy_local_points">
+        <item>No account, no analytics and no automatic uploads.</item>
+        <item>Stored only on this phone: saved watches, your settings, selected notification apps, step and habit counts, and places you choose to save.</item>
+        <item>Webhook addresses and IFTTT keys are stored as you enter them.</item>
+        <item>Not included in Android backups or phone-to-phone transfers.</item>
+    </string-array>
     <string name="privacy_permissions_title">Permissions and optional features</string>
-    <string name="privacy_permissions_body">Bluetooth access connects to your watch. When background use is enabled and reconnect is not paused, restart access restores companion-device monitoring after phone restart or an app update. New background connections require Android-reported watch presence; no ongoing notification or foreground service is added. Companion background-run access supports the associated watch. A bounded CPU wake lock is held only while a temporary watch-face result is displayed and restored; it does not light the phone screen. Older Android versions also require location permission for scanning. Notification access lets Android deliver notification events; the app uses the source app and alert metadata without reading notification titles or bodies. Phone-state access detects ringing without reading phone numbers or contacts. Notification-policy access supports the ring-mode toggle and checking phone Do Not Disturb. Quiet ringing calls uses the notification listener to request temporary call-sound suppression while phone-state access confirms ringing; Android may ignore the request. Remember this place requests an approximate or precise phone location when you trigger a bookmark while the app is open. If separately enabled for the watch, Location after connection loss requests one phone location after an unexpected disconnection while the app stays open. Health Connect step-writing permission is requested only when you choose it; no health read permission is requested. There is no background-location permission or continuous location tracking. Android location providers may use their own network services.</string>
+    <string-array name="privacy_permissions_points">
+        <item>Bluetooth: connects to your watch.</item>
+        <item>Background connection: lets watch buttons work when the app is closed, using Android’s companion-device access. No permanent notification.</item>
+        <item>Notification access: tells the app which app posted a notification. Titles and message text are not read.</item>
+        <item>Phone state: detects a ringing call. Numbers and contacts are not read.</item>
+        <item>Do Not Disturb access: used for mute/unmute and Find phone.</item>
+        <item>Location: only when you save a place, or after an unexpected disconnect if you turned that on, and only while the app is open. Older Android versions also need it to search for watches.</item>
+        <item>Health Connect: only writes steps when you send them. Nothing is read.</item>
+    </string-array>
     <string name="privacy_network_title">When data leaves the phone</string>
-    <string name="privacy_network_body">Weather searches send city queries to Open-Meteo; forecasts send the selected city coordinates, including automatic refreshes when configured. Next departure sends stop searches and configured journey queries to SL services. Webhook and IFTTT actions send the requests and credentials you configure to their destinations; plain HTTP is allowed and is unencrypted. Network providers also receive connection information such as your IP address. Opening a saved place passes its coordinates to the map app you choose. These services and apps handle data under their own policies. Local activity, habit history and saved places are not uploaded by Kronaby Unofficial automatically. If you explicitly send a current-day step reading, its count, time interval and watch-device metadata are written to Health Connect on this phone. Health Connect controls access by other health apps; no automatic health export or Google Fit connection is enabled.</string>
+    <string-array name="privacy_network_points">
+        <item>Weather: your city search and the chosen city’s position go to Open-Meteo.</item>
+        <item>Next departure: station searches and your journey go to SL.</item>
+        <item>Webhooks and IFTTT: the requests you set up go to the addresses you enter.</item>
+        <item>Opening a saved place passes its position to your map app.</item>
+        <item>These services handle data under their own policies.</item>
+    </string-array>
     <string name="privacy_diagnostics_title">Diagnostics and sharing</string>
-    <string name="privacy_diagnostics_body">The bounded diagnostic log is held in memory. Export includes watch commands, raw event packets, model, firmware and compatibility information. Device names and Bluetooth addresses are omitted from the export. Notification bodies, contacts, phone numbers, bookmarks and webhook secrets are not intentionally logged. Review every export before sharing: raw watch events may contain information the app does not recognize. Saving or sharing an export happens only when you choose it.</string>
+    <string-array name="privacy_diagnostics_points">
+        <item>The diagnostic log is kept in memory only.</item>
+        <item>It is saved or shared only when you choose to. Watch names and Bluetooth addresses are left out.</item>
+        <item>Look through it before sharing: it contains raw watch data.</item>
+    </string-array>
     <string name="privacy_delete_title">Control and deletion</string>
-    <string name="privacy_delete_body">You can revoke permissions in Android settings and disable individual features in the app. Clear a location bookmark from its module or the recorded connection-loss location from its Settings page. Forget watch removes one entry from Saved watches and clears the reconnect target if it was selected. It preserves per-watch settings and history, Android pairing and companion association. To delete all local app data, use Android Settings → Apps → Kronaby Unofficial → Storage → Clear storage, or uninstall the app. This does not reset the watch, erase watch alarms or remove files you exported or data already received by other apps and services. Exported steps remain in Health Connect; manage or delete them there. Revoking step-writing permission prevents future exports but does not delete earlier ones.</string>
+    <string-array name="privacy_delete_points">
+        <item>Revoke permissions in Android settings, or turn features off in the app.</item>
+        <item>Forget watch removes it from your saved watches but keeps its settings.</item>
+        <item>To delete everything: Android Settings → Apps → Kronaby Unofficial → Storage → Clear storage, or uninstall the app.</item>
+        <item>This does not reset the watch. Steps sent to Health Connect are managed there.</item>
+    </string-array>
     <string name="notices_title">Third-party licences</string>
-    <string name="notices_intro">Library versions, attributions and licence texts used by this build are available offline below. These licences apply to the listed third-party components.</string>
     <string name="notices_androidx">AndroidX and Jetpack Compose</string>
     <string name="notices_kotlin">Kotlin, coroutines and serialization</string>
     <string name="notices_square">OkHttp and Okio</string>

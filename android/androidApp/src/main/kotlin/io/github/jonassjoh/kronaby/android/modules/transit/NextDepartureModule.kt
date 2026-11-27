@@ -16,6 +16,7 @@ import io.github.jonassjoh.kronaby.android.modules.ModuleEnvironment
 import io.github.jonassjoh.kronaby.android.modules.WatchModule
 import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchFeedback
 import io.github.jonassjoh.kronaby.android.persistence.WatchActionStore
+import io.github.jonassjoh.kronaby.android.ui.actions.TitleSwitchRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.NumberStepper
@@ -260,12 +261,7 @@ class NextDepartureModule(
                     destinationId = it.id
                     destinationName = it.displayName
                 }
-                CompanionSwitchRow(
-                    stringResource(R.string.transit_multiple_dials),
-                    stringResource(R.string.transit_multiple_dials_description),
-                    multiple,
-                    editable,
-                ) { multiple = it }
+                TitleSwitchRow(stringResource(R.string.transit_multiple_dials), multiple, editable) { multiple = it }
                 CompanionSwitchRow(
                     stringResource(R.string.transit_warn_delay),
                     stringResource(R.string.transit_warn_delay_description),
@@ -275,11 +271,8 @@ class NextDepartureModule(
                 NumberStepper(stringResource(R.string.transit_error_vibrations), errorVibrations, 0..5, editable) {
                     errorVibrations = it
                 }
-                TransitMode.entries.forEach { mode ->
-                    CompanionSwitchRow(stringResource(modeLabel(mode)), "", mode in modes, editable) { enabled ->
-                        val selected = if (enabled) modes + mode else modes - mode
-                        modesText = selected.joinToString(",") { it.name }
-                    }
+                TransitModesSetting(modes, editable) { selected ->
+                    modesText = selected.joinToString(",") { it.name }
                 }
                 CompanionRow(
                     stringResource(R.string.transit_check),
@@ -292,7 +285,6 @@ class NextDepartureModule(
             @Composable
             override fun Guide() {
                 Text(stringResource(R.string.transit_guide))
-                Text(stringResource(R.string.transit_loading_guide))
                 Text(stringResource(R.string.transit_attribution))
             }
         }
@@ -301,15 +293,4 @@ class NextDepartureModule(
     private companion object {
         val STOCKHOLM: ZoneId = ZoneId.of("Europe/Stockholm")
     }
-}
-
-private fun modeLabel(mode: TransitMode): Int = when (mode) {
-    TransitMode.TRAIN -> R.string.transit_train
-    TransitMode.METRO -> R.string.transit_metro
-    TransitMode.TRAM -> R.string.transit_tram
-    TransitMode.BUS -> R.string.transit_bus
-    TransitMode.FERRY -> R.string.transit_ferry
-    TransitMode.ON_DEMAND -> R.string.transit_on_demand
-    TransitMode.NATIONAL_TRAIN -> R.string.transit_national_train
-    TransitMode.ACCESSIBLE_BUS -> R.string.transit_accessible_bus
 }

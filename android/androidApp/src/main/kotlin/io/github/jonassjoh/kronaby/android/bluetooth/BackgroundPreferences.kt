@@ -6,7 +6,8 @@ import android.content.SharedPreferences
 internal class BackgroundPreferences internal constructor(private val preferences: SharedPreferences) {
     constructor(context: Context) : this(context.getSharedPreferences("background-operation", Context.MODE_PRIVATE))
 
-    private var value = runCatching { preferences.getBoolean(ENABLED, false) }.getOrDefault(false)
+    // Background use is the default; an explicit earlier choice is kept.
+    private var value = runCatching { preferences.getBoolean(ENABLED, true) }.getOrDefault(true)
 
     fun enabled(): Boolean = value
 

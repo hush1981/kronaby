@@ -30,82 +30,43 @@ internal fun SettingsScreen(
     model: WatchRuntime,
     state: LabState,
     onBackgroundChange: (Boolean) -> Unit,
-    onReconnect: () -> Unit,
+    onWatch: (String) -> Unit,
+    onAddWatch: () -> Unit,
     onDiagnostics: () -> Unit,
     onButtonTest: () -> Unit,
     onDiagnosticDetails: () -> Unit,
     onGetMoving: () -> Unit,
     onCalibration: () -> Unit,
     onWatchQuietHours: () -> Unit,
-    onHelp: () -> Unit,
     onPrivacy: () -> Unit,
     onLicences: () -> Unit,
-    onSavedWatches: () -> Unit,
     onLostWatch: () -> Unit,
     onHealth: () -> Unit,
 ) {
     val recovery by model.backgroundRecovery.state.collectAsStateWithLifecycle()
     PageTitle(stringResource(R.string.section_settings))
-    CompanionSection(stringResource(R.string.section_watch)) {
-        CompanionRow(stringResource(R.string.saved_watches_title), onClick = onSavedWatches)
-        CompanionRow(stringResource(R.string.lost_watch_title), onClick = onLostWatch)
-        CompanionRow(stringResource(R.string.health_title), onClick = onHealth)
-        CompanionRow(stringResource(R.string.moving_heading), onClick = onGetMoving)
-        CompanionRow(stringResource(R.string.calibration_title), onClick = onCalibration)
-        CompanionRow(stringResource(R.string.watch_quiet_title), onClick = onWatchQuietHours)
-        CompanionRow(connectionLabel(state.connection))
-        state.compatibility?.information?.let { information ->
-            val unknown = stringResource(R.string.identity_unknown)
+    CompanionSection(stringResource(R.string.saved_watches_title)) {
+        state.savedWatches.forEach { watch ->
             CompanionRow(
-                stringResource(R.string.identity_model, information.model ?: unknown),
-            )
-            CompanionRow(stringResource(R.string.identity_firmware, information.firmware ?: unknown))
-        }
-        val battery = state.battery
-        val batteryValue = battery.percent?.let { stringResource(R.string.watch_battery_percent, it) }
-            ?: stringResource(
-                when (battery.level) {
-                    BatteryLevel.NORMAL -> R.string.watch_battery_normal
-                    BatteryLevel.LOW -> R.string.watch_battery_low
-                    BatteryLevel.CRITICAL -> R.string.watch_battery_critical
-                    null -> R.string.watch_battery_unknown
-                },
-            )
-        CompanionRow(stringResource(R.string.watch_battery_title), subtitle = batteryValue)
-        battery.level?.takeIf { battery.percent != null }?.let { level ->
-            Text(
-                stringResource(
-                    when (level) {
-                        BatteryLevel.NORMAL -> R.string.watch_battery_normal
-                        BatteryLevel.LOW -> R.string.watch_battery_low
-                        BatteryLevel.CRITICAL -> R.string.watch_battery_critical
-                    },
-                ),
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-        if (battery.charging == true) Text(stringResource(R.string.watch_battery_charging))
-        Text(
-            stringResource(
-                when {
-                    state.connection != SessionState.READY -> R.string.watch_battery_connect
-                    state.reportsBatteryPercent -> R.string.watch_battery_waiting
-                    else -> R.string.watch_battery_level_only
-                },
-            ),
-            style = MaterialTheme.typography.bodySmall,
-        )
-        if (state.hasRememberedWatch && state.connection == SessionState.DISCONNECTED) {
-            CompanionRow(
-                stringResource(R.string.reconnect_saved_watch),
-                onClick = onReconnect,
-                enabled = !state.busy,
+                savedWatchName(watch),
+                subtitle = savedWatchStatus(watch, state),
+                onClick = { onWatch(watch.address) },
                 trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
             )
         }
-        if (state.connection == SessionState.READY) {
-            CompanionRow(stringResource(R.string.disconnect), onClick = model::disconnect)
+        if (state.savedWatches.isEmpty()) {
+            CompanionRow(
+                stringResource(R.string.add_watch),
+                onClick = onAddWatch,
+                trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
+            )
         }
+    }
+    CompanionSection(stringResource(R.string.section_watch)) {
+        CompanionRow(stringResource(R.string.lost_watch_title), onClick = onLostWatch)
+        CompanionRow(stringResource(R.string.health_title), onClick = onHealth)
+        CompanionRow(stringResource(R.string.moving_heading), onClick = onGetMoving)
+        CompanionRow(stringResource(R.string.watch_quiet_title), onClick = onWatchQuietHours)
     }
     model.modules.forEach { it.Recovery() }
     CompanionSection(stringResource(R.string.background_heading)) {
@@ -139,13 +100,18 @@ internal fun SettingsScreen(
     }
     CompanionSection(stringResource(R.string.settings_tools)) {
         CompanionRow(
-            stringResource(R.string.button_test),
-            onClick = onButtonTest,
+            stringResource(R.string.diagnostics),
+            onClick = onDiagnostics,
             trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
         )
         CompanionRow(
-            stringResource(R.string.diagnostics),
-            onClick = onDiagnostics,
+            stringResource(R.string.calibration_title),
+            onClick = onCalibration,
+            trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
+        )
+        CompanionRow(
+            stringResource(R.string.button_test),
+            onClick = onButtonTest,
             trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
         )
         CompanionRow(
@@ -159,8 +125,6 @@ internal fun SettingsScreen(
             stringResource(R.string.app_name),
             subtitle = stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
         )
-        Text(stringResource(R.string.unofficial_notice), style = MaterialTheme.typography.bodySmall)
-        CompanionRow(stringResource(R.string.help_title), onClick = onHelp)
         CompanionRow(stringResource(R.string.privacy_title), onClick = onPrivacy)
         CompanionRow(stringResource(R.string.notices_title), onClick = onLicences)
         SourceCodeRow()

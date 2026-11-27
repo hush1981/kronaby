@@ -10,6 +10,7 @@
 
 ## Saved watches
 
+- Settings lists saved watches at the top ("Add watch" when there are none). Each opens a watch page: status, model, firmware, battery, connect/disconnect, rename, forget.
 - Every watch that reached `READY` is listed.
 - Names: optional, trimmed, ≤ 60 chars, no control chars. Bluetooth name is the default; user edits never overwritten.
 - Addresses never in diagnostics.
@@ -32,7 +33,7 @@ Reconnect replays nothing (tally stays off, with Return to time if cleanup faile
 
 ## Background operation
 
-- Settings → Only run while the app is in focus: on by default; leaving the app disconnects.
+- Settings → Only while the app is open: off by default (background on), unless the user chose otherwise earlier. Background still needs the one-time companion consent ("Set up companion access").
 - Off requires Android 12+ (API 31), a saved watch, Bluetooth permission and a companion-device association. Android 8–11: foreground only.
 - `CompanionDeviceService` presence binding only: no foreground service, alarms, WorkManager or scan.
 - A live connection is kept on focus loss even before presence is reported (watches stop advertising while connected).
@@ -55,7 +56,7 @@ Screen off, Android suspends timers (an 8 s Next departure result stayed ~30 s).
 ## Code and tests
 
 - `android/app/WatchRuntime.kt`; `android/bluetooth/`: `AndroidWatchTransport.kt`, `DeviceListing.kt`, `CompanionWatchManager.kt`, `WatchCompanionService.kt`, `CompanionBackgroundPolicy.kt`, `BackgroundReconnectController.kt`, `BackgroundRestoreReceiver.kt`, `ForegroundReconnectPolicy.kt`, `BackgroundPreferences.kt`.
-- `android/persistence/RememberedWatchStore.kt`, `android/ui/settings/SavedWatchesScreen.kt`, `android/dial/TemporaryDisplayPower.kt`.
+- `android/persistence/RememberedWatchStore.kt`, `android/ui/settings/WatchDetailScreen.kt`, `android/dial/TemporaryDisplayPower.kt`.
 - Tests: `BackgroundReconnectControllerTest`, `CompanionBackgroundPolicyTest`, `ForegroundReconnectPolicyTest`, `BackgroundPreferencesTest`, `DeviceListingTest`, `RememberedWatchTest`, `SavedWatchesTest`, `TemporaryDisplayPowerTest`.
 
 ## Sharing the link with other apps

@@ -26,7 +26,7 @@ Code paths: `core/…` = `android/shared/src/commonMain/kotlin/io/github/jonassj
 - [Alarms and Get moving](features/alarms.md)
 - [Activity](features/activity.md)
 - [Hand calibration](features/hand-calibration.md)
-- [Help, privacy and licences](features/help-and-privacy.md)
+- [Privacy and licences](features/help-and-privacy.md)
 
 ## Project
 

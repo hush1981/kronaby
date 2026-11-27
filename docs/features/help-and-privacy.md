@@ -1,10 +1,6 @@
-# Help, privacy and licences
+# Privacy and licences
 
 Offline information screens; no watch or permission needed.
-
-## Help and setup
-
-From main menu and Settings. Shows connection state and links to screens for connecting, faces, pushers, notification access, quiet hours, recovery, background setup, gestures and diagnostics.
 
 ## Privacy and data
 

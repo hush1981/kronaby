@@ -33,14 +33,13 @@ import io.github.jonassjoh.kronaby.android.ui.notifications.NotificationsScreen
 import io.github.jonassjoh.kronaby.android.ui.schedules.rememberAlarmEditor
 import io.github.jonassjoh.kronaby.android.ui.schedules.rememberMovingEditor
 import io.github.jonassjoh.kronaby.android.ui.schedules.rememberWatchQuietEditor
-import io.github.jonassjoh.kronaby.android.ui.settings.HelpScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.LicencesScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.LostWatchScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.NoticeDocument
 import io.github.jonassjoh.kronaby.android.ui.settings.NoticeScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.PrivacyScreen
-import io.github.jonassjoh.kronaby.android.ui.settings.SavedWatchesScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.SettingsScreen
+import io.github.jonassjoh.kronaby.android.ui.settings.WatchDetailScreen
 import io.github.jonassjoh.kronaby.android.ui.shell.CompanionShell
 import io.github.jonassjoh.kronaby.android.ui.shell.MainMenu
 import io.github.jonassjoh.kronaby.android.ui.shell.PageSaveAction
@@ -65,11 +64,10 @@ private enum class Destination {
     ACTIVITY,
     CALIBRATION,
     WATCH_QUIET_HOURS,
-    HELP,
     PRIVACY,
     LICENCES,
     NOTICE,
-    SAVED_WATCHES,
+    WATCH_DETAIL,
     LOST_WATCH,
     HEALTH_STEPS,
 }
@@ -85,8 +83,7 @@ fun KronabyScreen(
     onSave: () -> Unit,
 ) {
     var destination by rememberSaveable { mutableStateOf(Destination.MENU) }
-    var helpOrigin by rememberSaveable { mutableStateOf(Destination.MENU) }
-    var diagnosticsOrigin by rememberSaveable { mutableStateOf(Destination.SETTINGS) }
+    var watchAddress by rememberSaveable { mutableStateOf<String?>(null) }
     var privacyOrigin by rememberSaveable { mutableStateOf(Destination.SETTINGS) }
     var notice by rememberSaveable { mutableStateOf(NoticeDocument.ANDROIDX) }
     var selectedActionName by rememberSaveable { mutableStateOf(model.modules.first().action.name) }
@@ -125,17 +122,15 @@ fun KronabyScreen(
 
     fun back() {
         destination = when (destination) {
-            Destination.HELP -> helpOrigin
-            Destination.DIAGNOSTIC_DETAILS -> diagnosticsOrigin
             Destination.PRIVACY -> privacyOrigin
             Destination.LICENCES -> Destination.SETTINGS
             Destination.NOTICE -> Destination.LICENCES
             Destination.MODE -> Destination.MODULE
             Destination.MODULE -> Destination.PUSHERS
-            Destination.DIAGNOSTICS, Destination.BUTTON_TEST, Destination.GET_MOVING,
+            Destination.DIAGNOSTICS, Destination.DIAGNOSTIC_DETAILS, Destination.BUTTON_TEST, Destination.GET_MOVING,
             Destination.CALIBRATION,
             Destination.WATCH_QUIET_HOURS,
-            Destination.SAVED_WATCHES,
+            Destination.WATCH_DETAIL,
             Destination.LOST_WATCH,
             Destination.HEALTH_STEPS,
             -> Destination.SETTINGS
@@ -206,27 +201,11 @@ fun KronabyScreen(
                     onWatchFace = { destination = Destination.WATCH_FACE },
                     onAlarms = { destination = Destination.ALARMS },
                     onActivity = { destination = Destination.ACTIVITY },
-                    onHelp = {
-                        helpOrigin = Destination.MENU
-                        destination = Destination.HELP
-                    },
                 )
                 Destination.NOTIFICATIONS -> NotificationsScreen(model.notifications, header)
                 else -> key(destination) {
                     CompanionPage(header) {
                         when (destination) {
-                            Destination.HELP -> HelpScreen(
-                                state,
-                                onDiagnostics = { destination = Destination.DIAGNOSTICS },
-                                onPushers = { destination = Destination.PUSHERS },
-                                onWatchFace = { destination = Destination.WATCH_FACE },
-                                onNotifications = { destination = Destination.NOTIFICATIONS },
-                                onButtonTest = { destination = Destination.BUTTON_TEST },
-                                onPrivacy = {
-                                    privacyOrigin = Destination.HELP
-                                    destination = Destination.PRIVACY
-                                },
-                            )
                             Destination.PRIVACY -> PrivacyScreen()
                             Destination.LICENCES -> LicencesScreen {
                                 notice = it
@@ -238,11 +217,12 @@ fun KronabyScreen(
                                 privacyOrigin = Destination.HEALTH_STEPS
                                 destination = Destination.PRIVACY
                             }
-                            Destination.SAVED_WATCHES -> SavedWatchesScreen(
+                            Destination.WATCH_DETAIL -> WatchDetailScreen(
                                 model,
                                 state,
+                                watchAddress,
                                 onReconnect,
-                                onAdd = { destination = Destination.DIAGNOSTICS },
+                                onForgotten = { destination = Destination.SETTINGS },
                             )
                             Destination.WATCH_FACE -> faceEditor?.Content()
                             Destination.CALIBRATION -> CalibrationScreen(model.calibration)
@@ -286,41 +266,28 @@ fun KronabyScreen(
                             )
                             Destination.MODE -> module.Mode()
                             Destination.BUTTON_TEST -> ButtonTestScreen(model, state)
-                            Destination.DIAGNOSTICS -> WatchConnectionScreen(
-                                model,
-                                state,
-                                onScan,
-                                onKnownDevices,
-                                onDiagnostics = {
-                                    diagnosticsOrigin = Destination.DIAGNOSTICS
-                                    destination = Destination.DIAGNOSTIC_DETAILS
-                                },
-                            )
+                            Destination.DIAGNOSTICS -> WatchConnectionScreen(model, state, onScan, onKnownDevices)
                             Destination.DIAGNOSTIC_DETAILS -> DiagnosticsScreen(model, state, onShare, onSave)
                             Destination.SETTINGS -> SettingsScreen(
                                 model,
                                 state,
                                 onBackgroundChange,
-                                onReconnect,
+                                onWatch = {
+                                    watchAddress = it
+                                    destination = Destination.WATCH_DETAIL
+                                },
+                                onAddWatch = { destination = Destination.DIAGNOSTICS },
                                 onDiagnostics = { destination = Destination.DIAGNOSTICS },
                                 onButtonTest = { destination = Destination.BUTTON_TEST },
-                                onDiagnosticDetails = {
-                                    diagnosticsOrigin = Destination.SETTINGS
-                                    destination = Destination.DIAGNOSTIC_DETAILS
-                                },
+                                onDiagnosticDetails = { destination = Destination.DIAGNOSTIC_DETAILS },
                                 onGetMoving = { destination = Destination.GET_MOVING },
                                 onCalibration = { destination = Destination.CALIBRATION },
                                 onWatchQuietHours = { destination = Destination.WATCH_QUIET_HOURS },
-                                onHelp = {
-                                    helpOrigin = Destination.SETTINGS
-                                    destination = Destination.HELP
-                                },
                                 onPrivacy = {
                                     privacyOrigin = Destination.SETTINGS
                                     destination = Destination.PRIVACY
                                 },
                                 onLicences = { destination = Destination.LICENCES },
-                                onSavedWatches = { destination = Destination.SAVED_WATCHES },
                                 onLostWatch = { destination = Destination.LOST_WATCH },
                                 onHealth = { destination = Destination.HEALTH_STEPS },
                             )

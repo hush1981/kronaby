@@ -39,7 +39,6 @@ internal fun MainMenu(
     onWatchFace: () -> Unit,
     onAlarms: () -> Unit,
     onActivity: () -> Unit,
-    onHelp: () -> Unit,
 ) {
     CompanionPage(header) {
         Column(
@@ -59,7 +58,6 @@ internal fun MainMenu(
                 MenuLink(stringResource(R.string.menu_alarms), onClick = onAlarms)
                 MenuLink(stringResource(R.string.menu_activity), onClick = onActivity)
                 MenuLink(stringResource(R.string.section_settings), onClick = onSettings)
-                MenuLink(stringResource(R.string.help_title), onClick = onHelp)
             }
         }
     }

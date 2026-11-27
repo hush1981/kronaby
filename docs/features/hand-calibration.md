@@ -1,6 +1,6 @@
 # Hand calibration
 
-Settings → Hand calibration: Start, move each hand to 12 (−10/−1/+1/+10), End. End keeps the adjustments.
+Settings → Tools → Hand calibration: Start, move each hand to 12 (−10/−1/+1/+10), End. End keeps the adjustments.
 
 ## How it works
 

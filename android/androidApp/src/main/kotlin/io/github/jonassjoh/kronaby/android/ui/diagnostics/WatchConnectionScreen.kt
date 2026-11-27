@@ -27,14 +27,13 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 
-/** Connect a watch. Technical details live on the separate Diagnostics page. */
+/** Connect a watch. Technical details live on the Diagnostics page under Settings → Tools. */
 @Composable
 internal fun WatchConnectionScreen(
     model: WatchRuntime,
     state: LabState,
     onScan: () -> Unit,
     onKnownDevices: () -> Unit,
-    onDiagnostics: () -> Unit,
 ) {
     PageTitle(stringResource(R.string.diagnostics))
     ConnectionStatus(state)
@@ -45,14 +44,6 @@ internal fun WatchConnectionScreen(
             CompanionRow(stringResource(R.string.cancel_connection), onClick = model::disconnect)
         }
         else -> WatchList(state, model, onScan, onKnownDevices)
-    }
-
-    CompanionSection(stringResource(R.string.settings_tools)) {
-        CompanionRow(
-            stringResource(R.string.diagnostics_title),
-            onClick = onDiagnostics,
-            trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
-        )
     }
 }
 

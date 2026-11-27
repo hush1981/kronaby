@@ -21,36 +21,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun HelpScreen(
-    state: LabState,
-    onDiagnostics: () -> Unit,
-    onPushers: () -> Unit,
-    onWatchFace: () -> Unit,
-    onNotifications: () -> Unit,
-    onButtonTest: () -> Unit,
-    onPrivacy: () -> Unit,
-) {
-    PageTitle(stringResource(R.string.help_title))
-    InformationSection(R.string.help_connect_title, R.string.help_connect_body) {
-        CompanionRow(connectionLabel(state.connection))
-        CompanionRow(stringResource(R.string.diagnostics), onClick = onDiagnostics)
-    }
-    InformationSection(R.string.help_configure_title, R.string.help_configure_body) {
-        CompanionRow(stringResource(R.string.menu_pushers), onClick = onPushers)
-        CompanionRow(stringResource(R.string.menu_watch_face), onClick = onWatchFace)
-    }
-    InformationSection(R.string.help_notifications_title, R.string.help_notifications_body) {
-        CompanionRow(stringResource(R.string.menu_notifications), onClick = onNotifications)
-    }
-    InformationSection(R.string.help_recovery_title, R.string.help_recovery_body) {
-        CompanionRow(stringResource(R.string.button_test), onClick = onButtonTest)
-    }
-    InformationSection(R.string.help_support_title, R.string.help_support_body) {
-        CompanionRow(stringResource(R.string.privacy_title), onClick = onPrivacy)
-    }
-}
-
-@Composable
 internal fun PrivacyScreen() {
     PageTitle(stringResource(R.string.privacy_title))
     InformationSection(R.string.privacy_local_title, R.string.privacy_local_body)

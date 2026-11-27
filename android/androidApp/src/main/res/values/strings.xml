@@ -60,9 +60,6 @@
     <string name="watch_battery_critical">Critical — watch functions may be limited</string>
     <string name="watch_battery_unknown">Not reported</string>
     <string name="watch_battery_charging">Charging</string>
-    <string name="watch_battery_connect">Connect the watch to receive battery information.</string>
-    <string name="watch_battery_waiting">Shows battery reports received during this connection. Remaining hours are unavailable.</string>
-    <string name="watch_battery_level_only">This watch does not advertise battery percentage reports. A reported normal, low or critical level appears here. Remaining hours are unavailable.</string>
     <string name="foreground_only_title">Only while the app is open</string>
     <string name="foreground_only_description">Turn off to use watch buttons in the background.</string>
     <string name="background_unsupported">Background buttons require Android 12 and companion-device support.</string>
@@ -73,7 +70,6 @@
     <string name="background_setup">Set up companion access</string>
     <string name="background_setup_unavailable">A saved watch and Android companion-device support are needed for background setup.</string>
     <string name="background_setup_failed">Companion setup could not be completed. Foreground actions remain available; try setup again in Settings.</string>
-    <string name="reconnect_saved_watch">Connect to saved watch</string>
     <string name="saved_watch_auto">Your watch is saved. Reopening the app reconnects automatically.</string>
     <string name="saved_watch_paused">Automatic connection is paused after Disconnect. Connect to your saved watch to resume.</string>
     <string name="saved_watch_connect_failed">Could not connect to the saved watch. Try again, or select it in Connection &amp; diagnostics.</string>
@@ -130,7 +126,6 @@
     <string name="schedule_write_uncertain">Could not confirm the write. The watch may have received it. Reconnect and send again to verify.</string>
     <string name="schedule_storage_failed">Sent to watch, but could not save locally. Try saving again.</string>
     <string name="schedule_invalid_storage">Saved alarms could not be loaded. They have not been sent to the watch.</string>
-    <string name="unofficial_notice">Unofficial companion app — not affiliated with Kronaby.</string>
     <string name="known_devices">Refresh paired devices</string>
     <string name="device_paired">Paired</string>
     <string name="device_phone_connected">Connected to phone</string>

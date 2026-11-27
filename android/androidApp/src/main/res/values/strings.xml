@@ -263,7 +263,6 @@
     <string name="unsaved_changes">Unsaved changes</string>
     <string name="module_enabled">Enabled</string>
     <string name="module_disabled">Disabled</string>
-    <string name="module_enabled_description">Allow this action to run from the app or watch. Turning it off keeps its settings and assignments.</string>
     <string name="open_counter">Open</string>
     <string name="stop_counter">Stop counter</string>
     <string name="module_save_before_open">Save changes before opening this action.</string>

@@ -81,6 +81,7 @@ private fun CompatibilitySummary(report: CompatibilityReport) {
     val profile = when (report.profile) {
         WatchProfile.LEGACY_BT001 -> R.string.profile_bt001
         WatchProfile.LEGACY_BT002 -> R.string.profile_bt002
+        WatchProfile.LEGACY_BT003 -> R.string.profile_bt003
         WatchProfile.CAPABILITIES_NOT_READ -> R.string.profile_capabilities_unread
         WatchProfile.CAPABILITIES_DIALS_READ -> R.string.profile_capabilities_dials_read
         WatchProfile.UNKNOWN -> R.string.profile_unknown

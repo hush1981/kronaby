@@ -89,14 +89,19 @@ class WatchSession(
                 }
             } else {
                 // Official legacy constructor mapping, independent of the marketing/model name.
-                DialCapabilities(
-                    faceCount = when (identification.deviceType) {
-                        1 -> 2
-                        2 -> 1
-                        else -> 0
-                    },
-                    hundredScaleDials = if (identification.deviceType == 1) setOf(1) else emptySet(),
-                )
+                // BT003 (Apex): main dial, right subdial 0-100 (face 1), left subdial weekdays (face 2),
+                // per victorcrimea/kronaby (Apex 43 mm, firmware 20180911.01.03) and the printed dial.
+                when (identification.deviceType) {
+                    1 -> DialCapabilities(faceCount = 2, hundredScaleDials = setOf(1))
+                    2 -> DialCapabilities(faceCount = 1)
+                    3 -> DialCapabilities(
+                        faceCount = 3,
+                        hundredScaleDials = setOf(1),
+                        weekdayScaleDials = setOf(2),
+                        handCounts = listOf(2, 1, 1),
+                    )
+                    else -> DialCapabilities()
+                }
             }
             if (capabilitiesId != null && dialCapabilities.faceCount > 0) {
                 compatibility = compatibility?.copy(profile = WatchProfile.CAPABILITIES_DIALS_READ)

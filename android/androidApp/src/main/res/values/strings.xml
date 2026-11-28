@@ -170,6 +170,7 @@
     <string name="identity_missing_commands">This watch does not advertise both build information commands. Hardware identity is unavailable.</string>
     <string name="identity_invalid">The build information response could not be validated. Hardware identity remains unknown.</string>
     <string name="profile_bt001">Expected legacy profile: BT001, main dial and one subdial. No layout settings are applied.</string>
+    <string name="profile_bt003">Expected legacy profile: BT003 (Apex), main dial, right subdial 0–100 and left weekday subdial.</string>
     <string name="profile_bt002">Expected legacy profile: BT002, main dial only. No layout settings are applied.</string>
     <string name="profile_capabilities_unread">This watch advertises capability discovery. Capabilities have not been read, so its layout profile is not selected.</string>
     <string name="profile_unknown">No documented layout profile could be selected from the reported identity. Basic diagnostics remain available when their commands are advertised.</string>
@@ -408,8 +409,8 @@
     <string name="calibration_recover_description">Use after an interrupted calibration connection.</string>
     <string name="calibration_hand">Hand</string>
     <string name="calibration_main">Main dial</string>
-    <string name="calibration_subdial_one">Subdial 1</string>
-    <string name="calibration_subdial_two">Subdial 2</string>
+    <string name="calibration_subdial_one">Subdial 1 (right on Apex)</string>
+    <string name="calibration_subdial_two">Subdial 2 (left on Apex)</string>
     <string name="calibration_hour_hand">hour hand</string>
     <string name="calibration_minute_hand">minute hand</string>
     <string name="calibration_single_hand">hand</string>

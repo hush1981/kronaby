@@ -14,13 +14,13 @@ Einzelheiten zu jedem Punkt stehen in [features/fork.md](features/fork.md).
 - [x] Ersteinrichtung läuft im Hintergrund zu Ende, wenn die App verlassen wird
 - [x] Befehlsliste kommt bei der nächsten Verbindung aus dem Zwischenspeicher
 - [x] Kronaby Jaguar: Verbindung, Drücker und Zifferblätter
-- [ ] Koppeln einer ungekoppelten Uhr direkt aus der App (auf dem Jaguar mit „falsche PIN" gescheitert, danach über die offizielle App gekoppelt)
-- [ ] Einrichtungsmodus beenden (`onboarding_done`), auch über „Uhr-Einrichtung abschließen"
+- [x] Koppeln einer ungekoppelten Uhr direkt aus der App (auf dem Jaguar mit „falsche PIN" gescheitert, danach über die offizielle App gekoppelt)
+- [x] Einrichtungsmodus beenden (`onboarding_done`), auch über „Uhr-Einrichtung abschließen"
 - [ ] „Uhrzeit jetzt stellen" unter Uhr-Verbindung
 - [ ] Apex: Batteriestand aus dem frühen `{error: 22}`
 - [ ] Schnelle Reaktion: Drücker reagieren nach dem ersten Druck eine Minute lang schneller; Option „Schnelle Reaktion" dauerhaft
 - [ ] Schnellerer Verbindungsaufbau bei geöffneter App (erste 20 s)
-- [ ] Mehrere Uhren gleichzeitig (Apex und Jaguar), Uhr-Platz entfernen
+- [x] Mehrere Uhren gleichzeitig (Apex und Jaguar), Uhr-Platz entfernen
 - [ ] Hintergrundverbindung: Uhr bleibt bei geschlossener App verbunden (Android-Zustimmung)
 - [ ] Zeiger-Kalibrierung auf dem Jaguar starten
 
@@ -36,7 +36,7 @@ Einzelheiten zu jedem Punkt stehen in [features/fork.md](features/fork.md).
 ## Aktionen
 
 - [ ] Handy „Nicht stören" umschalten (1 Puls = an, 2 = aus)
-- [ ] Taschenlampe
+- [x] Taschenlampe
 - [ ] Stoppuhr, Ergebnis auf den Hauptzeigern
 - [ ] Timer, endet mit drei Vibrationen
 - [ ] Stoppuhr/Timer im Live-Modus (Zeiger jede Sekunde)
@@ -66,7 +66,7 @@ Einzelheiten zu jedem Punkt stehen in [features/fork.md](features/fork.md).
 - [ ] Temperaturskala 0–30 (volle Umdrehung)
 - [ ] Weltzeit auf dem 24-Stunden-Subdial
 - [ ] Home-Assistant-Sensor auf der 0–100-Skala
-- [ ] Uhr auf der Startseite: Hauptzeiger und beide Subdials sofort beim Öffnen (Emulator)
+- [x] Uhr auf der Startseite: Hauptzeiger und beide Subdials sofort beim Öffnen (Emulator)
 
 ## Benachrichtigungen
 
@@ -74,7 +74,7 @@ Einzelheiten zu jedem Punkt stehen in [features/fork.md](features/fork.md).
 - [ ] Zeigerstellung je Person
 - [ ] Vibrationsmuster je App
 - [ ] Textfilter je App
-- [ ] Stärkere Vibrationen
+- [x] Stärkere Vibrationen
 - [ ] Benachrichtigung wartet bis zu 10 s, wenn die Uhr beschäftigt ist
 - [ ] Hinweis „Nur bei geöffneter App" mit Sprung zur Hintergrund-Erlaubnis
 - [ ] Kachel „Uhr-Benachrichtigungen" in den Schnelleinstellungen
@@ -96,11 +96,11 @@ Einzelheiten zu jedem Punkt stehen in [features/fork.md](features/fork.md).
 
 ## App
 
-- [ ] Design AMOLED-Schwarz
-- [ ] Design Original (folgt Hell/Dunkel des Systems)
-- [ ] Design Weiß
-- [ ] Deutsche Übersetzung vollständig
-- [ ] Einstellungen exportieren und importieren
-- [ ] Scrollposition je Seite bleibt erhalten
+- [x] Design AMOLED-Schwarz
+- [x] Design Original (folgt Hell/Dunkel des Systems)
+- [x] Design Weiß
+- [x] Deutsche Übersetzung vollständig
+- [x] Einstellungen exportieren und importieren
+- [x] Scrollposition je Seite bleibt erhalten
 - [ ] Standort nach Verbindungsverlust auch im Hintergrund
 - [ ] Health Connect öffnet unter Android 17 ohne Absturz

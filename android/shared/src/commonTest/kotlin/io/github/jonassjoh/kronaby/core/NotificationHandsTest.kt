@@ -38,3 +38,21 @@ class NotificationHandsTest {
         assertFalse(settings.wantsSender("mail"))
     }
 }
+
+class TextFilterTest {
+    @Test
+    fun includeAndExcludeAreCaseInsensitive() {
+        val filter = io.github.jonassjoh.kronaby.core.notifications.TextFilter(
+            listOf("Paket", "DHL"),
+            listOf("Werbung"),
+        )
+        assertTrue(filter.allows("Ihr dhl Paket kommt"))
+        assertFalse(filter.allows("Werbung: DHL Rabatt"))
+        assertFalse(filter.allows("Hallo"))
+        assertTrue(io.github.jonassjoh.kronaby.core.notifications.TextFilter(exclude = listOf("spam")).allows("Hallo"))
+        assertEquals(
+            listOf("a", "b c"),
+            io.github.jonassjoh.kronaby.core.notifications.TextFilter.words(" a, b c ,,a"),
+        )
+    }
+}

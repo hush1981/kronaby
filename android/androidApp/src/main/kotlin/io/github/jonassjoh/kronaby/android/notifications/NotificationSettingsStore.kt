@@ -6,6 +6,7 @@ import androidx.core.content.edit
 import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
 import io.github.jonassjoh.kronaby.core.notifications.QuietHours
+import io.github.jonassjoh.kronaby.core.notifications.TextFilter
 
 /** Keep the existing app selections; forwarding remains opt-in after upgrading from draft-only UI. */
 class NotificationSettingsStore internal constructor(
@@ -32,6 +33,7 @@ class NotificationSettingsStore internal constructor(
             callsEnabled = options.getBoolean("calls.enabled", false),
             callPulses = options.getInt("calls.pulses", 2).takeIf { it in NotificationSettings.PULSE_RANGE } ?: 2,
             hands = decodeHands(options.getString("hands.v1", null)),
+            textFilters = decodeFilters(options.getString("filters.v1", null)),
             people = decodePeople(options.getString("people.v1", null)),
             handSeconds = options.getInt("hands.seconds", NotificationSettings.DEFAULT_HAND_SECONDS)
                 .takeIf { it in NotificationSettings.HAND_SECONDS_RANGE } ?: NotificationSettings.DEFAULT_HAND_SECONDS,
@@ -68,6 +70,14 @@ class NotificationSettingsStore internal constructor(
                 }.joinToString("\n"),
             )
             putInt("hands.seconds", settings.handSeconds)
+            putString(
+                "filters.v1",
+                settings.textFilters.filterValues { !it.empty }.entries.joinToString("\n") { (app, filter) ->
+                    "$app\t${filter.include.joinToString(",") {
+                        clean(it)
+                    }}\t${filter.exclude.joinToString(",") { clean(it) }}"
+                },
+            )
         }
     }
 
@@ -94,4 +104,11 @@ class NotificationSettingsStore internal constructor(
             if (parts.size != 3 || parts[0].isBlank() || parts[1].isBlank()) return@mapNotNull null
             target(parts[2])?.let { Triple(parts[0], parts[1], it) }
         }.groupBy({ it.first }, { it.second to it.third }).mapValues { it.value.toMap() }
+
+    // "package<TAB>include,words<TAB>exclude,words" per line.
+    private fun decodeFilters(text: String?): Map<String, TextFilter> = text.orEmpty().lines().mapNotNull { row ->
+        val parts = row.split('\t')
+        if (parts.size != 3 || parts[0].isBlank()) return@mapNotNull null
+        TextFilter(TextFilter.words(parts[1]), TextFilter.words(parts[2])).takeIf { !it.empty }?.let { parts[0] to it }
+    }.toMap()
 }

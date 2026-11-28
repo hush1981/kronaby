@@ -39,11 +39,13 @@ class WatchNotificationListener : NotificationListenerService() {
         val silent =
             !rankingMap.getRanking(sbn.key, ranking) || ranking.importance < NotificationManager.IMPORTANCE_DEFAULT
         val senders = if (controller.settings.value.wantsSender(sbn.packageName)) senders(sbn) else emptyList()
+        val text = if (controller.settings.value.wantsText(sbn.packageName)) text(sbn) else ""
         controller.posted(
             notificationEvent(sbn, silent).copy(
                 suspended =
                 Build.VERSION.SDK_INT >= 28 && ranking.isSuspended,
                 senders = senders,
+                text = text,
             ),
         )
     }
@@ -77,8 +79,18 @@ class WatchNotificationListener : NotificationListenerService() {
         ).map { it.toString() }.filter { it.isNotBlank() }.take(MAX_SENDERS)
     }
 
+    private fun text(sbn: StatusBarNotification): String {
+        val extras = sbn.notification.extras ?: return ""
+        return listOfNotNull(
+            extras.getCharSequence(Notification.EXTRA_TITLE),
+            extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE),
+            extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT),
+        ).joinToString("\n").take(MAX_TEXT)
+    }
+
     private companion object {
         const val MAX_SENDERS = 2
+        const val MAX_TEXT = 4_000
     }
 
     private fun notificationEvent(sbn: StatusBarNotification, silent: Boolean): NotificationEvent = NotificationEvent(

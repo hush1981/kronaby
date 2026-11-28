@@ -550,4 +550,7 @@
     <string name="cycle_dial_guide">Wetter, Temperatur, Handy-Akku und eine zweite Zeitzone brauchen die Zifferblatt-Steuerung „Von dieser App verwaltet“. Bei „Nur nach temporären Anzeigen“ werden nur Inhalte verwendet, die die Uhr selbst aktuell hält.</string>
     <string name="cycle_dial_pick_two">Mindestens zwei Inhalte wählen.</string>
     <string name="cycle_dial_unavailable">Dieses Zifferblatt lässt sich gerade nicht umschalten. Zifferblatt-Steuerung und Inhalte prüfen.</string>
+    <string name="notification_filter_include">Nur wenn enthalten (durch Kommas getrennt, optional)</string>
+    <string name="notification_filter_exclude">Ignorieren wenn enthalten (durch Kommas getrennt, optional)</string>
+    <string name="notification_filter_save">Textfilter speichern</string>
 </resources>

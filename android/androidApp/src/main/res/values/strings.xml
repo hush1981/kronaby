@@ -550,4 +550,7 @@
     <string name="cycle_dial_guide">Weather, temperature, phone battery and a second time zone need Watch face control “Managed by this app”. In “Only after temporary displays”, only content the watch keeps up to date itself is used.</string>
     <string name="cycle_dial_pick_two">Choose at least two contents.</string>
     <string name="cycle_dial_unavailable">This dial cannot be switched now. Check Watch face control and the dial’s contents.</string>
+    <string name="notification_filter_include">Only if it contains (comma-separated, optional)</string>
+    <string name="notification_filter_exclude">Ignore if it contains (comma-separated, optional)</string>
+    <string name="notification_filter_save">Save text filter</string>
 </resources>

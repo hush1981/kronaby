@@ -60,6 +60,24 @@ data class QuietHours(
     }
 }
 
+/**
+ * Per-app text filter. A notification is forwarded only if its title or text contains one of [include]
+ * (when set) and none of [exclude]. Case-insensitive substring match.
+ */
+data class TextFilter(val include: List<String> = emptyList(), val exclude: List<String> = emptyList()) {
+    val empty: Boolean get() = include.isEmpty() && exclude.isEmpty()
+
+    fun allows(text: String): Boolean {
+        val haystack = text.lowercase()
+        if (exclude.any { haystack.contains(it.lowercase()) }) return false
+        return include.isEmpty() || include.any { haystack.contains(it.lowercase()) }
+    }
+
+    companion object {
+        fun words(text: String): List<String> = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+    }
+}
+
 data class NotificationSettings(
     val enabled: Boolean = false,
     val apps: Map<String, Int> = emptyMap(),
@@ -71,6 +89,7 @@ data class NotificationSettings(
     val hands: Map<String, HandTarget> = emptyMap(),
     val people: Map<String, Map<String, HandTarget>> = emptyMap(),
     val handSeconds: Int = DEFAULT_HAND_SECONDS,
+    val textFilters: Map<String, TextFilter> = emptyMap(),
 ) {
     init {
         require(apps.all { (name, pulses) -> name.isNotBlank() && pulses in PULSE_RANGE })
@@ -81,6 +100,9 @@ data class NotificationSettings(
 
     /** Only apps with person rules need the sender at all; others never have their notification title read. */
     fun wantsSender(packageName: String): Boolean = people[packageName].orEmpty().isNotEmpty()
+
+    /** Text is read only for apps with a text filter. */
+    fun wantsText(packageName: String): Boolean = textFilters[packageName]?.empty == false
 
     /**
      * A person rule wins over the app's own hands. Names are matched case-insensitively against the notification's
@@ -124,6 +146,8 @@ data class NotificationEvent(
     val suspended: Boolean = false,
     // Sender/conversation names, read only for apps with person rules; kept in memory, never logged.
     val senders: List<String> = emptyList(),
+    // Title and message text, read only for apps with a text filter; kept in memory, never logged.
+    val text: String = "",
 ) {
     override fun toString(): String = "NotificationEvent(redacted)"
 }
@@ -169,6 +193,8 @@ class NotificationPolicy(private val ownPackage: String) {
         }
         if (event.silent && !settings.includeSilent) return null
         val pulses = settings.apps[event.packageName] ?: return null
+        val filter = settings.textFilters[event.packageName]
+        if (filter != null && !filter.empty && !filter.allows(event.text)) return null
         val last = lastAccepted
         if (last != null && elapsedMillis - last < MIN_INTERVAL_MILLIS) return null
         // Reserve before attempting a write: an uncertain BLE outcome must never cause a retry.

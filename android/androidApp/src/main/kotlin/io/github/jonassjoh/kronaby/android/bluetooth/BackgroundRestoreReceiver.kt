@@ -26,7 +26,11 @@ class BackgroundRestoreReceiver : BroadcastReceiver() {
             try {
                 withTimeout(RESTORE_TIMEOUT_MILLIS) {
                     if (!BackgroundPreferences(application).enabled()) return@withTimeout
-                    if (RememberedWatchStore(application).load()?.reconnectOnOpen != true) return@withTimeout
+                    // Any watch slot may be the one to restore, not only the first.
+                    val wanted = application.slotIds().any { slot ->
+                        RememberedWatchStore(application, slot).load()?.reconnectOnOpen == true
+                    }
+                    if (!wanted) return@withTimeout
                     withContext(Dispatchers.Main.immediate) {
                         application.runtimes.forEach { it.restoreBackground(reason) }
                     }

@@ -80,7 +80,8 @@ private val NotificationItemGap = 4.dp
 internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable () -> Unit) {
     val context = LocalContext.current
     val repository = remember(context) { InstalledAppRepository(context) }
-    var apps by remember { mutableStateOf<List<InstalledApp>>(emptyList()) }
+    // The list read on an earlier visit is shown at once and then refreshed in place.
+    var apps by remember { mutableStateOf(repository.cached.orEmpty()) }
     val settings by relay.settings.collectAsStateWithLifecycle()
     val connected by relay.connected.collectAsStateWithLifecycle()
     val drafts = settings.apps
@@ -95,7 +96,7 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
     }
     var query by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf(emptySet<String>().toList()) }
-    var loading by remember { mutableStateOf(true) }
+    var loading by remember { mutableStateOf(apps.isEmpty()) }
     var failed by remember { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -112,14 +113,15 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
             NotificationListenerService.requestRebind(NotificationAccess.component(context))
         }
         phoneGranted = phoneStateAccess(context)
-        loading = true
+        // Only the first load replaces the list with a placeholder; later ones must not make the page jump.
+        loading = apps.isEmpty()
         failed = false
         try {
             apps = repository.load()
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            failed = true
+            failed = apps.isEmpty()
         } finally {
             loading = false
         }

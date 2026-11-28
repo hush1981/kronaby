@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.widget.RemoteViews
+import androidx.core.content.edit
 import io.github.jonassjoh.kronaby.android.R
 
 /**
@@ -23,8 +24,11 @@ class GestureWidget : AppWidgetProvider() {
 
         /** Each watch slot publishes its own part; the widget lists all of them (several watches). */
         fun publish(context: Context, slot: Int, title: String, text: String) {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putString("$TEXT$slot", "$title\n$text").apply()
+            val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val content = "$title\n$text"
+            // Every start and every reload of a watch publishes again; unchanged text needs no write and no redraw.
+            if (preferences.getString("$TEXT$slot", null) == content) return
+            preferences.edit { putString("$TEXT$slot", content) }
             refresh(context)
         }
 

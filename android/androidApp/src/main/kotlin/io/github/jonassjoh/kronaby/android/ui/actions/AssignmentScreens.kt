@@ -57,7 +57,7 @@ internal fun ModuleScreen(
     val enabled = state.hasSelectedWatch && state.activeAction == null && !state.busy
     val pushers: List<WatchButton?> = listOf(null) + WatchButton.entries
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PageTitle(defaultModuleTitle(module))
+        PageTitle(stringResource(module.title))
         Text(
             stringResource(module.description),
             modifier = Modifier.fillMaxWidth(),
@@ -115,17 +115,8 @@ internal fun ModuleScreen(
         editor.Settings(editable = enabled)
     }
     editor.Guide()
-    CompanionRow(stringResource(R.string.module_duplicate), enabled = enabled, onClick = onDuplicate)
-    if (action.number > 1) {
+    if (previous != null) {
         CompanionRow(stringResource(R.string.module_remove), enabled = enabled, onClick = onRemove)
-    } else if (draft.button != null) {
-        // The original action always stays in the list; taking it off its pusher is how it is "removed".
-        CompanionRow(
-            stringResource(R.string.module_unassign),
-            subtitle = stringResource(R.string.module_unassign_description),
-            enabled = enabled,
-            onClick = { onChange(draft.copy(button = null)) },
-        )
     }
 }
 
@@ -181,29 +172,12 @@ internal fun ActionCatalogue(
                 .forEach { ModuleCatalogueRow(it, state, onModule) }
         }
     }
-    val copies = modules.filter { it.action.number > 1 }.sortedWith(alphabetical)
-    if (copies.isNotEmpty()) {
-        CompanionSection(stringResource(R.string.modules_copied)) {
-            copies.forEach { ModuleCatalogueRow(it, state, onModule) }
-        }
-    }
 }
 
 @Composable
 private fun ModuleCatalogueRow(module: WatchModule, state: LabState, onModule: (WatchAction) -> Unit) {
-    // The catalogue keeps the action type's name ("Webhook 2"); a user title only labels this instance.
-    val custom = LocalModuleTitles.current[module.action.name]?.takeIf { it.isNotBlank() }
-    val disabled = if (state.moduleEnablement.isEnabled(
-            module.action,
-        )
-    ) {
-        null
-    } else {
-        stringResource(R.string.module_disabled)
-    }
     CompanionRow(
-        defaultModuleTitle(module),
-        subtitle = listOfNotNull(custom, disabled).joinToString(" · ").ifEmpty { null },
+        stringResource(module.title),
         onClick = { onModule(module.action) },
         trailing = { CompanionIcon(CompanionSymbol.PLUS) },
     )

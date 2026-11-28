@@ -359,6 +359,21 @@ class WatchRuntime(application: Application) {
         }
     }
 
+    /** A fresh, unconfigured instance of an action type with no title (the catalogue is a list of templates). */
+    fun newModuleInstance(action: WatchAction): WatchAction? {
+        removeUnassignedCopies()
+        return duplicateModule(action.base)?.also { setModuleTitle(it, "") }
+    }
+
+    /** Copies that never got (or lost) a pusher are not reachable any more, so they are dropped. */
+    fun removeUnassignedCopies() {
+        val assigned = state.value.assignments.map { it.action }.toSet()
+        modules.filter { it.action.number > 1 && it.action !in assigned }.forEach {
+            removeModule(it.action)
+            setModuleTitle(it.action, "")
+        }
+    }
+
     fun removeModule(action: WatchAction): Boolean {
         if (action.number == 1 || state.value.busy || state.value.activeAction != null || disconnecting ||
             modules.any { it.working }

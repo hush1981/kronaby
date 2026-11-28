@@ -7,6 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -261,21 +262,23 @@ fun KronabyScreen(
                                 Destination.ALARMS, Destination.GET_MOVING, Destination.ACTIVITY,
                                 Destination.WATCH_QUIET_HOURS,
                                 -> pageEditor?.Content()
-                                Destination.PUSHERS -> PushersScreen(
-                                    state,
-                                    model.modules,
-                                    onAssignment = { button, gesture ->
-                                        state.assignments.firstOrNull {
-                                            it.trigger == ActionTrigger(button, gesture)
-                                        }?.let { openModule(it.action, button, gesture) }
-                                    },
-                                    onModule = { action ->
-                                        val assignment = state.assignments.firstOrNull {
-                                            it.action == action
-                                        }
-                                        openModule(action, assignment?.trigger?.button, assignment?.trigger?.gesture)
-                                    },
-                                )
+                                Destination.PUSHERS -> {
+                                    LaunchedEffect(Unit) { model.removeUnassignedCopies() }
+                                    PushersScreen(
+                                        state,
+                                        model.modules,
+                                        onAssignment = { button, gesture ->
+                                            state.assignments.firstOrNull {
+                                                it.trigger == ActionTrigger(button, gesture)
+                                            }?.let { openModule(it.action, button, gesture) }
+                                        },
+                                        onModule = { action ->
+                                            // The catalogue is a list of templates: every tap starts a new, empty
+                                            // instance. Configured instances are reached through their pusher.
+                                            model.newModuleInstance(action)?.let { openModule(it, null) }
+                                        },
+                                    )
+                                }
                                 Destination.MODULE -> ModuleScreen(
                                     module,
                                     editor,
@@ -290,7 +293,13 @@ fun KronabyScreen(
                                     },
                                     onTitle = { model.setModuleTitle(selectedAction, it) },
                                     onRemove = {
-                                        if (model.removeModule(selectedAction)) {
+                                        val removed = if (selectedAction.number == 1) {
+                                            model.saveModuleConfiguration(selectedAction, null, previous, draft.enabled)
+                                        } else {
+                                            model.removeModule(selectedAction)
+                                        }
+                                        if (removed) {
+                                            model.setModuleTitle(selectedAction, "")
                                             selectedActionName = selectedAction.base.name
                                             editorGeneration++
                                             destination = Destination.PUSHERS

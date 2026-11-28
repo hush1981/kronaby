@@ -15,6 +15,7 @@ import io.github.jonassjoh.kronaby.android.modules.media.VolumeDownModule
 import io.github.jonassjoh.kronaby.android.modules.media.VolumeUpModule
 import io.github.jonassjoh.kronaby.android.modules.mqtt.MqttModule
 import io.github.jonassjoh.kronaby.android.modules.phone.FindPhoneModule
+import io.github.jonassjoh.kronaby.android.modules.phone.FlashlightModule
 import io.github.jonassjoh.kronaby.android.modules.phone.MutePhoneModule
 import io.github.jonassjoh.kronaby.android.modules.phone.PhoneDndModule
 import io.github.jonassjoh.kronaby.android.modules.phone.QuietCallModule
@@ -54,6 +55,7 @@ private fun moduleFactories(
     WatchAction.STOPWATCH to { StopwatchModule(context, environment, dials, it) },
     WatchAction.TIMER to { TimerModule(context, environment, dials, it) },
     WatchAction.CYCLE_DIAL to { CycleDialModule(context, environment, dials, it) },
+    WatchAction.FLASHLIGHT to { FlashlightModule(context, environment, it) },
 )
 
 fun installedModules(context: Context, environment: ModuleEnvironment, dials: DialController): List<WatchModule> =

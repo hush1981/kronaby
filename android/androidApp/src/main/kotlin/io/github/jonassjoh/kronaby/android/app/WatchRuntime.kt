@@ -25,6 +25,7 @@ import androidx.core.content.ContextCompat
 import io.github.jonassjoh.kronaby.android.BuildConfig
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.activity.ActivityController
+import io.github.jonassjoh.kronaby.android.alerts.PhoneAlerts
 import io.github.jonassjoh.kronaby.android.bluetooth.AndroidWatchTransport
 import io.github.jonassjoh.kronaby.android.bluetooth.BackgroundPreferences
 import io.github.jonassjoh.kronaby.android.bluetooth.BackgroundReconnectController
@@ -193,6 +194,16 @@ class WatchRuntime(application: Application) {
         }
     }
     internal val phoneLocation = AndroidBookmarkLocation(context)
+    val phoneAlerts = PhoneAlerts(context, runtimeScope) { pulses ->
+        val target = session ?: return@PhoneAlerts
+        if (state.value.connection == SessionState.READY && target.hasCommand(WatchCommand.VIBRATOR_START)) {
+            runtimeScope.launch {
+                runCatching {
+                    target.send(WatchCommand.VIBRATOR_START) { WatchProtocol.feedbackVibrations(it, pulses) }
+                }
+            }
+        }
+    }
     val healthAccess = AndroidHealthSteps(context)
     val healthSteps = HealthStepsExport(runtimeScope, healthAccess::permitted, healthAccess::write)
     val lostWatch = LostWatchController(
@@ -400,6 +411,7 @@ class WatchRuntime(application: Application) {
 
     private fun modulesDisconnected() {
         lostWatch.disconnected()
+        phoneAlerts.disconnected()
         calibration.disconnected()
         schedules.disconnected()
         activity.disconnected()
@@ -779,6 +791,7 @@ class WatchRuntime(application: Application) {
                 writeVibratorConfig(newSession)
             }.onFailure { log("Vibration strength not written: ${it.message}") }
             lostWatch.ready()
+            phoneAlerts.ready()
             schedules.ready()
             activity.ready()
             calibration.bind(newSession, newSession.dialCapabilities)
@@ -1156,6 +1169,7 @@ class WatchRuntime(application: Application) {
     fun disconnect() {
         backgroundRecovery.reset()
         lostWatch.intentionalDisconnect()
+        phoneAlerts.intentionalDisconnect()
         reconnectPolicy.suppress()
         stopBackgroundObservation()
         rememberedWatch?.let {

@@ -553,4 +553,16 @@
     <string name="notification_filter_include">Nur wenn enthalten (durch Kommas getrennt, optional)</string>
     <string name="notification_filter_exclude">Ignorieren wenn enthalten (durch Kommas getrennt, optional)</string>
     <string name="notification_filter_save">Textfilter speichern</string>
+    <string name="action_flashlight">Taschenlampe an / aus</string>
+    <string name="action_flashlight_description">Die Taschenlampe des Handys ein- oder ausschalten.</string>
+    <string name="flashlight_unavailable">Die Taschenlampe ist nicht verfügbar oder wird gerade von der Kamera benutzt.</string>
+    <string name="alerts_heading">Handy-Hinweise</string>
+    <string name="alerts_left_behind">Uhr zurückgelassen</string>
+    <string name="alerts_left_behind_description">Wenn die Uhr unerwartet die Verbindung verliert und nicht innerhalb von 30 Sekunden zurückkommt, gibt das Handy einen Alarm-Hinweis. „Trennen“ in der App löst ihn nicht aus.</string>
+    <string name="alerts_left_behind_channel">Uhr zurückgelassen</string>
+    <string name="alerts_left_behind_title">Verbindung zur Uhr verloren</string>
+    <string name="alerts_left_behind_text">Hast du deine Uhr oder dein Handy liegen lassen?</string>
+    <string name="alerts_low_battery">Handy-Akku niedrig an der Uhr melden</string>
+    <string name="alerts_low_battery_description">Die Uhr vibriert dreimal, wenn der Handy-Akku auf die Schwelle fällt und nicht lädt.</string>
+    <string name="alerts_low_battery_threshold">Schwelle (%)</string>
 </resources>

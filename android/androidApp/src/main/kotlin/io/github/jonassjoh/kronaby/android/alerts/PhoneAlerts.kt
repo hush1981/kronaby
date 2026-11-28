@@ -1,0 +1,162 @@
+package io.github.jonassjoh.kronaby.android.alerts
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioAttributes
+import android.media.RingtoneManager
+import android.os.BatteryManager
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import io.github.jonassjoh.kronaby.android.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+data class PhoneAlertSettings(
+    val leftBehind: Boolean = false,
+    val lowBattery: Boolean = false,
+    val batteryThreshold: Int = 15,
+)
+
+/**
+ * Fork: phone-side alerts.
+ * - Left behind: the watch disconnected unexpectedly and did not come back within a short grace period → the phone
+ *   posts an alarm-style notification (the watch itself cannot be reached any more).
+ * - Low phone battery: when the phone drops to the threshold while not charging, the watch pulses.
+ */
+class PhoneAlerts(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val pulseWatch: (Int) -> Unit,
+) {
+    private val preferences = context.getSharedPreferences("phone-alerts", Context.MODE_PRIVATE)
+    private val mutableSettings = MutableStateFlow(
+        PhoneAlertSettings(
+            preferences.getBoolean("left_behind", false),
+            preferences.getBoolean("low_battery", false),
+            preferences.getInt("battery_threshold", 15).coerceIn(THRESHOLDS),
+        ),
+    )
+    val settings = mutableSettings.asStateFlow()
+    private var armed = false
+    private var lossJob: Job? = null
+    private var batteryWarned = false
+
+    private val batteryReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            intent ?: return
+            val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+            val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+            val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+            if (level < 0 || scale <= 0) return
+            batteryChanged(
+                level * 100 / scale,
+                status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                    status == BatteryManager.BATTERY_STATUS_FULL,
+            )
+        }
+    }
+
+    init {
+        ContextCompat.registerReceiver(
+            context,
+            batteryReceiver,
+            IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+    }
+
+    fun configure(value: PhoneAlertSettings) {
+        preferences.edit()
+            .putBoolean("left_behind", value.leftBehind)
+            .putBoolean("low_battery", value.lowBattery)
+            .putInt("battery_threshold", value.batteryThreshold)
+            .apply()
+        mutableSettings.value = value
+        if (!value.lowBattery) batteryWarned = false
+    }
+
+    /** The watch is connected and ready. */
+    fun ready() {
+        armed = true
+        lossJob?.cancel()
+        context.getSystemService(NotificationManager::class.java).cancel(LEFT_BEHIND_ID)
+    }
+
+    fun intentionalDisconnect() {
+        armed = false
+        lossJob?.cancel()
+    }
+
+    fun disconnected() {
+        if (!armed) return
+        armed = false
+        if (!settings.value.leftBehind) return
+        lossJob?.cancel()
+        lossJob = scope.launch {
+            // Short drop-outs reconnect on their own; only warn when the watch stays away.
+            delay(GRACE_MILLIS)
+            notifyLeftBehind()
+        }
+    }
+
+    private fun batteryChanged(percent: Int, charging: Boolean) {
+        val current = settings.value
+        if (!current.lowBattery) return
+        if (charging || percent > current.batteryThreshold + REARM_MARGIN) {
+            batteryWarned = false
+            return
+        }
+        if (!batteryWarned && percent <= current.batteryThreshold) {
+            batteryWarned = true
+            pulseWatch(LOW_BATTERY_PULSES)
+        }
+    }
+
+    private fun notifyLeftBehind() {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val channel = NotificationChannel(
+            CHANNEL,
+            context.getString(R.string.alerts_left_behind_channel),
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            setSound(
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
+            )
+            enableVibration(true)
+        }
+        manager.createNotificationChannel(channel)
+        if (!manager.areNotificationsEnabled()) return
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        val content = launch?.let {
+            android.app.PendingIntent.getActivity(context, 0, it, android.app.PendingIntent.FLAG_IMMUTABLE)
+        }
+        val notification = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(android.R.drawable.stat_sys_warning)
+            .setContentTitle(context.getString(R.string.alerts_left_behind_title))
+            .setContentText(context.getString(R.string.alerts_left_behind_text))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setAutoCancel(true)
+            .setContentIntent(content)
+            .build()
+        manager.notify(LEFT_BEHIND_ID, notification)
+    }
+
+    companion object {
+        val THRESHOLDS = 5..50
+        private const val CHANNEL = "left_behind"
+        private const val LEFT_BEHIND_ID = 4201
+        private const val GRACE_MILLIS = 30_000L
+        private const val REARM_MARGIN = 5
+        private const val LOW_BATTERY_PULSES = 3
+    }
+}

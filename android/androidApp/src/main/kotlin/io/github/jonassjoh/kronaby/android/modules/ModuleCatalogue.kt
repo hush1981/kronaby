@@ -20,6 +20,7 @@ import io.github.jonassjoh.kronaby.android.modules.phone.MutePhoneModule
 import io.github.jonassjoh.kronaby.android.modules.phone.PhoneDndModule
 import io.github.jonassjoh.kronaby.android.modules.phone.QuietCallModule
 import io.github.jonassjoh.kronaby.android.modules.tally.TallyCounterModule
+import io.github.jonassjoh.kronaby.android.modules.timing.DiceModule
 import io.github.jonassjoh.kronaby.android.modules.timing.StopwatchModule
 import io.github.jonassjoh.kronaby.android.modules.timing.TimerModule
 import io.github.jonassjoh.kronaby.android.modules.transit.NextDepartureModule
@@ -56,6 +57,7 @@ private fun moduleFactories(
     WatchAction.TIMER to { TimerModule(context, environment, dials, it) },
     WatchAction.CYCLE_DIAL to { CycleDialModule(context, environment, dials, it) },
     WatchAction.FLASHLIGHT to { FlashlightModule(context, environment, it) },
+    WatchAction.DICE to { DiceModule(context, environment, dials, it) },
 )
 
 fun installedModules(context: Context, environment: ModuleEnvironment, dials: DialController): List<WatchModule> =

@@ -565,4 +565,14 @@
     <string name="alerts_low_battery">Handy-Akku niedrig an der Uhr melden</string>
     <string name="alerts_low_battery_description">Die Uhr vibriert dreimal, wenn der Handy-Akku auf die Schwelle fällt und nicht lädt.</string>
     <string name="alerts_low_battery_threshold">Schwelle (%)</string>
+    <string name="alerts_chime">Stündlicher Gong</string>
+    <string name="alerts_chime_description">Ein Impuls zu jeder vollen Stunde zwischen den Stunden unten. Entfällt, solange das Handy auf „Bitte nicht stören“ steht.</string>
+    <string name="alerts_chime_from">Ab Stunde</string>
+    <string name="alerts_chime_to">Bis Stunde</string>
+    <string name="action_dice">Würfel</string>
+    <string name="action_dice_description">Mit einem Druck würfeln. Die Zeiger zeigen das Ergebnis für ein paar Sekunden.</string>
+    <string name="dice_sides">Würfel</string>
+    <string name="dice_prefix">W</string>
+    <string name="dice_guide">Bis W12 zeigen beide Zeiger auf die Ziffer; bei W20 auf den Minutenstrich (20 = Minute 20).</string>
+    <string name="dice_last">Letzter Wurf: %1$d</string>
 </resources>

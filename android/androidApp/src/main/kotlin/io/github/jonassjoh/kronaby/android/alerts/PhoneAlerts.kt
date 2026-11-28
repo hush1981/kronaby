@@ -23,6 +23,9 @@ data class PhoneAlertSettings(
     val leftBehind: Boolean = false,
     val lowBattery: Boolean = false,
     val batteryThreshold: Int = 15,
+    val hourlyChime: Boolean = false,
+    val chimeFrom: Int = 8,
+    val chimeTo: Int = 22,
 )
 
 /**
@@ -34,6 +37,7 @@ data class PhoneAlertSettings(
 class PhoneAlerts(
     private val context: Context,
     private val scope: CoroutineScope,
+    private val phoneDnd: () -> Boolean = { false },
     private val pulseWatch: (Int) -> Unit,
 ) {
     private val preferences = context.getSharedPreferences("phone-alerts", Context.MODE_PRIVATE)
@@ -42,6 +46,9 @@ class PhoneAlerts(
             preferences.getBoolean("left_behind", false),
             preferences.getBoolean("low_battery", false),
             preferences.getInt("battery_threshold", 15).coerceIn(THRESHOLDS),
+            preferences.getBoolean("hourly_chime", false),
+            preferences.getInt("chime_from", 8).coerceIn(HOURS),
+            preferences.getInt("chime_to", 22).coerceIn(HOURS),
         ),
     )
     val settings = mutableSettings.asStateFlow()
@@ -71,6 +78,22 @@ class PhoneAlerts(
             IntentFilter(Intent.ACTION_BATTERY_CHANGED),
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
+        // Hourly chime: one pulse on the full hour within the chosen hours, skipped while the phone is in DND.
+        scope.launch {
+            while (true) {
+                val now = java.time.LocalDateTime.now()
+                val next = now.withMinute(0).withSecond(0).withNano(0).plusHours(1)
+                delay(java.time.Duration.between(now, next).toMillis().coerceAtLeast(1_000))
+                val current = settings.value
+                if (current.hourlyChime && chimeHour(next.hour, current) && !phoneDnd()) pulseWatch(CHIME_PULSES)
+            }
+        }
+    }
+
+    private fun chimeHour(hour: Int, value: PhoneAlertSettings): Boolean = if (value.chimeFrom <= value.chimeTo) {
+        hour in value.chimeFrom..value.chimeTo
+    } else {
+        hour >= value.chimeFrom || hour <= value.chimeTo
     }
 
     fun configure(value: PhoneAlertSettings) {
@@ -78,6 +101,9 @@ class PhoneAlerts(
             .putBoolean("left_behind", value.leftBehind)
             .putBoolean("low_battery", value.lowBattery)
             .putInt("battery_threshold", value.batteryThreshold)
+            .putBoolean("hourly_chime", value.hourlyChime)
+            .putInt("chime_from", value.chimeFrom)
+            .putInt("chime_to", value.chimeTo)
             .apply()
         mutableSettings.value = value
         if (!value.lowBattery) batteryWarned = false
@@ -153,6 +179,8 @@ class PhoneAlerts(
 
     companion object {
         val THRESHOLDS = 5..50
+        val HOURS = 0..23
+        private const val CHIME_PULSES = 1
         private const val CHANNEL = "left_behind"
         private const val LEFT_BEHIND_ID = 4201
         private const val GRACE_MILLIS = 30_000L

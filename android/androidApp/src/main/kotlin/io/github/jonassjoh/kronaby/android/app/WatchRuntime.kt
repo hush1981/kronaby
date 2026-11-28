@@ -194,7 +194,14 @@ class WatchRuntime(application: Application) {
         }
     }
     internal val phoneLocation = AndroidBookmarkLocation(context)
-    val phoneAlerts = PhoneAlerts(context, runtimeScope) { pulses ->
+    val phoneAlerts = PhoneAlerts(
+        context,
+        runtimeScope,
+        phoneDnd = {
+            context.getSystemService(NotificationManager::class.java).currentInterruptionFilter !=
+                NotificationManager.INTERRUPTION_FILTER_ALL
+        },
+    ) { pulses ->
         val target = session ?: return@PhoneAlerts
         if (state.value.connection == SessionState.READY && target.hasCommand(WatchCommand.VIBRATOR_START)) {
             runtimeScope.launch {

@@ -59,3 +59,13 @@ class DialCycleTest {
         assertEquals(cycle, d.decode(d.encode(cycle) + ",BOGUS"))
     }
 }
+
+class DiceTest {
+    @Test
+    fun diceResultsPointToNumbersOrMinuteMarks() {
+        val d = io.github.jonassjoh.kronaby.core.actions.Dice
+        assertEquals(HandAngles(90, 90), d.hands(3, 6))
+        assertEquals(HandAngles(0, 0), d.hands(12, 12))
+        assertEquals(HandAngles(120, 120), d.hands(20, 20))
+    }
+}

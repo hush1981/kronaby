@@ -1,46 +1,69 @@
 package io.github.jonassjoh.kronaby.android.app
 
 import android.app.Application
+import io.github.jonassjoh.kronaby.android.widget.GestureWidget
 import java.io.File
 
 class KronabyApplication : Application() {
     private val slotPreferences by lazy { getSharedPreferences("watch-slots", MODE_PRIVATE) }
 
-    /** Fork: one runtime per watch slot, all running at the same time. Created on first use. */
+    /**
+     * Fork: one runtime per watch slot, all running at the same time. Slots have stable IDs (0 = the original
+     * single-watch slot), so any slot can be removed without shifting the settings of the others.
+     */
     val runtimes: List<WatchRuntime> get() = slots
 
-    private val slots: MutableList<WatchRuntime> by lazy {
-        val count = slotPreferences.getInt(COUNT, 1).coerceIn(1, MAX_SLOTS)
-        MutableList(count) { createRuntime(it) }
+    private val slots: MutableList<WatchRuntime> by lazy { slotIds().map(::createRuntime).toMutableList() }
+
+    private fun slotIds(): List<Int> {
+        val stored = slotPreferences.getString(IDS, null)
+        if (stored != null) {
+            return stored.split(',').mapNotNull { it.trim().toIntOrNull() }.distinct().ifEmpty { listOf(0) }
+        }
+        // Upgrade from 0.6.0, which stored only a count of consecutive slots.
+        return (0 until slotPreferences.getInt(LEGACY_COUNT, 1).coerceAtLeast(1)).toList()
+    }
+
+    private fun persist() {
+        slotPreferences.edit().putString(IDS, slots.joinToString(",") { it.slot.toString() }).apply()
     }
 
     /** The watch the app's screens currently show. */
     val watchRuntime: WatchRuntime
-        get() = slots[slotPreferences.getInt(SELECTED, 0).coerceIn(0, slots.lastIndex)]
+        get() {
+            val selected = slotPreferences.getInt(SELECTED, 0)
+            return slots.firstOrNull { it.slot == selected } ?: slots.first()
+        }
 
     private fun createRuntime(slot: Int) = WatchRuntime(this, slot) { address ->
         slots.any { it.slot != slot && it.currentAddress.equals(address, ignoreCase = true) }
     }
 
     fun selectSlot(slot: Int) {
-        slotPreferences.edit().putInt(SELECTED, slot.coerceIn(0, slots.lastIndex)).apply()
+        slotPreferences.edit().putInt(SELECTED, slot).apply()
     }
 
     /** Adds a slot for another simultaneously connected watch and shows it. */
-    fun addSlot(): Int? {
-        if (slots.size >= MAX_SLOTS) return null
-        val slot = slots.size
+    fun addSlot(): Int {
+        val slot = (slots.maxOfOrNull { it.slot } ?: -1) + 1
         slots += createRuntime(slot)
-        slotPreferences.edit().putInt(COUNT, slots.size).putInt(SELECTED, slot).apply()
+        persist()
+        selectSlot(slot)
         return slot
     }
 
-    /** Only the last slot can be removed, so slot numbers (and their stored settings) never shift. */
-    fun removeLastSlot(): Boolean {
+    /** Removes a slot and its slot-level settings (saved watch list, titles). The watch's own settings stay. */
+    fun removeSlot(slot: Int): Boolean {
         if (slots.size <= 1) return false
-        val last = slots.removeAt(slots.lastIndex)
-        last.disconnect()
-        slotPreferences.edit().putInt(COUNT, slots.size).putInt(SELECTED, 0).apply()
+        val runtime = slots.firstOrNull { it.slot == slot } ?: return false
+        runtime.disconnect()
+        slots.remove(runtime)
+        persist()
+        selectSlot(slots.first().slot)
+        listOf("remembered-watch", "module-titles", "calibration").forEach { base ->
+            deleteSharedPreferences(if (slot == 0) base else "$base-$slot")
+        }
+        GestureWidget.clear(this, slot)
         return true
     }
 
@@ -56,9 +79,9 @@ class KronabyApplication : Application() {
 
     companion object {
         private const val MAX_CRASH_CHARS = 8_000
-        private const val COUNT = "count"
+        private const val IDS = "ids"
+        private const val LEGACY_COUNT = "count"
         private const val SELECTED = "selected"
-        const val MAX_SLOTS = 4
 
         fun crashFile(application: Application): File = application.filesDir.resolve("last-crash.txt")
     }

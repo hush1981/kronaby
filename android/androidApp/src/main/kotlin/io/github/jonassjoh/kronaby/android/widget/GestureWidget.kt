@@ -19,18 +19,32 @@ class GestureWidget : AppWidgetProvider() {
 
     companion object {
         private const val PREFS = "widget"
-        private const val TEXT = "text"
+        private const val TEXT = "text."
 
-        fun publish(context: Context, text: String) {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(TEXT, text).apply()
+        /** Each watch slot publishes its own part; the widget lists all of them (fork: several watches). */
+        fun publish(context: Context, slot: Int, title: String, text: String) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString("$TEXT$slot", "$title\n$text").apply()
+            refresh(context)
+        }
+
+        fun clear(context: Context, slot: Int) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("$TEXT$slot").apply()
+            refresh(context)
+        }
+
+        private fun refresh(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, GestureWidget::class.java))
             if (ids.isNotEmpty()) ids.forEach { manager.updateAppWidget(it, views(context)) }
         }
 
         private fun views(context: Context): RemoteViews {
-            val text = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(TEXT, null)
-                ?: context.getString(R.string.widget_empty)
+            val parts = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).all
+                .filterKeys { it.startsWith(TEXT) }
+                .toSortedMap(compareBy { it.removePrefix(TEXT).toIntOrNull() ?: Int.MAX_VALUE })
+                .values.mapNotNull { it as? String }
+            val text = parts.joinToString("\n\n").ifEmpty { context.getString(R.string.widget_empty) }
             return RemoteViews(context.packageName, R.layout.widget_gestures).apply {
                 setTextViewText(R.id.widget_body, text)
                 context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->

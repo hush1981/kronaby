@@ -47,6 +47,13 @@ class AndroidWatchTransport(
         override fun onConnectionStateChange(client: BluetoothGatt, status: Int, newState: Int) {
             if (client !== gatt) return
             log("GATT connection state $newState, status $status")
+            if (!isConnected && pendingKey == "connect" &&
+                (status != BluetoothGatt.GATT_SUCCESS || newState == BluetoothProfile.STATE_DISCONNECTED)
+            ) {
+                // Still connecting: fail only this attempt, so connect() can retry instead of ending the session.
+                closeWithError(context.getString(R.string.transport_disconnected, status))
+                return
+            }
             if (status != BluetoothGatt.GATT_SUCCESS || newState == BluetoothProfile.STATE_DISCONNECTED) {
                 val reason = if (status == 5 || status == 15) {
                     context.getString(R.string.transport_auth_failed, status)
@@ -172,17 +179,34 @@ class AndroidWatchTransport(
     override suspend fun connect() {
         check(gatt == null) { "Transport already in use" }
         log("GATT connect: bond state ${device.bondState}, type ${device.type}")
-        operation("connect") {
-            gatt =
-                device.connectGatt(
-                    context,
-                    false,
-                    callback,
-                    BluetoothDevice.TRANSPORT_LE,
-                    BluetoothDevice.PHY_LE_1M_MASK,
-                    Handler(Looper.getMainLooper()),
-                )
-            gatt != null
+        // Fork: Kronaby watches only talk to a paired phone; an unpaired watch fails with status 133 at once.
+        if (device.bondState == BluetoothDevice.BOND_NONE) bond()
+        var attempt = 1
+        while (true) {
+            try {
+                operation("connect") {
+                    gatt =
+                        device.connectGatt(
+                            context,
+                            false,
+                            callback,
+                            BluetoothDevice.TRANSPORT_LE,
+                            BluetoothDevice.PHY_LE_1M_MASK,
+                            Handler(Looper.getMainLooper()),
+                        )
+                    gatt != null
+                }
+                break
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                // Status 133 is Android's generic GATT error and often clears on a second try.
+                if (attempt >= CONNECT_ATTEMPTS) throw error
+                log("GATT connect attempt $attempt failed (${error.message}); retrying")
+                gatt = null
+                kotlinx.coroutines.delay(CONNECT_RETRY_MILLIS * attempt)
+                attempt++
+            }
         }
         val client = checkNotNull(gatt)
         requestLargeMtu(client)
@@ -206,6 +230,40 @@ class AndroidWatchTransport(
         val events = service.getCharacteristic(UUID.fromString(WatchProtocol.EVENTS))
         if (events != null) subscribe(events) else log("Separate event characteristic is unavailable")
         readDeviceInformation(client)
+    }
+
+    /** Starts Android pairing and waits for the user to confirm it (fork). */
+    private suspend fun bond() {
+        log("Watch is not paired; starting Android pairing")
+        val result = CompletableDeferred<Boolean>()
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: android.content.Intent) {
+                val changed = androidx.core.content.IntentCompat.getParcelableExtra(
+                    intent,
+                    BluetoothDevice.EXTRA_DEVICE,
+                    BluetoothDevice::class.java,
+                )
+                if (changed?.address != device.address) return
+                when (intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.BOND_NONE)) {
+                    BluetoothDevice.BOND_BONDED -> result.complete(true)
+                    BluetoothDevice.BOND_NONE -> result.complete(false)
+                }
+            }
+        }
+        androidx.core.content.ContextCompat.registerReceiver(
+            context,
+            receiver,
+            android.content.IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED),
+            androidx.core.content.ContextCompat.RECEIVER_EXPORTED,
+        )
+        try {
+            if (!device.createBond() && device.bondState != BluetoothDevice.BOND_BONDING) result.complete(false)
+            withTimeoutOrNull(BOND_TIMEOUT_MILLIS) { result.await() }
+        } finally {
+            runCatching { context.unregisterReceiver(receiver) }
+        }
+        log("Pairing finished; bond state ${device.bondState}")
+        check(device.bondState == BluetoothDevice.BOND_BONDED) { context.getString(R.string.transport_pairing_failed) }
     }
 
     /**
@@ -318,6 +376,9 @@ class AndroidWatchTransport(
         const val MAX_MTU = 517
         const val OPERATION_TIMEOUT_MILLIS = 30_000L
         const val MTU_TIMEOUT_MILLIS = 5_000L
+        const val CONNECT_ATTEMPTS = 3
+        const val CONNECT_RETRY_MILLIS = 1_500L
+        const val BOND_TIMEOUT_MILLIS = 60_000L
     }
 }
 

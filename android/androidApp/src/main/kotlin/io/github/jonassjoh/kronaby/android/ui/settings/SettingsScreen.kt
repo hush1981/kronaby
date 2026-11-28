@@ -231,10 +231,10 @@ private fun WatchSlotsSection(current: WatchRuntime) {
         (context as? android.app.Activity)?.recreate()
     }
     CompanionSection(stringResource(R.string.multi_watch_heading)) {
-        app.runtimes.forEach { runtime ->
+        app.runtimes.forEachIndexed { position, runtime ->
             val slotState by runtime.state.collectAsStateWithLifecycle()
             val name = slotState.savedWatches.firstOrNull { it.address == runtime.currentAddress }?.name
-                ?.takeIf { it.isNotBlank() } ?: stringResource(R.string.multi_watch_slot, runtime.slot + 1)
+                ?.takeIf { it.isNotBlank() } ?: stringResource(R.string.multi_watch_slot, position + 1)
             CompanionRow(
                 name,
                 subtitle = connectionLabel(slotState.connection) +
@@ -245,24 +245,30 @@ private fun WatchSlotsSection(current: WatchRuntime) {
                         reopen()
                     }
                 },
-                trailing = { if (runtime === current) CompanionIcon(CompanionSymbol.CHECK) },
-            )
-        }
-        if (app.runtimes.size < KronabyApplication.MAX_SLOTS) {
-            CompanionRow(
-                stringResource(R.string.multi_watch_add),
-                subtitle = stringResource(R.string.multi_watch_add_description),
-                onClick = {
-                    if (app.addSlot() != null) reopen()
+                trailing = {
+                    if (runtime === current) CompanionIcon(CompanionSymbol.CHECK)
+                    if (app.runtimes.size > 1) {
+                        androidx.compose.material3.IconButton(onClick = {
+                            if (app.removeSlot(runtime.slot)) reopen()
+                        }) { CompanionIcon(CompanionSymbol.CLOSE) }
+                    }
                 },
-                trailing = { CompanionIcon(CompanionSymbol.PLUS) },
             )
         }
-        if (app.runtimes.size > 1) {
-            CompanionRow(stringResource(R.string.multi_watch_remove), onClick = {
-                if (app.removeLastSlot()) reopen()
-            })
+        if (app.runtimes.size >
+            1
+        ) {
+            Text(stringResource(R.string.multi_watch_remove_hint), style = MaterialTheme.typography.bodySmall)
         }
+        CompanionRow(
+            stringResource(R.string.multi_watch_add),
+            subtitle = stringResource(R.string.multi_watch_add_description),
+            onClick = {
+                app.addSlot()
+                reopen()
+            },
+            trailing = { CompanionIcon(CompanionSymbol.PLUS) },
+        )
     }
 }
 

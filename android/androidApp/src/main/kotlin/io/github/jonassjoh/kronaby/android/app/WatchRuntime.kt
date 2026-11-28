@@ -522,9 +522,10 @@ class WatchRuntime(
                     ).joinToString("\n")
             }
         }.joinToString("\n")
-        // The widget shows the first watch; further slots would overwrite it.
-        if (slot == 0) {
-            runCatching { GestureWidget.publish(context, text.ifEmpty { context.getString(R.string.widget_empty) }) }
+        val watchName = state.value.savedWatches.firstOrNull { it.address == currentAddress }?.name
+            ?.takeIf { it.isNotBlank() } ?: context.getString(R.string.multi_watch_slot, slot + 1)
+        runCatching {
+            GestureWidget.publish(context, slot, watchName, text.ifEmpty { context.getString(R.string.widget_empty) })
         }
     }
 

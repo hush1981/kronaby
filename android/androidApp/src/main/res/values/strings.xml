@@ -657,7 +657,7 @@
     <string name="alerts_low_battery_explained">The watch pulses three times once the phone battery falls to %1$d %% or lower while it is not charging; again only after it has charged above that.</string>
     <string name="alarm_mirror">Copy the phone’s next alarm to the watch</string>
     <string name="alarm_mirror_description">Uses watch alarm 8. Android only shares its next alarm, so the watch always holds the upcoming one and is updated when it changes.</string>
-    <string name="transport_pairing_failed">The watch is not paired with this phone. Confirm Android’s pairing request, or press a button on the watch to wake it and try again.</string>
+    <string name="transport_pairing_failed">The watch did not accept pairing (for example “incorrect PIN or passkey”). It is probably still paired with another phone or an earlier pairing: pair it once in the official Kronaby app (reset it there or per Kronaby’s manual if needed), stop that app, then connect here again.</string>
     <string name="save_blocked_no_watch">This watch slot has no watch yet. Connect it once under Settings → Watch connection, or switch to your watch in “Watches on this phone”.</string>
     <string name="save_blocked_busy">The watch is busy with something else. Try again in a few seconds.</string>
     <string name="action_stop_alarm">Stop alarm</string>

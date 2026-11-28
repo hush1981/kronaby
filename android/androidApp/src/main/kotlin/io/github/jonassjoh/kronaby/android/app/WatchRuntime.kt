@@ -192,12 +192,12 @@ class WatchRuntime(application: Application) {
             }
         }
     }
-    private val phoneLocation = AndroidBookmarkLocation(context)
+    internal val phoneLocation = AndroidBookmarkLocation(context)
     val healthAccess = AndroidHealthSteps(context)
     val healthSteps = HealthStepsExport(runtimeScope, healthAccess::permitted, healthAccess::write)
     val lostWatch = LostWatchController(
         runtimeScope,
-        { reconnectPolicy.isForeground },
+        { reconnectPolicy.isForeground || phoneLocation.backgroundPermitted() },
         phoneLocation::permitted,
         phoneLocation::fetch,
     )

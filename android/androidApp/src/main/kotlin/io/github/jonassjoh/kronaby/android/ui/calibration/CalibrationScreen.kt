@@ -57,7 +57,11 @@ internal fun CalibrationScreen(controller: CalibrationController) {
         CompanionRow(
             stringResource(R.string.calibration_start),
             enabled = state.available && !state.busy,
-            onClick = { controller.start() },
+            onClick = {
+                if (!controller.start()) {
+                    Toast.makeText(context, R.string.calibration_start_busy, Toast.LENGTH_LONG).show()
+                }
+            },
         )
         if (state.needsRecovery) {
             CompanionRow(

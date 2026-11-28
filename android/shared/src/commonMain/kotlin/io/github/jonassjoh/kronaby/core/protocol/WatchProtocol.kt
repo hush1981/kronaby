@@ -97,20 +97,47 @@ object WatchProtocol {
         }
     }
 
-    fun vibration(commandId: Int): ByteArray = packet(commandId, listOf(SHORT_VIBRATION_DURATION_MILLIS))
+    /**
+     * Fork: "Stronger vibrations". The motor has no power control, so stronger means longer pulses; 400 ms on and
+     * 300 ms off follow the official app's Stronger patterns (victorcrimea/kronaby, vibrator_config).
+     */
+    var strongerVibrations: Boolean = false
+    private const val STRONG_VIBRATION_DURATION_MILLIS = 400
+    private const val STRONG_PAUSE_MILLIS = 300
+    private val pulseMillis
+        get() = if (strongerVibrations) STRONG_VIBRATION_DURATION_MILLIS else SHORT_VIBRATION_DURATION_MILLIS
+    private val pauseMillis get() = if (strongerVibrations) STRONG_PAUSE_MILLIS else FEEDBACK_PAUSE_MILLIS
+
+    fun vibration(commandId: Int): ByteArray = packet(commandId, listOf(pulseMillis))
 
     fun feedbackVibrations(commandId: Int, count: Int): ByteArray {
         require(count in 1..MAX_VIBRATION_PULSES)
-        val pattern = List(count * 2 - 1) { index ->
-            if (index % 2 == 0) SHORT_VIBRATION_DURATION_MILLIS else FEEDBACK_PAUSE_MILLIS
-        }
+        val pattern = List(count * 2 - 1) { index -> if (index % 2 == 0) pulseMillis else pauseMillis }
         return packet(commandId, pattern)
     }
 
     fun feedbackDurationMillis(count: Int): Long {
         require(count in 1..MAX_VIBRATION_PULSES)
-        return (count * SHORT_VIBRATION_DURATION_MILLIS + (count - 1) * FEEDBACK_PAUSE_MILLIS).toLong()
+        return (count * pulseMillis + (count - 1) * pauseMillis).toLong()
     }
+
+    /**
+     * The watch's own alert slots One/Two/Three (IDs 8–10), as the official app writes them for BT001–BT003 (Apex):
+     * Normal pulses the motor in short bursts, Stronger runs it continuously per pulse.
+     */
+    fun vibratorConfigs(commandId: Int, stronger: Boolean): List<ByteArray> =
+        (if (stronger) STRONGER_SLOTS else NORMAL_SLOTS).map { packet(commandId, it) }
+
+    private val NORMAL_SLOTS = listOf(
+        listOf(8, 50, 25, 80, 25, 35, 25, 35, 25, 40, 25, 90),
+        listOf(9, 31, 30, 61, 30, 110, 300, 31, 30, 61, 30, 110),
+        listOf(10, 31, 30, 190, 300, 50, 30, 90, 300, 50, 30, 90),
+    )
+    private val STRONGER_SLOTS = listOf(
+        listOf(8, 600),
+        listOf(9, 400, 300, 400),
+        listOf(10, 330, 250, 330, 250, 330),
+    )
 
     // Information read request: [command ID, []].
     fun informationRequest(commandId: Int): ByteArray {

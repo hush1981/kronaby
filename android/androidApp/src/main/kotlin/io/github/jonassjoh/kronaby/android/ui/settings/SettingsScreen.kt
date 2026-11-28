@@ -139,6 +139,7 @@ internal fun SettingsScreen(
         if (explanation == R.string.background_starts_on_reconnect) BluetoothSettingsRow()
     }
     DesignSection()
+    VibrationSection(model)
     AutomationSection()
     BackupSection()
     CompanionSection(stringResource(R.string.settings_tools)) {
@@ -207,6 +208,18 @@ private fun AutomationSection() {
                 onClick = { token = preferences.regenerate() },
             )
         }
+    }
+}
+
+@Composable
+private fun VibrationSection(model: WatchRuntime) {
+    val stronger by model.strongerVibrations.collectAsStateWithLifecycle()
+    CompanionSection(stringResource(R.string.vibration_heading)) {
+        CompanionSwitchRow(
+            stringResource(R.string.vibration_stronger),
+            stringResource(R.string.vibration_stronger_description),
+            stronger,
+        ) { model.setStrongerVibrations(it) }
     }
 }
 

@@ -541,4 +541,7 @@
     <string name="module_title">Titel (optional)</string>
     <string name="module_unassign">Vom Drücker entfernen</string>
     <string name="module_unassign_description">Die Aktion bleibt in der Liste; zum Übernehmen speichern.</string>
+    <string name="vibration_heading">Vibration</string>
+    <string name="vibration_stronger">Stärkere Vibration</string>
+    <string name="vibration_stronger_description">Längere Impulse für Benachrichtigungen und Rückmeldungen dieser App und die offiziellen „Stärker“-Muster für die eigenen Hinweise der Uhr. Wird an die Uhr geschrieben, sobald du den Schalter änderst.</string>
 </resources>

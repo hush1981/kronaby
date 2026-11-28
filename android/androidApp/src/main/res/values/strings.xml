@@ -541,4 +541,7 @@
     <string name="module_title">Title (optional)</string>
     <string name="module_unassign">Remove from pusher</string>
     <string name="module_unassign_description">The action stays in the list; save to apply.</string>
+    <string name="vibration_heading">Vibration</string>
+    <string name="vibration_stronger">Stronger vibrations</string>
+    <string name="vibration_stronger_description">Longer pulses for this app’s notifications and feedback, and the official “Stronger” patterns for the watch’s own alerts. Written to the watch once you change this switch.</string>
 </resources>

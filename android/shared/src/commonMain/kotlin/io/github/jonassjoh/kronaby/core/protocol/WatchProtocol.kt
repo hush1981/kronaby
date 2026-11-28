@@ -116,6 +116,12 @@ object WatchProtocol {
         return packet(commandId, pattern)
     }
 
+    /** Fork: a user-defined on/off pattern in milliseconds (odd length, first entry on). */
+    fun customVibration(commandId: Int, pattern: List<Int>): ByteArray {
+        require(VibrationPattern.valid(pattern))
+        return packet(commandId, pattern)
+    }
+
     fun feedbackDurationMillis(count: Int): Long {
         require(count in 1..MAX_VIBRATION_PULSES)
         return (count * pulseMillis + (count - 1) * pauseMillis).toLong()
@@ -161,8 +167,9 @@ object WatchProtocol {
         return MessagePack.encode(listOf(commandId, emptyList<Int>()))
     }
 
-    fun informationResponse(commandId: Int, bytes: ByteArray): Map<Long, Any?> {
-        val envelope = MessagePack.decode(bytes) as? Map<*, *> ?: error("Expected information envelope")
+    fun informationResponse(commandId: Int, bytes: ByteArray, lenient: Boolean = false): Map<Long, Any?> {
+        val decoded = if (lenient) MessagePack.decodeLenient(bytes).first else MessagePack.decode(bytes)
+        val envelope = decoded as? Map<*, *> ?: error("Expected information envelope")
         require(envelope.size == 1 && envelope.containsKey(commandId.toLong())) {
             "Unexpected information response key"
         }
@@ -183,3 +190,28 @@ object WatchProtocol {
 }
 
 fun ByteArray.toHex(): String = joinToString(" ") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
+
+/** Fork: custom vibration patterns, "on,off,on,…" in milliseconds, plus a few presets. */
+object VibrationPattern {
+    private const val MAX_ENTRIES = 17
+    val DURATION = 20..3000
+
+    val PRESETS: Map<String, List<Int>> = linkedMapOf(
+        "long" to listOf(800),
+        "short_long" to listOf(150, 150, 600),
+        "heartbeat" to listOf(120, 100, 120, 500, 120, 100, 120),
+        "sos" to listOf(150, 100, 150, 100, 150, 300, 500, 150, 500, 150, 500, 300, 150, 100, 150, 100, 150),
+        "rising" to listOf(100, 150, 250, 150, 500),
+    )
+
+    fun valid(pattern: List<Int>): Boolean =
+        pattern.size in 1..MAX_ENTRIES && pattern.size % 2 == 1 && pattern.all { it in DURATION }
+
+    fun parse(text: String): List<Int>? {
+        PRESETS[text.trim()]?.let { return it }
+        val values = text.split(',', ' ', ';').filter { it.isNotBlank() }.map { it.trim().toIntOrNull() ?: return null }
+        return values.takeIf(::valid)
+    }
+
+    fun durationMillis(pattern: List<Int>): Long = pattern.sum().toLong()
+}

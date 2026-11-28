@@ -20,7 +20,8 @@ class DialPreferencesTest {
     fun uvPeakRoundTripsAndOldFaceAndTemporarySettingsRetainHourlyMode() {
         val hourly = DialSettings(content = DialContent.UV_INDEX)
         val peak = hourly.copy(uvPeriod = UvPeriod.DAILY_MAXIMUM)
-        val legacy = DialSettingsCodec.encode(hourly).substringBeforeLast('|')
+        // Fork: later fields (24-hour, Home Assistant) were appended; the 8-field form is the legacy one.
+        val legacy = DialSettingsCodec.encode(hourly).split('|').take(8).joinToString("|")
         assertEquals(hourly, DialSettingsCodec.decode(legacy))
         assertEquals(peak, DialSettingsCodec.decode(DialSettingsCodec.encode(peak)))
         assertNull(DialSettingsCodec.decode("$legacy|UNKNOWN"))

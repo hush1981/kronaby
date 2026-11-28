@@ -90,6 +90,8 @@ data class NotificationSettings(
     val people: Map<String, Map<String, HandTarget>> = emptyMap(),
     val handSeconds: Int = DEFAULT_HAND_SECONDS,
     val textFilters: Map<String, TextFilter> = emptyMap(),
+    // Fork: per-app vibration pattern (preset name or "on,off,on" ms); replaces the plain pulses when set.
+    val patterns: Map<String, String> = emptyMap(),
 ) {
     init {
         require(apps.all { (name, pulses) -> name.isNotBlank() && pulses in PULSE_RANGE })

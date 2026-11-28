@@ -84,7 +84,9 @@ class WatchSession(
                 val bytes = readInformation(WatchCommand.CAPABILITIES, capabilitiesId)
                 val fallback = DialCapabilities.forModel(transport.deviceInformation.model)
                 try {
-                    val fields = WatchProtocol.informationResponse(capabilitiesId, bytes)
+                    val trailing = MessagePack.decodeLenient(bytes).second
+                    if (trailing > 0) log("cap reply has $trailing trailing bytes (firmware quirk); ignored")
+                    val fields = WatchProtocol.informationResponse(capabilitiesId, bytes, lenient = true)
                     // cap holds layout and feature flags only (no serials), so the decoded fields are logged.
                     log("cap fields: $fields")
                     val parsed = DialCapabilities.parse(fields).takeIf { it.faceCount > 0 || fallback == null } ?: run {

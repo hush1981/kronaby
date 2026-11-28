@@ -34,6 +34,12 @@ class NotificationSettingsStore internal constructor(
             callPulses = options.getInt("calls.pulses", 2).takeIf { it in NotificationSettings.PULSE_RANGE } ?: 2,
             hands = decodeHands(options.getString("hands.v1", null)),
             textFilters = decodeFilters(options.getString("filters.v1", null)),
+            patterns = options.getString("patterns.v1", null).orEmpty().lines().mapNotNull { row ->
+                row.split('\t').takeIf { it.size == 2 && it[0].isNotBlank() && it[1].isNotBlank() }?.let {
+                    it[0] to
+                        it[1]
+                }
+            }.toMap(),
             people = decodePeople(options.getString("people.v1", null)),
             handSeconds = options.getInt("hands.seconds", NotificationSettings.DEFAULT_HAND_SECONDS)
                 .takeIf { it in NotificationSettings.HAND_SECONDS_RANGE } ?: NotificationSettings.DEFAULT_HAND_SECONDS,
@@ -70,6 +76,7 @@ class NotificationSettingsStore internal constructor(
                 }.joinToString("\n"),
             )
             putInt("hands.seconds", settings.handSeconds)
+            putString("patterns.v1", settings.patterns.entries.joinToString("\n") { (app, p) -> "$app\t${clean(p)}" })
             putString(
                 "filters.v1",
                 settings.textFilters.filterValues { !it.empty }.entries.joinToString("\n") { (app, filter) ->

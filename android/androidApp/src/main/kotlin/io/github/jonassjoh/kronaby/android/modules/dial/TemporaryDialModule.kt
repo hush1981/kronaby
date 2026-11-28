@@ -75,11 +75,17 @@ class TemporaryDialModule(
             return
         }
         val session = target ?: return
-        if (!dials.state.value.configuration.temporaryDisplays || !dials.state.value.canSetDials ||
-            !dials.supports(selected.content, dialIndex) ||
-            dialIndex !in 0 until dials.state.value.capabilities.faceCount || dials.state.value.dialLocked(dialIndex)
-        ) {
-            environment.report(context.getString(R.string.dial_temporary_prerequisite))
+        // Fork: name the condition that is missing instead of one generic hint.
+        val reason = when {
+            !dials.state.value.configuration.temporaryDisplays -> R.string.temporary_reason_mode
+            !dials.state.value.canSetDials -> R.string.temporary_reason_no_dials
+            dialIndex !in 0 until dials.state.value.capabilities.faceCount -> R.string.temporary_reason_no_such_dial
+            dials.state.value.dialLocked(dialIndex) -> R.string.temporary_reason_locked
+            !dials.supports(selected.content, dialIndex) -> R.string.temporary_reason_content
+            else -> null
+        }
+        if (reason != null) {
+            environment.report(context.getString(reason))
             return
         }
         environment.execute(action) {

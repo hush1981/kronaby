@@ -104,6 +104,7 @@ class DialFeatureTest {
                 true,
                 uvScales = mapOf(0 to UvDialScale.TWELVE, 1 to UvDialScale.TWENTY_FOUR),
                 handCounts = listOf(2, 1),
+                twentyFourHourDials = setOf(1),
             ),
             DialCapabilities.parse(
                 mapOf(

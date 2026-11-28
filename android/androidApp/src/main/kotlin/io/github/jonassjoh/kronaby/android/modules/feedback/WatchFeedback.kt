@@ -25,3 +25,24 @@ suspend fun sendWatchFeedback(watch: WatchCommandClient, count: Int, eligible: (
     // Keep successive feedback stages from replacing a pattern that is still playing.
     delay(WatchProtocol.feedbackDurationMillis(pulses))
 }
+
+/** Fork: plays a custom on/off pattern instead of plain pulses. */
+suspend fun sendWatchPattern(
+    watch: WatchCommandClient,
+    pattern: List<Int>,
+    eligible: () -> Boolean,
+    failed: () -> Unit,
+) {
+    if (!watch.hasCommand(WatchCommand.VIBRATOR_START)) return
+    coroutineContext.ensureActive()
+    if (!eligible()) return
+    try {
+        watch.send(WatchCommand.VIBRATOR_START) { WatchProtocol.customVibration(it, pattern) }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        failed()
+        return
+    }
+    delay(io.github.jonassjoh.kronaby.core.protocol.VibrationPattern.durationMillis(pattern))
+}

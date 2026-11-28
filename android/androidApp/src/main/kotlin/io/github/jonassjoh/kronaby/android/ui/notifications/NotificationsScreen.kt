@@ -69,6 +69,7 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.pageItems
 import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
 import io.github.jonassjoh.kronaby.core.notifications.TextFilter
+import io.github.jonassjoh.kronaby.core.protocol.VibrationPattern
 import kotlinx.coroutines.CancellationException
 
 private val NotificationItemGap = 4.dp
@@ -313,6 +314,7 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
                         ),
                     )
                 }
+                PatternEditor(app, settings, relay)
                 PeopleEditor(app, settings, relay)
                 TextFilterEditor(app, settings, relay)
             }
@@ -427,6 +429,55 @@ private fun PeopleEditor(app: InstalledApp, settings: NotificationSettings, rela
     }
 }
 
+/** Fork: a vibration pattern instead of plain pulses — a preset or "on,off,on" in milliseconds. */
+@Composable
+private fun PatternEditor(app: InstalledApp, settings: NotificationSettings, relay: NotificationRelay) {
+    val saved = settings.patterns[app.packageName].orEmpty()
+    var text by rememberSaveable(app.packageName) { mutableStateOf(saved) }
+    fun save(value: String) {
+        text = value
+        val valid = value.isBlank() || VibrationPattern.parse(value) != null
+        if (!valid) return
+        relay.configure(
+            settings.copy(
+                patterns = if (value.isBlank()) {
+                    settings.patterns - app.packageName
+                } else {
+                    settings.patterns +
+                        (app.packageName to value.trim())
+                },
+            ),
+        )
+    }
+    val presets = listOf(
+        "" to R.string.pattern_pulses,
+        "long" to R.string.pattern_long,
+        "short_long" to R.string.pattern_short_long,
+        "heartbeat" to R.string.pattern_heartbeat,
+        "rising" to R.string.pattern_rising,
+        "sos" to R.string.pattern_sos,
+    )
+    io.github.jonassjoh.kronaby.android.ui.dial.DialChoice(
+        stringResource(R.string.pattern_label),
+        presets.firstOrNull { it.first == text }?.first ?: "custom",
+        presets.map { it.first } + "custom",
+        { key ->
+            presets.firstOrNull { it.first == key }?.let { stringResource(it.second) }
+                ?: stringResource(R.string.pattern_custom)
+        },
+        true,
+        { key -> if (key != "custom") save(key) },
+    )
+    OutlinedTextField(
+        value = text,
+        onValueChange = { save(it.take(120)) },
+        label = { Text(stringResource(R.string.pattern_custom_hint)) },
+        isError = text.isNotBlank() && VibrationPattern.parse(text) == null,
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
 @Composable
 private fun TextFilterEditor(app: InstalledApp, settings: NotificationSettings, relay: NotificationRelay) {
     val saved = settings.textFilters[app.packageName] ?: TextFilter()
@@ -468,7 +519,8 @@ private const val MAX_FILTER = 300
 /** "●●● · 2 people · text filter" — pulses as dots plus what else is set for this app. */
 @Composable
 private fun appSummary(app: InstalledApp, settings: NotificationSettings, pulses: Int): String {
-    val parts = mutableListOf("●".repeat(pulses))
+    val pattern = settings.patterns[app.packageName]
+    val parts = mutableListOf(if (pattern.isNullOrBlank()) "●".repeat(pulses) else "∿ $pattern")
     val people = settings.people[app.packageName].orEmpty().size
     if (people > 0) parts += pluralStringResource(R.plurals.notification_summary_people, people, people)
     if (settings.textFilters[app.packageName]?.empty ==

@@ -9,6 +9,7 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,6 +44,7 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.android.ui.watch.connectionLabel
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.protocol.BatteryLevel
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun SettingsScreen(
@@ -151,6 +153,7 @@ internal fun SettingsScreen(
     VibrationSection(model)
     PhoneAlertsSection(model)
     PresentationSection()
+    HomeAssistantSection()
     AutomationSection()
     BackupSection()
     CompanionSection(stringResource(R.string.settings_tools)) {
@@ -269,6 +272,41 @@ private fun WatchSlotsSection(current: WatchRuntime) {
             },
             trailing = { CompanionIcon(CompanionSymbol.PLUS) },
         )
+    }
+}
+
+@Composable
+private fun HomeAssistantSection() {
+    val context = LocalContext.current
+    val ha = remember { io.github.jonassjoh.kronaby.android.ha.HomeAssistant(context) }
+    var url by remember { mutableStateOf(ha.url) }
+    var token by remember { mutableStateOf(ha.token) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    CompanionSection(stringResource(R.string.ha_heading)) {
+        androidx.compose.material3.OutlinedTextField(
+            value = url,
+            onValueChange = { url = it.take(200) },
+            label = { Text(stringResource(R.string.ha_url)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        androidx.compose.material3.OutlinedTextField(
+            value = token,
+            onValueChange = { token = it.take(400) },
+            label = { Text(stringResource(R.string.ha_token)) },
+            singleLine = true,
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        CompanionRow(stringResource(R.string.ha_save_test), onClick = {
+            ha.save(url, token)
+            scope.launch {
+                val ok = ha.test()
+                Toast.makeText(context, if (ok) R.string.ha_test_ok else R.string.ha_test_failed, Toast.LENGTH_LONG)
+                    .show()
+            }
+        })
+        Text(stringResource(R.string.ha_guide), style = MaterialTheme.typography.bodySmall)
     }
 }
 

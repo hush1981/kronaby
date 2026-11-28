@@ -17,6 +17,7 @@
         <item>Zugriff auf „Bitte nicht stören“: für Stumm/Laut, den Nicht-stören-Knopf und „Handy finden“.</item>
         <item>Standort: nur wenn du einen Ort speicherst oder – falls eingeschaltet – nach einem unerwarteten Verbindungsabbruch; im Hintergrund nur, wenn du den Standort „immer“ erlaubst. Ältere Android-Versionen brauchen ihn auch für die Uhrensuche.</item>
         <item>Health Connect: schreibt nur Schritte, wenn du sie sendest. Es wird nichts gelesen.</item>
+        <item>Wecker &amp; Erinnerungen: nur wenn du es erlaubst; weckt das Handy zur vollen Stunde für den stündlichen Gong.</item>
     </string-array>
     <string name="privacy_network_title">Wann Daten das Handy verlassen</string>
     <string-array name="privacy_network_points">

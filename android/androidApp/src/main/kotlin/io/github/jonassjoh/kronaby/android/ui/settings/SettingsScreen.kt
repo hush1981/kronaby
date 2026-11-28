@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,9 +24,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.BuildConfig
 import io.github.jonassjoh.kronaby.android.R
+import io.github.jonassjoh.kronaby.android.alerts.ChimeAlarm
 import io.github.jonassjoh.kronaby.android.alerts.PhoneAlerts
 import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.android.app.LabState
@@ -384,6 +390,7 @@ private fun PhoneAlertsSection(model: WatchRuntime) {
             stringResource(R.string.alerts_chime_description),
             alerts.hourlyChime,
         ) { model.phoneAlerts.configure(alerts.copy(hourlyChime = it)) }
+        ChimeConsentRow(model, alerts.hourlyChime)
         if (alerts.lowBattery) {
             NumberStepper(
                 stringResource(R.string.alerts_low_battery_threshold),
@@ -518,3 +525,37 @@ private fun BluetoothSettingsRow() {
 }
 
 private const val SOURCE_CODE_URL = "https://github.com/jonassjoh/kronaby"
+
+/** The chime is on time while the phone sleeps only with Android's "Alarms & reminders" consent. */
+@Composable
+private fun ChimeConsentRow(model: WatchRuntime, chime: Boolean) {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(ChimeAlarm.exactAllowed(context)) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        // Coming back from Android's settings: read the consent again and arm the alarm.
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                allowed = ChimeAlarm.exactAllowed(context)
+                model.phoneAlerts.refreshChime()
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    if (!chime || allowed || Build.VERSION.SDK_INT < 31) return
+    CompanionRow(
+        stringResource(R.string.alerts_chime_exact),
+        subtitle = stringResource(R.string.alerts_chime_exact_description),
+        onClick = {
+            try {
+                context.startActivity(
+                    Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")),
+                )
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(context, R.string.alerts_chime_exact_unavailable, Toast.LENGTH_SHORT).show()
+            }
+        },
+        trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
+    )
+}

@@ -292,6 +292,7 @@ fun KronabyScreen(
                                         model.duplicateModule(selectedAction)?.let { openModule(it, null) }
                                     },
                                     onTitle = { model.setModuleTitle(selectedAction, it) },
+                                    onTest = { model.testAction(selectedAction) },
                                     onRemove = {
                                         val removed = if (selectedAction.number == 1) {
                                             model.saveModuleConfiguration(selectedAction, null, previous, draft.enabled)

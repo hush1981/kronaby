@@ -106,6 +106,12 @@ internal fun rememberAlarmEditor(controller: ScheduleController, host: LabState)
                 )
             }
             Text(stringResource(R.string.alarm_replace_notice))
+            CompanionSwitchRow(
+                stringResource(R.string.alarm_mirror),
+                stringResource(R.string.alarm_mirror_description),
+                state.mirrorPhoneAlarm,
+                host.hasSelectedWatch && !state.busy,
+            ) { controller.setMirrorPhoneAlarm(it) }
         }
     }
 }

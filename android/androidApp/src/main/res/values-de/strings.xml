@@ -463,7 +463,7 @@
     <string name="activity_history">Frühere Werte</string>
     <string name="activity_date_mismatch">Datum von Uhr und Handy weicht ab oder hat sich beim Lesen geändert. Uhrzeit der Uhr prüfen und erneut versuchen.</string>
     <string name="activity_storage_failed">Aktivitätsdaten konnten auf dem Handy nicht gespeichert werden.</string>
-    <string name="activity_invalid_goal">Ein Ziel von 1.000 bis 30.000 in 1.000er-Schritten wählen.</string>
+    <string name="activity_invalid_goal">Ein Ziel von 500 bis 30.000 in 500er-Schritten wählen.</string>
     <string name="activity_invalid_response">Die Uhr hat eine nicht unterstützte Schrittantwort geliefert.</string>
     <string name="activity_transfer_failed">Uhrvorgang fehlgeschlagen. Vor dem nächsten Versuch neu verbinden.</string>
     <string name="dial_steps">Schrittfortschritt</string>
@@ -652,4 +652,9 @@
     <string name="multi_watch_add_description">Gleichzeitig verbunden, mit eigenen Knöpfen und Zifferblättern. Benachrichtigungen, Anrufe, Tasker und Handy-Hinweise gehen an jede verbundene Uhr.</string>
     <string name="multi_watch_remove">Letzten Uhren-Platz entfernen</string>
     <string name="multi_watch_in_use">Diese Uhr ist schon in einem anderen Uhren-Platz verbunden.</string>
+    <string name="activity_goal_type">Oder Ziel eintippen</string>
+    <string name="alerts_chime_window">Die Uhr vibriert einmal zu jeder vollen Stunde von %1$d:00 bis %2$d:00 (beide eingeschlossen). Ist „ab“ später als „bis“, läuft der Gong über Nacht.</string>
+    <string name="alerts_low_battery_explained">Die Uhr vibriert dreimal, sobald der Handy-Akku auf %1$d %% oder weniger fällt und nicht lädt; erneut erst, nachdem er wieder darüber geladen wurde.</string>
+    <string name="alarm_mirror">Nächsten Handy-Wecker auf die Uhr übernehmen</string>
+    <string name="alarm_mirror_description">Nutzt Wecker 8 der Uhr. Android gibt nur den nächsten Wecker preis, daher hat die Uhr immer den kommenden und wird bei Änderungen aktualisiert.</string>
 </resources>

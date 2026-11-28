@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.gestureLabel
 import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
 
-internal enum class CompanionSymbol { BACK, MENU, PLUS, CHEVRON, CHEVRON_DOWN, CLOSE, CHECK }
+internal enum class CompanionSymbol { BACK, MENU, PLUS, CHEVRON, CHEVRON_DOWN, CLOSE, CHECK, MINUS }
 
 @Composable
 internal fun CompanionIcon(symbol: CompanionSymbol, modifier: Modifier = Modifier) {
@@ -44,6 +44,7 @@ internal fun CompanionIcon(symbol: CompanionSymbol, modifier: Modifier = Modifie
                 line(.2f, .5f, .8f, .5f)
                 line(.5f, .2f, .5f, .8f)
             }
+            CompanionSymbol.MINUS -> line(.2f, .5f, .8f, .5f)
             CompanionSymbol.CHECK -> {
                 line(.2f, .5f, .42f, .72f)
                 line(.42f, .72f, .82f, .3f)

@@ -130,6 +130,28 @@ internal fun rememberActivityEditor(controller: ActivityController, host: LabSta
                     goal = it
                     edited = true
                 }
+                // Fork: type the goal directly; it snaps to the nearest valid step.
+                var typed by rememberSaveable(goal) { mutableStateOf(goal.toString()) }
+                androidx.compose.material3.OutlinedTextField(
+                    value = typed,
+                    onValueChange = { text ->
+                        typed = text.filter(Char::isDigit).take(5)
+                        typed.toIntOrNull()?.let { number ->
+                            val snapped = (number / StepGoal.INTERVAL * StepGoal.INTERVAL)
+                                .coerceIn(StepGoal.RANGE.first, StepGoal.RANGE.last)
+                            if (snapped != goal) {
+                                goal = snapped
+                                edited = true
+                            }
+                        }
+                    },
+                    label = { Text(stringResource(R.string.activity_goal_type)) },
+                    singleLine = true,
+                    enabled = host.hasSelectedWatch && !state.busy,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                    ),
+                )
                 if (host.connection == SessionState.READY && !state.canSetGoal) {
                     Text(stringResource(R.string.activity_goal_unsupported))
                 }

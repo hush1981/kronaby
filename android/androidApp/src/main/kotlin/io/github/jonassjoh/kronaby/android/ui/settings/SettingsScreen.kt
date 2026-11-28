@@ -7,6 +7,8 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +27,7 @@ import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
 import io.github.jonassjoh.kronaby.android.automation.AutomationPreferences
+import io.github.jonassjoh.kronaby.android.persistence.SettingsBackup
 import io.github.jonassjoh.kronaby.android.ui.designsystem.AppDesign
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
@@ -137,6 +140,7 @@ internal fun SettingsScreen(
     }
     DesignSection()
     AutomationSection()
+    BackupSection()
     CompanionSection(stringResource(R.string.settings_tools)) {
         CompanionRow(
             stringResource(R.string.diagnostics),
@@ -203,6 +207,56 @@ private fun AutomationSection() {
                 onClick = { token = preferences.regenerate() },
             )
         }
+    }
+}
+
+@Composable
+private fun BackupSection() {
+    val context = LocalContext.current
+    val exporter =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            val ok = runCatching {
+                context.contentResolver.openOutputStream(uri, "wt").use { out ->
+                    checkNotNull(out).write(SettingsBackup.export(context).toByteArray())
+                }
+            }.isSuccess
+            Toast.makeText(
+                context,
+                if (ok) R.string.backup_exported else R.string.backup_failed,
+                Toast.LENGTH_LONG,
+            ).show()
+        }
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val ok = runCatching {
+            val text = context.contentResolver.openInputStream(uri).use {
+                checkNotNull(it).readBytes().decodeToString()
+            }
+            SettingsBackup.import(context, text)
+        }.isSuccess
+        if (!ok) {
+            Toast.makeText(context, R.string.backup_invalid, Toast.LENGTH_LONG).show()
+            return@rememberLauncherForActivityResult
+        }
+        Toast.makeText(context, R.string.backup_imported, Toast.LENGTH_LONG).show()
+        // Every controller loaded its settings at start-up; restart the app so they all read the imported ones.
+        context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
+            context.startActivity(Intent.makeRestartActivityTask(launch.component))
+        }
+        Runtime.getRuntime().exit(0)
+    }
+    CompanionSection(stringResource(R.string.backup_heading)) {
+        CompanionRow(
+            stringResource(R.string.backup_export),
+            subtitle = stringResource(R.string.backup_export_description),
+            onClick = { exporter.launch("kronaby-unofficial-settings.json") },
+        )
+        CompanionRow(
+            stringResource(R.string.backup_import),
+            subtitle = stringResource(R.string.backup_import_description),
+            onClick = { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+        )
     }
 }
 

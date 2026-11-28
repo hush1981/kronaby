@@ -526,4 +526,13 @@
     <string name="timer_done_disconnected">Timer abgelaufen, aber die Uhr war nicht verbunden.</string>
     <string name="timing_show_seconds">Auf den Zeigern anzeigen für (Sekunden)</string>
     <string name="timing_hands_guide">Stundenzeiger = Minuten, Minutenzeiger = Sekunden (volle Stunden werden nicht angezeigt). Braucht eingeschaltete Zifferblatt-Steuerung und ein erlaubtes Hauptzifferblatt.</string>
+    <string name="backup_heading">Sicherung</string>
+    <string name="backup_export">Alle Einstellungen exportieren</string>
+    <string name="backup_export_description">Gespeicherte Uhren, Belegungen, Aktionen, Benachrichtigungen, Zifferblatt, Design und Automation in einer Datei. Enthält Webhook-URLs, MQTT-Zugangsdaten und den Automations-Token: vertraulich behandeln.</string>
+    <string name="backup_import">Einstellungen importieren</string>
+    <string name="backup_import_description">Ersetzt alle aktuellen Einstellungen durch den Inhalt der Datei und startet die App neu.</string>
+    <string name="backup_exported">Einstellungen exportiert.</string>
+    <string name="backup_imported">Einstellungen importiert. Neustart …</string>
+    <string name="backup_failed">Export fehlgeschlagen.</string>
+    <string name="backup_invalid">Das ist keine gültige Einstellungsdatei. Es wurde nichts geändert.</string>
 </resources>

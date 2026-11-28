@@ -19,6 +19,15 @@ internal class AndroidBookmarkLocation(private val context: Context) {
     fun permitted(): Boolean = granted(Manifest.permission.ACCESS_COARSE_LOCATION) ||
         granted(Manifest.permission.ACCESS_FINE_LOCATION)
 
+    /** Last known position without waiting for a fix (profile switching by place). */
+    @SuppressLint("MissingPermission") // Checked first.
+    fun lastKnown(): Pair<Double, Double>? {
+        if (!permitted()) return null
+        val manager = context.getSystemService(LocationManager::class.java) ?: return null
+        return manager.getProviders(true).mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
+            .maxByOrNull { it.time }?.let { it.latitude to it.longitude }
+    }
+
     /** "Allow all the time": lets the lost-watch capture run while the app is closed. */
     fun backgroundPermitted(): Boolean = permitted() && granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
 

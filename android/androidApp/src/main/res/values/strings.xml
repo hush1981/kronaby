@@ -581,4 +581,20 @@
     <string name="gesture_grid_description">Every gesture of all three buttons at a glance; tap an entry to open it.</string>
     <string name="module_test">Test now</string>
     <string name="module_test_description">Runs this action as if you had pressed its gesture on the watch.</string>
+    <string name="profiles_title">Button profiles</string>
+    <string name="profiles_description">Save the current button layout as a profile and switch between layouts, by hand or automatically by time and place. Profiles belong to this watch.</string>
+    <string name="profiles_save_heading">Save current buttons</string>
+    <string name="profiles_name">Profile name, e.g. Work</string>
+    <string name="profiles_save_current">Save as profile (same name replaces it)</string>
+    <string name="profiles_active">active</string>
+    <string name="profiles_buttons">%1$d gestures</string>
+    <string name="profiles_apply">Switch to this profile now</string>
+    <string name="profiles_apply_failed">Could not switch now. Try again when the watch is idle.</string>
+    <string name="profiles_by_time">Switch automatically by time</string>
+    <string name="profiles_by_place">Switch automatically by place</string>
+    <string name="profiles_no_place">No phone position yet. Allow location and try again.</string>
+    <string name="profiles_radius">Radius (m)</string>
+    <string name="profiles_use_here">Use the current place</string>
+    <string name="profiles_delete">Delete profile</string>
+    <string name="profiles_guide">Automatic switching is checked every 5 minutes; the first profile whose time and place match wins. Editing buttons updates the active profile. Place switching while the app is closed needs location “all the time”.</string>
 </resources>

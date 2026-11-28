@@ -43,6 +43,7 @@ import io.github.jonassjoh.kronaby.android.ui.settings.LostWatchScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.NoticeDocument
 import io.github.jonassjoh.kronaby.android.ui.settings.NoticeScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.PrivacyScreen
+import io.github.jonassjoh.kronaby.android.ui.settings.ProfilesScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.SettingsScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.WatchDetailScreen
 import io.github.jonassjoh.kronaby.android.ui.shell.CompanionShell
@@ -77,6 +78,7 @@ private enum class Destination {
     WATCH_DETAIL,
     LOST_WATCH,
     HEALTH_STEPS,
+    PROFILES,
 }
 
 @Composable
@@ -145,6 +147,7 @@ fun KronabyScreen(
             Destination.WATCH_DETAIL,
             Destination.LOST_WATCH,
             Destination.HEALTH_STEPS,
+            Destination.PROFILES,
             -> Destination.SETTINGS
             else -> Destination.MENU
         }
@@ -250,6 +253,7 @@ fun KronabyScreen(
                                     model.phoneLocation::backgroundPermitted,
                                 )
                                 Destination.HEALTH_STEPS -> HealthStepsScreen(model)
+                                Destination.PROFILES -> ProfilesScreen(model)
                                 Destination.WATCH_DETAIL -> WatchDetailScreen(
                                     model,
                                     state,
@@ -332,6 +336,7 @@ fun KronabyScreen(
                                     },
                                     onLicences = { destination = Destination.LICENCES },
                                     onLostWatch = { destination = Destination.LOST_WATCH },
+                                    onProfiles = { destination = Destination.PROFILES },
                                     onHealth = { destination = Destination.HEALTH_STEPS },
                                 )
                                 else -> Unit

@@ -581,4 +581,20 @@
     <string name="gesture_grid_description">Jede Geste aller drei Knöpfe auf einen Blick; zum Öffnen einen Eintrag antippen.</string>
     <string name="module_test">Jetzt testen</string>
     <string name="module_test_description">Führt diese Aktion aus, als hättest du ihre Geste an der Uhr gedrückt.</string>
+    <string name="profiles_title">Knopf-Profile</string>
+    <string name="profiles_description">Die aktuelle Knopfbelegung als Profil speichern und zwischen Belegungen wechseln, von Hand oder automatisch nach Uhrzeit und Ort. Profile gehören zu dieser Uhr.</string>
+    <string name="profiles_save_heading">Aktuelle Knöpfe speichern</string>
+    <string name="profiles_name">Profilname, z. B. Arbeit</string>
+    <string name="profiles_save_current">Als Profil speichern (gleicher Name ersetzt es)</string>
+    <string name="profiles_active">aktiv</string>
+    <string name="profiles_buttons">%1$d Gesten</string>
+    <string name="profiles_apply">Jetzt zu diesem Profil wechseln</string>
+    <string name="profiles_apply_failed">Wechsel gerade nicht möglich. Erneut versuchen, wenn die Uhr nichts anderes tut.</string>
+    <string name="profiles_by_time">Automatisch nach Uhrzeit wechseln</string>
+    <string name="profiles_by_place">Automatisch nach Ort wechseln</string>
+    <string name="profiles_no_place">Noch keine Handy-Position. Standort erlauben und erneut versuchen.</string>
+    <string name="profiles_radius">Radius (m)</string>
+    <string name="profiles_use_here">Aktuellen Ort verwenden</string>
+    <string name="profiles_delete">Profil löschen</string>
+    <string name="profiles_guide">Das automatische Umschalten wird alle 5 Minuten geprüft; das erste Profil, dessen Zeit und Ort passen, gewinnt. Änderungen an den Knöpfen aktualisieren das aktive Profil. Umschalten nach Ort bei geschlossener App braucht Standort „immer“.</string>
 </resources>

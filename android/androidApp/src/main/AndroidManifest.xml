@@ -63,6 +63,12 @@
                 <action android:name="de.paul42.kronaby.ALARM" />
             </intent-filter>
         </receiver>
+        <receiver android:name=".widget.GestureWidget" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_gestures_info" />
+        </receiver>
         <receiver android:name=".notifications.PhoneCallStateReceiver"
             android:exported="true" android:permission="android.permission.READ_PHONE_STATE">
             <intent-filter>

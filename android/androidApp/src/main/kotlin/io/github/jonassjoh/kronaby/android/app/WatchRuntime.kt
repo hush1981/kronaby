@@ -60,6 +60,9 @@ import io.github.jonassjoh.kronaby.android.persistence.RememberedWatchStore
 import io.github.jonassjoh.kronaby.android.persistence.SavedWatch
 import io.github.jonassjoh.kronaby.android.persistence.WatchActionStore
 import io.github.jonassjoh.kronaby.android.schedules.ScheduleController
+import io.github.jonassjoh.kronaby.android.ui.diagnostics.buttonLabelRes
+import io.github.jonassjoh.kronaby.android.ui.diagnostics.gestureLabelRes
+import io.github.jonassjoh.kronaby.android.widget.GestureWidget
 import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
 import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.actions.FeatureRegistry
@@ -78,6 +81,7 @@ import io.github.jonassjoh.kronaby.core.dial.clockHands
 import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
 import io.github.jonassjoh.kronaby.core.profiles.ProfileSelection
 import io.github.jonassjoh.kronaby.core.protocol.WatchBattery
+import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
@@ -93,6 +97,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -199,6 +204,12 @@ class WatchRuntime(application: Application) {
     }
     internal val phoneLocation = AndroidBookmarkLocation(context)
 
+    // Fork: action titles; declared before init (the widget publisher reads them during start-up).
+    private val titlePreferences = context.getSharedPreferences("module-titles", Context.MODE_PRIVATE)
+    private val mutableModuleTitles = MutableStateFlow(
+        titlePreferences.all.mapNotNull { (key, value) -> (value as? String)?.let { key to it } }.toMap(),
+    )
+    val moduleTitles = mutableModuleTitles.asStateFlow()
     // Fork: button profiles. Declared before init, which already loads the saved watch's actions.
     private val mutableProfiles = MutableStateFlow<List<ButtonProfile>>(emptyList())
     val profiles = mutableProfiles.asStateFlow()
@@ -399,6 +410,11 @@ class WatchRuntime(application: Application) {
             profileSyncJob = runtimeScope.launch {
                 state.map { it.assignments }.distinctUntilChanged().collect { syncActiveProfile(it) }
             }
+            runtimeScope.launch {
+                combine(state.map { it.assignments }.distinctUntilChanged(), moduleTitles) { assignments, titles ->
+                    assignments to titles
+                }.collect { (assignments, titles) -> publishWidget(assignments, titles) }
+            }
         }
         profileJob?.cancel()
         profileJob = runtimeScope.launch {
@@ -466,6 +482,28 @@ class WatchRuntime(application: Application) {
     }
 
     fun currentPlace(): Pair<Double, Double>? = phoneLocation.lastKnown()
+
+    /** Cheat-sheet text for the home-screen widget: one line per gesture, grouped by button. */
+    private fun publishWidget(assignments: List<ActionAssignment>, titles: Map<String, String>) {
+        val text = WatchButton.entries.mapNotNull { button ->
+            val lines = assignments.filter { it.trigger.button == button }.sortedBy { it.trigger.gesture.wireId }.map {
+                val module = modules.firstOrNull { module -> module.action == it.action }
+                val title = titles[it.action.name]?.takeIf { t -> t.isNotBlank() }
+                    ?: module?.let { m -> context.getString(m.title) } ?: it.action.name
+                "  ${context.getString(gestureLabelRes(it.trigger.gesture))}: $title"
+            }
+            if (lines.isEmpty()) {
+                null
+            } else {
+                (
+                    listOf(
+                        context.getString(buttonLabelRes(button)),
+                    ) + lines
+                    ).joinToString("\n")
+            }
+        }.joinToString("\n")
+        runCatching { GestureWidget.publish(context, text.ifEmpty { context.getString(R.string.widget_empty) }) }
+    }
 
     /** A fresh, unconfigured instance of an action type with no title (fork: the catalogue is a list of templates). */
     fun newModuleInstance(action: WatchAction): WatchAction? {
@@ -1076,11 +1114,6 @@ class WatchRuntime(application: Application) {
     }
 
     // Fork: user-given titles for actions and their copies, e.g. several webhooks.
-    private val titlePreferences = context.getSharedPreferences("module-titles", Context.MODE_PRIVATE)
-    private val mutableModuleTitles = MutableStateFlow(
-        titlePreferences.all.mapNotNull { (key, value) -> (value as? String)?.let { key to it } }.toMap(),
-    )
-    val moduleTitles = mutableModuleTitles.asStateFlow()
 
     fun setModuleTitle(action: WatchAction, title: String) {
         val clean = title.replace('\n', ' ').take(MAX_TITLE_LENGTH)

@@ -597,4 +597,7 @@
     <string name="profiles_use_here">Aktuellen Ort verwenden</string>
     <string name="profiles_delete">Profil löschen</string>
     <string name="profiles_guide">Das automatische Umschalten wird alle 5 Minuten geprüft; das erste Profil, dessen Zeit und Ort passen, gewinnt. Änderungen an den Knöpfen aktualisieren das aktive Profil. Umschalten nach Ort bei geschlossener App braucht Standort „immer“.</string>
+    <string name="widget_title">Kronaby-Gesten</string>
+    <string name="widget_description">Spickzettel deiner Uhrknöpfe</string>
+    <string name="widget_empty">Noch keine Gesten belegt.</string>
 </resources>

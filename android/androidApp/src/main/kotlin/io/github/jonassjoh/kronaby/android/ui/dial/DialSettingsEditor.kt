@@ -73,6 +73,7 @@ internal fun contentLabel(content: DialContent): String = stringResource(
         DialContent.DATE -> R.string.dial_date
         DialContent.STEPS -> R.string.dial_steps
         DialContent.PHONE_BATTERY -> R.string.dial_phone_battery
+        DialContent.HOME_ASSISTANT -> R.string.dial_home_assistant
     },
 )
 
@@ -258,6 +259,30 @@ internal fun DialSettingsEditor(
             stringResource(R.string.dial_steps_description),
             style = MaterialTheme.typography.bodySmall,
         )
+        DialContent.HOME_ASSISTANT -> {
+            androidx.compose.material3.OutlinedTextField(
+                value = settings.haEntity,
+                onValueChange = { onChange(settings.copy(haEntity = it.take(120).trim())) },
+                label = { Text(stringResource(R.string.ha_entity)) },
+                singleLine = true,
+                enabled = editable,
+            )
+            io.github.jonassjoh.kronaby.android.ui.designsystem.NumberStepper(
+                stringResource(R.string.dial_ha_min),
+                settings.haMin,
+                -1000..100000,
+                editable,
+                step = 5,
+            ) { onChange(settings.copy(haMin = it)) }
+            io.github.jonassjoh.kronaby.android.ui.designsystem.NumberStepper(
+                stringResource(R.string.dial_ha_max),
+                settings.haMax,
+                -1000..100000,
+                editable,
+                step = 5,
+            ) { onChange(settings.copy(haMax = it)) }
+            Text(stringResource(R.string.dial_ha_description), style = MaterialTheme.typography.bodySmall)
+        }
         DialContent.PHONE_BATTERY -> Text(
             stringResource(R.string.dial_phone_battery_description),
             style = MaterialTheme.typography.bodySmall,

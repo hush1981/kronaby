@@ -1,11 +1,13 @@
 package io.github.jonassjoh.kronaby.android.notifications
 
 import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchFeedback
+import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchPattern
 import io.github.jonassjoh.kronaby.core.connection.WatchCommandClient
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.notifications.NotificationEvent
 import io.github.jonassjoh.kronaby.core.notifications.NotificationPolicy
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
+import io.github.jonassjoh.kronaby.core.protocol.VibrationPattern
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -91,18 +93,32 @@ class NotificationRelay(
         if (target == null) return
         val hands = settings.value.handsFor(event.packageName, event.senders)
         val seconds = settings.value.handSeconds
+        val pattern = settings.value.patterns[event.packageName]?.let(VibrationPattern::parse)
         job = scope.launch {
-            sendWatchFeedback(
-                target,
-                pulses,
-                eligible = {
-                    val current = localTime()
-                    watch() === target && connected.value && accessGranted() && eligible() &&
-                        settings.value.apps[event.packageName] == pulses &&
-                        settings.value.permits(current.hour * 60 + current.minute, current.dayOfWeek.value, phoneDnd())
-                },
-                failed = { failed(target) },
-            )
+            if (pattern != null) {
+                sendWatchPattern(
+                    target,
+                    pattern,
+                    eligible = { watch() === target && connected.value && accessGranted() && eligible() },
+                    failed = { failed(target) },
+                )
+            } else {
+                sendWatchFeedback(
+                    target,
+                    pulses,
+                    eligible = {
+                        val current = localTime()
+                        watch() === target && connected.value && accessGranted() && eligible() &&
+                            settings.value.apps[event.packageName] == pulses &&
+                            settings.value.permits(
+                                current.hour * 60 + current.minute,
+                                current.dayOfWeek.value,
+                                phoneDnd(),
+                            )
+                    },
+                    failed = { failed(target) },
+                )
+            }
             if (hands == null || watch() !== target || !connected.value) return@launch
             var shown = false
             try {

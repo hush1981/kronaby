@@ -1035,7 +1035,13 @@ class WatchRuntime(
         }
         perform {
             newSession.connect()
-            if (transport.pairedNow) runCatching { finishWatchSetup(newSession) }
+            // A freshly paired watch keeps all hands spinning until it is told setup is done. Do that once per watch.
+            val onboarded = context.getSharedPreferences("onboarded", Context.MODE_PRIVATE)
+            if (transport.pairedNow || !onboarded.getBoolean(device.address, false)) {
+                runCatching { finishWatchSetup(newSession) }.onSuccess {
+                    onboarded.edit().putBoolean(device.address, true).apply()
+                }
+            }
             runCatching {
                 writeVibratorConfig(newSession)
             }.onFailure { log("Vibration strength not written: ${it.message}") }

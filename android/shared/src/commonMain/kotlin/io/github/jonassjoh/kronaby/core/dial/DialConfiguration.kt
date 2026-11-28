@@ -3,7 +3,19 @@ package io.github.jonassjoh.kronaby.core.dial
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
-enum class DialContent { TIME, WORLD_TIME, TEMPERATURE, SUN, RAIN, STEPS, PHONE_BATTERY, DATE, DAY_OF_WEEK, UV_INDEX }
+enum class DialContent {
+    TIME,
+    WORLD_TIME,
+    TEMPERATURE,
+    SUN,
+    RAIN,
+    STEPS,
+    PHONE_BATTERY,
+    DATE,
+    DAY_OF_WEEK,
+    UV_INDEX,
+    HOME_ASSISTANT,
+}
 enum class TemperatureUnit { CELSIUS, FAHRENHEIT }
 
 // THIRTY: a 0–30 scale over the full turn, as printed on the Apex 43 mm right subdial (12° per degree).
@@ -50,6 +62,10 @@ data class DialSettings(
     val uvPeriod: UvPeriod = UvPeriod.CURRENT_HOUR,
     // World time on a 24-hour subdial (one turn per day), e.g. the Apex 43 mm left subdial.
     val twentyFourHour: Boolean = false,
+    // A Home Assistant sensor, mapped from [haMin, haMax] onto the 0–100 scale (100 at minute 50).
+    val haEntity: String = "",
+    val haMin: Int = 0,
+    val haMax: Int = 100,
 )
 
 data class DialConfiguration(
@@ -94,6 +110,7 @@ interface DialFeature {
     val requirement: DialRequirement get() = DialRequirement.REMOTE_DATA
     val usesWeather: Boolean get() = false
     val usesPhoneBattery: Boolean get() = false
+    val usesHomeAssistant: Boolean get() = false
     val nativeMode: Int? get() = null
     fun render(settings: DialSettings, input: DialInput): HandAngles?
 }
@@ -111,6 +128,7 @@ data class DialInput(
     val phoneBatteryPercent: Double? = null,
     val uvIndex: Double? = null,
     val uvScale: UvDialScale? = null,
+    val homeAssistant: Map<String, Double> = emptyMap(),
 )
 
 fun clockHands(hour: Int, minute: Int): HandAngles {
@@ -240,6 +258,7 @@ val dialFeatures: List<DialFeature> = listOf(
     DayOfWeekDialFeature(),
     UvIndexDialFeature(),
     PhoneBatteryDialFeature(),
+    HomeAssistantDialFeature(),
 )
 
 fun dialFeature(content: DialContent): DialFeature = dialFeatures.single { it.content == content }
@@ -254,4 +273,21 @@ fun temperatureValue(settings: DialSettings, input: DialInput): Double? {
 fun forwardTimeDifference(baseMinutes: Int, targetMinutes: Int): Pair<Int, Int> {
     val difference = ((targetMinutes - baseMinutes) % 1440 + 1440) % 1440
     return difference / 60 to difference % 60
+}
+
+/** A numeric Home Assistant state on a dial, min → 0°, max → 300° (the printed 0–100 end), clamped. */
+class HomeAssistantDialFeature : DialFeature {
+    override val content = DialContent.HOME_ASSISTANT
+    override val usesHomeAssistant = true
+    override fun render(settings: DialSettings, input: DialInput): HandAngles? {
+        if (settings.haEntity.isBlank() || settings.haMax <= settings.haMin) return null
+        val value = input.homeAssistant[settings.haEntity]?.takeIf { it.isFinite() } ?: return null
+        val fraction = ((value - settings.haMin) / (settings.haMax - settings.haMin)).coerceIn(0.0, 1.0)
+        val degrees = (fraction * HA_SPAN).roundToInt() % 360
+        return HandAngles(degrees, degrees)
+    }
+
+    private companion object {
+        const val HA_SPAN = 300
+    }
 }

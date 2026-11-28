@@ -2,6 +2,7 @@ package io.github.jonassjoh.kronaby.android.modules
 
 import android.content.Context
 import io.github.jonassjoh.kronaby.android.dial.DialController
+import io.github.jonassjoh.kronaby.android.modules.automation.HomeAssistantModule
 import io.github.jonassjoh.kronaby.android.modules.automation.IntentBroadcastModule
 import io.github.jonassjoh.kronaby.android.modules.automation.MacroModule
 import io.github.jonassjoh.kronaby.android.modules.automation.SlideModule
@@ -67,6 +68,7 @@ private fun moduleFactories(
     WatchAction.EMERGENCY to { EmergencyModule(context, environment, it) },
     WatchAction.MACRO to { MacroModule(environment, it) },
     WatchAction.STOP_ALARM to { StopAlarmModule(context, environment, it) },
+    WatchAction.HOME_ASSISTANT to { HomeAssistantModule(context, environment, it) },
     WatchAction.OPEN_CAMERA to { CameraModule(context, environment, it) },
     WatchAction.SLIDE_NEXT to { SlideModule(context, environment, PresentationRemote.get(context), true, it) },
     WatchAction.SLIDE_PREVIOUS to { SlideModule(context, environment, PresentationRemote.get(context), false, it) },

@@ -56,3 +56,16 @@ class TextFilterTest {
         )
     }
 }
+
+class VibrationPatternTest {
+    @Test
+    fun presetsAndCustomPatternsAreValidated() {
+        val v = io.github.jonassjoh.kronaby.core.protocol.VibrationPattern
+        assertEquals(listOf(800), v.parse("long"))
+        assertEquals(listOf(200, 100, 600), v.parse("200,100,600"))
+        assertNull(v.parse("200,100"))
+        assertNull(v.parse("5000"))
+        assertNull(v.parse("abc"))
+        assertTrue(v.PRESETS.values.all(v::valid))
+    }
+}

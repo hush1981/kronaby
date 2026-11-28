@@ -10,6 +10,8 @@ data class DialCapabilities(
     val weekdayScaleDials: Set<Int> = emptySet(),
     val uvScales: Map<Int, UvDialScale> = emptyMap(),
     val handCounts: List<Int> = emptyList(),
+    // Faces whose scale offers 0–24 but not 0–12 (e.g. the Apex left subdial); world time runs 24-hour there.
+    val twentyFourHourDials: Set<Int> = emptySet(),
 ) {
     companion object {
         /**
@@ -26,6 +28,7 @@ data class DialCapabilities(
                 hundredScaleDials = setOf(1),
                 weekdayScaleDials = setOf(2),
                 handCounts = listOf(2, 1, 1),
+                twentyFourHourDials = setOf(2),
             )
             else -> null
         }
@@ -64,6 +67,9 @@ data class DialCapabilities(
                 // Calendar scales are never implied by the legacy field-1 fallback.
                 modern != null && ((faces[index] as List<*>)[1] as Long).toInt() and (1 shl position) != 0
             }.toSet()
+            val twentyFourHour = faces.indices.filter { index ->
+                modern != null && ((faces[index] as List<*>)[1] as Long).toInt().let { it and 2 != 0 && it and 1 == 0 }
+            }.toSet()
             return DialCapabilities(
                 faces.size,
                 flag(4),
@@ -83,6 +89,7 @@ data class DialCapabilities(
                     val definition = face as List<*>
                     if (modern != null) (definition[0] as List<*>).size else definition.size
                 },
+                twentyFourHour,
             )
         }
     }

@@ -401,6 +401,11 @@ class DialController(
             // Network requests do not hold the display lock or block unrelated phone actions.
             refreshWeather(target)
         }
+        val haEntities = (savedDials + listOfNotNull(override?.second))
+            .filter {
+                dialFeature(it.content).usesHomeAssistant && it.haEntity.isNotBlank()
+            }.map { it.haEntity }.toSet()
+        if (!cleanup && haEntities.isNotEmpty()) refreshHomeAssistant(haEntities)
         return mutex.withLock {
             if (!eligible(target, owner, cleanup)) return@withLock false
             val saved = state.value.configuration
@@ -490,7 +495,13 @@ class DialController(
                             now,
                             batteryPercent,
                         ).copy(uvScale = uvDialScale(state.value.capabilities, index))
-                        val angles = feature.render(dial, input)
+                        // A face that only offers 0–24 always shows world time 24-hour.
+                        val effective = if (index in state.value.capabilities.twentyFourHourDials) {
+                            dial.copy(twentyFourHour = true)
+                        } else {
+                            dial
+                        }
+                        val angles = feature.render(effective, input)
                         if (angles == null) {
                             // Never turn unavailable/stale data into a real-looking zero. Fall back to time on this dial.
                             previews += context.getString(R.string.dial_data_unavailable)
@@ -557,6 +568,18 @@ class DialController(
         }
     }
 
+    // Home Assistant states for HA dials, refreshed at most once a minute.
+    private val homeAssistant = io.github.jonassjoh.kronaby.android.ha.HomeAssistant(context)
+    private var haValues: Map<String, Double> = emptyMap()
+    private var lastHaFetch = 0L
+
+    private suspend fun refreshHomeAssistant(entities: Set<String>) {
+        val now = Instant.now().epochSecond
+        if (!homeAssistant.configured || now - lastHaFetch in 0..HA_REFRESH_SECONDS) return
+        lastHaFetch = now
+        haValues = entities.mapNotNull { entity -> homeAssistant.numericState(entity)?.let { entity to it } }.toMap()
+    }
+
     private fun worldZone(settings: DialSettings): ZoneId = DialClock.worldZone(settings)
 
     private fun input(settings: DialSettings, now: Instant, batteryPercent: Double?): DialInput {
@@ -576,10 +599,12 @@ class DialController(
             sun?.minute,
             batteryPercent,
             weather?.uv(now.epochSecond, now.atZone(locationZone).toLocalDate().toEpochDay(), settings.uvPeriod),
+            homeAssistant = haValues,
         )
     }
 
     private companion object {
+        const val HA_REFRESH_SECONDS = 59L
         val REMOTE_MODES = listOf(3, 10, 36)
     }
 }

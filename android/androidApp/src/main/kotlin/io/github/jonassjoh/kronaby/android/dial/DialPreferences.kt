@@ -25,11 +25,14 @@ internal object DialSettingsCodec {
         value.rainPeriod.name,
         value.uvPeriod.name,
         value.twentyFourHour,
+        value.haEntity.replace("|", ""),
+        value.haMin,
+        value.haMax,
     ).joinToString("|")
 
     fun decode(text: String): DialSettings? = runCatching {
         val parts = text.split('|')
-        require(parts.size in 8..10)
+        require(parts.size in 8..13)
         DialSettings(
             DialContent.valueOf(parts[0]),
             ZoneId.of(parts[1]).id,
@@ -41,6 +44,9 @@ internal object DialSettingsCodec {
             RainPeriod.valueOf(parts[7]),
             parts.getOrNull(8)?.let(UvPeriod::valueOf) ?: UvPeriod.CURRENT_HOUR,
             parts.getOrNull(9)?.toBooleanStrict() ?: false,
+            parts.getOrNull(10).orEmpty(),
+            parts.getOrNull(11)?.toIntOrNull() ?: 0,
+            parts.getOrNull(12)?.toIntOrNull() ?: 100,
         )
     }.getOrNull()
 }

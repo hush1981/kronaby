@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -204,7 +205,10 @@ internal fun DialSettingsEditor(
                 editable,
                 { onChange(settings.copy(scale = it)) },
             )
-            Text(stringResource(R.string.dial_temperature_scale_description))
+            Text(
+                stringResource(R.string.dial_temperature_scale_description),
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
         DialContent.RAIN -> {
             DialChoice(
@@ -225,7 +229,7 @@ internal fun DialSettingsEditor(
                 editable,
                 { onChange(settings.copy(rainPeriod = it)) },
             )
-            Text(stringResource(R.string.dial_rain_scale_description))
+            Text(stringResource(R.string.dial_rain_scale_description), style = MaterialTheme.typography.bodySmall)
         }
         DialContent.UV_INDEX -> {
             DialChoice(
@@ -240,12 +244,24 @@ internal fun DialSettingsEditor(
                 editable,
                 { onChange(settings.copy(uvPeriod = it)) },
             )
-            Text(stringResource(R.string.dial_uv_description))
+            Text(stringResource(R.string.dial_uv_description), style = MaterialTheme.typography.bodySmall)
         }
-        DialContent.SUN -> Text(stringResource(R.string.dial_sun_description))
-        DialContent.DATE -> Text(stringResource(R.string.dial_date_description))
-        DialContent.STEPS -> Text(stringResource(R.string.dial_steps_description))
-        DialContent.PHONE_BATTERY -> Text(stringResource(R.string.dial_phone_battery_description))
+        DialContent.SUN -> Text(
+            stringResource(R.string.dial_sun_description),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        DialContent.DATE -> Text(
+            stringResource(R.string.dial_date_description),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        DialContent.STEPS -> Text(
+            stringResource(R.string.dial_steps_description),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        DialContent.PHONE_BATTERY -> Text(
+            stringResource(R.string.dial_phone_battery_description),
+            style = MaterialTheme.typography.bodySmall,
+        )
         DialContent.DAY_OF_WEEK, DialContent.TIME -> Unit
     }
 }

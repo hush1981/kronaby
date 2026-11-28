@@ -1,5 +1,13 @@
 package io.github.jonassjoh.kronaby.android.ui.dial
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -7,7 +15,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.LabState
@@ -75,15 +87,16 @@ internal fun rememberWatchFaceEditor(controller: DialController, host: LabState)
                     CompanionSection(stringResource(R.string.dial_return_to)) {
                         val returnTo = configuration.writtenDials()
                         repeat(writable) { index ->
-                            DialSettingsEditor(
-                                returnTo[index],
-                                editable && (index == 0 || state.canSetDials || !ready),
-                                supports = { content ->
-                                    returnToContent(content) &&
-                                        (!ready || controller.supports(content, index, WatchFaceMode.RESTORE_ONLY))
-                                },
-                                title = dialTitle(index),
-                            ) { update(index, it) }
+                            DialCard(dialTitle(index), null) {
+                                DialSettingsEditor(
+                                    returnTo[index],
+                                    editable && (index == 0 || state.canSetDials || !ready),
+                                    supports = { content ->
+                                        returnToContent(content) &&
+                                            (!ready || controller.supports(content, index, WatchFaceMode.RESTORE_ONLY))
+                                    },
+                                ) { update(index, it) }
+                            }
                         }
                         Text(stringResource(R.string.dial_return_to_limit))
                     }
@@ -111,15 +124,15 @@ internal fun rememberWatchFaceEditor(controller: DialController, host: LabState)
                 if (writable > 0) {
                     CompanionSection(stringResource(R.string.dial_dials)) {
                         repeat(writable) { index ->
-                            DialSettingsEditor(
-                                settings[index],
-                                editable && (index == 0 || state.canSetDials || !ready),
-                                supports = { content ->
-                                    !ready || controller.supports(content, index, WatchFaceMode.MANAGED)
-                                },
-                                title = dialTitle(index),
-                            ) { update(index, it) }
-                            state.previews.getOrNull(index)?.let { Text(it) }
+                            DialCard(dialTitle(index), state.previews.getOrNull(index)) {
+                                DialSettingsEditor(
+                                    settings[index],
+                                    editable && (index == 0 || state.canSetDials || !ready),
+                                    supports = { content ->
+                                        !ready || controller.supports(content, index, WatchFaceMode.MANAGED)
+                                    },
+                                ) { update(index, it) }
+                            }
                         }
                     }
                 }
@@ -186,4 +199,27 @@ private fun ClockZoneSettings(
         onChange = onFollowPhone,
     )
     if (!followPhone) ZoneSetting(stringResource(R.string.dial_zone), zone, editable, onZone)
+}
+
+/** One bordered block per dial, so the settings of different dials cannot run into each other (fork). */
+@Composable
+private fun DialCard(title: String, preview: String?, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            preview?.let { Text(it, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+        }
+        content()
+    }
 }

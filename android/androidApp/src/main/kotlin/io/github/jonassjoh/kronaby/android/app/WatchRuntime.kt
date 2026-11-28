@@ -1202,6 +1202,16 @@ class WatchRuntime(
 
     fun vibrate() = perform { checkNotNull(session).vibrate() }
 
+    /** Fork: sets the watch clock to the phone's time now, in any watch face mode. */
+    fun syncTime() = perform {
+        val target = checkNotNull(session)
+        check(target.hasCommand(WatchCommand.DATETIME))
+        val utcOffset = target.dialCapabilities.utcOffset
+        val fields = DialClock.fields(java.time.Instant.now(), java.time.ZoneId.systemDefault(), utcOffset)
+        target.send(WatchCommand.DATETIME) { WatchProtocol.clockTime(it, fields, utcOffset) }
+        report(context.getString(R.string.sync_time_done))
+    }
+
     /** Fork: ends the setup mode (all hands spinning after pairing) and sets the watch clock. */
     fun finishSetup() = perform {
         val ok = runCatching { finishWatchSetup(checkNotNull(session)) }.isSuccess

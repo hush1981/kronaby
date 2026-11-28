@@ -36,6 +36,7 @@ internal fun MainMenu(
     onWatchFace: () -> Unit,
     onAlarms: () -> Unit,
     onActivity: () -> Unit,
+    preview: (@Composable () -> Unit)? = null,
 ) {
     CompanionPage(header) {
         Column(
@@ -43,7 +44,9 @@ internal fun MainMenu(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             MenuBrand()
-            Spacer(Modifier.height(48.dp))
+            Spacer(Modifier.height(24.dp))
+            preview?.invoke()
+            Spacer(Modifier.height(32.dp))
             Column(
                 Modifier.widthIn(max = 320.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),

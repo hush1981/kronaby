@@ -714,4 +714,11 @@
     <string name="temporary_reason_no_such_dial">Temporäre Anzeige: Dieses Zifferblatt hat die Uhr nicht. Anderes Ziel-Zifferblatt wählen.</string>
     <string name="temporary_reason_locked">Temporäre Anzeige: Dieses Zifferblatt ist unter „Zifferblätter, die diese App ändern darf“ gesperrt.</string>
     <string name="temporary_reason_content">Temporäre Anzeige: Dieses Zifferblatt kann den gewählten Inhalt nicht zeigen. Anderen Inhalt oder anderes Zifferblatt wählen.</string>
+    <string name="notification_block_vibration">Vibration</string>
+    <string name="notification_block_hands">Zeiger</string>
+    <string name="notification_block_people">Personen und Chats</string>
+    <string name="notification_block_filter">Textfilter</string>
+    <string name="sync_time">Uhrzeit jetzt stellen</string>
+    <string name="sync_time_description">Schickt die aktuelle Uhrzeit des Handys an die Uhr.</string>
+    <string name="sync_time_done">Uhrzeit gestellt.</string>
 </resources>

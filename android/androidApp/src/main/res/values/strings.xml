@@ -714,4 +714,11 @@
     <string name="temporary_reason_no_such_dial">Temporary display: this watch has no such dial. Choose another target dial.</string>
     <string name="temporary_reason_locked">Temporary display: this dial is locked under “Dials this app may change”.</string>
     <string name="temporary_reason_content">Temporary display: this dial cannot show the chosen content. Choose other content or another dial.</string>
+    <string name="notification_block_vibration">Vibration</string>
+    <string name="notification_block_hands">Hands</string>
+    <string name="notification_block_people">People and chats</string>
+    <string name="notification_block_filter">Text filter</string>
+    <string name="sync_time">Set the watch time now</string>
+    <string name="sync_time_description">Sends the phone’s current time to the watch.</string>
+    <string name="sync_time_done">Watch time set.</string>
 </resources>

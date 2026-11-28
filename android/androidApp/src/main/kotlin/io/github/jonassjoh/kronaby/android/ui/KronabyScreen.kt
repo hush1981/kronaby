@@ -249,6 +249,27 @@ fun KronabyScreen(
                         onWatchFace = { destination = Destination.WATCH_FACE },
                         onAlarms = { destination = Destination.ALARMS },
                         onActivity = { destination = Destination.ACTIVITY },
+                        preview = {
+                            val watchName = state.savedWatches.firstOrNull { it.address == model.currentAddress }?.name
+                                ?.takeIf { it.isNotBlank() } ?: stringResource(R.string.watch_generic)
+                            val battery = when (state.battery.level) {
+                                io.github.jonassjoh.kronaby.core.protocol.BatteryLevel.NORMAL ->
+                                    stringResource(R.string.watch_battery_normal)
+                                io.github.jonassjoh.kronaby.core.protocol.BatteryLevel.LOW ->
+                                    stringResource(R.string.watch_battery_low)
+                                io.github.jonassjoh.kronaby.core.protocol.BatteryLevel.CRITICAL ->
+                                    stringResource(R.string.watch_battery_critical)
+                                null -> null
+                            }
+                            io.github.jonassjoh.kronaby.android.ui.shell.WatchPreview(
+                                faceState,
+                                watchName,
+                                listOfNotNull(
+                                    io.github.jonassjoh.kronaby.android.ui.watch.connectionLabel(state.connection),
+                                    battery?.let { stringResource(R.string.watch_battery_title) + ": " + it },
+                                ).joinToString(" · "),
+                            )
+                        },
                     )
                     Destination.NOTIFICATIONS -> NotificationsScreen(model.notifications, header)
                     else -> key(destination) {

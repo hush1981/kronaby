@@ -4,9 +4,12 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
@@ -23,6 +26,9 @@ import io.github.jonassjoh.kronaby.core.connection.SessionState
 @Composable
 internal fun DiagnosticsScreen(model: WatchRuntime, state: LabState, onShare: () -> Unit, onSave: () -> Unit) {
     PageTitle(stringResource(R.string.diagnostics_title))
+    // Only this page follows the log; the text is rebuilt once per new line, not on every redraw.
+    val logRevision by model.logRevision.collectAsStateWithLifecycle()
+    val log = remember(model, logRevision) { model.logSnapshot().joinToString("\n") }
 
     if (state.connection == SessionState.READY) {
         CompanionSection(stringResource(R.string.section_watch)) {
@@ -54,7 +60,7 @@ internal fun DiagnosticsScreen(model: WatchRuntime, state: LabState, onShare: ()
         state.exportMessage?.let { Text(it) }
         SelectionContainer {
             Text(
-                state.log.joinToString("\n"),
+                log,
                 fontFamily = FontFamily.Monospace,
                 style = MaterialTheme.typography.bodySmall,
             )

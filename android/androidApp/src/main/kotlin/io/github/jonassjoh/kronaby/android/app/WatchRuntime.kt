@@ -128,7 +128,6 @@ data class LabState(
     val exporting: Boolean = false,
     val exportMessage: String? = null,
     val message: String? = null,
-    val log: List<String> = emptyList(),
     val buttonExploration: ButtonExploration = ButtonExploration(),
     val assignments: List<ActionAssignment> = emptyList(),
     val hasSelectedWatch: Boolean = false,
@@ -161,6 +160,14 @@ class WatchRuntime(
     private val adapter get() = context.getSystemService(BluetoothManager::class.java)?.adapter
     private val mutableState = MutableStateFlow(LabState())
     val state = mutableState.asStateFlow()
+
+    // The log is kept apart from the UI state: a log line must not make every screen that shows the watch redraw.
+    // Declared before init, which already logs.
+    private val logLines = ArrayDeque<String>()
+    private val mutableLogRevision = MutableStateFlow(0)
+
+    /** Changes with every log line; the lines are read with [logSnapshot] only where they are shown or exported. */
+    val logRevision = mutableLogRevision.asStateFlow()
     private val devices = mutableMapOf<String, BluetoothDevice>()
     private var session: WatchSession? = null
     private var features: FeatureRegistry? = null
@@ -978,6 +985,7 @@ class WatchRuntime(
                 }
             },
             log = ::log,
+            awaited = { reconnectPolicy.isForeground },
         )
         val newSession = WatchSession(transport, ::log, metadataCache, device.address)
         owner = newSession
@@ -1704,11 +1712,18 @@ class WatchRuntime(
     }
 
     private fun log(message: String) {
-        mutableState.update { it.copy(log = (it.log + "${Instant.now()} $message").takeLast(300)) }
+        val line = "${Instant.now()} $message"
+        synchronized(logLines) {
+            if (logLines.size == LOG_LIMIT) logLines.removeFirst()
+            logLines.addLast(line)
+        }
+        mutableLogRevision.update { it + 1 }
     }
 
+    fun logSnapshot(): List<String> = synchronized(logLines) { logLines.toList() }
+
     fun diagnosticText(): String = (
-        state.value.log +
+        logSnapshot() +
             listOf("Latest connected watch command map (${diagnosticCommands.size} commands):") +
             CommandDiagnostics.lines(diagnosticCommands)
         ).joinToString("\n")
@@ -1719,6 +1734,7 @@ class WatchRuntime(
             SessionState.DISCOVERING_COMMANDS,
             SessionState.READING_IDENTIFICATION,
         )
+        const val LOG_LIMIT = 300
         const val MAX_TITLE_LENGTH = 40
         const val VIBRATOR_SLOTS = 3
         const val WATCH_ALARM_SNOOZED = 3

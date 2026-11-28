@@ -1,6 +1,7 @@
 package io.github.jonassjoh.kronaby.android.ha
 
 import android.content.Context
+import io.github.jonassjoh.kronaby.android.net.SharedHttp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -17,7 +18,6 @@ import java.util.concurrent.TimeUnit
  */
 class HomeAssistant(context: Context) {
     private val preferences = context.applicationContext.getSharedPreferences("home-assistant", Context.MODE_PRIVATE)
-    private val client = OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS).build()
 
     val url: String get() = preferences.getString(URL, "").orEmpty().trimEnd('/')
     val token: String get() = preferences.getString(TOKEN, "").orEmpty()
@@ -78,5 +78,10 @@ class HomeAssistant(context: Context) {
         private const val URL = "url"
         private const val TOKEN = "token"
         private const val MAX_RESULTS = 30
+
+        // One client for every action copy, dial and watch slot; built on the first request, not at start-up.
+        private val client: OkHttpClient by lazy {
+            SharedHttp.client.newBuilder().callTimeout(15, TimeUnit.SECONDS).build()
+        }
     }
 }

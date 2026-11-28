@@ -1,6 +1,7 @@
 package io.github.jonassjoh.kronaby.android.app
 
 import android.app.Application
+import io.github.jonassjoh.kronaby.android.notifications.InstalledAppRepository
 import io.github.jonassjoh.kronaby.android.widget.GestureWidget
 import java.io.File
 
@@ -15,7 +16,8 @@ class KronabyApplication : Application() {
 
     private val slots: MutableList<WatchRuntime> by lazy { slotIds().map(::createRuntime).toMutableList() }
 
-    private fun slotIds(): List<Int> {
+    /** The saved slot IDs, readable without creating the runtimes (the boot receiver decides with them). */
+    fun slotIds(): List<Int> {
         val stored = slotPreferences.getString(IDS, null)
         if (stored != null) {
             return stored.split(',').mapNotNull { it.trim().toIntOrNull() }.distinct().ifEmpty { listOf(0) }
@@ -75,6 +77,12 @@ class KronabyApplication : Application() {
             runCatching { crashFile(this).writeText(error.stackTraceToString().take(MAX_CRASH_CHARS)) }
             previous?.uncaughtException(thread, error)
         }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // This process often lives on for days behind the companion service; lists kept for the screens must not.
+        if (level >= TRIM_MEMORY_UI_HIDDEN) InstalledAppRepository.release()
     }
 
     companion object {

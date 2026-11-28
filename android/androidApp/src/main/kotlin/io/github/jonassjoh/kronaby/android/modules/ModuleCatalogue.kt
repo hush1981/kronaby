@@ -3,6 +3,7 @@ package io.github.jonassjoh.kronaby.android.modules
 import android.content.Context
 import io.github.jonassjoh.kronaby.android.dial.DialController
 import io.github.jonassjoh.kronaby.android.modules.automation.IntentBroadcastModule
+import io.github.jonassjoh.kronaby.android.modules.dial.CycleDialModule
 import io.github.jonassjoh.kronaby.android.modules.dial.TemporaryDialModule
 import io.github.jonassjoh.kronaby.android.modules.habit.HabitTrackerModule
 import io.github.jonassjoh.kronaby.android.modules.location.LocationBookmarkModule
@@ -52,6 +53,7 @@ private fun moduleFactories(
     WatchAction.INTENT_BROADCAST to { IntentBroadcastModule(context, environment, it) },
     WatchAction.STOPWATCH to { StopwatchModule(context, environment, dials, it) },
     WatchAction.TIMER to { TimerModule(context, environment, dials, it) },
+    WatchAction.CYCLE_DIAL to { CycleDialModule(context, environment, dials, it) },
 )
 
 fun installedModules(context: Context, environment: ModuleEnvironment, dials: DialController): List<WatchModule> =

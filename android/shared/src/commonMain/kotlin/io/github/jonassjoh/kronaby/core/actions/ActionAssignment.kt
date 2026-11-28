@@ -46,6 +46,7 @@ value class WatchAction private constructor(val name: String) {
         val INTENT_BROADCAST = WatchAction("INTENT_BROADCAST")
         val STOPWATCH = WatchAction("STOPWATCH")
         val TIMER = WatchAction("TIMER")
+        val CYCLE_DIAL = WatchAction("CYCLE_DIAL")
 
         // Owner identity for automation requests from other apps; not a button module in the catalogue.
         val AUTOMATION = WatchAction("AUTOMATION")
@@ -59,7 +60,7 @@ value class WatchAction private constructor(val name: String) {
             WEBHOOK, IFTTT, TALLY_COUNTER, MEDIA_PLAY_PAUSE, MEDIA_NEXT_TRACK, MEDIA_PLAY,
             TEMPORARY_DIAL, MEDIA_PREVIOUS_TRACK, VOLUME_UP, VOLUME_DOWN, FIND_PHONE, NEXT_DEPARTURE,
             CAMERA, MUTE_PHONE, LOCATION_BOOKMARK, HABIT_TRACKER, QUIET_CALL, MQTT, PHONE_DND, INTENT_BROADCAST,
-            STOPWATCH, TIMER,
+            STOPWATCH, TIMER, CYCLE_DIAL,
             AUTOMATION, NOTIFICATION,
         )
 

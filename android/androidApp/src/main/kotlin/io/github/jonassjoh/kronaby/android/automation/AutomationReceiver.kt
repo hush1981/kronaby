@@ -14,6 +14,7 @@ class AutomationReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext as? KronabyApplication ?: return
         val runtime = app.watchRuntime
+        val all = app.runtimes
         val kind = AutomationContract.actions[intent.action] ?: return
         fun extra(name: String): String? = intent.extras?.get(name)?.toString()?.trim()?.takeIf { it.isNotEmpty() }
 
@@ -26,6 +27,7 @@ class AutomationReceiver : BroadcastReceiver() {
             runtime.automationLog("Automation ${kind.name} ignored: invalid extras")
             return
         }
-        runtime.automation(request)
+        // Fork: commands go to every connected watch.
+        all.forEach { it.automation(request) }
     }
 }

@@ -14,25 +14,27 @@ import io.github.jonassjoh.kronaby.core.notifications.NotificationEvent
  * to match a sender); nothing else. Android invokes callbacks on Main (API 24+).
  */
 class WatchNotificationListener : NotificationListenerService() {
-    private var relay: NotificationRelay? = null
+    // Fork: one relay per watch slot; every connected watch gets the notification.
+    private var relays: List<NotificationRelay> = emptyList()
 
     override fun onListenerConnected() {
         CallSoundAccess.disconnected(this)
-        val controller = (application as KronabyApplication).watchRuntime.notifications
+        val controllers = (application as KronabyApplication).runtimes.map { it.notifications }
+        val controller = controllers.first()
         // Seed existing cards without forwarding them when Android rebinds the listener.
         val existing = try {
             activeNotifications?.map { notificationEvent(it, silent = true) }.orEmpty()
         } catch (_: SecurityException) {
-            controller.listenerDisconnected()
+            controllers.forEach { it.listenerDisconnected() }
             return
         }
-        relay = controller
+        relays = controllers
         CallSoundAccess.connected(this)
-        controller.listenerConnected(existing)
+        controllers.forEach { it.listenerConnected(existing) }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap) {
-        val controller = relay ?: return
+        val controller = relays.firstOrNull() ?: return
         if (sbn.user != Process.myUserHandle()) return
         val ranking = Ranking()
         // Missing ranking is treated as silent rather than bypassing the user's silent-notification preference.
@@ -40,34 +42,33 @@ class WatchNotificationListener : NotificationListenerService() {
             !rankingMap.getRanking(sbn.key, ranking) || ranking.importance < NotificationManager.IMPORTANCE_DEFAULT
         val senders = if (controller.settings.value.wantsSender(sbn.packageName)) senders(sbn) else emptyList()
         val text = if (controller.settings.value.wantsText(sbn.packageName)) text(sbn) else ""
-        controller.posted(
-            notificationEvent(sbn, silent).copy(
-                suspended =
-                Build.VERSION.SDK_INT >= 28 && ranking.isSuspended,
-                senders = senders,
-                text = text,
-            ),
+        val event = notificationEvent(sbn, silent).copy(
+            suspended =
+            Build.VERSION.SDK_INT >= 28 && ranking.isSuspended,
+            senders = senders,
+            text = text,
         )
+        relays.forEach { it.posted(event) }
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
-        relay?.removed(sbn.key)
+        relays.forEach { it.removed(sbn.key) }
     }
 
     override fun onInterruptionFilterChanged(interruptionFilter: Int) {
-        relay?.cancelPending()
+        relays.forEach { it.cancelPending() }
     }
 
     override fun onListenerDisconnected() {
         CallSoundAccess.disconnected(this)
-        relay?.listenerDisconnected()
-        relay = null
+        relays.forEach { it.listenerDisconnected() }
+        relays = emptyList()
     }
 
     override fun onDestroy() {
         CallSoundAccess.disconnected(this)
-        relay?.listenerDisconnected()
-        relay = null
+        relays.forEach { it.listenerDisconnected() }
+        relays = emptyList()
         super.onDestroy()
     }
 

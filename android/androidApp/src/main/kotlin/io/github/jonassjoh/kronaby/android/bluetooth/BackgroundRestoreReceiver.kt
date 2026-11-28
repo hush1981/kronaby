@@ -28,7 +28,7 @@ class BackgroundRestoreReceiver : BroadcastReceiver() {
                     if (!BackgroundPreferences(application).enabled()) return@withTimeout
                     if (RememberedWatchStore(application).load()?.reconnectOnOpen != true) return@withTimeout
                     withContext(Dispatchers.Main.immediate) {
-                        application.watchRuntime.restoreBackground(reason)
+                        application.runtimes.forEach { it.restoreBackground(reason) }
                     }
                 }
             } catch (_: Exception) {

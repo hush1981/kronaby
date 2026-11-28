@@ -645,4 +645,11 @@
     <string name="presentation_connect">Connect a paired laptop</string>
     <string name="presentation_connect_failed">Could not connect. Pair the laptop with the phone first.</string>
     <string name="presentation_not_connected">Presentation remote is not connected to a laptop.</string>
+    <string name="multi_watch_heading">Watches on this phone</string>
+    <string name="multi_watch_slot">Watch %1$d</string>
+    <string name="multi_watch_shown">shown</string>
+    <string name="multi_watch_add">Add another watch</string>
+    <string name="multi_watch_add_description">Connected at the same time, with its own buttons and dials. Notifications, calls, Tasker and phone alerts go to every connected watch.</string>
+    <string name="multi_watch_remove">Remove the last watch slot</string>
+    <string name="multi_watch_in_use">This watch is already connected in another watch slot.</string>
 </resources>

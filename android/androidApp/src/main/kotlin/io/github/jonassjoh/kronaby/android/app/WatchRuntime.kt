@@ -143,8 +143,16 @@ data class LabState(
     val selectedWatchAddress: String? = null,
 )
 
+/**
+ * Fork: one runtime per watch slot. Slot 0 is the original single-watch runtime; further slots let several watches
+ * be connected at the same time, each with its own connection, buttons, dials and titles.
+ */
 @SuppressLint("MissingPermission")
-class WatchRuntime(application: Application) {
+class WatchRuntime(
+    application: Application,
+    val slot: Int = 0,
+    private val addressInUseElsewhere: (String) -> Boolean = { false },
+) {
     private val context = application
     private val runtimeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val adapter get() = context.getSystemService(BluetoothManager::class.java)?.adapter
@@ -159,7 +167,7 @@ class WatchRuntime(application: Application) {
     private val metadataCache = FileWatchMetadataCache(context.filesDir.resolve("watch-metadata"))
     private var diagnosticSnapshot: String? = null
     private var actionStore: WatchActionStore? = null
-    private val rememberedWatchStore = RememberedWatchStore(context)
+    private val rememberedWatchStore = RememberedWatchStore(context, slot)
     private var rememberedWatch = rememberedWatchStore.load()
     private val reconnectPolicy = ForegroundReconnectPolicy()
     private val companionManager = CompanionWatchManager(context)
@@ -206,7 +214,8 @@ class WatchRuntime(application: Application) {
     internal val phoneLocation = AndroidBookmarkLocation(context)
 
     // Fork: action titles; declared before init (the widget publisher reads them during start-up).
-    private val titlePreferences = context.getSharedPreferences("module-titles", Context.MODE_PRIVATE)
+    private val titlePreferences =
+        context.getSharedPreferences(if (slot == 0) "module-titles" else "module-titles-$slot", Context.MODE_PRIVATE)
     private val mutableModuleTitles = MutableStateFlow(
         titlePreferences.all.mapNotNull { (key, value) -> (value as? String)?.let { key to it } }.toMap(),
     )
@@ -244,7 +253,8 @@ class WatchRuntime(application: Application) {
         phoneLocation::permitted,
         phoneLocation::fetch,
     )
-    private val calibrationMarker = context.getSharedPreferences("calibration", Context.MODE_PRIVATE)
+    private val calibrationMarker =
+        context.getSharedPreferences(if (slot == 0) "calibration" else "calibration-$slot", Context.MODE_PRIVATE)
     val calibration: CalibrationController = CalibrationController(
         scope = runtimeScope,
         interrupted = { calibrationMarker.getBoolean(CALIBRATION_INTERRUPTED, false) },
@@ -507,7 +517,10 @@ class WatchRuntime(application: Application) {
                     ).joinToString("\n")
             }
         }.joinToString("\n")
-        runCatching { GestureWidget.publish(context, text.ifEmpty { context.getString(R.string.widget_empty) }) }
+        // The widget shows the first watch; further slots would overwrite it.
+        if (slot == 0) {
+            runCatching { GestureWidget.publish(context, text.ifEmpty { context.getString(R.string.widget_empty) }) }
+        }
     }
 
     /**
@@ -900,7 +913,21 @@ class WatchRuntime(application: Application) {
         loadProfiles(store)
     }
 
+    /** Address of this slot's connected or remembered watch, for keeping two slots off the same watch. */
+    val currentAddress: String? get() = if (session !=
+        null
+    ) {
+        state.value.selectedWatchAddress
+    } else {
+        rememberedWatch?.address
+    }
+
     private fun connectDevice(device: BluetoothDevice) {
+        if (addressInUseElsewhere(device.address)) {
+            report(context.getString(R.string.multi_watch_in_use))
+            log("Connect skipped: this watch is already used by another watch slot")
+            return
+        }
         stopScan()
         var owner: WatchSession? = null
         val transport = AndroidWatchTransport(

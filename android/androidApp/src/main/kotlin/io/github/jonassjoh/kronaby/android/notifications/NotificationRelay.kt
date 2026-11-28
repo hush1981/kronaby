@@ -34,7 +34,9 @@ class NotificationRelay(
     private val restoreHands: suspend () -> Unit = {},
 ) {
     private val policy = NotificationPolicy(ownPackage)
-    private val mutableSettings = MutableStateFlow(store.load())
+
+    // Shared by all watch slots (fork): the settings file is the same, so one edit applies to every watch.
+    private val mutableSettings = sharedSettings ?: MutableStateFlow(store.load()).also { sharedSettings = it }
     val settings = mutableSettings.asStateFlow()
     private val mutableConnected = MutableStateFlow(false)
     val connected = mutableConnected.asStateFlow()
@@ -114,5 +116,6 @@ class NotificationRelay(
 
     private companion object {
         const val MILLIS_PER_SECOND = 1000L
+        var sharedSettings: MutableStateFlow<NotificationSettings>? = null
     }
 }

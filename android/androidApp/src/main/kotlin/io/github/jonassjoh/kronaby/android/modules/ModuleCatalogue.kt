@@ -3,6 +3,8 @@ package io.github.jonassjoh.kronaby.android.modules
 import android.content.Context
 import io.github.jonassjoh.kronaby.android.dial.DialController
 import io.github.jonassjoh.kronaby.android.modules.automation.IntentBroadcastModule
+import io.github.jonassjoh.kronaby.android.modules.automation.MacroModule
+import io.github.jonassjoh.kronaby.android.modules.automation.SlideModule
 import io.github.jonassjoh.kronaby.android.modules.dial.CycleDialModule
 import io.github.jonassjoh.kronaby.android.modules.dial.TemporaryDialModule
 import io.github.jonassjoh.kronaby.android.modules.habit.HabitTrackerModule
@@ -14,6 +16,8 @@ import io.github.jonassjoh.kronaby.android.modules.media.MediaPreviousTrackModul
 import io.github.jonassjoh.kronaby.android.modules.media.VolumeDownModule
 import io.github.jonassjoh.kronaby.android.modules.media.VolumeUpModule
 import io.github.jonassjoh.kronaby.android.modules.mqtt.MqttModule
+import io.github.jonassjoh.kronaby.android.modules.phone.CameraModule
+import io.github.jonassjoh.kronaby.android.modules.phone.EmergencyModule
 import io.github.jonassjoh.kronaby.android.modules.phone.FindPhoneModule
 import io.github.jonassjoh.kronaby.android.modules.phone.FlashlightModule
 import io.github.jonassjoh.kronaby.android.modules.phone.MutePhoneModule
@@ -26,6 +30,7 @@ import io.github.jonassjoh.kronaby.android.modules.timing.TimerModule
 import io.github.jonassjoh.kronaby.android.modules.transit.NextDepartureModule
 import io.github.jonassjoh.kronaby.android.modules.webhook.IftttModule
 import io.github.jonassjoh.kronaby.android.modules.webhook.WebhookModule
+import io.github.jonassjoh.kronaby.android.presentation.PresentationRemote
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 
 /** The single production factory list for originals and independently configured copies. */
@@ -58,6 +63,11 @@ private fun moduleFactories(
     WatchAction.CYCLE_DIAL to { CycleDialModule(context, environment, dials, it) },
     WatchAction.FLASHLIGHT to { FlashlightModule(context, environment, it) },
     WatchAction.DICE to { DiceModule(context, environment, dials, it) },
+    WatchAction.EMERGENCY to { EmergencyModule(context, environment, it) },
+    WatchAction.MACRO to { MacroModule(environment, it) },
+    WatchAction.OPEN_CAMERA to { CameraModule(context, environment, it) },
+    WatchAction.SLIDE_NEXT to { SlideModule(context, environment, PresentationRemote.get(context), true, it) },
+    WatchAction.SLIDE_PREVIOUS to { SlideModule(context, environment, PresentationRemote.get(context), false, it) },
 )
 
 fun installedModules(context: Context, environment: ModuleEnvironment, dials: DialController): List<WatchModule> =

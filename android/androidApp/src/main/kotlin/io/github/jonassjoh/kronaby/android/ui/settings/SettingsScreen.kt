@@ -29,6 +29,7 @@ import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
 import io.github.jonassjoh.kronaby.android.automation.AutomationPreferences
 import io.github.jonassjoh.kronaby.android.persistence.SettingsBackup
+import io.github.jonassjoh.kronaby.android.presentation.PresentationRemote
 import io.github.jonassjoh.kronaby.android.ui.designsystem.AppDesign
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
@@ -147,6 +148,7 @@ internal fun SettingsScreen(
     DesignSection()
     VibrationSection(model)
     PhoneAlertsSection(model)
+    PresentationSection()
     AutomationSection()
     BackupSection()
     CompanionSection(stringResource(R.string.settings_tools)) {
@@ -214,6 +216,55 @@ private fun AutomationSection() {
                 subtitle = stringResource(R.string.automation_token_new_description),
                 onClick = { token = preferences.regenerate() },
             )
+        }
+    }
+}
+
+@Composable
+private fun PresentationSection() {
+    val context = LocalContext.current
+    val remote = remember { PresentationRemote.get(context) }
+    val state by remote.state.collectAsStateWithLifecycle()
+    var showHosts by remember { mutableStateOf(false) }
+    CompanionSection(stringResource(R.string.presentation_heading)) {
+        if (!state.supported) {
+            Text(stringResource(R.string.presentation_unsupported))
+            return@CompanionSection
+        }
+        CompanionSwitchRow(
+            stringResource(R.string.presentation_enable),
+            stringResource(R.string.presentation_enable_description),
+            state.registered,
+        ) { if (it) remote.start() else remote.stop() }
+        if (state.registered) {
+            Text(
+                if (state.connected) {
+                    stringResource(R.string.presentation_connected, state.host.orEmpty())
+                } else {
+                    stringResource(R.string.presentation_waiting)
+                },
+            )
+            CompanionRow(stringResource(R.string.presentation_discoverable), onClick = {
+                runCatching {
+                    context.startActivity(
+                        Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
+                            .putExtra(android.bluetooth.BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 120),
+                    )
+                }
+            })
+            CompanionRow(stringResource(R.string.presentation_connect), onClick = { showHosts = !showHosts })
+            if (showHosts) {
+                remote.pairedHosts().forEach { device ->
+                    @android.annotation.SuppressLint("MissingPermission")
+                    val name = runCatching { device.name }.getOrNull() ?: device.address
+                    CompanionRow(name, onClick = {
+                        if (!remote.connect(device)) {
+                            Toast.makeText(context, R.string.presentation_connect_failed, Toast.LENGTH_SHORT).show()
+                        }
+                        showHosts = false
+                    })
+                }
+            }
         }
     }
 }

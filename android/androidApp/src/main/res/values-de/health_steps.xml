@@ -12,4 +12,5 @@
     <string name="health_permission_needed">Erst das Schreiben von Schritten in Health Connect erlauben.</string>
     <string name="health_failed">Senden an Health Connect fehlgeschlagen. Zugriff prüfen und erneut versuchen.</string>
     <string name="health_sent">An Health Connect gesendet.</string>
+    <string name="health_grant_manually">Auf der sich öffnenden Health-Connect-Seite „Schritte schreiben“ für diese App erlauben.</string>
 </resources>

@@ -303,8 +303,11 @@
     <string name="dial_fahrenheit">Fahrenheit (°F)</string>
     <string name="dial_scale">Skala des Zifferblatts</string>
     <string name="dial_minutes">Minutenstriche</string>
-    <string name="dial_hundred">Aufgedruckte Skala 0–100</string>
-    <string name="dial_temperature_scale_description">Beide Zeiger zeigen auf die gerundete Temperatur. Minutenskala: ein Strich pro Grad. Aufgedruckte Skala 0–100: zwei Grad pro Minutenstrich. Negative Werte laufen gegen den Uhrzeigersinn.</string>
+    <string name="dial_hundred">Aufgedruckte Skala 0–100 (100 bei Minute 50)</string>
+    <string name="dial_thirty">Aufgedruckte Skala 0–30 (volle Umdrehung)</string>
+    <string name="dial_twenty_four">24-Stunden-Zifferblatt</string>
+    <string name="dial_twenty_four_description">Für ein Hilfszifferblatt mit 0–24: Der Zeiger dreht sich einmal pro Tag. Gilt, wenn diese App die Zeiger stellt („Nur nach temporären Anzeigen“, temporäre Anzeigen).</string>
+    <string name="dial_temperature_scale_description">Beide Zeiger zeigen auf die gerundete Temperatur. Minutenskala: ein Strich pro Grad. Aufgedruckte Skala 0–100: zwei Grad pro Minutenstrich, 100 endet bei Minute 50 (bei der Apex dort, wo die 0–30-Skala 25 zeigt). Aufgedruckte Skala 0–30: 30 ist eine volle Umdrehung. Negative Werte laufen gegen den Uhrzeigersinn.</string>
     <string name="dial_rain_period">Vorhersagezeitraum</string>
     <string name="dial_next_hour">Nächste Stunde</string>
     <string name="dial_rest_of_day">Rest des Tages</string>

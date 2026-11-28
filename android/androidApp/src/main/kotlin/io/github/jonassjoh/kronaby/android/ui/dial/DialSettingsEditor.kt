@@ -152,6 +152,13 @@ internal fun DialSettingsEditor(
                     onChange(settings.copy(homeZone = it))
                 }
             }
+            CompanionSwitchRow(
+                stringResource(R.string.dial_twenty_four),
+                stringResource(R.string.dial_twenty_four_description),
+                checked = settings.twentyFourHour,
+                enabled = editable,
+                onChange = { onChange(settings.copy(twentyFourHour = it)) },
+            )
         }
         DialContent.TEMPERATURE -> {
             CompanionSwitchRow(
@@ -187,12 +194,10 @@ internal fun DialSettingsEditor(
                 TemperatureScale.entries,
                 {
                     stringResource(
-                        if (it ==
-                            TemperatureScale.MINUTES
-                        ) {
-                            R.string.dial_minutes
-                        } else {
-                            R.string.dial_hundred
+                        when (it) {
+                            TemperatureScale.MINUTES -> R.string.dial_minutes
+                            TemperatureScale.HUNDRED -> R.string.dial_hundred
+                            TemperatureScale.THIRTY -> R.string.dial_thirty
                         },
                     )
                 },

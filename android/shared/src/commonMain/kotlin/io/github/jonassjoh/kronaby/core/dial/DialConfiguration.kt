@@ -5,7 +5,9 @@ import kotlin.math.roundToInt
 
 enum class DialContent { TIME, WORLD_TIME, TEMPERATURE, SUN, RAIN, STEPS, PHONE_BATTERY, DATE, DAY_OF_WEEK, UV_INDEX }
 enum class TemperatureUnit { CELSIUS, FAHRENHEIT }
-enum class TemperatureScale { MINUTES, HUNDRED }
+
+// THIRTY: a 0–30 scale over the full turn, as printed on the Apex 43 mm right subdial (12° per degree).
+enum class TemperatureScale { MINUTES, HUNDRED, THIRTY }
 enum class RainPeriod { NEXT_HOUR, REST_OF_DAY }
 
 enum class UvPeriod { CURRENT_HOUR, DAILY_MAXIMUM }
@@ -46,6 +48,8 @@ data class DialSettings(
     val scale: TemperatureScale = TemperatureScale.MINUTES,
     val rainPeriod: RainPeriod = RainPeriod.NEXT_HOUR,
     val uvPeriod: UvPeriod = UvPeriod.CURRENT_HOUR,
+    // World time on a 24-hour subdial (one turn per day), e.g. the Apex 43 mm left subdial.
+    val twentyFourHour: Boolean = false,
 )
 
 data class DialConfiguration(
@@ -125,7 +129,13 @@ class TimeDialFeature(override val content: DialContent = DialContent.TIME) : Di
     init {
         require(content == DialContent.TIME || content == DialContent.WORLD_TIME)
     }
-    override fun render(settings: DialSettings, input: DialInput) = clockHands(input.hour, input.minute)
+    override fun render(settings: DialSettings, input: DialInput): HandAngles {
+        if (content == DialContent.WORLD_TIME && settings.twentyFourHour) {
+            val degrees = (input.hour * 60 + input.minute) / 4 % 360
+            return HandAngles(degrees, degrees)
+        }
+        return clockHands(input.hour, input.minute)
+    }
 }
 
 class TemperatureDialFeature : DialFeature {
@@ -133,8 +143,12 @@ class TemperatureDialFeature : DialFeature {
     override val usesWeather = true
     override fun render(settings: DialSettings, input: DialInput): HandAngles? {
         val value = temperatureValue(settings, input) ?: return null
-        // Minute scale spans 60; the printed 0–100 scale spans 120.
-        val divisor = if (settings.scale == TemperatureScale.MINUTES) 60 else 120
+        // Minute scale spans 60; the printed 0–100 scale spans 120 (100 at minute 50); 0–30 spans the full turn.
+        val divisor = when (settings.scale) {
+            TemperatureScale.MINUTES -> 60
+            TemperatureScale.HUNDRED -> 120
+            TemperatureScale.THIRTY -> 30
+        }
         val degrees = ((value.roundToInt() * 360 / divisor) % 360 + 360) % 360
         return HandAngles(degrees, degrees)
     }

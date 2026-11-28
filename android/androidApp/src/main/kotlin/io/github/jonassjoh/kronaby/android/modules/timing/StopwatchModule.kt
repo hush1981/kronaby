@@ -19,6 +19,7 @@ import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchFeedback
 import io.github.jonassjoh.kronaby.android.persistence.ModuleConfiguration
 import io.github.jonassjoh.kronaby.android.persistence.WatchActionStore
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.NumberStepper
 import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
 import io.github.jonassjoh.kronaby.core.actions.ModuleTask
@@ -31,7 +32,10 @@ import io.github.jonassjoh.kronaby.core.actions.displayTemporaryDial
 import io.github.jonassjoh.kronaby.core.actions.durationHands
 import io.github.jonassjoh.kronaby.core.connection.WatchSession
 import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Press = start (one pulse) / stop (two pulses). On stop the main hands show the time for a few seconds:
@@ -52,12 +56,14 @@ class StopwatchModule(
     private var running by mutableStateOf(false)
     private var lastResult by mutableLongStateOf(0L)
     private var seconds by mutableStateOf(DEFAULT_SHOW_SECONDS)
+    private var live by mutableStateOf(false)
     private val display = ModuleTask(environment.scope, environment.changed)
     override val working get() = display.active
 
     override fun load(store: WatchActionStore?) {
         seconds = store?.integer(SECONDS, DEFAULT_SHOW_SECONDS)?.coerceIn(TemporaryDialDuration.range)
             ?: DEFAULT_SHOW_SECONDS
+        live = store?.boolean(LIVE, false) ?: false
     }
 
     override fun bind(session: WatchSession) {
@@ -79,8 +85,29 @@ class StopwatchModule(
         val elapsed = result
         if (elapsed != null) lastResult = elapsed
         environment.scope.launch {
+            if (elapsed != null) display.cleanup()
             sendWatchFeedback(session, if (elapsed == null) 1 else 2, eligible = { target === session }, failed = {})
-            if (elapsed != null) show(session, elapsed)
+            if (elapsed != null) {
+                show(session, elapsed)
+            } else if (live) {
+                showLive(session)
+            }
+        }
+    }
+
+    /** Live: the hands follow the running time every second until the stopwatch stops (fork). */
+    private fun showLive(session: WatchSession) {
+        display.start {
+            try {
+                while (stopwatch.running) {
+                    if (!dials.showMainHands(durationHands(stopwatch.elapsed(SystemClock.elapsedRealtime())), action)) {
+                        break
+                    }
+                    delay(LIVE_STEP_MILLIS)
+                }
+            } finally {
+                withContext(NonCancellable) { if (target === session) dials.restore(action, cleanup = true) }
+            }
         }
     }
 
@@ -125,17 +152,28 @@ class StopwatchModule(
     @Composable
     override fun rememberEditor(): ModuleEditor {
         var duration by rememberSaveable { mutableStateOf(seconds) }
+        var liveDraft by rememberSaveable { mutableStateOf(live) }
         return object : ModuleEditor {
-            override val dirty = duration != seconds
+            override val dirty = duration != seconds || liveDraft != live
             override val valid = duration in TemporaryDialDuration.range
-            override val configuration = ModuleConfiguration { it.integer(SECONDS, duration) }
+            override val configuration = ModuleConfiguration {
+                it.integer(SECONDS, duration)
+                it.boolean(LIVE, liveDraft)
+            }
 
             override fun saved() {
                 seconds = duration
+                live = liveDraft
             }
 
             @Composable
             override fun Settings(editable: Boolean) {
+                CompanionSwitchRow(
+                    stringResource(R.string.timing_live),
+                    stringResource(R.string.timing_live_description),
+                    liveDraft,
+                    editable,
+                ) { liveDraft = it }
                 NumberStepper(stringResource(R.string.timing_show_seconds), duration, SHOW_RANGE, editable) {
                     duration = it
                 }
@@ -146,6 +184,8 @@ class StopwatchModule(
 
     private companion object {
         const val SECONDS = "stopwatch.show_seconds"
+        const val LIVE = "stopwatch.live"
+        const val LIVE_STEP_MILLIS = 1_000L
         const val DEFAULT_SHOW_SECONDS = 8
         val SHOW_RANGE = 3..60
     }

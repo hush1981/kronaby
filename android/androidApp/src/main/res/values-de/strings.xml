@@ -575,4 +575,6 @@
     <string name="dice_prefix">W</string>
     <string name="dice_guide">Bis W12 zeigen beide Zeiger auf die Ziffer; bei W20 auf den Minutenstrich (20 = Minute 20).</string>
     <string name="dice_last">Letzter Wurf: %1$d</string>
+    <string name="timing_live">Live auf der Uhr</string>
+    <string name="timing_live_description">Solange sie läuft, folgen die Zeiger jede Sekunde der Zeit (Stundenzeiger = Minuten, Minutenzeiger = Sekunden). Andere Anzeigen auf der Uhr warten, bis sie stoppt. Braucht etwas mehr Akku.</string>
 </resources>

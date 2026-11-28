@@ -1,6 +1,8 @@
 package io.github.jonassjoh.kronaby.android.ui.settings
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -9,6 +11,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -19,6 +24,7 @@ import io.github.jonassjoh.kronaby.android.BuildConfig
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
+import io.github.jonassjoh.kronaby.android.automation.AutomationPreferences
 import io.github.jonassjoh.kronaby.android.ui.designsystem.AppDesign
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
@@ -130,6 +136,7 @@ internal fun SettingsScreen(
         if (explanation == R.string.background_starts_on_reconnect) BluetoothSettingsRow()
     }
     DesignSection()
+    AutomationSection()
     CompanionSection(stringResource(R.string.settings_tools)) {
         CompanionRow(
             stringResource(R.string.diagnostics),
@@ -164,6 +171,38 @@ internal fun SettingsScreen(
             CompanionIcon(CompanionSymbol.CHEVRON)
         })
         SourceCodeRow()
+    }
+}
+
+@Composable
+private fun AutomationSection() {
+    val context = LocalContext.current
+    val preferences = remember { AutomationPreferences(context) }
+    var enabled by remember { mutableStateOf(preferences.enabled) }
+    var token by remember { mutableStateOf(preferences.token) }
+    val tokenLabel = stringResource(R.string.automation_token)
+    CompanionSection(stringResource(R.string.automation_heading)) {
+        CompanionSwitchRow(
+            stringResource(R.string.automation_enabled),
+            stringResource(R.string.automation_enabled_description),
+            enabled,
+        ) {
+            preferences.setEnabled(it)
+            enabled = it
+        }
+        if (enabled) {
+            CompanionRow(stringResource(R.string.automation_token), subtitle = token)
+            CompanionRow(stringResource(R.string.automation_token_copy), onClick = {
+                context.getSystemService(ClipboardManager::class.java)
+                    .setPrimaryClip(ClipData.newPlainText(tokenLabel, token))
+                Toast.makeText(context, R.string.automation_token_copied, Toast.LENGTH_SHORT).show()
+            })
+            CompanionRow(
+                stringResource(R.string.automation_token_new),
+                subtitle = stringResource(R.string.automation_token_new_description),
+                onClick = { token = preferences.regenerate() },
+            )
+        }
     }
 }
 

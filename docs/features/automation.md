@@ -1,0 +1,31 @@
+# Automation (Tasker, Automate, MacroDroid)
+
+Fork addition (hush1981/kronaby). Off by default: Settings → Automation (Tasker).
+
+## Watch → other apps
+
+Button module **Tasker / intent** sends the broadcast `de.paul42.kronaby.BUTTON` with extras
+`button` (`top`, `crown`, `bottom`), `gesture` (`press`, `double_press`, `long_press` …) and `copy` (module copy number).
+Tasker: Event → System → Intent Received, action `de.paul42.kronaby.BUTTON`. Any app can receive it.
+
+## Other apps → watch
+
+Send a broadcast with **Package `de.paul42.kronaby`** (needed: Android only delivers manifest broadcasts to a named package)
+and the extra `token` from the settings page. Extras may be text. Wrong token, Automation off or invalid extras: nothing
+happens and Diagnostics logs why. The watch must be connected.
+
+| Action | Extras |
+|---|---|
+| `de.paul42.kronaby.VIBRATE` | `pulses` 1–9 (default 1) |
+| `de.paul42.kronaby.WATCH_DND` | `enabled` true/false, optional `start`/`end` `HH:MM` (default: saved times). Saves watch quiet hours. |
+| `de.paul42.kronaby.SHOW` | `hour`/`minute` main-dial positions as minute marks 0–59 (0 = 12 o'clock), `value1`/`value2` 0–100 % on subdial 1/2, `seconds` 1–60 (default 10). Needs Temporary displays on the watch face. Unset main hands show the current time; writing `value2` also sets subdial 1 (`value1`, default 0). |
+| `de.paul42.kronaby.ALARM` | `slot` 1–8, `time` `HH:MM`, `days` `daily`/`weekdays`/`weekend`/`mon,tue,…`, `enabled` (default true). `enabled=false` keeps the slot but switches it off. |
+
+## Phone Do Not Disturb
+
+- Button module **Phone Do Not Disturb on / off**: toggles Android DND (priority only ↔ all). One pulse = on, two = off.
+  Needs Do Not Disturb access.
+- Watch quiet hours → **Follow phone Do Not Disturb**: phone DND on → watch `dnd` 00:00–23:59; off → saved quiet hours
+  (or off). Transient writes, retried for ~15 s while the watch is busy. Only while this app manages quiet hours.
+
+Unverified on hardware: everything above.

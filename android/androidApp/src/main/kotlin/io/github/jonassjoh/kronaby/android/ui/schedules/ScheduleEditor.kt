@@ -195,6 +195,12 @@ internal fun rememberWatchQuietEditor(controller: ScheduleController, host: LabS
             TimeSetting(stringResource(R.string.notification_quiet_start), start, editable) { start = it }
             TimeSetting(stringResource(R.string.notification_quiet_end), end, editable) { end = it }
             Text(stringResource(R.string.watch_quiet_description))
+            CompanionSwitchRow(
+                stringResource(R.string.watch_quiet_mirror),
+                stringResource(R.string.watch_quiet_mirror_description),
+                state.mirrorPhoneDnd,
+                host.hasSelectedWatch && !state.busy,
+            ) { controller.setMirrorPhoneDnd(it) }
             if (!dirty) {
                 CompanionRow(
                     stringResource(if (state.quietConfigured) R.string.watch_quiet_resend else R.string.schedule_send),

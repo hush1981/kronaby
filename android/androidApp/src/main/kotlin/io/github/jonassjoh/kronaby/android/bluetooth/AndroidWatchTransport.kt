@@ -46,6 +46,7 @@ class AndroidWatchTransport(
     private val callback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(client: BluetoothGatt, status: Int, newState: Int) {
             if (client !== gatt) return
+            log("GATT connection state $newState, status $status")
             if (status != BluetoothGatt.GATT_SUCCESS || newState == BluetoothProfile.STATE_DISCONNECTED) {
                 val reason = if (status == 5 || status == 15) {
                     context.getString(R.string.transport_auth_failed, status)
@@ -67,7 +68,9 @@ class AndroidWatchTransport(
         }
 
         override fun onServicesDiscovered(client: BluetoothGatt, status: Int) {
-            if (client === gatt) complete("services", status)
+            if (client !== gatt) return
+            log("Services discovered: status $status, ${client.services.size} services")
+            complete("services", status)
         }
 
         override fun onCharacteristicRead(
@@ -157,6 +160,7 @@ class AndroidWatchTransport(
 
     override suspend fun connect() {
         check(gatt == null) { "Transport already in use" }
+        log("GATT connect: bond state ${device.bondState}, type ${device.type}")
         operation("connect") {
             gatt =
                 device.connectGatt(
@@ -172,8 +176,11 @@ class AndroidWatchTransport(
         val client = checkNotNull(gatt)
         requestLargeMtu(client)
         operation("services") { client.discoverServices() }
-        val service = client.getService(UUID.fromString(WatchProtocol.SERVICE))
-            ?: error(context.getString(R.string.transport_service_missing))
+        val service = client.getService(UUID.fromString(WatchProtocol.SERVICE)) ?: run {
+            // Service UUIDs are public GATT metadata, not identifiers of the watch or the user.
+            log("Kronaby service missing; services: ${client.services.joinToString { it.uuid.toString() }}")
+            error(context.getString(R.string.transport_service_missing))
+        }
         command = service.getCharacteristic(UUID.fromString(WatchProtocol.COMMAND))
             ?: error(context.getString(R.string.transport_command_missing))
         val characteristic = checkNotNull(command)

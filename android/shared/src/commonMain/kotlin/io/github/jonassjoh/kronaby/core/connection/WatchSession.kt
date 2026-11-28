@@ -71,7 +71,8 @@ class WatchSession(
                     "Command map read from watch"
                 },
             )
-            CommandDiagnostics.lines(commands).forEach(log)
+            // A cached map is the one already logged when it was read; the diagnostics export appends it anyway.
+            if (!usedCachedCommands) CommandDiagnostics.lines(commands).forEach(log)
             val identification = cached?.identification?.also {
                 log("Using cached watch identification for this watch, model and firmware; ${it.status}")
             } ?: run {

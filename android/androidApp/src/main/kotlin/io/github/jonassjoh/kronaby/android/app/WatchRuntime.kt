@@ -216,7 +216,9 @@ class WatchRuntime(
                     backgroundPolicy.resetPresence()
                     backgroundRecovery.reset()
                     refreshBackgroundState()
-                    if (state.value.connection != SessionState.DISCONNECTED || state.value.busy) disconnectSession()
+                    if (state.value.connection != SessionState.DISCONNECTED || state.value.busy) {
+                        disconnectSession("Bluetooth turned off")
+                    }
                 }
             }
         }
@@ -349,6 +351,7 @@ class WatchRuntime(
         showHands = { watchFace.showMainHands(it, WatchAction.NOTIFICATION) },
         restoreHands = { watchFace.restore(WatchAction.NOTIFICATION) },
         ringingWithPermission = { phoneIsRinging(context) },
+        log = ::log,
         phoneDnd = {
             context.getSystemService(NotificationManager::class.java).currentInterruptionFilter !=
                 NotificationManager.INTERRUPTION_FILTER_ALL
@@ -1082,8 +1085,9 @@ class WatchRuntime(
             ensureBackgroundObservation()
             nudgeCompanionBinding()
             if (!reconnectPolicy.isForeground && !canRetainBackgroundConnection()) {
-                log("Setup finished while the app was closed; disconnecting until it is opened again")
-                runtimeScope.launch { disconnectSession() }
+                runtimeScope.launch {
+                    disconnectSession("setup finished while the app was closed; ${backgroundBlocker()}")
+                }
             }
         }
     }
@@ -1479,12 +1483,13 @@ class WatchRuntime(
             mutableState.update { current -> current.copy(reconnectOnOpen = false) }
             refreshBackgroundState()
         }
-        disconnectSession()
+        disconnectSession("requested in the app")
     }
 
-    private fun disconnectSession() {
+    private fun disconnectSession(reason: String) {
         if (disconnecting) return
         disconnecting = true
+        log("Disconnecting: $reason")
         schedules.disconnected()
         activity.disconnected()
         notifications.cancelPending()
@@ -1530,7 +1535,7 @@ class WatchRuntime(
         if (state.value.scanning || state.value.connection != SessionState.DISCONNECTED ||
             state.value.busy
         ) {
-            disconnectSession()
+            disconnectSession("app closed; ${backgroundBlocker()}")
         }
     }
 
@@ -1539,6 +1544,18 @@ class WatchRuntime(
             backgroundPolicy.shouldKeepConnection(
                 sessionOpen = session != null && state.value.connection != SessionState.DISCONNECTED && !disconnecting,
             )
+
+    /** Why the watch connection ends when the app leaves the screen; for the log. */
+    private fun backgroundBlocker(): String = when {
+        !companionManager.supported -> "this Android has no companion-device support"
+        rememberedWatch == null -> "no saved watch"
+        !backgroundPolicy.enabled -> "\"Keep connected in the background\" is off"
+        !backgroundPolicy.associated ->
+            "Android's background permission (companion association) for this watch is missing"
+        rememberedWatch?.reconnectOnOpen != true -> "reconnect is paused"
+        !BluetoothPermissions.canConnect(context) -> "Bluetooth permission missing"
+        else -> "no open connection to keep"
+    }
 
     fun backgroundAssociationRequest(): AssociationRequest? {
         if (!companionManager.supported || rememberedWatch == null) {
@@ -1571,10 +1588,14 @@ class WatchRuntime(
     }
 
     fun completeBackgroundSetup() {
-        if (!enableBackgroundIfAssociated()) backgroundSetupFailed()
+        if (!enableBackgroundIfAssociated()) backgroundSetupFailed("Android reports no association for this watch")
     }
 
-    fun backgroundSetupFailed() = report(context.getString(R.string.background_setup_failed))
+    /** [reason] goes to the log only: Android's own wording or an exception name, never an identifier. */
+    fun backgroundSetupFailed(reason: String) {
+        log("Background setup failed: $reason")
+        report(context.getString(R.string.background_setup_failed))
+    }
 
     fun setBackgroundEnabled(enabled: Boolean) {
         refreshBackgroundState()
@@ -1592,14 +1613,14 @@ class WatchRuntime(
                 stopBackgroundObservation()
             }
             refreshBackgroundState()
-            if (!reconnectPolicy.isForeground) disconnectSession()
+            if (!reconnectPolicy.isForeground) disconnectSession("background setting could not be saved")
             report(context.getString(R.string.background_save_failed))
             return
         }
         if (enabled) ensureBackgroundObservation() else stopBackgroundObservation()
         refreshBackgroundState()
         if (enabled) nudgeCompanionBinding()
-        if (!enabled && !reconnectPolicy.isForeground) disconnectSession()
+        if (!enabled && !reconnectPolicy.isForeground) disconnectSession("background connection turned off")
     }
 
     private fun refreshBackgroundState() {
@@ -1636,10 +1657,10 @@ class WatchRuntime(
             observedAddress = saved.address
             log("Companion presence observation enabled; identifier omitted")
             refreshBackgroundState()
-        } catch (_: Exception) {
+        } catch (error: Exception) {
             observedAddress = null
             refreshBackgroundState()
-            backgroundSetupFailed()
+            backgroundSetupFailed("presence observation not started: ${error.javaClass.simpleName}")
         }
     }
 
@@ -1704,7 +1725,9 @@ class WatchRuntime(
         observedAddress = null
         refreshBackgroundState()
         log("Android unbound the companion service")
-        if (!reconnectPolicy.isForeground && !canRetainBackgroundConnection()) disconnectSession()
+        if (!reconnectPolicy.isForeground && !canRetainBackgroundConnection()) {
+            disconnectSession("Android unbound the companion service; ${backgroundBlocker()}")
+        }
     }
 
     private fun report(message: String) {
@@ -1735,7 +1758,7 @@ class WatchRuntime(
             SessionState.DISCOVERING_COMMANDS,
             SessionState.READING_IDENTIFICATION,
         )
-        const val LOG_LIMIT = 300
+        const val LOG_LIMIT = 1000
         const val MAX_TITLE_LENGTH = 40
         const val VIBRATOR_SLOTS = 3
         const val WATCH_ALARM_SNOOZED = 3

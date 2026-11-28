@@ -154,10 +154,20 @@ data class NotificationEvent(
     override fun toString(): String = "NotificationEvent(redacted)"
 }
 
+/** Why a notification from a selected app was not forwarded; never carries anything about the notification. */
+enum class NotificationSkip { PHONE_DND, QUIET_HOURS, SILENT, TEXT_FILTER, NOT_READY, TOO_SOON }
+
 /** Main-thread policy: no queue, no replay, bounded duplicate history and a monotonic flood limit. */
 class NotificationPolicy(private val ownPackage: String) {
     private val recent = linkedMapOf<String, Long>()
     private var lastAccepted: Long? = null
+
+    /**
+     * Set by [select] when it turns down a notification the user would expect on the watch: a new one from a
+     * selected app with forwarding on. Null after an accepted one and for everything that is never forwarded.
+     */
+    var skipped: NotificationSkip? = null
+        private set
 
     fun remember(event: NotificationEvent) {
         val latest = maxOf(recent[event.key] ?: Long.MIN_VALUE, event.postedAt)
@@ -173,6 +183,7 @@ class NotificationPolicy(private val ownPackage: String) {
     fun reset() {
         recent.clear()
         lastAccepted = null
+        skipped = null
     }
 
     fun select(
@@ -184,24 +195,33 @@ class NotificationPolicy(private val ownPackage: String) {
         phoneDnd: Boolean,
         ready: Boolean,
     ): Int? {
+        skipped = null
         val previous = recent[event.key]
         remember(event)
         if (previous != null && (event.postedAt <= previous || event.onlyAlertOnce)) return null
-        if (!ready || !settings.permits(minute, isoDayOfWeek, phoneDnd)) return null
         if (event.packageName == ownPackage || event.ongoing || event.groupSummary || event.localOnly ||
             event.suspended
         ) {
             return null
         }
-        if (event.silent && !settings.includeSilent) return null
         val pulses = settings.apps[event.packageName] ?: return null
+        if (!settings.enabled) return null
+        if (settings.followPhoneDnd && phoneDnd) return skip(NotificationSkip.PHONE_DND)
+        if (settings.quietHours.contains(minute, isoDayOfWeek)) return skip(NotificationSkip.QUIET_HOURS)
+        if (event.silent && !settings.includeSilent) return skip(NotificationSkip.SILENT)
         val filter = settings.textFilters[event.packageName]
-        if (filter != null && !filter.empty && !filter.allows(event.text)) return null
+        if (filter != null && !filter.empty && !filter.allows(event.text)) return skip(NotificationSkip.TEXT_FILTER)
+        if (!ready) return skip(NotificationSkip.NOT_READY)
         val last = lastAccepted
-        if (last != null && elapsedMillis - last < MIN_INTERVAL_MILLIS) return null
+        if (last != null && elapsedMillis - last < MIN_INTERVAL_MILLIS) return skip(NotificationSkip.TOO_SOON)
         // Reserve before attempting a write: an uncertain BLE outcome must never cause a retry.
         lastAccepted = elapsedMillis
         return pulses
+    }
+
+    private fun skip(reason: NotificationSkip): Int? {
+        skipped = reason
+        return null
     }
 
     companion object {

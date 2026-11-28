@@ -10,7 +10,7 @@ import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.core.notifications.NotificationEvent
 
 /**
- * Never logs notification metadata. Extras are read only for apps with person rules (title and conversation title,
+ * Never logs notification metadata (the relay logs only why something was not forwarded, without naming it). Extras are read only for apps with person rules (title and conversation title,
  * to match a sender); nothing else. Android invokes callbacks on Main (API 24+).
  */
 class WatchNotificationListener : NotificationListenerService() {

@@ -271,7 +271,14 @@ fun KronabyScreen(
                             )
                         },
                     )
-                    Destination.NOTIFICATIONS -> NotificationsScreen(model.notifications, header)
+                    Destination.NOTIFICATIONS -> NotificationsScreen(
+                        model.notifications,
+                        header,
+                        // Fork: without the background connection nothing arrives once the app leaves the screen.
+                        foregroundOnly = state.backgroundSupported && state.hasRememberedWatch &&
+                            !(state.backgroundEnabled && state.backgroundAssociated),
+                        onBackgroundSetup = { onBackgroundChange(true) },
+                    )
                     else -> key(destination) {
                         val pageKey = if (destination ==
                             Destination.MODULE

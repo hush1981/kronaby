@@ -39,6 +39,18 @@ class WatchActionStore internal constructor(
         .putStringSet(ASSIGNMENTS, AssignmentCodec.encode(assignments))
         .remove(TRIGGER_BUTTON).remove(TRIGGER_GESTURE).remove(ACTION).apply()
 
+    // Fork: button profiles and the active one, per watch.
+    fun profiles(): List<io.github.jonassjoh.kronaby.core.profiles.ButtonProfile> =
+        ProfileCodec.decode(preferences.getString(PROFILES, "").orEmpty())
+
+    fun saveProfiles(profiles: List<io.github.jonassjoh.kronaby.core.profiles.ButtonProfile>, active: String?) {
+        preferences.edit().putString(PROFILES, ProfileCodec.encode(profiles)).apply {
+            if (active == null) remove(ACTIVE_PROFILE) else putString(ACTIVE_PROFILE, active)
+        }.apply()
+    }
+
+    fun activeProfile(): String? = preferences.getString(ACTIVE_PROFILE, null)
+
     fun moduleEnablement(): ModuleEnablement {
         val disabled = preferences.getStringSet(DISABLED_MODULES, emptySet()).orEmpty()
         return ModuleEnablement(disabled.mapNotNull { runCatching { WatchAction.valueOf(it) }.getOrNull() }.toSet())
@@ -186,6 +198,8 @@ class WatchActionStore internal constructor(
     }
 
     private companion object {
+        private const val PROFILES = "profiles.v1"
+        private const val ACTIVE_PROFILE = "profiles.active"
         fun digest(deviceKey: String): String = MessageDigest.getInstance("SHA-256").digest(deviceKey.toByteArray())
             .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 

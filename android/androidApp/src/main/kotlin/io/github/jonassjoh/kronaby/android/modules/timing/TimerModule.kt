@@ -18,6 +18,7 @@ import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchFeedback
 import io.github.jonassjoh.kronaby.android.persistence.ModuleConfiguration
 import io.github.jonassjoh.kronaby.android.persistence.WatchActionStore
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.NumberStepper
 import io.github.jonassjoh.kronaby.android.ui.dial.DialChoice
 import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
@@ -34,8 +35,10 @@ import io.github.jonassjoh.kronaby.core.actions.durationHands
 import io.github.jonassjoh.kronaby.core.connection.WatchSession
 import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Press = start (one pulse). While running, a press shows the remaining time on the hands or cancels (two pulses),
@@ -58,6 +61,7 @@ class TimerModule(
     private var minutes by mutableStateOf(TimerDuration.DEFAULT_MINUTES)
     private var seconds by mutableStateOf(DEFAULT_SHOW_SECONDS)
     private var pressAction by mutableStateOf(TimerPressAction.SHOW_REMAINING)
+    private var live by mutableStateOf(false)
     private val display = ModuleTask(environment.scope, environment.changed)
     override val working get() = display.active
 
@@ -67,6 +71,7 @@ class TimerModule(
         seconds = store?.integer(SECONDS, DEFAULT_SHOW_SECONDS)?.coerceIn(SHOW_RANGE) ?: DEFAULT_SHOW_SECONDS
         pressAction = store?.string(PRESS)?.let { name -> TimerPressAction.entries.firstOrNull { it.name == name } }
             ?: TimerPressAction.SHOW_REMAINING
+        live = store?.boolean(LIVE, false) ?: false
     }
 
     override fun bind(session: WatchSession) {
@@ -84,6 +89,13 @@ class TimerModule(
         if (!countdown.running) {
             start(now)
             pulse(session, 1)
+            if (live) showLive(session)
+            return
+        }
+        if (live && display.active) {
+            // With the live display a press always cancels: the remaining time is already on the hands.
+            cancelTimer()
+            pulse(session, 2)
             return
         }
         when (pressAction) {
@@ -104,6 +116,7 @@ class TimerModule(
             delay(duration)
             countdown.cancel()
             running = false
+            display.cleanup()
             val session = target
             if (session == null || environment.disconnecting()) {
                 environment.report(context.getString(R.string.timer_done_disconnected))
@@ -120,6 +133,22 @@ class TimerModule(
         countdownJob?.cancel()
         countdown.cancel()
         running = false
+        display.cancel()
+    }
+
+    /** Live: the hands count down every second until the timer ends or is cancelled. */
+    private fun showLive(session: WatchSession) {
+        display.start {
+            try {
+                while (countdown.running) {
+                    val remaining = countdown.remaining(SystemClock.elapsedRealtime()) ?: break
+                    if (!dials.showMainHands(durationHands(remaining), action)) break
+                    delay(LIVE_STEP_MILLIS)
+                }
+            } finally {
+                withContext(NonCancellable) { if (target === session) dials.restore(action, cleanup = true) }
+            }
+        }
     }
 
     private fun pulse(session: WatchSession, count: Int) {
@@ -164,19 +193,22 @@ class TimerModule(
         var length by rememberSaveable { mutableStateOf(minutes) }
         var show by rememberSaveable { mutableStateOf(seconds) }
         var press by rememberSaveable { mutableStateOf(pressAction) }
+        var liveDraft by rememberSaveable { mutableStateOf(live) }
         return object : ModuleEditor {
-            override val dirty = length != minutes || show != seconds || press != pressAction
+            override val dirty = length != minutes || show != seconds || press != pressAction || liveDraft != live
             override val valid = length in TimerDuration.minutes && show in SHOW_RANGE
             override val configuration = ModuleConfiguration {
                 it.integer(MINUTES, length)
                 it.integer(SECONDS, show)
                 it.string(PRESS, press.name)
+                it.boolean(LIVE, liveDraft)
             }
 
             override fun saved() {
                 minutes = length
                 seconds = show
                 pressAction = press
+                live = liveDraft
             }
 
             @Composable
@@ -199,6 +231,12 @@ class TimerModule(
                     editable,
                     { press = it },
                 )
+                CompanionSwitchRow(
+                    stringResource(R.string.timing_live),
+                    stringResource(R.string.timing_live_description),
+                    liveDraft,
+                    editable,
+                ) { liveDraft = it }
                 NumberStepper(stringResource(R.string.timing_show_seconds), show, SHOW_RANGE, editable) { show = it }
                 Text(stringResource(R.string.timing_hands_guide))
             }
@@ -209,6 +247,8 @@ class TimerModule(
         const val MINUTES = "timer.minutes"
         const val SECONDS = "timer.show_seconds"
         const val PRESS = "timer.press"
+        const val LIVE = "timer.live"
+        const val LIVE_STEP_MILLIS = 1_000L
         const val DEFAULT_SHOW_SECONDS = 8
         val SHOW_RANGE = 3..60
         const val MILLIS_PER_MINUTE = 60_000L

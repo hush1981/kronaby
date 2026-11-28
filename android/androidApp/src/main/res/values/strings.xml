@@ -575,4 +575,6 @@
     <string name="dice_prefix">d</string>
     <string name="dice_guide">Up to d12 both hands point to the dial number; for d20 they point to the minute mark (20 = minute 20).</string>
     <string name="dice_last">Last roll: %1$d</string>
+    <string name="timing_live">Live on the watch</string>
+    <string name="timing_live_description">While running, the hands follow the time every second (hour hand = minutes, minute hand = seconds). Other watch displays wait until it stops. Uses a little more battery.</string>
 </resources>

@@ -33,7 +33,19 @@ data class SavedWatch(val address: String, val name: String = "") {
 
 /** One private catalogue; selecting/forgetting never touches the per-watch configuration stores. */
 class RememberedWatchStore internal constructor(private val preferences: SharedPreferences) {
-    constructor(context: Context) : this(context.getSharedPreferences("remembered-watch", Context.MODE_PRIVATE))
+    constructor(context: Context, slot: Int = 0) : this(
+        // Every simultaneously connected watch slot keeps its own catalogue and selection.
+        context.getSharedPreferences(
+            if (slot ==
+                0
+            ) {
+                "remembered-watch"
+            } else {
+                "remembered-watch-$slot"
+            },
+            Context.MODE_PRIVATE,
+        ),
+    )
 
     private var entries: List<SavedWatch> = readEntries()
     private var selected = readSelection()?.takeIf { candidate -> entries.any { it.address == candidate.address } }

@@ -41,7 +41,9 @@ class PhoneAlerts(
     private val pulseWatch: (Int) -> Unit,
 ) {
     private val preferences = context.getSharedPreferences("phone-alerts", Context.MODE_PRIVATE)
-    private val mutableSettings = MutableStateFlow(
+
+    // Shared by all watch slots, like the preferences file behind it.
+    private val mutableSettings = sharedSettings ?: MutableStateFlow(
         PhoneAlertSettings(
             preferences.getBoolean("left_behind", false),
             preferences.getBoolean("low_battery", false),
@@ -50,7 +52,7 @@ class PhoneAlerts(
             preferences.getInt("chime_from", 8).coerceIn(HOURS),
             preferences.getInt("chime_to", 22).coerceIn(HOURS),
         ),
-    )
+    ).also { sharedSettings = it }
     val settings = mutableSettings.asStateFlow()
     private var armed = false
     private var lossJob: Job? = null
@@ -178,6 +180,7 @@ class PhoneAlerts(
     }
 
     companion object {
+        private var sharedSettings: MutableStateFlow<PhoneAlertSettings>? = null
         val THRESHOLDS = 5..50
         val HOURS = 0..23
         private const val CHIME_PULSES = 1

@@ -29,6 +29,8 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 
 class MainActivity : ComponentActivity() {
+    // Every watch slot follows the app's foreground state, not only the one on screen.
+    private val allRuntimes get() = (application as KronabyApplication).runtimes
     private lateinit var model: WatchRuntime
     private val companionConsent = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
         if (it.resultCode == RESULT_OK) model.completeBackgroundSetup() else model.backgroundSetupFailed()
@@ -135,13 +137,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (Build.VERSION.SDK_INT < 29) model.onForeground()
+        if (Build.VERSION.SDK_INT < 29) allRuntimes.forEach { it.onForeground() }
     }
 
     // Only leaving the app counts as background. System dialogs (permissions, companion consent) pause the
     // activity but keep it visible, and must not drop the watch connection.
     override fun onStop() {
-        if (!isChangingConfigurations) model.stopForBackground()
+        if (!isChangingConfigurations) allRuntimes.forEach { it.stopForBackground() }
         super.onStop()
     }
 
@@ -149,7 +151,7 @@ class MainActivity : ComponentActivity() {
     override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
         super.onTopResumedActivityChanged(isTopResumedActivity)
         if (!::model.isInitialized) return
-        if (isTopResumedActivity) model.onForeground()
+        if (isTopResumedActivity) allRuntimes.forEach { it.onForeground() }
     }
 
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")

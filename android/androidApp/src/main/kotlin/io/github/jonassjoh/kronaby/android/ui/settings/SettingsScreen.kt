@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.BuildConfig
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.alerts.PhoneAlerts
+import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
 import io.github.jonassjoh.kronaby.android.automation.AutomationPreferences
@@ -64,6 +65,7 @@ internal fun SettingsScreen(
 ) {
     val recovery by model.backgroundRecovery.state.collectAsStateWithLifecycle()
     PageTitle(stringResource(R.string.section_settings))
+    WatchSlotsSection(model)
     CompanionSection(stringResource(R.string.saved_watches_title)) {
         state.savedWatches.forEach { watch ->
             CompanionRow(
@@ -216,6 +218,50 @@ private fun AutomationSection() {
                 subtitle = stringResource(R.string.automation_token_new_description),
                 onClick = { token = preferences.regenerate() },
             )
+        }
+    }
+}
+
+/** Several watches at once. Each slot is its own connection with its own buttons and dials. */
+@Composable
+private fun WatchSlotsSection(current: WatchRuntime) {
+    val context = LocalContext.current
+    val app = context.applicationContext as KronabyApplication
+    fun reopen() {
+        (context as? android.app.Activity)?.recreate()
+    }
+    CompanionSection(stringResource(R.string.multi_watch_heading)) {
+        app.runtimes.forEach { runtime ->
+            val slotState by runtime.state.collectAsStateWithLifecycle()
+            val name = slotState.savedWatches.firstOrNull { it.address == runtime.currentAddress }?.name
+                ?.takeIf { it.isNotBlank() } ?: stringResource(R.string.multi_watch_slot, runtime.slot + 1)
+            CompanionRow(
+                name,
+                subtitle = connectionLabel(slotState.connection) +
+                    if (runtime === current) " · " + stringResource(R.string.multi_watch_shown) else "",
+                onClick = {
+                    if (runtime !== current) {
+                        app.selectSlot(runtime.slot)
+                        reopen()
+                    }
+                },
+                trailing = { if (runtime === current) CompanionIcon(CompanionSymbol.CHECK) },
+            )
+        }
+        if (app.runtimes.size < KronabyApplication.MAX_SLOTS) {
+            CompanionRow(
+                stringResource(R.string.multi_watch_add),
+                subtitle = stringResource(R.string.multi_watch_add_description),
+                onClick = {
+                    if (app.addSlot() != null) reopen()
+                },
+                trailing = { CompanionIcon(CompanionSymbol.PLUS) },
+            )
+        }
+        if (app.runtimes.size > 1) {
+            CompanionRow(stringResource(R.string.multi_watch_remove), onClick = {
+                if (app.removeLastSlot()) reopen()
+            })
         }
     }
 }

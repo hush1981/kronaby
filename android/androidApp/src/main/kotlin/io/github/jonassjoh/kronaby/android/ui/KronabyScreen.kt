@@ -233,7 +233,10 @@ fun KronabyScreen(
                                 destination = Destination.NOTICE
                             }
                             Destination.NOTICE -> NoticeScreen(notice)
-                            Destination.LOST_WATCH -> LostWatchScreen(model.lostWatch)
+                            Destination.LOST_WATCH -> LostWatchScreen(
+                                model.lostWatch,
+                                model.phoneLocation::backgroundPermitted,
+                            )
                             Destination.HEALTH_STEPS -> HealthStepsScreen(model)
                             Destination.WATCH_DETAIL -> WatchDetailScreen(
                                 model,

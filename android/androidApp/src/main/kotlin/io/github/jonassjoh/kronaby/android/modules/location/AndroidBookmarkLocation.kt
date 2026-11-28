@@ -19,6 +19,9 @@ internal class AndroidBookmarkLocation(private val context: Context) {
     fun permitted(): Boolean = granted(Manifest.permission.ACCESS_COARSE_LOCATION) ||
         granted(Manifest.permission.ACCESS_FINE_LOCATION)
 
+    /** "Allow all the time": lets the lost-watch capture run while the app is closed. */
+    fun backgroundPermitted(): Boolean = permitted() && granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+
     private fun granted(permission: String) = ContextCompat.checkSelfPermission(context, permission) ==
         PackageManager.PERMISSION_GRANTED
 

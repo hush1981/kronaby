@@ -19,8 +19,10 @@ data class DialCapabilities(
          */
         fun forModel(model: String?): DialCapabilities? = when {
             model == null -> null
+            // remote_data is advertised by the Apex and used by the official app for weather/battery hands.
             model.startsWith("A1003") -> DialCapabilities(
                 faceCount = 3,
+                remoteDataFix = true,
                 hundredScaleDials = setOf(1),
                 weekdayScaleDials = setOf(2),
                 handCounts = listOf(2, 1, 1),

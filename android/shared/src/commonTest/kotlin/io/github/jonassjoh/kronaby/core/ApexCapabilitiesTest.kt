@@ -12,6 +12,7 @@ class ApexCapabilitiesTest {
         assertEquals(3, apex?.faceCount)
         assertEquals(setOf(1), apex?.hundredScaleDials)
         assertEquals(setOf(2), apex?.weekdayScaleDials)
+        assertEquals(true, apex?.remoteDataFix)
         assertNull(DialCapabilities.forModel("A1000-1600"))
         assertNull(DialCapabilities.forModel(null))
     }

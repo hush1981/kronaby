@@ -34,7 +34,11 @@ internal fun HealthStepsScreen(model: WatchRuntime) {
         return
     }
     CompanionRow(stringResource(R.string.health_allow), onClick = {
-        permission.launch(arrayOf(AndroidHealthSteps.WRITE_STEPS))
+        try {
+            permission.launch(arrayOf(AndroidHealthSteps.WRITE_STEPS))
+        } catch (_: RuntimeException) {
+            Toast.makeText(context, R.string.health_unavailable, Toast.LENGTH_SHORT).show()
+        }
     })
     CompanionRow(stringResource(R.string.health_manage), onClick = {
         if (Build.VERSION.SDK_INT >= 34) {

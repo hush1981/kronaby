@@ -179,7 +179,11 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
             ) {
                 relay.configure(settings.copy(includeSilent = it))
             }
-            CompanionSwitchRow(stringResource(R.string.notification_quiet_hours), "", settings.quietHours.enabled) {
+            CompanionSwitchRow(
+                stringResource(R.string.notification_quiet_hours),
+                stringResource(R.string.notification_quiet_explanation),
+                settings.quietHours.enabled,
+            ) {
                 relay.configure(settings.copy(quietHours = settings.quietHours.copy(enabled = it)))
             }
             NumberStepper(

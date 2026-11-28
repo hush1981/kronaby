@@ -231,6 +231,7 @@
     <string name="notification_follow_dnd">Follow phone Do Not Disturb</string>
     <string name="notification_include_silent">Include low-priority notifications</string>
     <string name="notification_quiet_hours">Quiet hours</string>
+    <string name="notification_quiet_explanation">Phone-side filter: during these times, and while the phone is in Do Not Disturb if that switch is on, this app does not forward notifications or calls to the watch. The watch’s own quiet hours (Settings → Watch quiet hours) are stored on the watch and cover its built-in alerts.</string>
     <string name="notification_forward_calls">Forward incoming calls</string>
     <string name="notification_calls_description">Repeats while ringing, up to 90 seconds</string>
     <string name="notification_phone_required">Allow phone state access</string>
@@ -382,7 +383,7 @@
     <string name="activity_refresh">Read steps now</string>
     <string name="watch_quiet_title">Watch quiet hours</string>
     <string name="watch_quiet_enabled">Enable watch quiet hours</string>
-    <string name="watch_quiet_description">Runs daily on the watch, separate from notification quiet hours.</string>
+    <string name="watch_quiet_description">Stored on the watch itself and works without the phone: the watch stays still for its own alerts (alarm-style alerts, Get moving, step goal, and alerts from the official app). Notifications forwarded by this app are controlled separately under Notifications → Quiet hours.</string>
     <string name="watch_quiet_resend">Send watch quiet hours again</string>
     <string name="habit_title">Habit tracker</string>
     <string name="habit_description">Record a completion with each press and follow a daily goal.</string>
@@ -407,6 +408,7 @@
     <string name="bookmark_none">No saved place yet.</string>
     <string name="calibration_title">Hand calibration</string>
     <string name="calibration_description">Start calibration, select each hand and align it to 12. Adjustments apply immediately; ending does not undo them. Calibration ends when you leave or after two minutes without adjustments.</string>
+    <string name="calibration_start_busy">The watch is busy with another action (watch face, notification or schedule). Try again in a few seconds.</string>
     <string name="calibration_unavailable">Connect a supported hybrid watch with a reported hand layout to calibrate.</string>
     <string name="calibration_start">Start calibration</string>
     <string name="calibration_end">End calibration</string>

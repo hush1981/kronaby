@@ -59,6 +59,7 @@ class WatchSession(
             mutableState.value = SessionState.DISCOVERING_COMMANDS
             usedCachedCommands = cached != null
             commands = cached?.commands?.toMap() ?: discoverCommands()
+            replayEarlyEvents()
             buildInformationFields = cached?.buildInformationFields?.toMap()
             log(
                 if (usedCachedCommands) {
@@ -288,11 +289,37 @@ class WatchSession(
         decode(id, response)
     }
 
+    // The Apex reports its battery level ({error: 22}) once, right after connecting and before the command map is
+    // known. Keep such early events and evaluate them once IDs can be resolved.
+    private val earlyEvents = mutableListOf<Map<*, *>>()
+
+    private fun replayEarlyEvents() {
+        val pending = earlyEvents.toList()
+        earlyEvents.clear()
+        pending.forEach(::updateBattery)
+    }
+
+    private fun updateBattery(envelope: Map<*, *>?) {
+        for (command in listOf(WatchCommand.BATTERY, WatchCommand.ERROR)) {
+            val id = commandId(command)?.toLong() ?: continue
+            if (envelope?.containsKey(id) == true) {
+                val updated = battery.updated(command, envelope[id])
+                if (updated != battery) {
+                    battery = updated
+                    onBatteryChanged?.invoke(updated)
+                }
+            }
+        }
+    }
+
     fun onEvent(bytes: ByteArray) {
         log("RX event: ${bytes.toHex()}")
         runCatching { MessagePack.decode(bytes) }.fold(
             onSuccess = { event ->
                 val envelope = event as? Map<*, *>
+                if (commands.isEmpty() && envelope != null && earlyEvents.size < MAX_EARLY_EVENTS) {
+                    earlyEvents += envelope
+                }
                 for (command in listOf(WatchCommand.BATTERY, WatchCommand.ERROR)) {
                     val id = commandId(command)?.toLong() ?: continue
                     if (envelope?.containsKey(id) == true) {
@@ -329,6 +356,7 @@ class WatchSession(
         battery = WatchBattery()
         onBatteryChanged?.invoke(battery)
         commands = emptyMap()
+        earlyEvents.clear()
         compatibility = null
         dialCapabilities = DialCapabilities()
         usedCachedCommands = false
@@ -337,6 +365,8 @@ class WatchSession(
     }
 
     private companion object {
+        const val MAX_EARLY_EVENTS = 8
+
         // Diagnostic timeout policy, not a firmware-defined duration.
         const val COMMAND_MAP_TIMEOUT_MILLIS = 120_000L
         const val READ_ONLY_QUERY_ATTEMPTS = 3

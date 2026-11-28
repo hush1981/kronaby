@@ -21,7 +21,7 @@ import io.github.jonassjoh.kronaby.core.connection.WatchTransport
 import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 
 /** Called on the main dispatcher after runtime permission checks; callbacks use that same looper. */
@@ -129,7 +129,12 @@ class AndroidWatchTransport(
         }
     }
 
-    private suspend fun operation(key: String, start: () -> Boolean): ByteArray {
+    private suspend fun operation(
+        key: String,
+        timeoutMillis: Long = OPERATION_TIMEOUT_MILLIS,
+        closeOnTimeout: Boolean = true,
+        start: () -> Boolean,
+    ): ByteArray {
         check(Looper.myLooper() == Looper.getMainLooper()) { "GATT operations require the main dispatcher" }
         check(pending == null) { "Another GATT operation is in progress" }
         val result = CompletableDeferred<ByteArray>()
@@ -146,7 +151,13 @@ class AndroidWatchTransport(
                 check(gatt != null) { "Disconnected" }
                 attempt++
             }
-            return withTimeout(30_000) { result.await() }
+            return withTimeoutOrNull(timeoutMillis) { result.await() } ?: run {
+                // A timeout must not surface as a CancellationException: callers would treat it as a silent cancel.
+                if (closeOnTimeout) closeWithError("GATT $key timed out")
+                throw GattTimeoutException("GATT $key timed out after ${timeoutMillis / 1000} s")
+            }
+        } catch (error: GattTimeoutException) {
+            throw error
         } catch (error: Throwable) {
             // A late callback cannot be allowed to complete a subsequent operation. An error status is the final
             // callback, so the link stays open and the caller may retry.
@@ -204,10 +215,14 @@ class AndroidWatchTransport(
      */
     private suspend fun requestLargeMtu(client: BluetoothGatt) {
         try {
-            operation("mtu") { client.requestMtu(MAX_MTU) }
+            // Android 14+ may already have negotiated the MTU for the shared link; Android 17 then sends no
+            // onMtuChanged at all (seen on a Kronaby Apex). Wait briefly and carry on with the link intact.
+            operation("mtu", MTU_TIMEOUT_MILLIS, closeOnTimeout = false) { client.requestMtu(MAX_MTU) }
             log("MTU: $negotiatedMtu")
         } catch (error: GattStatusException) {
             log("Larger MTU unavailable (${error.message}); long responses use several reads")
+        } catch (error: GattTimeoutException) {
+            log("No MTU reply within ${MTU_TIMEOUT_MILLIS / 1000} s; continuing with the current MTU")
         }
     }
 
@@ -301,5 +316,10 @@ class AndroidWatchTransport(
 
         // Largest MTU Android accepts; a full 512-byte attribute value fits in one read.
         const val MAX_MTU = 517
+        const val OPERATION_TIMEOUT_MILLIS = 30_000L
+        const val MTU_TIMEOUT_MILLIS = 5_000L
     }
 }
+
+/** A GATT request got no callback in time. Not a CancellationException, so callers report it. */
+internal class GattTimeoutException(message: String) : IllegalStateException(message)

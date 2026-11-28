@@ -544,4 +544,10 @@
     <string name="vibration_heading">Vibration</string>
     <string name="vibration_stronger">Stronger vibrations</string>
     <string name="vibration_stronger_description">Longer pulses for this app’s notifications and feedback, and the official “Stronger” patterns for the watch’s own alerts. Written to the watch once you change this switch.</string>
+    <string name="action_cycle_dial">Switch dial</string>
+    <string name="action_cycle_dial_description">Each press switches a dial to the next content of your list and keeps it there. The watch pulses once for the first content, twice for the second, and so on.</string>
+    <string name="cycle_dial_contents">Contents to cycle through (in this order)</string>
+    <string name="cycle_dial_guide">Weather, temperature, phone battery and a second time zone need Watch face control “Managed by this app”. In “Only after temporary displays”, only content the watch keeps up to date itself is used.</string>
+    <string name="cycle_dial_pick_two">Choose at least two contents.</string>
+    <string name="cycle_dial_unavailable">This dial cannot be switched now. Check Watch face control and the dial’s contents.</string>
 </resources>

@@ -544,4 +544,10 @@
     <string name="vibration_heading">Vibration</string>
     <string name="vibration_stronger">Stärkere Vibration</string>
     <string name="vibration_stronger_description">Längere Impulse für Benachrichtigungen und Rückmeldungen dieser App und die offiziellen „Stärker“-Muster für die eigenen Hinweise der Uhr. Wird an die Uhr geschrieben, sobald du den Schalter änderst.</string>
+    <string name="action_cycle_dial">Zifferblatt umschalten</string>
+    <string name="action_cycle_dial_description">Jeder Druck schaltet ein Zifferblatt auf den nächsten Inhalt deiner Liste und lässt ihn dort. Die Uhr vibriert einmal für den ersten Inhalt, zweimal für den zweiten usw.</string>
+    <string name="cycle_dial_contents">Inhalte zum Durchschalten (in dieser Reihenfolge)</string>
+    <string name="cycle_dial_guide">Wetter, Temperatur, Handy-Akku und eine zweite Zeitzone brauchen die Zifferblatt-Steuerung „Von dieser App verwaltet“. Bei „Nur nach temporären Anzeigen“ werden nur Inhalte verwendet, die die Uhr selbst aktuell hält.</string>
+    <string name="cycle_dial_pick_two">Mindestens zwei Inhalte wählen.</string>
+    <string name="cycle_dial_unavailable">Dieses Zifferblatt lässt sich gerade nicht umschalten. Zifferblatt-Steuerung und Inhalte prüfen.</string>
 </resources>

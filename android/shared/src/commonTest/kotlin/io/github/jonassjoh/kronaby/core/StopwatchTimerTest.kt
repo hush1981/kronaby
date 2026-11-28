@@ -43,3 +43,19 @@ class StopwatchTimerTest {
         assertEquals(HandAngles(0, 0), durationHands(-5))
     }
 }
+
+class DialCycleTest {
+    @Test
+    fun cyclesInOrderAndStartsAtTheFirstForForeignContent() {
+        val cycle = listOf(
+            io.github.jonassjoh.kronaby.core.dial.DialContent.TEMPERATURE,
+            io.github.jonassjoh.kronaby.core.dial.DialContent.STEPS,
+        )
+        val d = io.github.jonassjoh.kronaby.core.actions.DialCycle
+        assertEquals(cycle[1], d.next(cycle, cycle[0]))
+        assertEquals(cycle[0], d.next(cycle, cycle[1]))
+        assertEquals(cycle[0], d.next(cycle, io.github.jonassjoh.kronaby.core.dial.DialContent.TIME))
+        assertNull(d.next(emptyList(), cycle[0]))
+        assertEquals(cycle, d.decode(d.encode(cycle) + ",BOGUS"))
+    }
+}

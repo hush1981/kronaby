@@ -234,6 +234,7 @@ class WatchRuntime(
     val phoneAlerts = PhoneAlerts(
         context,
         runtimeScope,
+        connected = { state.value.connection == SessionState.READY },
         phoneDnd = {
             context.getSystemService(NotificationManager::class.java).currentInterruptionFilter !=
                 NotificationManager.INTERRUPTION_FILTER_ALL
@@ -625,7 +626,6 @@ class WatchRuntime(
 
     private fun modulesDisconnected() {
         lostWatch.disconnected()
-        phoneAlerts.disconnected()
         calibration.disconnected()
         schedules.disconnected()
         activity.disconnected()
@@ -969,6 +969,8 @@ class WatchRuntime(
             onEvent = { event -> owner?.takeIf { it === session }?.onEvent(event) },
             onDisconnected = { reason ->
                 owner?.takeIf { it === session }?.let {
+                    // Only a link loss reported by Bluetooth can mean "left behind"; app-side closes never do.
+                    phoneAlerts.disconnected()
                     it.disconnect()
                     modulesDisconnected()
                     log("Disconnected: $reason")

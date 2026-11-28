@@ -12,7 +12,7 @@
     <string-array name="privacy_permissions_points">
         <item>Bluetooth: connects to your watch.</item>
         <item>Background connection: lets watch buttons work when the app is closed, using Android’s companion-device access. No permanent notification.</item>
-        <item>Notification access: tells the app which app posted a notification. Message text is never read. For apps with person rules, the title and conversation name are read on the phone to find the sender, and never stored or logged.</item>
+        <item>Notification access: tells the app which app posted a notification. Message text is read only for text filters. For apps with person rules or text filters, the title, conversation name and (for text filters) the message text are read on the phone to decide, and never stored or logged.</item>
         <item>Phone state: detects a ringing call. Numbers and contacts are not read.</item>
         <item>Do Not Disturb access: used for mute/unmute, the Do Not Disturb button and Find phone.</item>
         <item>Location: only when you save a place, or after an unexpected disconnect if you turned that on; in the background only if you allow location “all the time”. Older Android versions also need it to search for watches.</item>

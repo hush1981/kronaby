@@ -12,7 +12,7 @@
     <string-array name="privacy_permissions_points">
         <item>Bluetooth: verbindet sich mit deiner Uhr.</item>
         <item>Hintergrundverbindung: Uhrknöpfe funktionieren auch bei geschlossener App, über den Companion-Zugriff von Android. Keine Dauerbenachrichtigung.</item>
-        <item>Benachrichtigungszugriff: sagt der App, welche App eine Benachrichtigung gesendet hat. Nachrichtentexte werden nie gelesen. Bei Apps mit Personenregeln werden Titel und Unterhaltungsname auf dem Handy gelesen, um den Absender zu erkennen – nie gespeichert oder protokolliert.</item>
+        <item>Benachrichtigungszugriff: sagt der App, welche App eine Benachrichtigung gesendet hat. Nachrichtentexte werden nur bei Textfiltern gelesen. Bei Apps mit Personenregeln oder Textfiltern werden Titel, Unterhaltungsname und (bei Textfiltern) der Nachrichtentext auf dem Handy gelesen, um zu entscheiden – nie gespeichert oder protokolliert.</item>
         <item>Telefonstatus: erkennt einen eingehenden Anruf. Nummern und Kontakte werden nicht gelesen.</item>
         <item>Zugriff auf „Bitte nicht stören“: für Stumm/Laut, den Nicht-stören-Knopf und „Handy finden“.</item>
         <item>Standort: nur wenn du einen Ort speicherst oder – falls eingeschaltet – nach einem unerwarteten Verbindungsabbruch; im Hintergrund nur, wenn du den Standort „immer“ erlaubst. Ältere Android-Versionen brauchen ihn auch für die Uhrensuche.</item>

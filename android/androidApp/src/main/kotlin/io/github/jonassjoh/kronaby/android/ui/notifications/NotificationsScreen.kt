@@ -32,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -63,6 +64,7 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.pageItem
 import io.github.jonassjoh.kronaby.android.ui.designsystem.pageItems
 import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
+import io.github.jonassjoh.kronaby.core.notifications.TextFilter
 import kotlinx.coroutines.CancellationException
 
 private val NotificationItemGap = 4.dp
@@ -296,6 +298,7 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
                     )
                 }
                 PeopleEditor(app, settings, relay)
+                TextFilterEditor(app, settings, relay)
             }
         }
         pageItem {
@@ -339,12 +342,11 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
                 stringResource(R.string.notification_other),
                 Modifier.padding(top = CompanionStyle.sectionGap - NotificationItemGap),
             )
-            listOf(
-                R.string.notification_messages,
-                R.string.notification_contacts,
-            ).forEach {
-                CompanionRow(stringResource(it), subtitle = stringResource(R.string.action_planned), enabled = false)
-            }
+            CompanionRow(
+                stringResource(R.string.notification_contacts),
+                subtitle = stringResource(R.string.action_planned),
+                enabled = false,
+            )
         }
     }
 }
@@ -408,6 +410,44 @@ private fun PeopleEditor(app: InstalledApp, settings: NotificationSettings, rela
         }
     }
 }
+
+@Composable
+private fun TextFilterEditor(app: InstalledApp, settings: NotificationSettings, relay: NotificationRelay) {
+    val saved = settings.textFilters[app.packageName] ?: TextFilter()
+    var include by rememberSaveable(app.packageName) { mutableStateOf(saved.include.joinToString(", ")) }
+    var exclude by rememberSaveable(app.packageName) { mutableStateOf(saved.exclude.joinToString(", ")) }
+    fun save() {
+        val filter = TextFilter(TextFilter.words(include), TextFilter.words(exclude))
+        relay.configure(
+            settings.copy(
+                textFilters = if (filter.empty) {
+                    settings.textFilters - app.packageName
+                } else {
+                    settings.textFilters + (app.packageName to filter)
+                },
+            ),
+        )
+    }
+    OutlinedTextField(
+        value = include,
+        onValueChange = { include = it.take(MAX_FILTER) },
+        label = { Text(stringResource(R.string.notification_filter_include)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) save() },
+    )
+    OutlinedTextField(
+        value = exclude,
+        onValueChange = { exclude = it.take(MAX_FILTER) },
+        label = { Text(stringResource(R.string.notification_filter_exclude)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) save() },
+    )
+    if (include != saved.include.joinToString(", ") || exclude != saved.exclude.joinToString(", ")) {
+        CompanionRow(stringResource(R.string.notification_filter_save), onClick = ::save)
+    }
+}
+
+private const val MAX_FILTER = 300
 
 @Composable
 private fun AppIcon(app: InstalledApp) {

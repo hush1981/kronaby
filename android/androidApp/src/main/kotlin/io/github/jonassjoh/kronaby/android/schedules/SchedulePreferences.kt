@@ -48,6 +48,12 @@ class SchedulePreferences(private val store: ModulePreferences) {
         }
     }
 
+    fun mirrorPhoneDnd(): Boolean = store.boolean(QUIET_MIRROR)
+
+    fun saveMirrorPhoneDnd(enabled: Boolean) {
+        store.edit(durable = true) { it.boolean(QUIET_MIRROR, enabled) }
+    }
+
     fun saveAlarms(alarms: List<WeeklyAlarm>) = store.edit(
         durable = true,
         write = ModuleConfiguration {
@@ -75,5 +81,6 @@ class SchedulePreferences(private val store: ModulePreferences) {
         const val QUIET_START = "schedule.quiet.start"
         const val QUIET_END = "schedule.quiet.end"
         const val QUIET_CONFIGURED = "schedule.quiet.configured"
+        const val QUIET_MIRROR = "schedule.quiet.mirror_phone_dnd"
     }
 }

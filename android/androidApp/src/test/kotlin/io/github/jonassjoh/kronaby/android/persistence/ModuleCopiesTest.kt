@@ -31,7 +31,9 @@ class ModuleCopiesTest {
         )
         store.forModule(camera).edit(write = ModuleConfiguration { it.string("old.setting", "remove") })
         store.edit(write = ModuleConfiguration { it.integer("activity.goal", 12000) })
-        val installed = WatchAction.entries.filterNot { it == WatchAction.CAMERA }.toSet()
+        val installed = WatchAction.entries.filterNot {
+            it == WatchAction.CAMERA || it == WatchAction.AUTOMATION
+        }.toSet()
         store.removeUnavailableModules(installed)
         assertEquals(listOf(kept), store.assignments())
         assertEquals(listOf(webhook), store.copies())

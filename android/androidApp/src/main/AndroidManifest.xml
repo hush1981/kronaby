@@ -49,6 +49,16 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <!-- Tasker & co.: exported, but every command needs Automation enabled and the token (AutomationReceiver). -->
+        <receiver android:name=".automation.AutomationReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="io.github.jonassjoh.kronaby.VIBRATE" />
+                <action android:name="io.github.jonassjoh.kronaby.WATCH_DND" />
+                <action android:name="io.github.jonassjoh.kronaby.SHOW" />
+                <action android:name="io.github.jonassjoh.kronaby.ALARM" />
+            </intent-filter>
+        </receiver>
         <receiver android:name=".notifications.PhoneCallStateReceiver"
             android:exported="true" android:permission="android.permission.READ_PHONE_STATE">
             <intent-filter>

@@ -65,21 +65,27 @@ import io.github.jonassjoh.kronaby.core.actions.FeatureRegistry
 import io.github.jonassjoh.kronaby.core.actions.ModuleEnablement
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.actions.updateActionAssignment
+import io.github.jonassjoh.kronaby.core.automation.AutomationRequest
 import io.github.jonassjoh.kronaby.core.compatibility.CompatibilityReport
 import io.github.jonassjoh.kronaby.core.compatibility.DiagnosticFeature
 import io.github.jonassjoh.kronaby.core.connection.ButtonExploration
 import io.github.jonassjoh.kronaby.core.connection.CommandDiagnostics
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.connection.WatchSession
+import io.github.jonassjoh.kronaby.core.dial.HandAngles
+import io.github.jonassjoh.kronaby.core.dial.clockHands
 import io.github.jonassjoh.kronaby.core.protocol.WatchBattery
 import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
+import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -91,6 +97,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 data class LabState(
     val battery: WatchBattery = WatchBattery(),
@@ -229,6 +236,7 @@ class WatchRuntime(application: Application) {
         },
     )
     val schedules: ScheduleController = ScheduleController(
+        phoneDnd = ::phoneDndActive,
         scope = runtimeScope,
         eligible = {
             state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
@@ -401,6 +409,12 @@ class WatchRuntime(application: Application) {
         return features?.execute(action, block) ?: false
     }
 
+    private val phoneDndReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            runtimeScope.launch { schedules.phoneDndChanged() }
+        }
+    }
+
     init {
         log("${context.getString(R.string.app_name)} ${BuildConfig.VERSION_NAME}; Android API ${Build.VERSION.SDK_INT}")
         rememberedWatch?.let {
@@ -415,6 +429,12 @@ class WatchRuntime(application: Application) {
             bluetoothStateReceiver,
             IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
             ContextCompat.RECEIVER_EXPORTED,
+        )
+        ContextCompat.registerReceiver(
+            context,
+            phoneDndReceiver,
+            IntentFilter(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         restoreBackground("process initialized")
     }
@@ -869,6 +889,73 @@ class WatchRuntime(application: Application) {
 
     fun vibrate() = perform { checkNotNull(session).vibrate() }
 
+    private fun phoneDndActive(): Boolean =
+        context.getSystemService(NotificationManager::class.java).currentInterruptionFilter !=
+            NotificationManager.INTERRUPTION_FILTER_ALL
+
+    private var automationShow: Job? = null
+
+    fun automationLog(message: String) = log(message)
+
+    /** Requests from other apps (Tasker & co.), already authorised and validated by AutomationReceiver. */
+    fun automation(request: AutomationRequest) {
+        val name = request.kind.name
+        if (state.value.connection != SessionState.READY) {
+            log("Automation $name skipped: watch not ready")
+            return
+        }
+        when (request) {
+            is AutomationRequest.Vibrate -> perform {
+                checkNotNull(session).send(WatchCommand.VIBRATOR_START) {
+                    WatchProtocol.feedbackVibrations(it, request.pulses)
+                }
+            }
+            is AutomationRequest.WatchDnd -> {
+                val value = request.applyTo(schedules.state.value.quietHours)
+                if (!value.valid || !schedules.saveQuietHours(value)) log("Automation $name not applied")
+            }
+            is AutomationRequest.Alarm -> {
+                if (!schedules.saveAlarms(request.applyTo(schedules.state.value.alarms))) {
+                    log("Automation $name not applied")
+                }
+            }
+            is AutomationRequest.Show -> showAutomation(request)
+        }
+    }
+
+    private fun showAutomation(request: AutomationRequest.Show) {
+        val previous = automationShow
+        automationShow = runtimeScope.launch {
+            previous?.cancelAndJoin()
+            val now = LocalTime.now()
+            val time = clockHands(now.hour, now.minute)
+            fun subdial(value: Int?): HandAngles {
+                val degrees = (value ?: 0) * FULL_TURN / PERCENT % FULL_TURN
+                return HandAngles(degrees, degrees)
+            }
+            val hands = listOf(
+                HandAngles(
+                    request.mainHour?.let { it * DEGREES_PER_MARK } ?: time.hour,
+                    request.mainMinute?.let { it * DEGREES_PER_MARK } ?: time.minute,
+                ),
+                subdial(request.value1),
+                subdial(request.value2),
+            ).take(request.faces)
+            var shown = false
+            try {
+                shown = watchFace.showTemporaryHands(hands, WatchAction.AUTOMATION)
+                if (!shown) {
+                    log("Automation Show not displayed: temporary displays off, dial locked or watch busy")
+                    return@launch
+                }
+                watchFace.keepTemporaryDisplayAwake(WatchAction.AUTOMATION, request.seconds)
+                delay(request.seconds * MILLIS_PER_SECOND)
+            } finally {
+                if (shown) withContext(NonCancellable) { watchFace.restore(WatchAction.AUTOMATION) }
+            }
+        }
+    }
+
     fun stopVibration() = perform { checkNotNull(session).stopVibration() }
 
     fun saveModuleConfiguration(
@@ -1235,6 +1322,10 @@ class WatchRuntime(application: Application) {
         ).joinToString("\n")
 
     private companion object {
+        const val FULL_TURN = 360
+        const val PERCENT = 100
+        const val DEGREES_PER_MARK = 6
+        const val MILLIS_PER_SECOND = 1000L
         const val SCAN_DURATION_MILLIS = 15_000L
         const val CALIBRATION_INTERRUPTED = "interrupted"
         const val BINDING_NUDGE_INTERVAL_MILLIS = 60_000L

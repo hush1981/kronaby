@@ -2,6 +2,7 @@ package io.github.jonassjoh.kronaby.android.modules
 
 import android.content.Context
 import io.github.jonassjoh.kronaby.android.dial.DialController
+import io.github.jonassjoh.kronaby.android.modules.automation.IntentBroadcastModule
 import io.github.jonassjoh.kronaby.android.modules.dial.TemporaryDialModule
 import io.github.jonassjoh.kronaby.android.modules.habit.HabitTrackerModule
 import io.github.jonassjoh.kronaby.android.modules.location.LocationBookmarkModule
@@ -14,6 +15,7 @@ import io.github.jonassjoh.kronaby.android.modules.media.VolumeUpModule
 import io.github.jonassjoh.kronaby.android.modules.mqtt.MqttModule
 import io.github.jonassjoh.kronaby.android.modules.phone.FindPhoneModule
 import io.github.jonassjoh.kronaby.android.modules.phone.MutePhoneModule
+import io.github.jonassjoh.kronaby.android.modules.phone.PhoneDndModule
 import io.github.jonassjoh.kronaby.android.modules.phone.QuietCallModule
 import io.github.jonassjoh.kronaby.android.modules.tally.TallyCounterModule
 import io.github.jonassjoh.kronaby.android.modules.transit.NextDepartureModule
@@ -44,6 +46,8 @@ private fun moduleFactories(
     WatchAction.WEBHOOK to { WebhookModule(context, environment, action = it) },
     WatchAction.IFTTT to { IftttModule(context, environment, it) },
     WatchAction.MQTT to { MqttModule(context, environment, it) },
+    WatchAction.PHONE_DND to { PhoneDndModule(context, environment, it) },
+    WatchAction.INTENT_BROADCAST to { IntentBroadcastModule(context, environment, it) },
 )
 
 fun installedModules(context: Context, environment: ModuleEnvironment, dials: DialController): List<WatchModule> =

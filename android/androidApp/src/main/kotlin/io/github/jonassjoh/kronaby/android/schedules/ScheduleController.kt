@@ -30,6 +30,7 @@ data class ScheduleState(
     val canSetQuietHours: Boolean = false,
     val mirrorPhoneDnd: Boolean = false,
     val mirrorPhoneAlarm: Boolean = false,
+    val followWatchAlarm: Boolean = false,
     val released: Set<ManagedSchedule> = ManagedSchedule.entries.toSet(),
     val busy: Boolean = false,
     val message: Int? = null,
@@ -74,6 +75,7 @@ class ScheduleController(
             quietConfigured = preferences?.quietConfigured() == true,
             mirrorPhoneDnd = preferences?.mirrorPhoneDnd() == true,
             mirrorPhoneAlarm = preferences?.mirrorPhoneAlarm() == true,
+            followWatchAlarm = preferences?.followWatchAlarm() == true,
             released = preferences?.let { store ->
                 ManagedSchedule.entries.filterNot(store::managed).toSet()
             } ?: ManagedSchedule.entries.toSet(),
@@ -107,6 +109,12 @@ class ScheduleController(
         runCatching { store.saveMirrorPhoneAlarm(enabled) }
         mutableState.value = state.value.copy(mirrorPhoneAlarm = enabled)
         if (enabled) phoneAlarmChanged() else applyPhoneAlarm(null)
+    }
+
+    fun setFollowWatchAlarm(enabled: Boolean) {
+        val store = preferences ?: return
+        runCatching { store.saveFollowWatchAlarm(enabled) }
+        mutableState.value = state.value.copy(followWatchAlarm = enabled)
     }
 
     fun phoneAlarmChanged() {

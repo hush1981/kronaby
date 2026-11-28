@@ -566,7 +566,7 @@
     <string name="alerts_low_battery_description">The watch pulses three times when the phone drops to the threshold while not charging.</string>
     <string name="alerts_low_battery_threshold">Threshold (%)</string>
     <string name="alerts_chime">Hourly chime</string>
-    <string name="alerts_chime_description">One pulse on every full hour within the hours below. Skipped while the phone is in Do Not Disturb.</string>
+    <string name="alerts_chime_description">The watch pulses once on every full hour (the phone itself stays silent). Silent during the watch’s quiet hours and while the phone is in Do Not Disturb.</string>
     <string name="alerts_chime_from">From hour</string>
     <string name="alerts_chime_to">To hour</string>
     <string name="action_dice">Dice</string>
@@ -658,4 +658,11 @@
     <string name="alarm_mirror">Copy the phone’s next alarm to the watch</string>
     <string name="alarm_mirror_description">Uses watch alarm 8. Android only shares its next alarm, so the watch always holds the upcoming one and is updated when it changes.</string>
     <string name="transport_pairing_failed">The watch is not paired with this phone. Confirm Android’s pairing request, or press a button on the watch to wake it and try again.</string>
+    <string name="save_blocked_no_watch">This watch slot has no watch yet. Connect it once under Settings → Watch connection, or switch to your watch in “Watches on this phone”.</string>
+    <string name="save_blocked_busy">The watch is busy with something else. Try again in a few seconds.</string>
+    <string name="action_stop_alarm">Stop alarm</string>
+    <string name="action_stop_alarm_description">Stops the phone’s ringing alarm and the watch’s vibration.</string>
+    <string name="stop_alarm_failed">The clock app did not accept the stop request.</string>
+    <string name="alarm_follow">Stopping the alarm on the watch also stops the phone</string>
+    <string name="alarm_follow_description">When you stop or snooze a watch alarm, the phone’s ringing alarm is stopped or snoozed too (through the clock app).</string>
 </resources>

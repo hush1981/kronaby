@@ -23,6 +23,7 @@ import io.github.jonassjoh.kronaby.android.modules.phone.FlashlightModule
 import io.github.jonassjoh.kronaby.android.modules.phone.MutePhoneModule
 import io.github.jonassjoh.kronaby.android.modules.phone.PhoneDndModule
 import io.github.jonassjoh.kronaby.android.modules.phone.QuietCallModule
+import io.github.jonassjoh.kronaby.android.modules.phone.StopAlarmModule
 import io.github.jonassjoh.kronaby.android.modules.tally.TallyCounterModule
 import io.github.jonassjoh.kronaby.android.modules.timing.DiceModule
 import io.github.jonassjoh.kronaby.android.modules.timing.StopwatchModule
@@ -65,6 +66,7 @@ private fun moduleFactories(
     WatchAction.DICE to { DiceModule(context, environment, dials, it) },
     WatchAction.EMERGENCY to { EmergencyModule(context, environment, it) },
     WatchAction.MACRO to { MacroModule(environment, it) },
+    WatchAction.STOP_ALARM to { StopAlarmModule(context, environment, it) },
     WatchAction.OPEN_CAMERA to { CameraModule(context, environment, it) },
     WatchAction.SLIDE_NEXT to { SlideModule(context, environment, PresentationRemote.get(context), true, it) },
     WatchAction.SLIDE_PREVIOUS to { SlideModule(context, environment, PresentationRemote.get(context), false, it) },

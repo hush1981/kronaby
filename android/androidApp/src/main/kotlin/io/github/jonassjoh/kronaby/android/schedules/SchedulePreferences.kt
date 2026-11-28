@@ -52,6 +52,12 @@ class SchedulePreferences(private val store: ModulePreferences) {
 
     fun mirrorPhoneAlarm(): Boolean = store.boolean(ALARM_MIRROR)
 
+    fun followWatchAlarm(): Boolean = store.boolean(ALARM_FOLLOW)
+
+    fun saveFollowWatchAlarm(enabled: Boolean) {
+        store.edit(durable = true) { it.boolean(ALARM_FOLLOW, enabled) }
+    }
+
     fun saveMirrorPhoneAlarm(enabled: Boolean) {
         store.edit(durable = true) { it.boolean(ALARM_MIRROR, enabled) }
     }
@@ -89,5 +95,6 @@ class SchedulePreferences(private val store: ModulePreferences) {
         const val QUIET_CONFIGURED = "schedule.quiet.configured"
         const val QUIET_MIRROR = "schedule.quiet.mirror_phone_dnd"
         const val ALARM_MIRROR = "schedule.alarms.mirror_phone_alarm"
+        const val ALARM_FOLLOW = "schedule.alarms.follow_watch_alarm"
     }
 }

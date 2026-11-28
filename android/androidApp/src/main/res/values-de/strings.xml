@@ -566,7 +566,7 @@
     <string name="alerts_low_battery_description">Die Uhr vibriert dreimal, wenn der Handy-Akku auf die Schwelle fällt und nicht lädt.</string>
     <string name="alerts_low_battery_threshold">Schwelle (%)</string>
     <string name="alerts_chime">Stündlicher Gong</string>
-    <string name="alerts_chime_description">Ein Impuls zu jeder vollen Stunde zwischen den Stunden unten. Entfällt, solange das Handy auf „Bitte nicht stören“ steht.</string>
+    <string name="alerts_chime_description">Die Uhr vibriert einmal zu jeder vollen Stunde (das Handy selbst bleibt still). Still während der Ruhezeiten der Uhr und solange das Handy auf „Bitte nicht stören“ steht.</string>
     <string name="alerts_chime_from">Ab Stunde</string>
     <string name="alerts_chime_to">Bis Stunde</string>
     <string name="action_dice">Würfel</string>
@@ -658,4 +658,11 @@
     <string name="alarm_mirror">Nächsten Handy-Wecker auf die Uhr übernehmen</string>
     <string name="alarm_mirror_description">Nutzt Wecker 8 der Uhr. Android gibt nur den nächsten Wecker preis, daher hat die Uhr immer den kommenden und wird bei Änderungen aktualisiert.</string>
     <string name="transport_pairing_failed">Die Uhr ist nicht mit diesem Handy gekoppelt. Die Kopplungsanfrage von Android bestätigen oder einen Knopf an der Uhr drücken und erneut versuchen.</string>
+    <string name="save_blocked_no_watch">In diesem Uhren-Platz ist noch keine Uhr. Einmal unter Einstellungen → Uhrverbindung verbinden oder unter „Uhren an diesem Handy“ zu deiner Uhr wechseln.</string>
+    <string name="save_blocked_busy">Die Uhr ist gerade mit etwas anderem beschäftigt. In ein paar Sekunden erneut versuchen.</string>
+    <string name="action_stop_alarm">Wecker stoppen</string>
+    <string name="action_stop_alarm_description">Stoppt den klingelnden Handy-Wecker und die Vibration der Uhr.</string>
+    <string name="stop_alarm_failed">Die Uhr-App hat den Stopp nicht angenommen.</string>
+    <string name="alarm_follow">Wecker an der Uhr stoppen stoppt auch das Handy</string>
+    <string name="alarm_follow_description">Wenn du einen Wecker an der Uhr stoppst oder schlummern lässt, wird der klingelnde Handy-Wecker ebenfalls gestoppt bzw. auf Schlummern gesetzt (über die Uhr-App).</string>
 </resources>

@@ -1,0 +1,47 @@
+package io.github.jonassjoh.kronaby.android.modules.phone
+
+import android.content.Context
+import io.github.jonassjoh.kronaby.android.R
+import io.github.jonassjoh.kronaby.android.alarm.PhoneAlarm
+import io.github.jonassjoh.kronaby.android.modules.ModuleEnvironment
+import io.github.jonassjoh.kronaby.android.modules.WatchModule
+import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
+import io.github.jonassjoh.kronaby.core.actions.ButtonActionFeature
+import io.github.jonassjoh.kronaby.core.actions.WatchAction
+import io.github.jonassjoh.kronaby.core.actions.WatchFeature
+import io.github.jonassjoh.kronaby.core.connection.WatchSession
+import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
+import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
+import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
+import kotlinx.coroutines.launch
+
+/** Fork: one gesture stops the ringing phone alarm and the watch's vibration. */
+class StopAlarmModule(
+    private val context: Context,
+    private val environment: ModuleEnvironment,
+    override val action: WatchAction = WatchAction.STOP_ALARM,
+) : WatchModule {
+    override val title = R.string.action_stop_alarm
+    override val description = R.string.action_stop_alarm_description
+    private var trigger: ButtonActionFeature? = null
+    override val feature: WatchFeature? get() = trigger
+    private var target: WatchSession? = null
+
+    override fun bind(session: WatchSession) {
+        target = session
+        trigger = ButtonActionFeature(session, action)
+    }
+
+    override fun onEvent(event: WatchButtonEvent, assignment: ActionAssignment?) {
+        if (environment.disconnecting() || trigger?.requested(event, assignment) != true) return
+        val session = target
+        environment.execute(action) {
+            if (!PhoneAlarm.dismiss(context)) environment.report(context.getString(R.string.stop_alarm_failed))
+        }
+        if (session != null && session.hasCommand(WatchCommand.VIBRATOR_END)) {
+            environment.scope.launch {
+                runCatching { session.send(WatchCommand.VIBRATOR_END, WatchProtocol::stopVibration) }
+            }
+        }
+    }
+}

@@ -112,6 +112,12 @@ internal fun rememberAlarmEditor(controller: ScheduleController, host: LabState)
                 state.mirrorPhoneAlarm,
                 host.hasSelectedWatch && !state.busy,
             ) { controller.setMirrorPhoneAlarm(it) }
+            CompanionSwitchRow(
+                stringResource(R.string.alarm_follow),
+                stringResource(R.string.alarm_follow_description),
+                state.followWatchAlarm,
+                host.hasSelectedWatch && !state.busy,
+            ) { controller.setFollowWatchAlarm(it) }
         }
     }
 }

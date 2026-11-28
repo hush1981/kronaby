@@ -91,6 +91,10 @@
     <string name="section_features">Features</string>
     <string name="section_settings">Settings</string>
     <string name="settings_tools">Tools</string>
+    <string name="design_heading">Design</string>
+    <string name="design_amoled">AMOLED black</string>
+    <string name="design_original">Original</string>
+    <string name="design_white">White</string>
     <string name="button_test">Test buttons</string>
     <string name="connection_tools">Connection &amp; diagnostics</string>
     <string name="action_counter">Tally counter</string>

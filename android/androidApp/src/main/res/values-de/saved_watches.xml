@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="saved_watches_title">Gespeicherte Uhren</string>
+    <string name="saved_watches_unnamed">Gespeicherte Uhr</string>
+    <string name="saved_watches_rename">Uhr umbenennen</string>
+    <string name="saved_watches_name">Name (optional)</string>
+    <string name="saved_watches_invalid_name">Bis zu 60 Zeichen, ohne Steuerzeichen.</string>
+    <string name="saved_watches_save">Speichern</string>
+    <string name="saved_watches_cancel">Abbrechen</string>
+    <string name="saved_watches_forget_body">Diese Uhr aus der Liste entfernen? Ihre Einstellungen und ihr Verlauf bleiben auf diesem Handy. Android-Kopplung, Companion-Zuordnung und Uhreinstellungen bleiben erhalten. Es wird nicht automatisch eine andere Uhr ausgewählt.</string>
+    <string name="saved_watches_save_failed">Uhrenliste konnte nicht gespeichert werden. Bitte erneut versuchen.</string>
+    <string name="saved_watches_load_failed">Uhr ausgewählt, aber ihre Einstellungen ließen sich nicht öffnen. Zum erneuten Versuch noch einmal auswählen.</string>
+    <string name="saved_watches_manage">Verwalten</string>
+    <string name="add_watch">Uhr hinzufügen</string>
+    <string name="connect_watch">Verbinden</string>
+</resources>

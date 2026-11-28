@@ -225,7 +225,14 @@ fun KronabyScreen(
                 )
                 Destination.NOTIFICATIONS -> NotificationsScreen(model.notifications, header)
                 else -> key(destination) {
-                    CompanionPage(header) {
+                    val pageKey = if (destination ==
+                        Destination.MODULE
+                    ) {
+                        "MODULE:$selectedActionName"
+                    } else {
+                        destination.name
+                    }
+                    CompanionPage(header, pageKey) {
                         when (destination) {
                             Destination.PRIVACY -> PrivacyScreen()
                             Destination.LICENCES -> LicencesScreen {

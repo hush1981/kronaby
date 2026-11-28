@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lost_watch_title">Standort bei Verbindungsverlust</string>
+    <string name="lost_watch_explanation">Speichert, wo dein Handy war, als die Uhr unerwartet die Verbindung verloren hat – damit du sie wiederfindest.</string>
+    <string name="lost_watch_enable">Standort bei Verbindungsverlust speichern</string>
+    <string name="lost_watch_foreground">Nur bei geöffneter App. Erlaube den Standort „immer“, damit er auch im Hintergrund gespeichert wird.</string>
+    <string name="lost_watch_always">Auch bei geschlossener App (Standort immer erlaubt).</string>
+    <string name="lost_watch_background">Auch im Hintergrund speichern</string>
+    <string name="lost_watch_background_description">Android fragt nach Standort „Immer zulassen“. Braucht vorher den Standortzugriff und „Im Hintergrund verbunden bleiben“.</string>
+    <string name="lost_watch_permission">Erst Standortzugriff erlauben, dann diese Option einschalten.</string>
+    <string name="lost_watch_failed">Standort konnte nicht gespeichert werden. Ein früher gespeicherter Standort bleibt erhalten.</string>
+    <string name="lost_watch_waiting">Warte auf den Handy-Standort …</string>
+    <string name="lost_watch_none">Für diese Uhr ist kein Handy-Standort gespeichert.</string>
+</resources>

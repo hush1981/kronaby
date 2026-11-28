@@ -106,9 +106,17 @@ internal class DialPreferences(private val store: ModulePreferences) {
         },
     )
 
+    /** Fork: the face last written to this watch, for the home-screen preview. A display cache, not a setting. */
+    fun shown(): ShownFace? = ShownFaceCodec.decode(store.string(SHOWN))
+
+    fun saveShown(value: ShownFace) = store.edit(
+        write = ModuleConfiguration { writer -> writer.string(SHOWN, ShownFaceCodec.encode(value)) },
+    )
+
     private companion object {
         const val ACCESS = "dial.access"
         const val MODE = "dial.mode"
         const val LEGACY_CONTROLLED = "dial.controlled"
+        const val SHOWN = "dial.shown"
     }
 }

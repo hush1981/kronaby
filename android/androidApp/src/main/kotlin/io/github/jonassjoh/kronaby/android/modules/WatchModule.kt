@@ -21,6 +21,9 @@ interface WatchModule {
     val description: Int
     val feature: WatchFeature?
     val active: Boolean get() = false
+
+    /** Other action instances this one uses (macros), so they are never cleaned up as unassigned. */
+    val references: Set<WatchAction> get() = emptySet()
     val working: Boolean get() = false
 
     fun load(store: WatchActionStore?) {}
@@ -82,8 +85,13 @@ class ModuleEnvironment(
     val log: (String) -> Unit,
     val failConnection: () -> Unit,
     val foreground: () -> Boolean = { false },
+    // Macros: run another action instance directly, list instances a macro may use, and name them.
+    val runAction: (WatchAction) -> Boolean = { false },
+    val macroChoices: () -> List<WatchAction> = { emptyList() },
+    val describeAction: (WatchAction) -> String = { it.name },
 ) {
     fun withScope(scope: CoroutineScope): ModuleEnvironment = ModuleEnvironment(
         state, scope, busy, disconnecting, execute, changed, report, reportResource, log, failConnection, foreground,
+        runAction, macroChoices, describeAction,
     )
 }

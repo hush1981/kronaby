@@ -122,6 +122,16 @@ object WatchProtocol {
     }
 
     /**
+     * Side-pusher modes (experimental): `{triggers: [top, bottom]}` with 0 = button events to the app,
+     * 1 = camera shutter, 2 = HID media keys (upstream roadmap / victorcrimea). Both pushers are always set together
+     * and the value cannot be read back.
+     */
+    fun triggers(commandId: Int, top: Int, bottom: Int): ByteArray {
+        require(top in 0..2 && bottom in 0..2)
+        return packet(commandId, listOf(top, bottom))
+    }
+
+    /**
      * The watch's own alert slots One/Two/Three (IDs 8–10), as the official app writes them for BT001–BT003 (Apex):
      * Normal pulses the motor in short bursts, Stronger runs it continuously per pulse.
      */

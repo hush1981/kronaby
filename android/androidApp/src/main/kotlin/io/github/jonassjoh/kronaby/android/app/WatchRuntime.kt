@@ -84,6 +84,7 @@ import io.github.jonassjoh.kronaby.core.protocol.WatchBattery
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
+import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
 import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -210,6 +211,7 @@ class WatchRuntime(application: Application) {
         titlePreferences.all.mapNotNull { (key, value) -> (value as? String)?.let { key to it } }.toMap(),
     )
     val moduleTitles = mutableModuleTitles.asStateFlow()
+
     // Button profiles. Declared before init, which already loads the saved watch's actions.
     private val mutableProfiles = MutableStateFlow<List<ButtonProfile>>(emptyList())
     val profiles = mutableProfiles.asStateFlow()
@@ -347,6 +349,9 @@ class WatchRuntime(application: Application) {
             session?.disconnect()
             modulesDisconnected()
         },
+        runAction = { runActionDirect(it) },
+        macroChoices = { macroChoices() },
+        describeAction = { describeAction(it) },
     )
     var modules by mutableStateOf(installedModules(context, moduleEnvironment, watchFace))
         private set
@@ -505,6 +510,42 @@ class WatchRuntime(application: Application) {
         runCatching { GestureWidget.publish(context, text.ifEmpty { context.getString(R.string.widget_empty) }) }
     }
 
+    /**
+     * Runs one action instance as if its own gesture had been pressed (macros). Macros cannot run macros,
+     * so a macro can never loop into itself.
+     */
+    private fun runActionDirect(action: WatchAction): Boolean {
+        if (action.base == WatchAction.MACRO || state.value.connection != SessionState.READY) return false
+        val module = modules.firstOrNull { it.action == action } ?: return false
+        val trigger = ActionTrigger(WatchButton.TOP, WatchGesture.PRESS)
+        module.onEvent(
+            WatchButtonEvent(trigger.button.wireId, trigger.gesture.wireId),
+            ActionAssignment(trigger, action),
+        )
+        return true
+    }
+
+    /** Actions without settings (their original instance) plus every instance that is on a button; never macros. */
+    private fun macroChoices(): List<WatchAction> {
+        val simple = setOf(
+            WatchAction.FLASHLIGHT, WatchAction.PHONE_DND, WatchAction.MUTE_PHONE, WatchAction.MEDIA_PLAY_PAUSE,
+            WatchAction.MEDIA_PLAY, WatchAction.MEDIA_NEXT_TRACK, WatchAction.MEDIA_PREVIOUS_TRACK,
+            WatchAction.VOLUME_UP,
+            WatchAction.VOLUME_DOWN,
+            WatchAction.FIND_PHONE,
+            WatchAction.LOCATION_BOOKMARK,
+            WatchAction.QUIET_CALL,
+            WatchAction.OPEN_CAMERA, WatchAction.SLIDE_NEXT, WatchAction.SLIDE_PREVIOUS,
+        )
+        val assigned = state.value.assignments.map { it.action }
+        return (modules.map { it.action }.filter { it in simple } + assigned)
+            .filter { it.base != WatchAction.MACRO }.distinct()
+    }
+
+    private fun describeAction(action: WatchAction): String =
+        moduleTitles.value[action.name]?.takeIf { it.isNotBlank() }
+            ?: modules.firstOrNull { it.action == action }?.let { context.getString(it.title) } ?: action.name
+
     /** A fresh, unconfigured instance of an action type with no title (the catalogue is a list of templates). */
     fun newModuleInstance(action: WatchAction): WatchAction? {
         removeUnassignedCopies()
@@ -514,7 +555,8 @@ class WatchRuntime(application: Application) {
     /** Copies that never got (or lost) a pusher are not reachable any more, so they are dropped. */
     fun removeUnassignedCopies() {
         // Actions used by any profile stay, even when the active buttons do not use them.
-        val assigned = (state.value.assignments + profiles.value.flatMap { it.assignments }).map { it.action }.toSet()
+        val assigned = (state.value.assignments + profiles.value.flatMap { it.assignments }).map { it.action }.toSet() +
+            modules.flatMap { it.references }
         modules.filter { it.action.number > 1 && it.action !in assigned }.forEach {
             removeModule(it.action)
             setModuleTitle(it.action, "")

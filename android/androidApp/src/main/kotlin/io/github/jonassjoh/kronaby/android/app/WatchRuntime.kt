@@ -553,9 +553,19 @@ class WatchRuntime(application: Application) {
     }
 
     fun connect(id: String) {
-        if (!BluetoothPermissions.canConnect(context)) return permissionDenied()
-        if (!canBeginConnection()) return
-        val device = devices[id] ?: return
+        if (!BluetoothPermissions.canConnect(context)) {
+            log("Connect skipped: Bluetooth permission missing")
+            return permissionDenied()
+        }
+        if (!canBeginConnection()) {
+            log("Connect skipped: busy or not disconnected (${state.value.connection})")
+            return
+        }
+        val device = devices[id] ?: run {
+            log("Connect skipped: device no longer listed")
+            return
+        }
+        log("Connecting to selected device; identifier omitted")
         reconnectPolicy.suppress()
         connectDevice(device)
     }
@@ -683,6 +693,7 @@ class WatchRuntime(application: Application) {
                 owner?.takeIf { it === session }?.let {
                     it.disconnect()
                     modulesDisconnected()
+                    log("Disconnected: $reason")
                     report(reason)
                 }
             },
@@ -1059,6 +1070,7 @@ class WatchRuntime(application: Application) {
                 throw cancelled
             } catch (error: Exception) {
                 session?.disconnect()
+                log("Operation failed: ${error::class.simpleName}: ${error.message}")
                 report(error.message ?: context.getString(R.string.bluetooth_operation_failed))
             } finally {
                 mutableState.update { it.copy(busy = false) }

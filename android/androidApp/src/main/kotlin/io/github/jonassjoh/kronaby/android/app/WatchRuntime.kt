@@ -434,6 +434,9 @@ class WatchRuntime(application: Application) {
 
     init {
         log("${context.getString(R.string.app_name)} ${BuildConfig.VERSION_NAME}; Android API ${Build.VERSION.SDK_INT}")
+        // Read directly: init runs before the vibration properties declared further down are initialised.
+        WatchProtocol.strongerVibrations =
+            context.getSharedPreferences("vibration", Context.MODE_PRIVATE).getBoolean("stronger", false)
         runCatching {
             val crash = KronabyApplication.crashFile(context)
             if (crash.isFile) {
@@ -772,6 +775,9 @@ class WatchRuntime(application: Application) {
         }
         perform {
             newSession.connect()
+            runCatching {
+                writeVibratorConfig(newSession)
+            }.onFailure { log("Vibration strength not written: ${it.message}") }
             lostWatch.ready()
             schedules.ready()
             activity.ready()
@@ -933,6 +939,29 @@ class WatchRuntime(application: Application) {
             NotificationManager.INTERRUPTION_FILTER_ALL
 
     private var automationShow: Job? = null
+
+    // "Stronger vibrations" for this app's pulses and, once chosen, the watch's own alert slots.
+    private val vibrationPreferences = context.getSharedPreferences("vibration", Context.MODE_PRIVATE)
+    private val mutableStrongerVibrations = MutableStateFlow(vibrationPreferences.getBoolean("stronger", false))
+    val strongerVibrations = mutableStrongerVibrations.asStateFlow()
+
+    fun setStrongerVibrations(stronger: Boolean) {
+        vibrationPreferences.edit().putBoolean("stronger", stronger).putBoolean("configured", true).apply()
+        WatchProtocol.strongerVibrations = stronger
+        mutableStrongerVibrations.value = stronger
+        val target = session ?: return
+        if (state.value.connection == SessionState.READY) perform { writeVibratorConfig(target) }
+    }
+
+    /** Written only after the user chose a strength, so the official app's setting is never overwritten unasked. */
+    private suspend fun writeVibratorConfig(target: WatchSession) {
+        if (!vibrationPreferences.getBoolean("configured", false)) return
+        if (!target.hasCommand(WatchCommand.VIBRATOR_CONFIG)) return
+        val stronger = vibrationPreferences.getBoolean("stronger", false)
+        repeat(VIBRATOR_SLOTS) { slot ->
+            target.send(WatchCommand.VIBRATOR_CONFIG) { WatchProtocol.vibratorConfigs(it, stronger)[slot] }
+        }
+    }
 
     // User-given titles for actions and their copies, e.g. several webhooks.
     private val titlePreferences = context.getSharedPreferences("module-titles", Context.MODE_PRIVATE)
@@ -1390,6 +1419,7 @@ class WatchRuntime(application: Application) {
             SessionState.READING_IDENTIFICATION,
         )
         const val MAX_TITLE_LENGTH = 40
+        const val VIBRATOR_SLOTS = 3
         const val FULL_TURN = 360
         const val PERCENT = 100
         const val DEGREES_PER_MARK = 6

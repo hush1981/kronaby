@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -146,8 +147,17 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
             relay.configure(settings.copy(quietHours = settings.quietHours.copy(startMinute = start, endMinute = end)))
         }
     }
+    // Keep the list position when coming back to this page, like CompanionPage does.
+    val listState = rememberLazyListState(NotificationScroll.index, NotificationScroll.offset)
+    DisposableEffect(listState) {
+        onDispose {
+            NotificationScroll.index = listState.firstVisibleItemIndex
+            NotificationScroll.offset = listState.firstVisibleItemScrollOffset
+        }
+    }
     LazyColumn(
         Modifier.fillMaxWidth(),
+        state = listState,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = CompanionStyle.pageInset),
         verticalArrangement = Arrangement.spacedBy(NotificationItemGap),
     ) {
@@ -412,4 +422,9 @@ private fun SymbolButton(label: String, symbol: CompanionSymbol, onClick: () -> 
             contentDescription = label
         },
     ) { CompanionIcon(symbol) }
+}
+
+private object NotificationScroll {
+    var index = 0
+    var offset = 0
 }

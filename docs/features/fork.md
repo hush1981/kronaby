@@ -63,7 +63,7 @@ automatically by weekday/time and place, checked every 5 minutes), and a home-sc
 
 ## Phone alerts (shared by all watches)
 
-- Watch left behind: alarm notification after 30 s without the watch (not after Disconnect).
+- Watch left behind: alarm notification when Bluetooth reports a link loss and the watch is still away after 2 minutes (never after app-side disconnects).
 - Low phone battery: three pulses at the threshold while not charging.
 - Hourly chime: one pulse on the watch every full hour; silent in watch quiet hours and phone DND.
 

@@ -772,6 +772,10 @@ class WatchRuntime(application: Application) {
             refreshBackgroundState()
             ensureBackgroundObservation()
             nudgeCompanionBinding()
+            if (!reconnectPolicy.isForeground && !canRetainBackgroundConnection()) {
+                log("Setup finished while the app was closed; disconnecting until it is opened again")
+                runtimeScope.launch { disconnectSession() }
+            }
         }
     }
 
@@ -1138,6 +1142,12 @@ class WatchRuntime(application: Application) {
             )
             return
         }
+        if (state.value.connection in SETUP_STATES && session != null && !disconnecting) {
+            // The first connection reads the whole command map (about a minute on an Apex). Leaving the app or the
+            // screen turning off would otherwise throw that away; finish it, save the cache, then disconnect.
+            log("UI closed during connection setup; finishing setup in the background")
+            return
+        }
         if (state.value.scanning || state.value.connection != SessionState.DISCONNECTED ||
             state.value.busy
         ) {
@@ -1334,6 +1344,11 @@ class WatchRuntime(application: Application) {
         ).joinToString("\n")
 
     private companion object {
+        val SETUP_STATES = setOf(
+            SessionState.CONNECTING,
+            SessionState.DISCOVERING_COMMANDS,
+            SessionState.READING_IDENTIFICATION,
+        )
         const val FULL_TURN = 360
         const val PERCENT = 100
         const val DEGREES_PER_MARK = 6

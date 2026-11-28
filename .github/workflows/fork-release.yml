@@ -6,6 +6,8 @@ name: Fork APK release
 on:
   push:
     branches: [main]
+    # Documentation alone changes neither the APK nor its version.
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
 
 concurrency:

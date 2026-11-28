@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,6 +51,7 @@ internal fun ModuleScreen(
     needsSave: Boolean,
     onDuplicate: () -> Unit,
     onRemove: () -> Unit,
+    onTitle: (String) -> Unit = {},
 ) {
     val action = module.action
     val enabled = state.hasSelectedWatch && state.activeAction == null && !state.busy
@@ -63,6 +65,19 @@ internal fun ModuleScreen(
             textAlign = TextAlign.Center,
         )
     }
+    val savedTitle = LocalModuleTitles.current[action.name].orEmpty()
+    var title by rememberSaveable(action.name) { mutableStateOf(savedTitle) }
+    OutlinedTextField(
+        value = title,
+        onValueChange = {
+            title = it.take(MAX_TITLE)
+            onTitle(title)
+        },
+        label = { Text(stringResource(R.string.module_title)) },
+        placeholder = { Text(defaultModuleTitle(module)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
     editor.Entry(needsSave, onOpenMode)
     SelectionRow(
         stringResource(R.string.assigned_pusher),
@@ -103,6 +118,14 @@ internal fun ModuleScreen(
     CompanionRow(stringResource(R.string.module_duplicate), enabled = enabled, onClick = onDuplicate)
     if (action.number > 1) {
         CompanionRow(stringResource(R.string.module_remove), enabled = enabled, onClick = onRemove)
+    } else if (draft.button != null) {
+        // The original action always stays in the list; taking it off its pusher is how it is "removed" (fork).
+        CompanionRow(
+            stringResource(R.string.module_unassign),
+            subtitle = stringResource(R.string.module_unassign_description),
+            enabled = enabled,
+            onClick = { onChange(draft.copy(button = null)) },
+        )
     }
 }
 
@@ -186,3 +209,5 @@ private fun ModuleCatalogueRow(module: WatchModule, state: LabState, onModule: (
 @Composable
 internal fun actionLabel(action: WatchAction, modules: List<WatchModule>): String =
     moduleTitle(modules.single { it.action == action })
+
+private const val MAX_TITLE = 40

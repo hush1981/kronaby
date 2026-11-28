@@ -535,4 +535,10 @@
     <string name="backup_imported">Einstellungen importiert. Neustart …</string>
     <string name="backup_failed">Export fehlgeschlagen.</string>
     <string name="backup_invalid">Das ist keine gültige Einstellungsdatei. Es wurde nichts geändert.</string>
+    <string name="dial_sub_one">Hilfszifferblatt 1 (bei Apex rechts)</string>
+    <string name="dial_sub_two">Hilfszifferblatt 2 (bei Apex links)</string>
+    <string name="dial_return_to_limit">Hier gibt es nur Inhalte, die die Uhr selbst aktuell hält. Temperatur, Wetter, Handy-Akku und eine zweite Zeitzone brauchen unter „Steuerung des Zifferblatts“ die Einstellung „Von dieser App verwaltet“, weil das Handy sie aktualisieren muss.</string>
+    <string name="module_title">Titel (optional)</string>
+    <string name="module_unassign">Vom Drücker entfernen</string>
+    <string name="module_unassign_description">Die Aktion bleibt in der Liste; zum Übernehmen speichern.</string>
 </resources>

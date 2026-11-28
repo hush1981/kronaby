@@ -21,6 +21,7 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.NumberStepper
 import io.github.jonassjoh.kronaby.android.ui.dial.DialChoice
 import io.github.jonassjoh.kronaby.android.ui.dial.DialSettingsEditor
+import io.github.jonassjoh.kronaby.android.ui.dial.dialTitle
 import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
 import io.github.jonassjoh.kronaby.core.actions.ModuleTask
 import io.github.jonassjoh.kronaby.core.actions.TemporaryDialDuration
@@ -138,7 +139,7 @@ class TemporaryDialModule(
                     stringResource(R.string.dial_target),
                     index,
                     (0 until dialState.capabilities.faceCount.coerceAtLeast(1)).filterNot(dialState::dialLocked),
-                    { stringResource(if (it == 0) R.string.dial_main else R.string.dial_sub, it) },
+                    { dialTitle(it) },
                     editable,
                     { index = it },
                 )

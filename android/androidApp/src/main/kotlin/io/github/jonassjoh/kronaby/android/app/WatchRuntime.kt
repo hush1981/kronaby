@@ -919,6 +919,22 @@ class WatchRuntime(application: Application) {
 
     private var automationShow: Job? = null
 
+    // Fork: user-given titles for actions and their copies, e.g. several webhooks.
+    private val titlePreferences = context.getSharedPreferences("module-titles", Context.MODE_PRIVATE)
+    private val mutableModuleTitles = MutableStateFlow(
+        titlePreferences.all.mapNotNull { (key, value) -> (value as? String)?.let { key to it } }.toMap(),
+    )
+    val moduleTitles = mutableModuleTitles.asStateFlow()
+
+    fun setModuleTitle(action: WatchAction, title: String) {
+        val clean = title.replace('\n', ' ').take(MAX_TITLE_LENGTH)
+        titlePreferences.edit().apply {
+            if (clean.isBlank()) remove(action.name) else putString(action.name, clean)
+        }.apply()
+        mutableModuleTitles.value =
+            if (clean.isBlank()) moduleTitles.value - action.name else moduleTitles.value + (action.name to clean)
+    }
+
     fun automationLog(message: String) = log(message)
 
     /** Requests from other apps (Tasker & co.), already authorised and validated by AutomationReceiver. */
@@ -1358,6 +1374,7 @@ class WatchRuntime(application: Application) {
             SessionState.DISCOVERING_COMMANDS,
             SessionState.READING_IDENTIFICATION,
         )
+        const val MAX_TITLE_LENGTH = 40
         const val FULL_TURN = 360
         const val PERCENT = 100
         const val DEGREES_PER_MARK = 6

@@ -85,6 +85,7 @@ internal fun rememberWatchFaceEditor(controller: DialController, host: LabState)
                                 title = dialTitle(index),
                             ) { update(index, it) }
                         }
+                        Text(stringResource(R.string.dial_return_to_limit))
                     }
                 }
                 CompanionSection(stringResource(R.string.dial_clock_settings)) {
@@ -161,8 +162,13 @@ internal fun rememberWatchFaceEditor(controller: DialController, host: LabState)
 }
 
 @Composable
-private fun dialTitle(index: Int): String =
-    stringResource(if (index == 0) R.string.dial_main else R.string.dial_sub, index)
+internal fun dialTitle(index: Int): String = stringResource(
+    when (index) {
+        0 -> R.string.dial_main
+        1 -> R.string.dial_sub_one
+        else -> R.string.dial_sub_two
+    },
+)
 
 @Composable
 private fun ClockZoneSettings(

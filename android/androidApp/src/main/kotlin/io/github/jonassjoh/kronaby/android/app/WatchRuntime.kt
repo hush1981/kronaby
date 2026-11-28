@@ -290,6 +290,11 @@ class WatchRuntime(
     )
     val schedules: ScheduleController = ScheduleController(
         phoneDnd = ::phoneDndActive,
+        nextPhoneAlarm = {
+            context.getSystemService(android.app.AlarmManager::class.java)?.nextAlarmClock?.triggerTime?.let {
+                LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(it), java.time.ZoneId.systemDefault())
+            }
+        },
         scope = runtimeScope,
         eligible = {
             state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
@@ -659,6 +664,16 @@ class WatchRuntime(
             bluetoothStateReceiver,
             IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
             ContextCompat.RECEIVER_EXPORTED,
+        )
+        ContextCompat.registerReceiver(
+            context,
+            object : BroadcastReceiver() {
+                override fun onReceive(context: Context?, intent: Intent?) {
+                    runtimeScope.launch { schedules.phoneAlarmChanged() }
+                }
+            },
+            IntentFilter(android.app.AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         ContextCompat.registerReceiver(
             context,

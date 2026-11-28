@@ -8,10 +8,10 @@ data class WatchSteps(val count: Int, val dayOfMonth: Int)
 class InvalidStepsResponse : IllegalArgumentException("Invalid steps response")
 
 object StepGoal {
-    // Same goal range and step size as the official app offers.
+    // Finer than the official app (1,000 steps): 500-step increments from 500.
     const val DEFAULT = 10_000
-    const val INTERVAL = 1_000
-    val RANGE = 1_000..30_000
+    const val INTERVAL = 500
+    val RANGE = 500..30_000
 
     fun valid(value: Int): Boolean = value in RANGE && value % INTERVAL == 0
 }

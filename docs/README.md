@@ -28,6 +28,8 @@ Code paths: `core/…` = `android/shared/src/commonMain/kotlin/io/github/jonassj
 - [Activity](features/activity.md)
 - [Hand calibration](features/hand-calibration.md)
 - [Privacy and licences](features/help-and-privacy.md)
+- [More features](features/more-features.md): Apex and Jaguar support, further actions, alerts, Home Assistant
+- [Automation](features/automation.md): Tasker intents in and out
 
 ## Project
 

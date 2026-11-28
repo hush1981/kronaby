@@ -83,6 +83,12 @@ private fun ConnectedWatch(state: LabState, model: WatchRuntime) {
             enabled = state.canVibrate && !state.busy,
         )
         CompanionRow(
+            stringResource(R.string.sync_time),
+            subtitle = stringResource(R.string.sync_time_description),
+            onClick = model::syncTime,
+            enabled = !state.busy,
+        )
+        CompanionRow(
             stringResource(R.string.finish_setup),
             subtitle = stringResource(R.string.finish_setup_description),
             onClick = model::finishSetup,

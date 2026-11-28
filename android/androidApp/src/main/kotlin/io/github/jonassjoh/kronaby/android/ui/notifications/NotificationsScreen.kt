@@ -54,12 +54,14 @@ import io.github.jonassjoh.kronaby.android.notifications.InstalledAppRepository
 import io.github.jonassjoh.kronaby.android.notifications.NotificationAccess
 import io.github.jonassjoh.kronaby.android.notifications.NotificationRelay
 import io.github.jonassjoh.kronaby.android.notifications.phoneStateAccess
+import io.github.jonassjoh.kronaby.android.ui.designsystem.BlockHeading
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionStyle
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.android.ui.designsystem.NumberStepper
+import io.github.jonassjoh.kronaby.android.ui.designsystem.OutlinedBlock
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.android.ui.designsystem.SectionLabel
 import io.github.jonassjoh.kronaby.android.ui.designsystem.TimeSetting
@@ -277,7 +279,7 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
         pageItems(selected, key = { "selected:${it.packageName}" }) { app ->
             val pulses = drafts.getValue(app.packageName)
             val open = app.packageName in expanded
-            Column {
+            OutlinedBlock {
                 // Collapsed by default; the row shows hands on a mini dial, pulses as dots and a summary.
                 CompanionRow(
                     app.label,
@@ -291,18 +293,16 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
                         CompanionIcon(if (open) CompanionSymbol.CLOSE else CompanionSymbol.CHEVRON_DOWN)
                     },
                 )
-                if (!open) return@pageItems
-                CompanionRow(
-                    stringResource(R.string.notification_remove, app.label),
-                    onClick = { update(app, null) },
-                    trailing = { CompanionIcon(CompanionSymbol.CLOSE) },
-                )
+                if (!open) return@OutlinedBlock
+                BlockHeading(stringResource(R.string.notification_block_vibration))
                 NumberStepper(
                     label = stringResource(R.string.notification_pulse_label),
                     value = pulses,
                     range = NotificationSettings.PULSE_RANGE,
                     description = pluralStringResource(R.plurals.notification_pulses, pulses, app.label, pulses),
                 ) { update(app, it) }
+                PatternEditor(app, settings, relay)
+                BlockHeading(stringResource(R.string.notification_block_hands))
                 HandSteppers(settings.hands[app.packageName]) { target ->
                     relay.configure(
                         settings.copy(
@@ -314,9 +314,15 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
                         ),
                     )
                 }
-                PatternEditor(app, settings, relay)
+                BlockHeading(stringResource(R.string.notification_block_people))
                 PeopleEditor(app, settings, relay)
+                BlockHeading(stringResource(R.string.notification_block_filter))
                 TextFilterEditor(app, settings, relay)
+                CompanionRow(
+                    stringResource(R.string.notification_remove, app.label),
+                    onClick = { update(app, null) },
+                    trailing = { CompanionIcon(CompanionSymbol.CLOSE) },
+                )
             }
         }
         pageItem {
@@ -400,16 +406,29 @@ private fun PeopleEditor(app: InstalledApp, settings: NotificationSettings, rela
         )
     }
     people.forEach { (person, target) ->
-        CompanionRow(
-            person,
-            subtitle = stringResource(R.string.notification_person_hands, target.hour ?: 0, target.minute ?: 0),
-            trailing = {
-                SymbolButton(stringResource(R.string.notification_remove, person), CompanionSymbol.CLOSE) {
-                    save(people - person)
-                }
-            },
-        )
-        HandSteppers(target) { changed -> save(if (changed == null) people - person else people + (person to changed)) }
+        OutlinedBlock(nested = true) {
+            CompanionRow(
+                person,
+                subtitle = stringResource(R.string.notification_person_hands, target.hour ?: 0, target.minute ?: 0),
+                trailing = {
+                    HandsPreview(target)
+                    SymbolButton(stringResource(R.string.notification_remove, person), CompanionSymbol.CLOSE) {
+                        save(people - person)
+                    }
+                },
+            )
+            HandSteppers(target) { changed ->
+                save(
+                    if (changed ==
+                        null
+                    ) {
+                        people - person
+                    } else {
+                        people + (person to changed)
+                    },
+                )
+            }
+        }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(

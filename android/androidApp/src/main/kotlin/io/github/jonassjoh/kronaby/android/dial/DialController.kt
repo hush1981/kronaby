@@ -66,6 +66,9 @@ data class DialState(
     val busy: Boolean = false,
     val message: Int? = null,
     val previews: List<String> = emptyList(),
+    // What was last written per face (comp_def modes and remote hands), for the home-screen watch preview.
+    val shownModes: List<Int> = emptyList(),
+    val shownHands: List<HandAngles?> = emptyList(),
 ) {
     /** Faces the saved lock lets this app change; an unknown face count assumes the protocol's three. */
     val writableFaces: Int get() = configuration.access.writableFaces(capabilities.faceCount)
@@ -529,6 +532,8 @@ class DialController(
                     lastFrame = frame
                 }
                 mutableState.value = state.value.copy(
+                    shownModes = modes,
+                    shownHands = modes.indices.map { i -> if (modes[i] in REMOTE_MODES) hands.getOrNull(i) else null },
                     previews = previews,
                     message = when {
                         usesWeather && previews.any { it == context.getString(R.string.dial_data_unavailable) } ->

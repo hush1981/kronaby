@@ -93,7 +93,7 @@
     <string name="settings_tools">Tools</string>
     <string name="design_heading">Design</string>
     <string name="design_amoled">AMOLED black</string>
-    <string name="design_original">Original</string>
+    <string name="design_original">Original (follows system light/dark)</string>
     <string name="design_white">White</string>
     <string name="button_test">Test buttons</string>
     <string name="connection_tools">Connection &amp; diagnostics</string>

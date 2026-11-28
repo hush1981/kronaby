@@ -5,6 +5,7 @@ import android.graphics.drawable.ColorDrawable
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -52,6 +53,26 @@ private val OriginalColors = lightColorScheme(
     secondary = Color(0xFF675F37),
 )
 
+/**
+ * Dark counterpart of the original palette, close to what Android's automatic dark theme makes of it (lightness
+ * inverted, warm hue kept). Upstream has no dark mode; phones with "dark theme for more apps" darkened it this way.
+ */
+private val OriginalDarkColors = darkColorScheme(
+    primary = Color(0xFFEDEAE4),
+    onPrimary = Color(0xFF24211D),
+    background = Color(0xFF24211D),
+    surface = Color(0xFF24211D),
+    onBackground = Color(0xFFEDEAE4),
+    onSurface = Color(0xFFEDEAE4),
+    onSurfaceVariant = Color(0xFFA9A297),
+    surfaceContainerLow = Color(0xFF2A2722),
+    surfaceContainer = Color(0xFF302C27),
+    surfaceContainerHigh = Color(0xFF36322C),
+    outline = Color(0xFF8F887E),
+    outlineVariant = Color(0xFF3E3A33),
+    secondary = Color(0xFFCFC59A),
+)
+
 /** Flat two-tone scheme: [ground] behind everything, [ink] for all text, icons and lines. No grey text. */
 private fun monochrome(ground: Color, ink: Color, divider: Color, raised: Color) = (
     if (ground == Color.Black) darkColorScheme() else lightColorScheme()
@@ -94,9 +115,15 @@ private val AmoledColors = monochrome(Color.Black, Color.White, Color(0xFF3A3A3A
 private val WhiteColors = monochrome(Color.White, Color.Black, Color(0xFFD0D0D0), Color(0xFFEDEDED))
 
 internal enum class AppDesign(val key: String, val dark: Boolean, val colors: ColorScheme) {
+    // Follows the system light/dark setting.
     ORIGINAL("original", false, OriginalColors),
     AMOLED("amoled", true, AmoledColors),
     WHITE("white", false, WhiteColors),
+    ;
+
+    fun dark(systemDark: Boolean): Boolean = if (this == ORIGINAL) systemDark else dark
+
+    fun colors(systemDark: Boolean): ColorScheme = if (this == ORIGINAL && systemDark) OriginalDarkColors else colors
 }
 
 /** The chosen design, persisted per install. Original is the default. */
@@ -154,12 +181,14 @@ internal fun CompanionTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     DesignPreference.load(context)
     val design = DesignPreference.current
+    val systemDark = isSystemInDarkTheme()
+    val colors = design.colors(systemDark)
     val activity = context as? ComponentActivity
     SideEffect {
         if (activity != null) {
-            val ground = design.colors.background.toArgb()
+            val ground = colors.background.toArgb()
             activity.window.setBackgroundDrawable(ColorDrawable(ground))
-            val bars = if (design.dark) {
+            val bars = if (design.dark(systemDark)) {
                 SystemBarStyle.dark(ground)
             } else {
                 SystemBarStyle.light(ground, ground)
@@ -167,5 +196,5 @@ internal fun CompanionTheme(content: @Composable () -> Unit) {
             activity.enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         }
     }
-    MaterialTheme(colorScheme = design.colors, typography = CompanionTypography, content = content)
+    MaterialTheme(colorScheme = colors, typography = CompanionTypography, content = content)
 }

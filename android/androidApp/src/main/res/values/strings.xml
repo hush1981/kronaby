@@ -227,6 +227,8 @@
     <string name="notification_forward">Forward app notifications</string>
     <string name="notification_access_required">Needs Android notification access</string>
     <string name="notification_listener_waiting">Waiting for Android</string>
+    <string name="notification_foreground_only">Only while the app is open</string>
+    <string name="notification_foreground_only_description">The watch does not stay connected in the background, so notifications reach it only while this app is on screen. Tap to allow the background connection.</string>
     <string name="notification_access_unavailable">Notification access settings are unavailable on this phone.</string>
     <string name="notification_follow_dnd">Follow phone Do Not Disturb</string>
     <string name="notification_include_silent">Include low-priority notifications</string>

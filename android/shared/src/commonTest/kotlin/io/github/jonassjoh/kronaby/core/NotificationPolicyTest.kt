@@ -3,6 +3,7 @@ package io.github.jonassjoh.kronaby.core
 import io.github.jonassjoh.kronaby.core.notifications.NotificationEvent
 import io.github.jonassjoh.kronaby.core.notifications.NotificationPolicy
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
+import io.github.jonassjoh.kronaby.core.notifications.NotificationSkip
 import io.github.jonassjoh.kronaby.core.notifications.QuietHours
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -122,6 +123,22 @@ class NotificationPolicyTest {
         assertNull(policy.accept(event("too-soon"), elapsed = 5000))
         assertEquals(2, policy.accept(event("next"), elapsed = 5000))
         assertNull(policy.accept(event("next-other"), elapsed = 9999))
+    }
+
+    @Test
+    fun onlyExpectedNotificationsCarryAReasonWhenTurnedDown() {
+        val policy = NotificationPolicy("self")
+        assertNull(policy.accept(ready = false))
+        assertEquals(NotificationSkip.NOT_READY, policy.skipped)
+        assertNull(policy.accept(event("dnd"), dnd = true))
+        assertEquals(NotificationSkip.PHONE_DND, policy.skipped)
+        assertEquals(2, policy.accept(event("sent")))
+        assertNull(policy.skipped)
+        assertNull(policy.accept(event("soon"), elapsed = 100))
+        assertEquals(NotificationSkip.TOO_SOON, policy.skipped)
+        // A repeat of a card already seen is nothing the user waits for.
+        assertNull(policy.accept(event("sent"), elapsed = 10_000))
+        assertNull(policy.skipped)
     }
 
     @Test

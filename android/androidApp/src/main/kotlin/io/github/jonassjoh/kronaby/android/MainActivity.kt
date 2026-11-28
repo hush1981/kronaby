@@ -33,7 +33,11 @@ class MainActivity : ComponentActivity() {
     private val allRuntimes get() = (application as KronabyApplication).runtimes
     private lateinit var model: WatchRuntime
     private val companionConsent = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
-        if (it.resultCode == RESULT_OK) model.completeBackgroundSetup() else model.backgroundSetupFailed()
+        if (it.resultCode == RESULT_OK) {
+            model.completeBackgroundSetup()
+        } else {
+            model.backgroundSetupFailed("Android's dialog was closed without approval (result ${it.resultCode})")
+        }
     }
     private val backgroundPermissionRequest =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -158,7 +162,9 @@ class MainActivity : ComponentActivity() {
     private fun requestBackgroundSetup() {
         if (model.enableBackgroundIfAssociated()) return
         val request = model.backgroundAssociationRequest() ?: return
-        val manager = getSystemService(CompanionDeviceManager::class.java) ?: return model.backgroundSetupFailed()
+        val manager =
+            getSystemService(CompanionDeviceManager::class.java)
+                ?: return model.backgroundSetupFailed("no companion device manager")
         try {
             manager.associate(
                 request,
@@ -175,21 +181,21 @@ class MainActivity : ComponentActivity() {
                         model.completeBackgroundSetup()
                     }
                     override fun onFailure(error: CharSequence?) {
-                        model.backgroundSetupFailed()
+                        model.backgroundSetupFailed("Android answered: ${error ?: "nothing"}")
                     }
                 },
                 Handler(Looper.getMainLooper()),
             )
-        } catch (_: Exception) {
-            model.backgroundSetupFailed()
+        } catch (error: Exception) {
+            model.backgroundSetupFailed("request rejected: ${error.javaClass.simpleName}")
         }
     }
 
     private fun launchConsent(sender: IntentSender) {
         try {
             companionConsent.launch(IntentSenderRequest.Builder(sender).build())
-        } catch (_: Exception) {
-            model.backgroundSetupFailed()
+        } catch (error: Exception) {
+            model.backgroundSetupFailed("dialog not opened: ${error.javaClass.simpleName}")
         }
     }
 }

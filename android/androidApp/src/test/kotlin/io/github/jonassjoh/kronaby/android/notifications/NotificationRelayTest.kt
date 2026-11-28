@@ -10,6 +10,7 @@ import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -47,11 +48,13 @@ class NotificationRelayTest {
         var day = 1
         var elapsed = 0L
         var failures = 0
+        val log = mutableListOf<String>()
         val store = NotificationSettingsStore(TestPreferences().instance, TestPreferences().instance)
         val relay = NotificationRelay(
             store, "self", scope, { target }, { ready }, { granted }, { elapsed },
             { LocalDate.of(2026, 11, 9).plusDays((day - 1).toLong()).atStartOfDay().plusMinutes(minute.toLong()) },
             { dnd }, { failures++ },
+            log = { log += it },
         )
     }
 
@@ -111,7 +114,7 @@ class NotificationRelayTest {
     }
 
     @Test
-    fun missingCommandBusyAndQuietHoursDropEvents() = runTest {
+    fun missingCommandSettingsChangeAndQuietHoursDropEvents() = runTest {
         val f = Fixture(this)
         f.relay.configure(selected)
         f.relay.listenerConnected(emptyList())
@@ -128,9 +131,57 @@ class NotificationRelayTest {
         f.minute = 23 * 60
         f.relay.posted(event("night"))
         f.minute = 12 * 60
+        // The held "busy" one was dropped by the settings change, but it has used the flood window.
+        f.elapsed = 10_000
         f.relay.posted(event("fresh"))
         advanceUntilIdle()
         assertEquals(1, f.first.packets.size)
+    }
+
+    @Test
+    fun busyWatchHoldsTheNewestNotificationBrieflyInsteadOfDroppingIt() = runTest {
+        val f = Fixture(this)
+        f.relay.configure(selected)
+        f.relay.listenerConnected(emptyList())
+        f.ready = false
+        f.relay.posted(event("waits"))
+        advanceTimeBy(2_000)
+        assertTrue(f.first.packets.isEmpty())
+        f.ready = true
+        advanceUntilIdle()
+        assertEquals(1, f.first.packets.size)
+
+        // Still busy after the hold time: dropped with a reason, nothing sent later.
+        f.ready = false
+        f.elapsed = 20_000
+        f.relay.posted(event("late"))
+        advanceUntilIdle()
+        f.ready = true
+        advanceUntilIdle()
+        assertEquals(1, f.first.packets.size)
+        assertTrue(f.log.last().endsWith("watch stayed busy for 10 s"))
+
+        // Read on the phone while waiting: not sent any more.
+        f.ready = false
+        f.elapsed = 40_000
+        f.relay.posted(event("read"))
+        f.relay.removed("read")
+        f.ready = true
+        advanceUntilIdle()
+        assertEquals(1, f.first.packets.size)
+    }
+
+    @Test
+    fun reasonsAreLoggedWithoutNamingTheAppAndNotRepeated() = runTest {
+        val f = Fixture(this)
+        f.relay.configure(selected)
+        f.relay.listenerConnected(emptyList())
+        f.target = null
+        f.relay.posted(event("a"))
+        f.relay.posted(event("b"))
+        f.relay.posted(NotificationEvent("other", "c", 1))
+        assertEquals(listOf("Notification from a selected app not forwarded: watch not connected"), f.log)
+        assertTrue(f.log.none { "chat" in it })
     }
 
     @Test

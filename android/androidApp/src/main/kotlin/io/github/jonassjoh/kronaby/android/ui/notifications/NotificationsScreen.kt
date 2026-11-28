@@ -77,7 +77,12 @@ import kotlinx.coroutines.CancellationException
 private val NotificationItemGap = 4.dp
 
 @Composable
-internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable () -> Unit) {
+internal fun NotificationsScreen(
+    relay: NotificationRelay,
+    header: @Composable () -> Unit,
+    foregroundOnly: Boolean = false,
+    onBackgroundSetup: () -> Unit = {},
+) {
     val context = LocalContext.current
     val repository = remember(context) { InstalledAppRepository(context) }
     // The list read on an earlier visit is shown at once and then refreshed in place.
@@ -191,6 +196,14 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
                 forwarding,
                 onChange = ::setForwarding,
             )
+            if (forwarding && foregroundOnly) {
+                CompanionRow(
+                    stringResource(R.string.notification_foreground_only),
+                    subtitle = stringResource(R.string.notification_foreground_only_description),
+                    onClick = onBackgroundSetup,
+                    trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
+                )
+            }
             CompanionSwitchRow(stringResource(R.string.notification_follow_dnd), "", settings.followPhoneDnd) {
                 relay.configure(settings.copy(followPhoneDnd = it))
             }

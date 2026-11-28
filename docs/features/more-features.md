@@ -15,7 +15,7 @@ button events and basic writes are. Settings live per watch unless noted.
 | First setup | Finishes in the background when the app is left (about a minute on the Apex), then disconnects. |
 | Pairing | An unpaired watch (bond state none) is paired through Android before connecting; GATT status 133 is retried up to three times. |
 | Several watches | One runtime per watch slot (`KronabyApplication.runtimes`, stable slot IDs). Notifications, calls, Tasker commands and phone alerts go to every connected watch; buttons, dials, profiles and titles are per watch. Any slot can be removed. |
-| Diagnostics | Connection steps, GATT status codes, the decoded `cap`, and the previous crash's stack trace are logged. |
+| Diagnostics | Connection steps, GATT status codes, the decoded `cap`, and the previous crash's stack trace are logged, plus why a connection was closed, why Android's background setup failed and why a notification from a selected app was not forwarded (the reason only, nothing about the notification). 1000 lines; a cached command map is not written out again on every connection. |
 
 ## Actions
 
@@ -59,6 +59,10 @@ place, checked every 5 minutes), and a home-screen **cheat-sheet widget**.
 - Vibration pattern per app: presets (long, short–long, heartbeat, rising, SOS) or "on,off,on" in milliseconds.
 - Text filters per app ("only if it contains", "ignore if it contains"). Titles and text are read only for apps
   with such rules, kept in memory, never logged.
+- A notification that arrives while the watch is busy with another write (dial sync, a button action) waits up to
+  10 s for it instead of being dropped; only the newest one waits, and one removed on the phone meanwhile is not sent.
+- The Notifications page says when the watch is connected only while the app is open, with a shortcut to Android's
+  background permission.
 - Stronger vibrations: 400/300 ms pulses and the official "Stronger" `vibrator_config` patterns for the watch's own
   alert slots, written only after the switch was changed.
 

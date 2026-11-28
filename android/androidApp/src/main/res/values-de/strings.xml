@@ -227,6 +227,8 @@
     <string name="notification_forward">App-Benachrichtigungen weiterleiten</string>
     <string name="notification_access_required">Braucht den Android-Benachrichtigungszugriff</string>
     <string name="notification_listener_waiting">Warte auf Android</string>
+    <string name="notification_foreground_only">Nur bei geöffneter App</string>
+    <string name="notification_foreground_only_description">Die Uhr bleibt nicht im Hintergrund verbunden, deshalb kommen Benachrichtigungen nur an, solange die App geöffnet ist. Tippen, um die Hintergrundverbindung zu erlauben.</string>
     <string name="notification_access_unavailable">Einstellungen für den Benachrichtigungszugriff sind auf diesem Handy nicht verfügbar.</string>
     <string name="notification_follow_dnd">„Bitte nicht stören“ des Handys folgen</string>
     <string name="notification_include_silent">Auch Benachrichtigungen mit niedriger Priorität</string>

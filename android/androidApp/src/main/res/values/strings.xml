@@ -565,4 +565,14 @@
     <string name="alerts_low_battery">Low phone battery on the watch</string>
     <string name="alerts_low_battery_description">The watch pulses three times when the phone drops to the threshold while not charging.</string>
     <string name="alerts_low_battery_threshold">Threshold (%)</string>
+    <string name="alerts_chime">Hourly chime</string>
+    <string name="alerts_chime_description">One pulse on every full hour within the hours below. Skipped while the phone is in Do Not Disturb.</string>
+    <string name="alerts_chime_from">From hour</string>
+    <string name="alerts_chime_to">To hour</string>
+    <string name="action_dice">Dice</string>
+    <string name="action_dice_description">Roll a die with a press. The hands show the result for a few seconds.</string>
+    <string name="dice_sides">Die</string>
+    <string name="dice_prefix">d</string>
+    <string name="dice_guide">Up to d12 both hands point to the dial number; for d20 they point to the minute mark (20 = minute 20).</string>
+    <string name="dice_last">Last roll: %1$d</string>
 </resources>

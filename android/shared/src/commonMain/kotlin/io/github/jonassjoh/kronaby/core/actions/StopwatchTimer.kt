@@ -76,3 +76,19 @@ class StopwatchFeature(watch: WatchCommandClient, action: WatchAction = WatchAct
 
 class TimerFeature(watch: WatchCommandClient, action: WatchAction = WatchAction.TIMER) :
     ButtonActionFeature(watch, action)
+
+/** Fork: a die rolled on the phone and shown on the main hands. */
+object Dice {
+    val SIDES = listOf(2, 4, 6, 8, 10, 12, 20)
+    const val DEFAULT_SIDES = 6
+
+    /** Up to 12: both hands on the dial number. Above 12 (d20): both hands on the minute mark. */
+    fun hands(result: Int, sides: Int): HandAngles {
+        require(sides in SIDES && result in 1..sides)
+        val degrees = if (sides <= 12) result % 12 * 30 else result * DEGREES_PER_MARK
+        return HandAngles(degrees, degrees)
+    }
+}
+
+class DiceFeature(watch: WatchCommandClient, action: WatchAction = WatchAction.DICE) :
+    ButtonActionFeature(watch, action)

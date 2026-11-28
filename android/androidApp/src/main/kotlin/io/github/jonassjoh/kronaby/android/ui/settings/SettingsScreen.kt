@@ -234,6 +234,19 @@ private fun PhoneAlertsSection(model: WatchRuntime) {
             stringResource(R.string.alerts_low_battery_description),
             alerts.lowBattery,
         ) { model.phoneAlerts.configure(alerts.copy(lowBattery = it)) }
+        CompanionSwitchRow(
+            stringResource(R.string.alerts_chime),
+            stringResource(R.string.alerts_chime_description),
+            alerts.hourlyChime,
+        ) { model.phoneAlerts.configure(alerts.copy(hourlyChime = it)) }
+        if (alerts.hourlyChime) {
+            NumberStepper(stringResource(R.string.alerts_chime_from), alerts.chimeFrom, PhoneAlerts.HOURS) {
+                model.phoneAlerts.configure(alerts.copy(chimeFrom = it))
+            }
+            NumberStepper(stringResource(R.string.alerts_chime_to), alerts.chimeTo, PhoneAlerts.HOURS) {
+                model.phoneAlerts.configure(alerts.copy(chimeTo = it))
+            }
+        }
         if (alerts.lowBattery) {
             NumberStepper(
                 stringResource(R.string.alerts_low_battery_threshold),

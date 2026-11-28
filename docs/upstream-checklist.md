@@ -1,0 +1,106 @@
+# Checkliste vor dem Merge-Request an jonassjoh/kronaby
+
+Alles, was dieser Fork gegenüber dem Original hinzufügt (Stand 0.7.6). Ein Haken bedeutet: auf einer echten Uhr
+ausprobiert und funktioniert. Abgehakt ist bisher nur, was durch Rückmeldung oder Diagnose-Log vom Apex bzw. Jaguar
+belegt ist. „Emulator" heißt: ohne Uhr im Emulator geprüft, auf der Uhr noch offen.
+
+Einzelheiten zu jedem Punkt stehen in [features/fork.md](features/fork.md).
+
+## Uhren und Verbindung
+
+- [x] Kronaby Apex (A1003) verbindet sich unter Android 17 (kein MTU-Callback, 5 s warten, dann weiter)
+- [x] Apex: alle Gesten aller drei Drücker kommen an
+- [x] Apex: `cap` wird gelesen (Hauptzifferblatt, rechts 0–100 und Datum, links 0–24 und Wochentage)
+- [x] Ersteinrichtung läuft im Hintergrund zu Ende, wenn die App verlassen wird
+- [x] Befehlsliste kommt bei der nächsten Verbindung aus dem Zwischenspeicher
+- [x] Kronaby Jaguar: Verbindung, Drücker und Zifferblätter
+- [ ] Koppeln einer ungekoppelten Uhr direkt aus der App (auf dem Jaguar mit „falsche PIN" gescheitert, danach über die offizielle App gekoppelt)
+- [ ] Einrichtungsmodus beenden (`onboarding_done`), auch über „Uhr-Einrichtung abschließen"
+- [ ] „Uhrzeit jetzt stellen" unter Uhr-Verbindung
+- [ ] Apex: Batteriestand aus dem frühen `{error: 22}`
+- [ ] Schnelle Reaktion: Drücker reagieren nach dem ersten Druck eine Minute lang schneller; Option „Schnelle Reaktion" dauerhaft
+- [ ] Schnellerer Verbindungsaufbau bei geöffneter App (erste 20 s)
+- [ ] Mehrere Uhren gleichzeitig (Apex und Jaguar), Uhr-Platz entfernen
+- [ ] Hintergrundverbindung: Uhr bleibt bei geschlossener App verbunden (Android-Zustimmung)
+- [ ] Zeiger-Kalibrierung auf dem Jaguar starten
+
+## Diagnose
+
+- [x] Log mit Verbindungsschritten, GATT-Status und entschlüsseltem `cap`
+- [ ] Absturz der letzten Sitzung steht im Log
+- [ ] Log nennt den Grund für eine Trennung
+- [ ] Log nennt den Grund, wenn Androids Hintergrund-Einrichtung scheitert
+- [ ] Log nennt den Grund, wenn eine Benachrichtigung nicht weitergeleitet wurde
+- [ ] Log reicht mit 1000 Zeilen deutlich länger zurück
+
+## Aktionen
+
+- [ ] Handy „Nicht stören" umschalten (1 Puls = an, 2 = aus)
+- [ ] Taschenlampe
+- [ ] Stoppuhr, Ergebnis auf den Hauptzeigern
+- [ ] Timer, endet mit drei Vibrationen
+- [ ] Stoppuhr/Timer im Live-Modus (Zeiger jede Sekunde)
+- [ ] Würfel
+- [ ] Zifferblatt umschalten (Inhalte durchschalten)
+- [ ] Wecker stoppen
+- [ ] Kamera öffnen
+- [ ] Kamera: Drücker als Auslöser (`triggers`, experimentell)
+- [ ] Nächste / vorherige Folie (Bluetooth-Tastatur)
+- [ ] Notfall: SMS mit Standort
+- [ ] Notfall: Anruf
+- [ ] Makro
+- [ ] Tasker / Intent senden
+- [ ] Tasker-Befehle an die App (Token)
+- [ ] Home-Assistant-Dienst aufrufen
+- [ ] „Jetzt testen" je Aktion
+- [ ] Titel für Aktionen, „Vom Drücker entfernen"
+- [ ] Katalog als Vorlagen (jeder Tipp erzeugt eine neue Instanz)
+- [ ] Raster aller Gesten als Standardansicht, Wechsel zur Liste wird gemerkt
+- [ ] Drücker-Profile: von Hand wechseln
+- [ ] Drücker-Profile: automatisch nach Wochentag/Uhrzeit und Ort
+- [ ] Spickzettel-Widget auf dem Startbildschirm
+
+## Zifferblatt
+
+- [ ] Temperaturskala 0–100 (100 bei Minute 50)
+- [ ] Temperaturskala 0–30 (volle Umdrehung)
+- [ ] Weltzeit auf dem 24-Stunden-Subdial
+- [ ] Home-Assistant-Sensor auf der 0–100-Skala
+- [ ] Uhr auf der Startseite: Hauptzeiger und beide Subdials sofort beim Öffnen (Emulator)
+
+## Benachrichtigungen
+
+- [ ] Zeigerstellung je App
+- [ ] Zeigerstellung je Person
+- [ ] Vibrationsmuster je App
+- [ ] Textfilter je App
+- [ ] Stärkere Vibrationen
+- [ ] Benachrichtigung wartet bis zu 10 s, wenn die Uhr beschäftigt ist
+- [ ] Hinweis „Nur bei geöffneter App" mit Sprung zur Hintergrund-Erlaubnis
+- [ ] Kachel „Uhr-Benachrichtigungen" in den Schnelleinstellungen
+- [ ] App-Liste öffnet beim zweiten Besuch sofort
+
+## Zeitpläne der Uhr
+
+- [ ] Ruhezeiten folgen „Nicht stören" des Handys (auch Schlafenszeit-Modus)
+- [ ] Nächster Handy-Wecker wird in Uhr-Wecker 8 übernommen
+- [ ] Wecker an der Uhr stoppen/schlummern stoppt/schlummert den Handy-Wecker
+- [ ] Schrittziel 500–30.000 in 500er-Schritten
+
+## Telefon-Alarme
+
+- [ ] Uhr vergessen: Alarm nach 2 Minuten ohne Verbindung, nicht mehr alle paar Minuten
+- [ ] Handy-Akku schwach: drei Pulse
+- [ ] Stündlicher Gong
+- [ ] Pünktlicher Gong mit „Wecker & Erinnerungen", auch wenn das Handy schläft (Emulator: Alarm wird exakt gestellt)
+
+## App
+
+- [ ] Design AMOLED-Schwarz
+- [ ] Design Original (folgt Hell/Dunkel des Systems)
+- [ ] Design Weiß
+- [ ] Deutsche Übersetzung vollständig
+- [ ] Einstellungen exportieren und importieren
+- [ ] Scrollposition je Seite bleibt erhalten
+- [ ] Standort nach Verbindungsverlust auch im Hintergrund
+- [ ] Health Connect öffnet unter Android 17 ohne Absturz

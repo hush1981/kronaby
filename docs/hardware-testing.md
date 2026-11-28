@@ -22,7 +22,7 @@ Confirmed on the Sekel:
 6. Test with the app open, then screen off with background on.
 7. Record expected vs observed; "GATT write completed" is not "the watch did it".
 
-Diagnostics log: last 300 entries, memory only. Export includes command map, sent packets, raw events, model, firmware, profile; excludes names, addresses, serials, notification content, coordinates, steps. Packets may contain alarm times: **review before attaching**.
+Diagnostics log: last 1000 entries, memory only. Export includes command map, sent packets, raw events, model, firmware, profile; excludes names, addresses, serials, notification content, coordinates, steps. Packets may contain alarm times: **review before attaching**.
 
 ## Reporting
 

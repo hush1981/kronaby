@@ -24,7 +24,8 @@ What's available depends on what your watch reports.
 
 ### Added in this fork
 
-- **Kronaby Apex** support: connection on Android 17 (MTU and timeout fixes), dial layout, battery level, pairing of unpaired watches
+- **Kronaby Apex** and **Kronaby Jaguar** support: connection on Android 17 (MTU and timeout fixes), dial layout, battery level, pairing of unpaired watches, ending the setup mode (spinning hands) after pairing
+- **Fast response** option: keeps the fast Bluetooth interval so pushers react sooner (costs watch battery)
 - **Several watches at once** (e.g. Apex and Jaguar), each with its own buttons, dials and profiles
 - **Actions:** phone Do Not Disturb, flashlight, stopwatch and timer (optionally live on the hands), dice, switch dial (cycle contents), stop alarm, camera, presentation remote (next/previous slide), emergency SMS or call, macros, Tasker / intent
 - **Action catalogue as templates**, titles per action, test button, gesture grid, button profiles switched by time and place, home-screen cheat-sheet widget
@@ -42,7 +43,7 @@ Details: [docs/features/fork.md](docs/features/fork.md).
 
 ## Supported watches
 
-Tested on a Kronaby Sekel (A1000-1600). This fork adds the Kronaby Apex (BT003, e.g. Apex 43 mm A1003-7632, firmware 20180911.01.03), whose protocol is documented by [victorcrimea/kronaby](https://github.com/victorcrimea/kronaby). Other models using the same protocol should work, at least partly. [Hardware reports](https://github.com/jonassjoh/kronaby/issues/new/choose) welcome.
+Tested on a Kronaby Sekel (A1000-1600). This fork adds the Kronaby Apex (BT003, e.g. Apex 43 mm A1003-7632, firmware 20180911.01.03) and the Kronaby Jaguar (tested with this fork: pairing, pushers, setting the time), whose protocol is documented by [victorcrimea/kronaby](https://github.com/victorcrimea/kronaby). Other models using the same protocol should work, at least partly. [Hardware reports](https://github.com/jonassjoh/kronaby/issues/new/choose) welcome.
 
 ## Build
 

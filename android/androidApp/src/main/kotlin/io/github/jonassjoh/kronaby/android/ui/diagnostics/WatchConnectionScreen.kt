@@ -82,6 +82,18 @@ private fun ConnectedWatch(state: LabState, model: WatchRuntime) {
             onClick = model::vibrate,
             enabled = state.canVibrate && !state.busy,
         )
+        val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+        var fast by rememberSaveable {
+            mutableStateOf(io.github.jonassjoh.kronaby.android.bluetooth.AndroidWatchTransport.fastResponse(appContext))
+        }
+        io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow(
+            stringResource(R.string.fast_response),
+            stringResource(R.string.fast_response_description),
+            fast,
+        ) {
+            fast = it
+            io.github.jonassjoh.kronaby.android.bluetooth.AndroidWatchTransport.setFastResponse(appContext, it)
+        }
         CompanionRow(
             stringResource(R.string.sync_time),
             subtitle = stringResource(R.string.sync_time_description),

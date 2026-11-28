@@ -526,4 +526,13 @@
     <string name="timer_done_disconnected">Timer finished, but the watch was not connected.</string>
     <string name="timing_show_seconds">Show on the hands for (seconds)</string>
     <string name="timing_hands_guide">Hour hand = minutes, minute hand = seconds (full hours are not shown). Needs Watch face control on and the main dial allowed.</string>
+    <string name="backup_heading">Backup</string>
+    <string name="backup_export">Export all settings</string>
+    <string name="backup_export_description">Saved watches, assignments, actions, notifications, watch face, design and automation in one file. Contains webhook URLs, MQTT logins and the automation token: keep it private.</string>
+    <string name="backup_import">Import settings</string>
+    <string name="backup_import_description">Replaces all current settings with the file’s content, then restarts the app.</string>
+    <string name="backup_exported">Settings exported.</string>
+    <string name="backup_imported">Settings imported. Restarting…</string>
+    <string name="backup_failed">Export failed.</string>
+    <string name="backup_invalid">This is not a valid settings file. Nothing was changed.</string>
 </resources>

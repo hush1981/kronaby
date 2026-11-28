@@ -18,6 +18,8 @@ import io.github.jonassjoh.kronaby.android.modules.phone.MutePhoneModule
 import io.github.jonassjoh.kronaby.android.modules.phone.PhoneDndModule
 import io.github.jonassjoh.kronaby.android.modules.phone.QuietCallModule
 import io.github.jonassjoh.kronaby.android.modules.tally.TallyCounterModule
+import io.github.jonassjoh.kronaby.android.modules.timing.StopwatchModule
+import io.github.jonassjoh.kronaby.android.modules.timing.TimerModule
 import io.github.jonassjoh.kronaby.android.modules.transit.NextDepartureModule
 import io.github.jonassjoh.kronaby.android.modules.webhook.IftttModule
 import io.github.jonassjoh.kronaby.android.modules.webhook.WebhookModule
@@ -48,6 +50,8 @@ private fun moduleFactories(
     WatchAction.MQTT to { MqttModule(context, environment, it) },
     WatchAction.PHONE_DND to { PhoneDndModule(context, environment, it) },
     WatchAction.INTENT_BROADCAST to { IntentBroadcastModule(context, environment, it) },
+    WatchAction.STOPWATCH to { StopwatchModule(context, environment, dials, it) },
+    WatchAction.TIMER to { TimerModule(context, environment, dials, it) },
 )
 
 fun installedModules(context: Context, environment: ModuleEnvironment, dials: DialController): List<WatchModule> =

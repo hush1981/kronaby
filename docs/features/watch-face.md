@@ -50,7 +50,7 @@ Button module: dial, content, duration (1–300 s, default 10). Needs Managed wi
 ## Weather data
 
 - [Open-Meteo](https://open-meteo.com/en/docs) forecast and [geocoding](https://open-meteo.com/en/docs/geocoding-api); credits Open-Meteo (CC BY 4.0) and GeoNames. Public endpoint is non-commercial.
-- Sends search text and city coordinates; phone location never used. City saved; forecasts in memory, reused 1 h, failures retried ≥ 5 min apart. Not logged; failures never disconnect Bluetooth.
+- Sends search text and city coordinates; phone location never used. City saved; forecasts in memory, reused 1 h (also across reconnections of a watch with the same city), failures retried ≥ 5 min apart. Not logged; failures never disconnect Bluetooth.
 
 ## Limits
 

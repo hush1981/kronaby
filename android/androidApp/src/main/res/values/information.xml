@@ -17,6 +17,7 @@
         <item>Do Not Disturb access: used for mute/unmute, the Do Not Disturb button and Find phone.</item>
         <item>Location: only when you save a place, or after an unexpected disconnect if you turned that on; in the background only if you allow location “all the time”. Older Android versions also need it to search for watches.</item>
         <item>Health Connect: only writes steps when you send them. Nothing is read.</item>
+        <item>Alarms &amp; reminders: only if you allow it, wakes the phone on the full hour for the hourly chime.</item>
     </string-array>
     <string name="privacy_network_title">When data leaves the phone</string>
     <string-array name="privacy_network_points">

@@ -567,6 +567,9 @@
     <string name="alerts_low_battery_threshold">Schwelle (%)</string>
     <string name="alerts_chime">Stündlicher Gong</string>
     <string name="alerts_chime_description">Die Uhr vibriert einmal zu jeder vollen Stunde (das Handy selbst bleibt still). Still während der Ruhezeiten der Uhr und solange das Handy auf „Bitte nicht stören“ steht.</string>
+    <string name="alerts_chime_exact">Pünktlichen Gong erlauben</string>
+    <string name="alerts_chime_exact_description">Android lässt eine App das Handy nur mit der Berechtigung „Wecker &amp; Erinnerungen“ genau zur vollen Stunde wecken. Ohne sie fällt der Gong aus, wenn das Handy die volle Stunde verschläft.</string>
+    <string name="alerts_chime_exact_unavailable">Android bietet diese Einstellung auf diesem Handy nicht an.</string>
     <string name="alerts_chime_from">Ab Stunde</string>
     <string name="alerts_chime_to">Bis Stunde</string>
     <string name="action_dice">Würfel</string>

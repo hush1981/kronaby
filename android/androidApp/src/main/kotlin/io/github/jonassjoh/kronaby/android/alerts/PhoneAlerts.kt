@@ -109,16 +109,29 @@ class PhoneAlerts(
         // Hourly chime: the watch pulses on every full hour; silent in the watch's quiet hours and in phone DND.
         scope.launch {
             settings.map { it.hourlyChime }.distinctUntilChanged().collectLatest { enabled ->
+                // With the "Alarms & reminders" consent an exact alarm wakes the phone on the hour (ChimeAlarm).
+                if (enabled) ChimeAlarm.schedule(context) else ChimeAlarm.cancel(context)
                 while (enabled) {
                     val now = LocalDateTime.now()
                     val next = now.withMinute(0).withSecond(0).withNano(0).plusHours(1)
                     delay(Duration.between(now, next).toMillis().coerceAtLeast(1_000))
-                    // The delay stands still while the phone sleeps. A chime long after the hour would only mislead.
+                    // Without the consent this timer is all there is. It stands still while the phone sleeps, and a
+                    // chime long after the hour would only mislead.
                     val late = Duration.between(next, LocalDateTime.now()).toMillis()
-                    if (late in 0..CHIME_TOLERANCE_MILLIS && !watchQuiet() && !phoneDnd()) pulseWatch(CHIME_PULSES)
+                    if (late in 0..CHIME_TOLERANCE_MILLIS && !ChimeAlarm.exactAllowed(context)) chime()
                 }
             }
         }
+    }
+
+    /** One chime pulse now, unless the watch's quiet hours or the phone's Do Not Disturb forbid it. */
+    fun chime() {
+        if (settings.value.hourlyChime && !watchQuiet() && !phoneDnd()) pulseWatch(CHIME_PULSES)
+    }
+
+    /** Arms the exact alarm again, e.g. after the consent was given in Android's settings. */
+    fun refreshChime() {
+        if (settings.value.hourlyChime) ChimeAlarm.schedule(context)
     }
 
     fun configure(value: PhoneAlertSettings) {

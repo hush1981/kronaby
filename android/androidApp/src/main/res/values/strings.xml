@@ -567,6 +567,9 @@
     <string name="alerts_low_battery_threshold">Threshold (%)</string>
     <string name="alerts_chime">Hourly chime</string>
     <string name="alerts_chime_description">The watch pulses once on every full hour (the phone itself stays silent). Silent during the watch’s quiet hours and while the phone is in Do Not Disturb.</string>
+    <string name="alerts_chime_exact">Allow a punctual chime</string>
+    <string name="alerts_chime_exact_description">Android only lets an app wake the phone exactly on the hour with the “Alarms &amp; reminders” permission. Without it the chime is skipped whenever the phone sleeps through the hour.</string>
+    <string name="alerts_chime_exact_unavailable">Android offers no such setting on this phone.</string>
     <string name="alerts_chime_from">From hour</string>
     <string name="alerts_chime_to">To hour</string>
     <string name="action_dice">Dice</string>

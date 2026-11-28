@@ -847,6 +847,7 @@ class WatchRuntime(
 
     fun onForeground() {
         reconnectPolicy.enterForeground()
+        phoneAlerts.refreshChime()
         refreshBackgroundState()
         ensureBackgroundObservation()
         if (BluetoothPermissions.canConnect(context)) refreshKnownDevices()

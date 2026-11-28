@@ -37,6 +37,7 @@ data class PhoneAlertSettings(
 class PhoneAlerts(
     private val context: Context,
     private val scope: CoroutineScope,
+    private val connected: () -> Boolean = { false },
     private val phoneDnd: () -> Boolean = { false },
     private val watchQuiet: () -> Boolean = { false },
     private val pulseWatch: (Int) -> Unit,
@@ -126,7 +127,7 @@ class PhoneAlerts(
         lossJob = scope.launch {
             // Short drop-outs reconnect on their own; only warn when the watch stays away.
             delay(GRACE_MILLIS)
-            notifyLeftBehind()
+            if (!connected()) notifyLeftBehind()
         }
     }
 
@@ -181,7 +182,7 @@ class PhoneAlerts(
         private const val CHIME_PULSES = 1
         private const val CHANNEL = "left_behind"
         private const val LEFT_BEHIND_ID = 4201
-        private const val GRACE_MILLIS = 30_000L
+        private const val GRACE_MILLIS = 120_000L
         private const val REARM_MARGIN = 5
         private const val LOW_BATTERY_PULSES = 3
     }

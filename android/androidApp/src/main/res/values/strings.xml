@@ -558,7 +558,7 @@
     <string name="flashlight_unavailable">This phone’s flashlight is unavailable or in use by the camera.</string>
     <string name="alerts_heading">Phone alerts</string>
     <string name="alerts_left_behind">Watch left behind</string>
-    <string name="alerts_left_behind_description">If the watch disconnects unexpectedly and does not come back within 30 seconds, the phone sounds an alarm notification. Disconnect in the app does not trigger it.</string>
+    <string name="alerts_left_behind_description">If the watch disconnects unexpectedly and does not come back within 2 minutes, the phone sounds an alarm notification. Disconnect in the app does not trigger it.</string>
     <string name="alerts_left_behind_channel">Watch left behind</string>
     <string name="alerts_left_behind_title">Watch connection lost</string>
     <string name="alerts_left_behind_text">Did you leave your watch or your phone behind?</string>

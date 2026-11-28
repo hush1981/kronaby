@@ -12,4 +12,5 @@
     <string name="health_permission_needed">Allow Health Connect step writing first.</string>
     <string name="health_failed">Couldn’t send to Health Connect. Check access and try again.</string>
     <string name="health_sent">Sent to Health Connect.</string>
+    <string name="health_grant_manually">Grant “Write steps” for this app on the Health Connect page that opens.</string>
 </resources>

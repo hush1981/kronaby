@@ -303,8 +303,11 @@
     <string name="dial_fahrenheit">Fahrenheit (°F)</string>
     <string name="dial_scale">Dial scale</string>
     <string name="dial_minutes">Minute marks</string>
-    <string name="dial_hundred">Printed 0–100 scale</string>
-    <string name="dial_temperature_scale_description">Both hands point to the rounded temperature. Minute scale: one mark per degree. Printed 0–100 scale: two degrees per minute mark. Negative values wrap counterclockwise.</string>
+    <string name="dial_hundred">Printed 0–100 scale (100 at minute 50)</string>
+    <string name="dial_thirty">Printed 0–30 scale (full turn)</string>
+    <string name="dial_twenty_four">24-hour dial</string>
+    <string name="dial_twenty_four_description">For a subdial printed 0–24: the hand turns once a day. Applies when this app draws the hands (Only after temporary displays, temporary dials).</string>
+    <string name="dial_temperature_scale_description">Both hands point to the rounded temperature. Minute scale: one mark per degree. Printed 0–100 scale: two degrees per minute mark, 100 ends at minute 50 (on the Apex where the 0–30 scale shows 25). Printed 0–30 scale: 30 is a full turn. Negative values wrap counterclockwise.</string>
     <string name="dial_rain_period">Forecast period</string>
     <string name="dial_next_hour">Next hour</string>
     <string name="dial_rest_of_day">Rest of today</string>

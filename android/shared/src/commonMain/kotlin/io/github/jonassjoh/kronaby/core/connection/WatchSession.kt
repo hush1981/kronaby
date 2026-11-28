@@ -84,9 +84,16 @@ class WatchSession(
                     val fields = WatchProtocol.informationResponse(capabilitiesId, bytes)
                     // cap holds layout and feature flags only (no serials), so the decoded fields are logged.
                     log("cap fields: $fields")
-                    DialCapabilities.parse(fields).takeIf { it.faceCount > 0 || fallback == null } ?: run {
+                    val parsed = DialCapabilities.parse(fields).takeIf { it.faceCount > 0 || fallback == null } ?: run {
                         log("cap reports no dials; using the known layout for this model")
                         checkNotNull(fallback)
+                    }
+                    // The Apex leaves the remote-data flag unset although the official app drives its hands that way.
+                    if (fallback?.remoteDataFix == true && !parsed.remoteDataFix) {
+                        log("Remote hand data enabled for this model")
+                        parsed.copy(remoteDataFix = true)
+                    } else {
+                        parsed
                     }
                 } catch (error: IllegalArgumentException) {
                     log("Invalid optional dial capabilities (${error.message}); cap raw: ${bytes.toHex()}")

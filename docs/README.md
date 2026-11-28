@@ -28,6 +28,8 @@ Code paths: `core/…` = `android/shared/src/commonMain/kotlin/io/github/jonassj
 - [Activity](features/activity.md)
 - [Hand calibration](features/hand-calibration.md)
 - [Privacy and licences](features/help-and-privacy.md)
+- [Fork additions](features/fork.md): everything added in hush1981/kronaby
+- [Automation](features/automation.md): Tasker intents in and out
 
 ## Project
 

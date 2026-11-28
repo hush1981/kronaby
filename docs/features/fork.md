@@ -1,0 +1,71 @@
+# Fork additions (hush1981/kronaby)
+
+Everything below was added in this fork. Most of it is **not yet verified on hardware**; the Apex connection,
+button events and basic writes are. Settings live per watch unless noted.
+
+## Watches
+
+| Topic | Behaviour |
+|---|---|
+| Kronaby Apex (A1003, BT003) | Android 17 sends no MTU callback → 5 s soft wait; GATT timeouts are reported instead of swallowed. `cap` parses but lacks the remote-data flag, so it is forced on for A1003; fallback layout: main, right 0–100 (face 1), left weekdays (face 2). The early `{error: 22}` battery event is buffered until the command map is known. |
+| First setup | Finishes in the background when the app is left (about a minute on the Apex), then disconnects. |
+| Pairing | An unpaired watch (bond state none) is paired through Android before connecting; GATT status 133 is retried up to three times. |
+| Several watches | One runtime per watch slot (`KronabyApplication.runtimes`, stable slot IDs). Notifications, calls, Tasker commands and phone alerts go to every connected watch; buttons, dials, profiles and titles are per watch. Any slot can be removed. |
+| Diagnostics | Connection steps, GATT status codes, the decoded `cap`, and the previous crash's stack trace are logged. |
+
+## Actions
+
+The catalogue is a list of templates: each tap creates a fresh instance; instances live only on a pusher and get
+an optional title. Unassigned copies are removed when the Pushers page opens (unless a profile or macro uses them).
+
+| Action | Notes |
+|---|---|
+| Phone Do Not Disturb | Toggles Android DND; 1 pulse = on, 2 = off. |
+| Flashlight | Camera torch on/off. |
+| Stopwatch / Timer | Phone-side timing (the watch's `stopwatch` command is undocumented). Result on the main hands: hour hand = minutes, minute hand = seconds. Optional live mode updates the hands every second. Timer ends with three vibrations. |
+| Dice | d2–d20, result on the hands. |
+| Switch dial | Cycles one dial through a list of contents per press; pulses show the position. |
+| Stop alarm | Dismisses the phone's ringing alarm (`AlarmClock.ACTION_DISMISS_ALARM`) and stops the watch vibration. |
+| Camera | Opens the camera app. Experimental: writes `triggers` so the side pushers act as camera shutter (1) — they then stop sending gestures. |
+| Next / previous slide | Phone acts as a Bluetooth HID keyboard (Android 9+) for a laptop; sends arrow keys. |
+| Emergency | SMS with a map link to the position, or a direct call (`TelecomManager.placeCall`). |
+| Macro | Runs several instances in a row with a pause; macros cannot contain macros. |
+| Tasker / intent | See [automation](automation.md). |
+
+Also: **Test now** per action, a grid of all gestures, **button profiles** (saved layouts, switched by hand or
+automatically by weekday/time and place, checked every 5 minutes), and a home-screen **cheat-sheet widget**.
+
+## Watch face
+
+- Temperature scales: minute marks, printed 0–100 (100 at minute 50), printed 0–30 (full turn).
+- World time on a 24-hour subdial (`twentyFourHour`).
+- Return-to faces in "Only after temporary displays" offer watch-owned content only; temperature and weather need
+  "Managed by this app".
+
+## Notifications
+
+- Hand positions per app (hour and minute hand 1–12) and per person (matched against title / conversation name).
+- Text filters per app ("only if it contains", "ignore if it contains"). Titles and text are read only for apps
+  with such rules, kept in memory, never logged.
+- Stronger vibrations: 400/300 ms pulses and the official "Stronger" `vibrator_config` patterns for the watch's own
+  alert slots, written only after the switch was changed.
+
+## Watch schedules
+
+- Quiet hours can follow the phone's Do Not Disturb (00:00–23:59 while DND is on).
+- The phone's next alarm can be copied into watch alarm 8; stopping or snoozing a watch alarm can stop or snooze the
+  phone's ringing alarm (`alarm` events 4 / 3).
+- Step goal 500–30,000 in steps of 500.
+
+## Phone alerts (shared by all watches)
+
+- Watch left behind: alarm notification after 30 s without the watch (not after Disconnect).
+- Low phone battery: three pulses at the threshold while not charging.
+- Hourly chime: one pulse on the watch every full hour; silent in watch quiet hours and phone DND.
+
+## App
+
+- Designs: AMOLED black (default), Original (follows system light/dark), White.
+- English and German.
+- Settings export/import (all preferences as JSON; contains webhook URLs, MQTT logins, the automation token).
+- Scroll position kept per page; location after connection loss also in the background ("allow all the time").

@@ -1,7 +1,7 @@
 name: Fork APK release
 
 # Fork only: builds the signed APK on the self-hosted runner and publishes a GitHub release for every new
-# versionName. The F-Droid repo picks new releases up automatically (cron on the build host).
+# versionName.
 # No pull_request trigger on purpose: code from outside must never run on the self-hosted runner.
 on:
   push:
@@ -42,7 +42,7 @@ jobs:
           fi
           gh release create "v$version" "$apk#kronaby-unofficial-$version.apk" \
             --target "$GITHUB_SHA" --title "Kronaby Unofficial $version" \
-            --notes "Signed build of $GITHUB_SHA (fork hush1981/kronaby). Also available in the F-Droid repo fdroid.paul42.de."
+            --notes "Signed build of $GITHUB_SHA (fork hush1981/kronaby)."
 
       - name: Remove signing material from the workspace
         if: always()

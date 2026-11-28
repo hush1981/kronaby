@@ -25,4 +25,5 @@ enum class WatchCommand(val wireName: String) {
     RECALIBRATE_MOVE("recalibrate_move"),
     VIBRATOR_CONFIG("vibrator_config"),
     TRIGGERS("triggers"),
+    ONBOARDING_DONE("onboarding_done"),
 }

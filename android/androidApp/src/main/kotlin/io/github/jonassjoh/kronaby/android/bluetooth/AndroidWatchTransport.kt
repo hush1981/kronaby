@@ -233,6 +233,11 @@ class AndroidWatchTransport(
     }
 
     /** Starts Android pairing and waits for the user to confirm it. */
+
+    /** True once this transport paired the watch; the session then ends the watch's setup mode. */
+    var pairedNow = false
+        private set
+
     private suspend fun bond() {
         log("Watch is not paired; starting Android pairing")
         val result = CompletableDeferred<Boolean>()
@@ -263,6 +268,7 @@ class AndroidWatchTransport(
             runCatching { context.unregisterReceiver(receiver) }
         }
         log("Pairing finished; bond state ${device.bondState}")
+        pairedNow = device.bondState == BluetoothDevice.BOND_BONDED
         check(device.bondState == BluetoothDevice.BOND_BONDED) { context.getString(R.string.transport_pairing_failed) }
     }
 

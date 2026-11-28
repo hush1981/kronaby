@@ -8,6 +8,7 @@ import android.service.notification.NotificationListenerService
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,7 +34,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -87,6 +91,7 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
         if (!allowed) Toast.makeText(context, R.string.notification_phone_required, Toast.LENGTH_SHORT).show()
     }
     var query by rememberSaveable { mutableStateOf("") }
+    var expanded by rememberSaveable { mutableStateOf(emptySet<String>().toList()) }
     var loading by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -270,15 +275,26 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
         if (selected.isEmpty()) pageItem { CompanionRow(stringResource(R.string.notification_none), muted = true) }
         pageItems(selected, key = { "selected:${it.packageName}" }) { app ->
             val pulses = drafts.getValue(app.packageName)
+            val open = app.packageName in expanded
             Column {
+                // Collapsed by default; the row shows hands on a mini dial, pulses as dots and a summary.
                 CompanionRow(
                     app.label,
+                    subtitle = appSummary(app, settings, pulses),
                     leading = { AppIcon(app) },
-                    trailing = {
-                        SymbolButton(stringResource(R.string.notification_remove, app.label), CompanionSymbol.CLOSE) {
-                            update(app, null)
-                        }
+                    onClick = {
+                        expanded = if (open) expanded - app.packageName else expanded + app.packageName
                     },
+                    trailing = {
+                        HandsPreview(settings.hands[app.packageName])
+                        CompanionIcon(if (open) CompanionSymbol.CLOSE else CompanionSymbol.CHEVRON_DOWN)
+                    },
+                )
+                if (!open) return@pageItems
+                CompanionRow(
+                    stringResource(R.string.notification_remove, app.label),
+                    onClick = { update(app, null) },
+                    trailing = { CompanionIcon(CompanionSymbol.CLOSE) },
                 )
                 NumberStepper(
                     label = stringResource(R.string.notification_pulse_label),
@@ -448,6 +464,54 @@ private fun TextFilterEditor(app: InstalledApp, settings: NotificationSettings, 
 }
 
 private const val MAX_FILTER = 300
+
+/** "●●● · 2 people · text filter" — pulses as dots plus what else is set for this app. */
+@Composable
+private fun appSummary(app: InstalledApp, settings: NotificationSettings, pulses: Int): String {
+    val parts = mutableListOf("●".repeat(pulses))
+    val people = settings.people[app.packageName].orEmpty().size
+    if (people > 0) parts += pluralStringResource(R.plurals.notification_summary_people, people, people)
+    if (settings.textFilters[app.packageName]?.empty ==
+        false
+    ) {
+        parts += stringResource(R.string.notification_summary_filter)
+    }
+    return parts.joinToString(" · ")
+}
+
+/** A small watch face showing where the hour (short) and minute (long) hand will point; empty when unused. */
+@Composable
+private fun HandsPreview(target: HandTarget?) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    val faint = MaterialTheme.colorScheme.outlineVariant
+    Canvas(Modifier.padding(end = 8.dp).size(32.dp)) {
+        val center = Offset(size.width / 2, size.height / 2)
+        val radius = size.minDimension / 2 - 1.dp.toPx()
+        drawCircle(faint, radius, center, style = Stroke(1.dp.toPx()))
+        for (mark in 0 until 12) {
+            val angle = Math.toRadians(mark * 30.0 - 90)
+            val outer = Offset(
+                center.x + radius * kotlin.math.cos(angle).toFloat(),
+                center.y + radius * kotlin.math.sin(angle).toFloat(),
+            )
+            val inner = Offset(
+                center.x + radius * 0.82f * kotlin.math.cos(angle).toFloat(),
+                center.y + radius * 0.82f * kotlin.math.sin(angle).toFloat(),
+            )
+            drawLine(faint, inner, outer, 1.dp.toPx())
+        }
+        fun hand(number: Int, length: Float, width: Float) {
+            val angle = Math.toRadians(number % 12 * 30.0 - 90)
+            val end = Offset(
+                center.x + radius * length * kotlin.math.cos(angle).toFloat(),
+                center.y + radius * length * kotlin.math.sin(angle).toFloat(),
+            )
+            drawLine(ink, center, end, width, cap = StrokeCap.Round)
+        }
+        target?.hour?.let { hand(it, 0.5f, 2.dp.toPx()) }
+        target?.minute?.let { hand(it, 0.78f, 1.4.dp.toPx()) }
+    }
+}
 
 @Composable
 private fun AppIcon(app: InstalledApp) {

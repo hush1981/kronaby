@@ -40,6 +40,7 @@ import io.github.jonassjoh.kronaby.android.bluetooth.WatchDiscovery
 import io.github.jonassjoh.kronaby.android.bluetooth.mergeDeviceListings
 import io.github.jonassjoh.kronaby.android.calibration.CalibrationController
 import io.github.jonassjoh.kronaby.android.diagnostics.writeDiagnosticText
+import io.github.jonassjoh.kronaby.android.dial.DialClock
 import io.github.jonassjoh.kronaby.android.dial.DialController
 import io.github.jonassjoh.kronaby.android.health.AndroidHealthSteps
 import io.github.jonassjoh.kronaby.android.health.HealthStepsExport
@@ -1034,6 +1035,7 @@ class WatchRuntime(
         }
         perform {
             newSession.connect()
+            if (transport.pairedNow) runCatching { finishWatchSetup(newSession) }
             runCatching {
                 writeVibratorConfig(newSession)
             }.onFailure { log("Vibration strength not written: ${it.message}") }
@@ -1193,6 +1195,24 @@ class WatchRuntime(
     }
 
     fun vibrate() = perform { checkNotNull(session).vibrate() }
+
+    /** Ends the setup mode (all hands spinning after pairing) and sets the watch clock. */
+    fun finishSetup() = perform {
+        val ok = runCatching { finishWatchSetup(checkNotNull(session)) }.isSuccess
+        report(context.getString(if (ok) R.string.finish_setup_done else R.string.finish_setup_failed))
+    }
+
+    private suspend fun finishWatchSetup(target: WatchSession) {
+        if (target.hasCommand(WatchCommand.ONBOARDING_DONE)) {
+            target.send(WatchCommand.ONBOARDING_DONE, WatchProtocol::onboardingDone)
+            log("Watch setup mode ended (onboarding_done)")
+        }
+        if (target.hasCommand(WatchCommand.DATETIME)) {
+            val utcOffset = target.dialCapabilities.utcOffset
+            val fields = DialClock.fields(java.time.Instant.now(), java.time.ZoneId.systemDefault(), utcOffset)
+            target.send(WatchCommand.DATETIME) { WatchProtocol.clockTime(it, fields, utcOffset) }
+        }
+    }
 
     private fun phoneDndActive(): Boolean =
         context.getSystemService(NotificationManager::class.java).currentInterruptionFilter !=

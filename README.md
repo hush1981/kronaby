@@ -32,8 +32,10 @@ What's available depends on what your watch reports.
 - **Notifications:** hand positions per app and per person, text filters, stronger vibrations
 - **Watch:** follow phone Do Not Disturb, copy the phone's next alarm, stopping the watch alarm stops the phone alarm, step goal from 500
 - **Phone alerts:** watch left behind, low phone battery, hourly chime on the watch
+- **Home Assistant** directly: service calls from a button and a sensor on a dial
 - **Automation** from Tasker & co. (vibrate, hands, quiet hours, alarms) with a token
 - **Designs:** AMOLED black, Original (follows system light/dark), White; English and German
+- Custom vibration patterns per app, Quick Settings tile
 - Settings export/import, crash capture in the diagnostics log
 
 Details: [docs/features/fork.md](docs/features/fork.md).

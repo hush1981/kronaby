@@ -7,7 +7,8 @@ button events and basic writes are. Settings live per watch unless noted.
 
 | Topic | Behaviour |
 |---|---|
-| Kronaby Apex (A1003, BT003) | Android 17 sends no MTU callback → 5 s soft wait; GATT timeouts are reported instead of swallowed. `cap` parses but lacks the remote-data flag, so it is forced on for A1003; fallback layout: main, right 0–100 (face 1), left weekdays (face 2). The early `{error: 22}` battery event is buffered until the command map is known. |
+| Kronaby Apex (A1003, BT003) | Android 17 sends no MTU callback → 5 s soft wait; GATT timeouts are reported instead of swallowed. The `cap` map declares 24 entries but carries 25, so it is decoded leniently (trailing bytes ignored): main 0–12/0–60, right 0–100 and 1–31 (date), left 0–24 and weekdays, remote data supported. A 0–24-only face shows world time 24-hour automatically. The early `{error: 22}` battery event is buffered until the command map is known. |
+| Setup mode | After pairing all hands spin until `{onboarding_done: 1}` (as in joakar/kronaby); sent once per watch on the first connection, and via Watch connection → Finish watch setup. |
 | First setup | Finishes in the background when the app is left (about a minute on the Apex), then disconnects. |
 | Pairing | An unpaired watch (bond state none) is paired through Android before connecting; GATT status 133 is retried up to three times. |
 | Several watches | One runtime per watch slot (`KronabyApplication.runtimes`, stable slot IDs). Notifications, calls, Tasker commands and phone alerts go to every connected watch; buttons, dials, profiles and titles are per watch. Any slot can be removed. |
@@ -31,6 +32,7 @@ an optional title. Unassigned copies are removed when the Pushers page opens (un
 | Emergency | SMS with a map link to the position, or a direct call (`TelecomManager.placeCall`). |
 | Macro | Runs several instances in a row with a pause; macros cannot contain macros. |
 | Tasker / intent | See [automation](automation.md). |
+| Home Assistant | Calls a service (`domain.service`, entity, optional JSON) with the long-lived token from Settings → Home Assistant; entities can be searched. |
 
 Also: **Test now** per action, a grid of all gestures, **button profiles** (saved layouts, switched by hand or
 automatically by weekday/time and place, checked every 5 minutes), and a home-screen **cheat-sheet widget**.
@@ -39,12 +41,14 @@ automatically by weekday/time and place, checked every 5 minutes), and a home-sc
 
 - Temperature scales: minute marks, printed 0–100 (100 at minute 50), printed 0–30 (full turn).
 - World time on a 24-hour subdial (`twentyFourHour`).
+- Home Assistant sensor: a numeric state mapped from "value at 0" to "value at 100" on the printed 0–100 scale, refreshed about once a minute.
 - Return-to faces in "Only after temporary displays" offer watch-owned content only; temperature and weather need
   "Managed by this app".
 
 ## Notifications
 
 - Hand positions per app (hour and minute hand 1–12) and per person (matched against title / conversation name).
+- Vibration pattern per app: presets (long, short–long, heartbeat, rising, SOS) or "on,off,on" in milliseconds.
 - Text filters per app ("only if it contains", "ignore if it contains"). Titles and text are read only for apps
   with such rules, kept in memory, never logged.
 - Stronger vibrations: 400/300 ms pulses and the official "Stronger" `vibrator_config` patterns for the watch's own
@@ -52,7 +56,7 @@ automatically by weekday/time and place, checked every 5 minutes), and a home-sc
 
 ## Watch schedules
 
-- Quiet hours can follow the phone's Do Not Disturb (00:00–23:59 while DND is on).
+- Quiet hours can follow the phone's Do Not Disturb (00:00–23:59 while DND is on), which also covers Android's Bedtime mode.
 - The phone's next alarm can be copied into watch alarm 8; stopping or snoozing a watch alarm can stop or snooze the
   phone's ringing alarm (`alarm` events 4 / 3).
 - Step goal 500–30,000 in steps of 500.
@@ -67,5 +71,6 @@ automatically by weekday/time and place, checked every 5 minutes), and a home-sc
 
 - Designs: AMOLED black (default), Original (follows system light/dark), White.
 - English and German.
+- Quick Settings tile "Watch notifications": forwarding on/off for every watch, with the number of connected watches.
 - Settings export/import (all preferences as JSON; contains webhook URLs, MQTT logins, the automation token).
 - Scroll position kept per page; location after connection loss also in the background ("allow all the time").

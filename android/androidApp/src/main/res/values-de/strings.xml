@@ -509,4 +509,21 @@
     <string name="log_heading">Log</string>
     <string name="other_devices">Andere Bluetooth-Geräte (%1$d)</string>
     <string name="other_devices_title">Andere Bluetooth-Geräte</string>
+    <string name="action_stopwatch">Stoppuhr</string>
+    <string name="action_stopwatch_description">Drücken zum Starten (ein Impuls) und Stoppen (zwei Impulse). Beim Stoppen zeigen die Zeiger die Zeit.</string>
+    <string name="stopwatch_running">Läuft …</string>
+    <string name="stopwatch_last">Letzte Zeit: %1$s</string>
+    <string name="stopwatch_reset">Stoppuhr zurücksetzen</string>
+    <string name="action_timer">Timer</string>
+    <string name="action_timer_description">Drücken startet einen Countdown (ein Impuls). Am Ende vibriert die Uhr dreimal.</string>
+    <string name="timer_minutes">Dauer (Minuten)</string>
+    <string name="timer_press_while_running">Drücken während er läuft</string>
+    <string name="timer_press_show">Restzeit anzeigen</string>
+    <string name="timer_press_cancel">Timer abbrechen (zwei Impulse)</string>
+    <string name="timer_running">Läuft · noch %1$s</string>
+    <string name="timer_idle">Läuft nicht</string>
+    <string name="timer_cancel">Timer abbrechen</string>
+    <string name="timer_done_disconnected">Timer abgelaufen, aber die Uhr war nicht verbunden.</string>
+    <string name="timing_show_seconds">Auf den Zeigern anzeigen für (Sekunden)</string>
+    <string name="timing_hands_guide">Stundenzeiger = Minuten, Minutenzeiger = Sekunden (volle Stunden werden nicht angezeigt). Braucht eingeschaltete Zifferblatt-Steuerung und ein erlaubtes Hauptzifferblatt.</string>
 </resources>

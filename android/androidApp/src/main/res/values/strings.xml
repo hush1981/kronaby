@@ -509,4 +509,21 @@
     <string name="log_heading">Log</string>
     <string name="other_devices">Other Bluetooth devices (%1$d)</string>
     <string name="other_devices_title">Other Bluetooth devices</string>
+    <string name="action_stopwatch">Stopwatch</string>
+    <string name="action_stopwatch_description">Press to start (one pulse) and stop (two pulses). On stop the hands show the time.</string>
+    <string name="stopwatch_running">Running…</string>
+    <string name="stopwatch_last">Last time: %1$s</string>
+    <string name="stopwatch_reset">Reset stopwatch</string>
+    <string name="action_timer">Timer</string>
+    <string name="action_timer_description">Press to start a countdown (one pulse). When it ends the watch vibrates three times.</string>
+    <string name="timer_minutes">Duration (minutes)</string>
+    <string name="timer_press_while_running">Press while running</string>
+    <string name="timer_press_show">Show remaining time</string>
+    <string name="timer_press_cancel">Cancel timer (two pulses)</string>
+    <string name="timer_running">Running · %1$s left</string>
+    <string name="timer_idle">Not running</string>
+    <string name="timer_cancel">Cancel timer</string>
+    <string name="timer_done_disconnected">Timer finished, but the watch was not connected.</string>
+    <string name="timing_show_seconds">Show on the hands for (seconds)</string>
+    <string name="timing_hands_guide">Hour hand = minutes, minute hand = seconds (full hours are not shown). Needs Watch face control on and the main dial allowed.</string>
 </resources>

@@ -57,7 +57,7 @@ internal fun ModuleScreen(
     val enabled = state.hasSelectedWatch && state.activeAction == null && !state.busy
     val pushers: List<WatchButton?> = listOf(null) + WatchButton.entries
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PageTitle(moduleTitle(module))
+        PageTitle(defaultModuleTitle(module))
         Text(
             stringResource(module.description),
             modifier = Modifier.fillMaxWidth(),
@@ -191,16 +191,19 @@ internal fun ActionCatalogue(
 
 @Composable
 private fun ModuleCatalogueRow(module: WatchModule, state: LabState, onModule: (WatchAction) -> Unit) {
+    // The catalogue keeps the action type's name ("Webhook 2"); a user title only labels this instance.
+    val custom = LocalModuleTitles.current[module.action.name]?.takeIf { it.isNotBlank() }
+    val disabled = if (state.moduleEnablement.isEnabled(
+            module.action,
+        )
+    ) {
+        null
+    } else {
+        stringResource(R.string.module_disabled)
+    }
     CompanionRow(
-        moduleTitle(module),
-        subtitle = if (state.moduleEnablement.isEnabled(
-                module.action,
-            )
-        ) {
-            null
-        } else {
-            stringResource(R.string.module_disabled)
-        },
+        defaultModuleTitle(module),
+        subtitle = listOfNotNull(custom, disabled).joinToString(" · ").ifEmpty { null },
         onClick = { onModule(module.action) },
         trailing = { CompanionIcon(CompanionSymbol.PLUS) },
     )

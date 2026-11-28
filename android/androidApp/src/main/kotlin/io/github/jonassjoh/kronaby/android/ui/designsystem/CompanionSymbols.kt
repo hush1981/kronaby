@@ -55,7 +55,7 @@ internal fun CompanionIcon(symbol: CompanionSymbol, modifier: Modifier = Modifie
 @Composable
 internal fun GestureMark(gesture: WatchGesture) {
     val label = gestureLabel(gesture)
-    val ink = MaterialTheme.colorScheme.outline
+    val ink = MaterialTheme.colorScheme.onSurface
     val (count, held) = when (gesture) {
         WatchGesture.PRESS -> 1 to false
         WatchGesture.DOUBLE_PRESS -> 2 to false

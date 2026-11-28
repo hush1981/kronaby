@@ -2,7 +2,7 @@ package io.github.jonassjoh.kronaby.android.ui.designsystem
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -22,20 +22,38 @@ internal object CompanionStyle {
 private val BodyFont = FontFamily(Font(R.font.hanken_grotesk))
 private val DisplayFont = FontFamily(Font(R.font.newsreader))
 
-private val CompanionColors = lightColorScheme(
-    primary = Color(0xFF1C1B1A),
-    onPrimary = Color(0xFFFAF8F5),
-    background = Color(0xFFFAF8F5),
-    surface = Color(0xFFFAF8F5),
-    onBackground = Color(0xFF1C1B1A),
-    onSurface = Color(0xFF1C1B1A),
-    onSurfaceVariant = Color(0xFF7A746B),
-    surfaceContainerLow = Color(0xFFF5F3ED),
-    surfaceContainer = Color(0xFFF0EEE8),
-    surfaceContainerHigh = Color(0xFFEAE8E2),
-    outline = Color(0xFF8A847B),
-    outlineVariant = Color(0xFFE8E5DD),
-    secondary = Color(0xFF675F37),
+// AMOLED black regardless of the system light/dark mode: black surfaces, white text and icons.
+// No grey text; hierarchy comes from size and weight only.
+private val CompanionColors = darkColorScheme(
+    primary = Color.White,
+    onPrimary = Color.Black,
+    primaryContainer = Color.Black,
+    onPrimaryContainer = Color.White,
+    secondary = Color.White,
+    onSecondary = Color.Black,
+    secondaryContainer = Color(0xFF262626),
+    onSecondaryContainer = Color.White,
+    tertiary = Color.White,
+    onTertiary = Color.Black,
+    background = Color.Black,
+    onBackground = Color.White,
+    surface = Color.Black,
+    onSurface = Color.White,
+    surfaceVariant = Color.Black,
+    onSurfaceVariant = Color.White,
+    surfaceTint = Color.Black,
+    inverseSurface = Color.White,
+    inverseOnSurface = Color.Black,
+    surfaceBright = Color.Black,
+    surfaceDim = Color.Black,
+    surfaceContainerLowest = Color.Black,
+    surfaceContainerLow = Color.Black,
+    surfaceContainer = Color.Black,
+    surfaceContainerHigh = Color.Black,
+    surfaceContainerHighest = Color(0xFF1A1A1A),
+    outline = Color(0xFF8A8A8A),
+    outlineVariant = Color(0xFF3A3A3A),
+    scrim = Color.Black,
 )
 
 private val CompanionTypography = Typography(

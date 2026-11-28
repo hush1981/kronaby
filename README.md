@@ -24,7 +24,7 @@ What's available depends on what your watch reports.
 
 ## Supported watches
 
-Tested on a Kronaby Sekel (A1000-1600). Other models using the same protocol should work, at least partly. [Hardware reports](https://github.com/jonassjoh/kronaby/issues/new/choose) welcome.
+Tested on a Kronaby Sekel (A1000-1600). This fork adds the Kronaby Apex (BT003, e.g. Apex 43 mm A1003-7632, firmware 20180911.01.03), whose protocol is documented by [victorcrimea/kronaby](https://github.com/victorcrimea/kronaby). Other models using the same protocol should work, at least partly. [Hardware reports](https://github.com/jonassjoh/kronaby/issues/new/choose) welcome.
 
 ## Build
 

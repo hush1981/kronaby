@@ -6,7 +6,14 @@ data class DeviceInformation(val model: String? = null, val firmware: String? = 
 
 enum class IdentificationStatus { REPORTED, PARTIAL, MISSING_COMMANDS, INVALID_RESPONSE }
 
-enum class WatchProfile { LEGACY_BT001, LEGACY_BT002, CAPABILITIES_NOT_READ, CAPABILITIES_DIALS_READ, UNKNOWN }
+enum class WatchProfile {
+    LEGACY_BT001,
+    LEGACY_BT002,
+    LEGACY_BT003,
+    CAPABILITIES_NOT_READ,
+    CAPABILITIES_DIALS_READ,
+    UNKNOWN,
+}
 
 /** Reported identity is not proof that a feature works on this hardware and firmware. */
 data class WatchIdentification(
@@ -78,6 +85,7 @@ object WatchCompatibility {
             WatchCommand.CAPABILITIES.wireName in commands -> WatchProfile.CAPABILITIES_NOT_READ
             identification.deviceType == 1 -> WatchProfile.LEGACY_BT001
             identification.deviceType == 2 -> WatchProfile.LEGACY_BT002
+            identification.deviceType == 3 -> WatchProfile.LEGACY_BT003
             else -> WatchProfile.UNKNOWN
         }
         return CompatibilityReport(

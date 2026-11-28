@@ -35,6 +35,7 @@ import io.github.jonassjoh.kronaby.android.ui.diagnostics.buttonLabel
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.gestureLabel
 import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
+import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
 import java.text.Collator
@@ -52,6 +53,7 @@ internal fun ModuleScreen(
     onDuplicate: () -> Unit,
     onRemove: () -> Unit,
     onTitle: (String) -> Unit = {},
+    onTest: (() -> Unit)? = null,
 ) {
     val action = module.action
     val enabled = state.hasSelectedWatch && state.activeAction == null && !state.busy
@@ -115,6 +117,14 @@ internal fun ModuleScreen(
         editor.Settings(editable = enabled)
     }
     editor.Guide()
+    if (previous != null && onTest != null) {
+        CompanionRow(
+            stringResource(R.string.module_test),
+            subtitle = stringResource(R.string.module_test_description),
+            enabled = enabled && !needsSave && state.connection == SessionState.READY,
+            onClick = onTest,
+        )
+    }
     if (previous != null) {
         CompanionRow(stringResource(R.string.module_remove), enabled = enabled, onClick = onRemove)
     }

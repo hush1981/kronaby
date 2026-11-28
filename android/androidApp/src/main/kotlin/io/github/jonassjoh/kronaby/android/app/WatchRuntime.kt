@@ -1093,6 +1093,13 @@ class WatchRuntime(application: Application) {
         mutableState.update { it.copy(assignments = assignments) }
     }
 
+    /** Runs an action as if its gesture had been pressed on the watch (fork: "Test now"). */
+    fun testAction(action: WatchAction) {
+        val assignment = state.value.assignments.firstOrNull { it.action == action } ?: return
+        log("Testing action ${action.name} with its saved gesture")
+        handleActionEvent(WatchButtonEvent(assignment.trigger.button.wireId, assignment.trigger.gesture.wireId))
+    }
+
     private fun handleActionEvent(event: WatchButtonEvent) {
         if (disconnecting || state.value.connection != SessionState.READY) return
         val activeAction = state.value.activeAction

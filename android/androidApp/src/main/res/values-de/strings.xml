@@ -577,4 +577,8 @@
     <string name="dice_last">Letzter Wurf: %1$d</string>
     <string name="timing_live">Live auf der Uhr</string>
     <string name="timing_live_description">Solange sie läuft, folgen die Zeiger jede Sekunde der Zeit (Stundenzeiger = Minuten, Minutenzeiger = Sekunden). Andere Anzeigen auf der Uhr warten, bis sie stoppt. Braucht etwas mehr Akku.</string>
+    <string name="gesture_grid">Alle Gesten als Raster zeigen</string>
+    <string name="gesture_grid_description">Jede Geste aller drei Knöpfe auf einen Blick; zum Öffnen einen Eintrag antippen.</string>
+    <string name="module_test">Jetzt testen</string>
+    <string name="module_test_description">Führt diese Aktion aus, als hättest du ihre Geste an der Uhr gedrückt.</string>
 </resources>

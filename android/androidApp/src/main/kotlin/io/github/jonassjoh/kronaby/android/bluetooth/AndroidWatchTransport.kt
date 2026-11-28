@@ -77,6 +77,10 @@ class AndroidWatchTransport(
         override fun onServicesDiscovered(client: BluetoothGatt, status: Int) {
             if (client !== gatt) return
             log("Services discovered: status $status, ${client.services.size} services")
+            if (fastResponse(context)) {
+                runCatching { client.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH) }
+                log("Fast response: high connection priority requested")
+            }
             complete("services", status)
         }
 
@@ -234,6 +238,25 @@ class AndroidWatchTransport(
 
     /** Starts Android pairing and waits for the user to confirm it. */
 
+    private val priorityHandler = Handler(Looper.getMainLooper())
+    private val relaxPriority = Runnable {
+        if (!fastResponse(context)) {
+            runCatching { gatt?.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_LOW_POWER) }
+        }
+    }
+
+    /**
+     * The Apex asks for a 500 ms connection interval, so every write takes about 0.75 s. After a button press
+     * ask for the fast interval for a few seconds, then go back to low power.
+     */
+    @android.annotation.SuppressLint("MissingPermission")
+    override fun boost() {
+        val client = gatt ?: return
+        priorityHandler.removeCallbacks(relaxPriority)
+        runCatching { client.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH) }
+        priorityHandler.postDelayed(relaxPriority, BOOST_MILLIS)
+    }
+
     /** True once this transport paired the watch; the session then ends the watch's setup mode. */
     var pairedNow = false
         private set
@@ -372,7 +395,7 @@ class AndroidWatchTransport(
 
     override fun close() = closeWithError("Disconnected by user or session cleanup")
 
-    private companion object {
+    internal companion object {
         const val DEVICE_INFORMATION_TEXT_LIMIT = 80
         const val DEFAULT_MTU = 23
         const val REJECTED_ATTEMPTS = 5
@@ -383,6 +406,15 @@ class AndroidWatchTransport(
         const val OPERATION_TIMEOUT_MILLIS = 30_000L
         const val MTU_TIMEOUT_MILLIS = 5_000L
         const val CONNECT_ATTEMPTS = 3
+        const val BOOST_MILLIS = 60_000L
+
+        /** Keep the fast connection interval all the time (quicker pushers, more watch battery). */
+        fun fastResponse(context: Context): Boolean =
+            context.getSharedPreferences("transport", Context.MODE_PRIVATE).getBoolean("fast", false)
+
+        fun setFastResponse(context: Context, enabled: Boolean) {
+            context.getSharedPreferences("transport", Context.MODE_PRIVATE).edit().putBoolean("fast", enabled).apply()
+        }
         const val CONNECT_RETRY_MILLIS = 1_500L
         const val BOND_TIMEOUT_MILLIS = 60_000L
     }

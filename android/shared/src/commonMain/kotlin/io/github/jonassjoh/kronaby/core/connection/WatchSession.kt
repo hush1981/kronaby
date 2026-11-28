@@ -352,6 +352,7 @@ class WatchSession(
                 } else {
                     runCatching { WatchButtonEvent.decode(button) }.fold(
                         onSuccess = { decoded ->
+                            transport.boost()
                             log(
                                 "Button event: button=${decoded.button ?: "UNKNOWN"} (${decoded.buttonId}), " +
                                     "gesture=${decoded.gesture ?: "UNKNOWN"} (${decoded.gestureId})",

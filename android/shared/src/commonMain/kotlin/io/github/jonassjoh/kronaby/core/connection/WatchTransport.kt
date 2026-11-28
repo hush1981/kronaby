@@ -19,6 +19,9 @@ interface WatchTransport {
 
     suspend fun writeCommand(bytes: ByteArray)
 
+    /** Briefly ask for a fast connection interval for interactive writes (e.g. right after a button press). */
+    fun boost() {}
+
     /** Must terminate pending operations. Never removes the OS bond. */
     fun close()
 }

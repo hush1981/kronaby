@@ -38,6 +38,7 @@ class PhoneAlerts(
     private val context: Context,
     private val scope: CoroutineScope,
     private val phoneDnd: () -> Boolean = { false },
+    private val watchQuiet: () -> Boolean = { false },
     private val pulseWatch: (Int) -> Unit,
 ) {
     private val preferences = context.getSharedPreferences("phone-alerts", Context.MODE_PRIVATE)
@@ -80,22 +81,16 @@ class PhoneAlerts(
             IntentFilter(Intent.ACTION_BATTERY_CHANGED),
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
-        // Hourly chime: one pulse on the full hour within the chosen hours, skipped while the phone is in DND.
+        // Hourly chime: the watch pulses on every full hour; silent in the watch's quiet hours and in phone DND.
         scope.launch {
             while (true) {
                 val now = java.time.LocalDateTime.now()
                 val next = now.withMinute(0).withSecond(0).withNano(0).plusHours(1)
                 delay(java.time.Duration.between(now, next).toMillis().coerceAtLeast(1_000))
                 val current = settings.value
-                if (current.hourlyChime && chimeHour(next.hour, current) && !phoneDnd()) pulseWatch(CHIME_PULSES)
+                if (current.hourlyChime && !watchQuiet() && !phoneDnd()) pulseWatch(CHIME_PULSES)
             }
         }
-    }
-
-    private fun chimeHour(hour: Int, value: PhoneAlertSettings): Boolean = if (value.chimeFrom <= value.chimeTo) {
-        hour in value.chimeFrom..value.chimeTo
-    } else {
-        hour >= value.chimeFrom || hour <= value.chimeTo
     }
 
     fun configure(value: PhoneAlertSettings) {

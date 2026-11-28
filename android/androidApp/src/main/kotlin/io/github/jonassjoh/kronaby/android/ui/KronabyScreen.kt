@@ -51,6 +51,7 @@ import io.github.jonassjoh.kronaby.android.ui.shell.MainMenu
 import io.github.jonassjoh.kronaby.android.ui.shell.PageSaveAction
 import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
+import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
 
@@ -183,6 +184,11 @@ fun KronabyScreen(
                 state.hasSelectedWatch &&
                     (state.activeAction == null || (selectedAction == state.activeAction && !draft.enabled)) &&
                     !state.busy,
+                blockedReason = when {
+                    !state.hasSelectedWatch -> R.string.save_blocked_no_watch
+                    state.activeAction != null -> R.string.exit_to_edit
+                    else -> R.string.save_blocked_busy
+                },
                 onSave = save@{
                     val error = when {
                         draft.conflicts(state.assignments, previous) -> R.string.assignment_conflict
@@ -212,9 +218,22 @@ fun KronabyScreen(
             PageSaveAction(
                 enabled = state.hasSelectedWatch && state.activeAction == null && !state.busy && !faceState.busy,
                 onSave = { if (faceEditor.save()) showSaved() },
+                blockedReason = if (!state.hasSelectedWatch) {
+                    R.string.save_blocked_no_watch
+                } else {
+                    R.string.save_blocked_busy
+                },
             )
         } else if (pageEditor?.dirty == true) {
-            PageSaveAction(enabled = pageEditor.canSend, onSave = { pageEditor.save() })
+            PageSaveAction(
+                enabled = pageEditor.canSend,
+                onSave = { pageEditor.save() },
+                blockedReason = when {
+                    !state.hasSelectedWatch -> R.string.save_blocked_no_watch
+                    state.connection != SessionState.READY -> R.string.schedule_connect
+                    else -> R.string.save_blocked_busy
+                },
+            )
         } else {
             null
         }

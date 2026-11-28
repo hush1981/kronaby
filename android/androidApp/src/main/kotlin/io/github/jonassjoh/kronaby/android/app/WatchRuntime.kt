@@ -25,6 +25,7 @@ import androidx.core.content.ContextCompat
 import io.github.jonassjoh.kronaby.android.BuildConfig
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.activity.ActivityController
+import io.github.jonassjoh.kronaby.android.alarm.PhoneAlarm
 import io.github.jonassjoh.kronaby.android.alerts.PhoneAlerts
 import io.github.jonassjoh.kronaby.android.bluetooth.AndroidWatchTransport
 import io.github.jonassjoh.kronaby.android.bluetooth.BackgroundPreferences
@@ -59,6 +60,7 @@ import io.github.jonassjoh.kronaby.android.persistence.RememberedWatch
 import io.github.jonassjoh.kronaby.android.persistence.RememberedWatchStore
 import io.github.jonassjoh.kronaby.android.persistence.SavedWatch
 import io.github.jonassjoh.kronaby.android.persistence.WatchActionStore
+import io.github.jonassjoh.kronaby.android.schedules.ManagedSchedule
 import io.github.jonassjoh.kronaby.android.schedules.ScheduleController
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.buttonLabelRes
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.gestureLabelRes
@@ -234,6 +236,20 @@ class WatchRuntime(
         phoneDnd = {
             context.getSystemService(NotificationManager::class.java).currentInterruptionFilter !=
                 NotificationManager.INTERRUPTION_FILTER_ALL
+        },
+        watchQuiet = {
+            val schedule = schedules.state.value
+            val quiet = schedule.quietHours
+            if (!quiet.enabled || !schedule.manages(ManagedSchedule.QUIET_HOURS)) {
+                false
+            } else {
+                val now = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+                if (quiet.startMinute < quiet.endMinute) {
+                    now in quiet.startMinute until quiet.endMinute
+                } else {
+                    now >= quiet.startMinute || now < quiet.endMinute
+                }
+            }
         },
     ) { pulses ->
         val target = session ?: return@PhoneAlerts
@@ -962,6 +978,15 @@ class WatchRuntime(
         )
         val newSession = WatchSession(transport, ::log, metadataCache, device.address)
         owner = newSession
+        newSession.onAlarmEvent = { code ->
+            log("Watch alarm event: $code")
+            if (session === newSession && schedules.state.value.followWatchAlarm) {
+                when (code) {
+                    WATCH_ALARM_SNOOZED -> PhoneAlarm.snooze(context)
+                    WATCH_ALARM_STOPPED -> PhoneAlarm.dismiss(context)
+                }
+            }
+        }
         newSession.onBatteryChanged = { battery ->
             if (session === newSession) mutableState.update { it.copy(battery = battery) }
         }
@@ -1658,6 +1683,8 @@ class WatchRuntime(
         )
         const val MAX_TITLE_LENGTH = 40
         const val VIBRATOR_SLOTS = 3
+        const val WATCH_ALARM_SNOOZED = 3
+        const val WATCH_ALARM_STOPPED = 4
         const val PROFILE_CHECK_MILLIS = 5 * 60_000L
         const val FULL_TURN = 360
         const val PERCENT = 100

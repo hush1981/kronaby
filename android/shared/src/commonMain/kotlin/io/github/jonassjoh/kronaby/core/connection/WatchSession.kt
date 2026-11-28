@@ -47,6 +47,9 @@ class WatchSession(
         private set
     var onBatteryChanged: ((WatchBattery) -> Unit)? = null
 
+    /** The watch's alarm lifecycle ({alarm: N}): 0 ringing, 2/5 timed out, 3 snoozed, 4 stopped. */
+    var onAlarmEvent: ((Int) -> Unit)? = null
+
     suspend fun connect() = queue.withLock {
         check(state.value == SessionState.DISCONNECTED) { "Disconnect before connecting again" }
         try {
@@ -336,6 +339,9 @@ class WatchSession(
                             onBatteryChanged?.invoke(updated)
                         }
                     }
+                }
+                commandId(WatchCommand.ALARMS)?.toLong()?.let { alarmId ->
+                    (envelope?.get(alarmId) as? Long)?.let { onAlarmEvent?.invoke(it.toInt()) }
                 }
                 val buttonId = commands.entries.firstOrNull { it.value == WatchCommand.BUTTON.wireName }?.key?.toLong()
                 val button = (event as? Map<*, *>)?.get(buttonId)

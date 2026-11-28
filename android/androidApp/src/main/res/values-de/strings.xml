@@ -657,7 +657,7 @@
     <string name="alerts_low_battery_explained">Die Uhr vibriert dreimal, sobald der Handy-Akku auf %1$d %% oder weniger fällt und nicht lädt; erneut erst, nachdem er wieder darüber geladen wurde.</string>
     <string name="alarm_mirror">Nächsten Handy-Wecker auf die Uhr übernehmen</string>
     <string name="alarm_mirror_description">Nutzt Wecker 8 der Uhr. Android gibt nur den nächsten Wecker preis, daher hat die Uhr immer den kommenden und wird bei Änderungen aktualisiert.</string>
-    <string name="transport_pairing_failed">Die Uhr ist nicht mit diesem Handy gekoppelt. Die Kopplungsanfrage von Android bestätigen oder einen Knopf an der Uhr drücken und erneut versuchen.</string>
+    <string name="transport_pairing_failed">Die Uhr hat die Kopplung abgelehnt (z. B. „falsche PIN oder falscher Schlüssel“). Vermutlich ist sie noch mit einem anderen Handy oder einer früheren Kopplung verbunden: einmal in der offiziellen Kronaby-App koppeln (dort bzw. laut Kronaby-Anleitung ggf. zurücksetzen), diese App beenden und hier erneut verbinden.</string>
     <string name="save_blocked_no_watch">In diesem Uhren-Platz ist noch keine Uhr. Einmal unter Einstellungen → Uhrverbindung verbinden oder unter „Uhren an diesem Handy“ zu deiner Uhr wechseln.</string>
     <string name="save_blocked_busy">Die Uhr ist gerade mit etwas anderem beschäftigt. In ein paar Sekunden erneut versuchen.</string>
     <string name="action_stop_alarm">Wecker stoppen</string>

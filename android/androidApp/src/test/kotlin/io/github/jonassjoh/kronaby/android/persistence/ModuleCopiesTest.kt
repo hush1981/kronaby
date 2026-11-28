@@ -32,7 +32,7 @@ class ModuleCopiesTest {
         store.forModule(camera).edit(write = ModuleConfiguration { it.string("old.setting", "remove") })
         store.edit(write = ModuleConfiguration { it.integer("activity.goal", 12000) })
         val installed = WatchAction.entries.filterNot {
-            it == WatchAction.CAMERA || it == WatchAction.AUTOMATION
+            it == WatchAction.CAMERA || it == WatchAction.AUTOMATION || it == WatchAction.NOTIFICATION
         }.toSet()
         store.removeUnavailableModules(installed)
         assertEquals(listOf(kept), store.assignments())

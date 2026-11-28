@@ -253,6 +253,11 @@
     <string name="notification_contacts">VIP contacts</string>
     <string name="notification_remove">Remove %1$s</string>
     <string name="notification_pulse_label">Pulses</string>
+    <string name="notification_hour_hand">Hour hand to (0 = off)</string>
+    <string name="notification_minute_hand">Minute hand to (0 = off)</string>
+    <string name="notification_hand_seconds">Show hands for (seconds)</string>
+    <string name="notification_person_add">Person or chat name</string>
+    <string name="notification_person_hands">Hour hand %1$d · minute hand %2$d (0 = 12)</string>
     <plurals name="notification_pulses">
         <item quantity="one">%1$s: %2$d pulse</item>
         <item quantity="other">%1$s: %2$d pulses</item>

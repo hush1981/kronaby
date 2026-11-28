@@ -2,15 +2,19 @@ package io.github.jonassjoh.kronaby.android.notifications
 
 import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchFeedback
 import io.github.jonassjoh.kronaby.core.connection.WatchCommandClient
+import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.notifications.NotificationEvent
 import io.github.jonassjoh.kronaby.core.notifications.NotificationPolicy
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 
 /** Captured notifications are ephemeral; this controller never connects a watch or queues a backlog. */
@@ -26,6 +30,8 @@ class NotificationRelay(
     private val phoneDnd: () -> Boolean,
     private val failed: (WatchCommandClient) -> Unit,
     ringingWithPermission: () -> Boolean = { false },
+    private val showHands: suspend (HandAngles) -> Boolean = { false },
+    private val restoreHands: suspend () -> Unit = {},
 ) {
     private val policy = NotificationPolicy(ownPackage)
     private val mutableSettings = MutableStateFlow(store.load())
@@ -81,6 +87,8 @@ class NotificationRelay(
                 connected.value && accessGranted() && eligible() && !working,
         ) ?: return
         if (target == null) return
+        val hands = settings.value.handsFor(event.packageName, event.senders)
+        val seconds = settings.value.handSeconds
         job = scope.launch {
             sendWatchFeedback(
                 target,
@@ -93,6 +101,18 @@ class NotificationRelay(
                 },
                 failed = { failed(target) },
             )
+            if (hands == null || watch() !== target || !connected.value) return@launch
+            var shown = false
+            try {
+                shown = showHands(hands.angles())
+                if (shown) delay(seconds * MILLIS_PER_SECOND)
+            } finally {
+                if (shown) withContext(NonCancellable) { restoreHands() }
+            }
         }
+    }
+
+    private companion object {
+        const val MILLIS_PER_SECOND = 1000L
     }
 }

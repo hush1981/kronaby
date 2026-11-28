@@ -78,14 +78,21 @@ class WatchSession(
             val capabilitiesId = commandId(WatchCommand.CAPABILITIES)
             dialCapabilities = if (capabilitiesId != null) {
                 val bytes = readInformation(WatchCommand.CAPABILITIES, capabilitiesId)
+                val fallback = DialCapabilities.forModel(transport.deviceInformation.model)
                 try {
-                    DialCapabilities.parse(WatchProtocol.informationResponse(capabilitiesId, bytes))
-                } catch (_: IllegalArgumentException) {
-                    log("Invalid optional dial capabilities; dial configuration unavailable")
-                    DialCapabilities()
-                } catch (_: IllegalStateException) {
-                    log("Invalid optional dial capabilities; dial configuration unavailable")
-                    DialCapabilities()
+                    val fields = WatchProtocol.informationResponse(capabilitiesId, bytes)
+                    // cap holds layout and feature flags only (no serials), so the decoded fields are logged.
+                    log("cap fields: $fields")
+                    DialCapabilities.parse(fields).takeIf { it.faceCount > 0 || fallback == null } ?: run {
+                        log("cap reports no dials; using the known layout for this model")
+                        checkNotNull(fallback)
+                    }
+                } catch (error: IllegalArgumentException) {
+                    log("Invalid optional dial capabilities (${error.message}); cap raw: ${bytes.toHex()}")
+                    fallback?.also { log("Using the known dial layout for this model") } ?: DialCapabilities()
+                } catch (error: IllegalStateException) {
+                    log("Invalid optional dial capabilities (${error.message}); cap raw: ${bytes.toHex()}")
+                    fallback?.also { log("Using the known dial layout for this model") } ?: DialCapabilities()
                 }
             } else {
                 // Official legacy constructor mapping, independent of the marketing/model name.

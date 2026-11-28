@@ -1,6 +1,29 @@
 package io.github.jonassjoh.kronaby.core.notifications
 
+import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
+
+/**
+ * Where the main hands point after a notification: dial numbers 1–12 for the hour and the minute hand.
+ * A null hand points to 12. Set per app and per person.
+ */
+data class HandTarget(val hour: Int? = null, val minute: Int? = null) {
+    init {
+        require(hour == null || hour in NUMBERS)
+        require(minute == null || minute in NUMBERS)
+        require(hour != null || minute != null)
+    }
+
+    fun angles(): HandAngles = HandAngles(((hour ?: 12) % 12) * DEGREES, ((minute ?: 12) % 12) * DEGREES)
+
+    companion object {
+        val NUMBERS = 1..12
+        private const val DEGREES = 30
+
+        fun of(hour: Int?, minute: Int?): HandTarget? =
+            if (hour == null && minute == null) null else HandTarget(hour, minute)
+    }
+}
 
 data class QuietHours(
     val enabled: Boolean = false,
@@ -45,10 +68,33 @@ data class NotificationSettings(
     val quietHours: QuietHours = QuietHours(),
     val callsEnabled: Boolean = false,
     val callPulses: Int = 2,
+    val hands: Map<String, HandTarget> = emptyMap(),
+    val people: Map<String, Map<String, HandTarget>> = emptyMap(),
+    val handSeconds: Int = DEFAULT_HAND_SECONDS,
 ) {
     init {
         require(apps.all { (name, pulses) -> name.isNotBlank() && pulses in PULSE_RANGE })
         require(callPulses in PULSE_RANGE)
+        require(handSeconds in HAND_SECONDS_RANGE)
+        require(people.values.all { names -> names.keys.all { it.isNotBlank() } })
+    }
+
+    /** Only apps with person rules need the sender at all; others never have their notification title read. */
+    fun wantsSender(packageName: String): Boolean = people[packageName].orEmpty().isNotEmpty()
+
+    /**
+     * A person rule wins over the app's own hands. Names are matched case-insensitively against the notification's
+     * sender/conversation names: exact first, then "contains" (so "Anna" also matches "Anna Schmidt").
+     */
+    fun handsFor(packageName: String, senders: List<String>): HandTarget? {
+        val rules = people[packageName].orEmpty()
+        val names = senders.map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+        val exact = rules.entries.firstOrNull { (name, _) -> name.trim().lowercase() in names }
+        val partial = exact ?: rules.entries.firstOrNull { (name, _) ->
+            val wanted = name.trim().lowercase()
+            names.any { it.contains(wanted) }
+        }
+        return partial?.value ?: hands[packageName]
     }
 
     fun permits(minute: Int, isoDayOfWeek: Int, phoneDnd: Boolean): Boolean =
@@ -60,6 +106,8 @@ data class NotificationSettings(
     companion object {
         // One vibrator_start pattern; no artificial cap below what the watch accepts.
         val PULSE_RANGE = 1..WatchProtocol.MAX_VIBRATION_PULSES
+        val HAND_SECONDS_RANGE = 3..60
+        const val DEFAULT_HAND_SECONDS = 8
     }
 }
 
@@ -74,6 +122,8 @@ data class NotificationEvent(
     val onlyAlertOnce: Boolean = false,
     val localOnly: Boolean = false,
     val suspended: Boolean = false,
+    // Sender/conversation names, read only for apps with person rules; kept in memory, never logged.
+    val senders: List<String> = emptyList(),
 ) {
     override fun toString(): String = "NotificationEvent(redacted)"
 }

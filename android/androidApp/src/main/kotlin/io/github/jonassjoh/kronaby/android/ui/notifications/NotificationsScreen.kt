@@ -60,6 +60,7 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.TimeSetting
 import io.github.jonassjoh.kronaby.android.ui.designsystem.WeekdaySetting
 import io.github.jonassjoh.kronaby.android.ui.designsystem.pageItem
 import io.github.jonassjoh.kronaby.android.ui.designsystem.pageItems
+import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
 import kotlinx.coroutines.CancellationException
 
@@ -181,6 +182,11 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
             CompanionSwitchRow(stringResource(R.string.notification_quiet_hours), "", settings.quietHours.enabled) {
                 relay.configure(settings.copy(quietHours = settings.quietHours.copy(enabled = it)))
             }
+            NumberStepper(
+                label = stringResource(R.string.notification_hand_seconds),
+                value = settings.handSeconds,
+                range = NotificationSettings.HAND_SECONDS_RANGE,
+            ) { relay.configure(settings.copy(handSeconds = it)) }
             if (settings.quietHours.enabled) {
                 SectionLabel(stringResource(R.string.notification_quiet_days))
                 WeekdaySetting(settings.quietHours.weekdayMask) { mask ->
@@ -264,6 +270,18 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
                     range = NotificationSettings.PULSE_RANGE,
                     description = pluralStringResource(R.plurals.notification_pulses, pulses, app.label, pulses),
                 ) { update(app, it) }
+                HandSteppers(settings.hands[app.packageName]) { target ->
+                    relay.configure(
+                        settings.copy(
+                            hands = if (target == null) {
+                                settings.hands - app.packageName
+                            } else {
+                                settings.hands + (app.packageName to target)
+                            },
+                        ),
+                    )
+                }
+                PeopleEditor(app, settings, relay)
             }
         }
         pageItem {
@@ -312,6 +330,66 @@ internal fun NotificationsScreen(relay: NotificationRelay, header: @Composable (
                 R.string.notification_contacts,
             ).forEach {
                 CompanionRow(stringResource(it), subtitle = stringResource(R.string.action_planned), enabled = false)
+            }
+        }
+    }
+}
+
+/** Hour and minute hand numbers 1–12; 0 means the hand is not used. Both 0 = no hand display. */
+@Composable
+private fun HandSteppers(target: HandTarget?, onChange: (HandTarget?) -> Unit) {
+    NumberStepper(
+        label = stringResource(R.string.notification_hour_hand),
+        value = target?.hour ?: 0,
+        range = 0..12,
+    ) { onChange(HandTarget.of(it.takeIf { it > 0 }, target?.minute)) }
+    NumberStepper(
+        label = stringResource(R.string.notification_minute_hand),
+        value = target?.minute ?: 0,
+        range = 0..12,
+    ) { onChange(HandTarget.of(target?.hour, it.takeIf { it > 0 })) }
+}
+
+@Composable
+private fun PeopleEditor(app: InstalledApp, settings: NotificationSettings, relay: NotificationRelay) {
+    val people = settings.people[app.packageName].orEmpty()
+    var name by rememberSaveable(app.packageName) { mutableStateOf("") }
+    fun save(updated: Map<String, HandTarget>) {
+        relay.configure(
+            settings.copy(
+                people = if (updated.isEmpty()) {
+                    settings.people - app.packageName
+                } else {
+                    settings.people + (app.packageName to updated)
+                },
+            ),
+        )
+    }
+    people.forEach { (person, target) ->
+        CompanionRow(
+            person,
+            subtitle = stringResource(R.string.notification_person_hands, target.hour ?: 0, target.minute ?: 0),
+            trailing = {
+                SymbolButton(stringResource(R.string.notification_remove, person), CompanionSymbol.CLOSE) {
+                    save(people - person)
+                }
+            },
+        )
+        HandSteppers(target) { changed -> save(if (changed == null) people - person else people + (person to changed)) }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = { Text(stringResource(R.string.notification_person_add)) },
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
+        SymbolButton(stringResource(R.string.notification_person_add), CompanionSymbol.PLUS) {
+            val trimmed = name.trim()
+            if (trimmed.isNotEmpty() && trimmed !in people) {
+                save(people + (trimmed to HandTarget(hour = 12)))
+                name = ""
             }
         }
     }

@@ -263,6 +263,8 @@ class WatchRuntime(application: Application) {
         accessGranted = { NotificationAccess.granted(context) },
         elapsedMillis = SystemClock::elapsedRealtime,
         localTime = LocalDateTime::now,
+        showHands = { watchFace.showMainHands(it, WatchAction.NOTIFICATION) },
+        restoreHands = { watchFace.restore(WatchAction.NOTIFICATION) },
         ringingWithPermission = { phoneIsRinging(context) },
         phoneDnd = {
             context.getSystemService(NotificationManager::class.java).currentInterruptionFilter !=
@@ -417,6 +419,13 @@ class WatchRuntime(application: Application) {
 
     init {
         log("${context.getString(R.string.app_name)} ${BuildConfig.VERSION_NAME}; Android API ${Build.VERSION.SDK_INT}")
+        runCatching {
+            val crash = KronabyApplication.crashFile(context)
+            if (crash.isFile) {
+                log("Previous crash (review before sharing):\n${crash.readText()}")
+                crash.delete()
+            }
+        }
         rememberedWatch?.let {
             loadActions(it.address)
             mutableState.update { state -> state.copy(hasRememberedWatch = true, reconnectOnOpen = it.reconnectOnOpen) }

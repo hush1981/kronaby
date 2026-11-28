@@ -12,11 +12,27 @@ data class DialCapabilities(
     val handCounts: List<Int> = emptyList(),
 ) {
     companion object {
+        /**
+         * Layouts for watches whose `cap` is missing or unreadable, keyed by the Device Information model prefix.
+         * Apex 43 mm (A1003): main dial, right subdial 0–100 (face 1), left subdial weekdays (face 2); from the printed
+         * dial and victorcrimea/kronaby (firmware 20180911.01.03), where face 1 is the right and face 2 the left dial.
+         */
+        fun forModel(model: String?): DialCapabilities? = when {
+            model == null -> null
+            model.startsWith("A1003") -> DialCapabilities(
+                faceCount = 3,
+                hundredScaleDials = setOf(1),
+                weekdayScaleDials = setOf(2),
+                handCounts = listOf(2, 1, 1),
+            )
+            else -> null
+        }
+
         fun parse(fields: Map<Long, Any?>): DialCapabilities {
             val modern = fields[21L]
             val legacy = fields[1L]
-            val faces = (modern ?: legacy) as? List<*> ?: emptyList<Any>()
-            require(faces.size in 0..3) { "Unsupported dial layout" }
+            // More than three entries: only main + two subdials are addressable by this app; extra slots are ignored.
+            val faces = ((modern ?: legacy) as? List<*> ?: emptyList<Any>()).take(3)
             faces.forEach { face ->
                 require(face is List<*>) { "Invalid dial definition" }
                 val hands = if (modern != null) face.getOrNull(0) as? List<*> else face
@@ -24,8 +40,7 @@ data class DialCapabilities(
                     "Invalid hand definition"
                 }
                 if (modern != null) {
-                    require(face.getOrNull(1) is Long && (face[1] as Long) in 0..255)
-                    require(face.getOrNull(2) is Long && (face[2] as Long) in 0..8)
+                    require(face.getOrNull(1) is Long && (face[1] as Long) in 0..255) { "Invalid scale mask" }
                 }
             }
             fun flag(key: Long): Boolean {

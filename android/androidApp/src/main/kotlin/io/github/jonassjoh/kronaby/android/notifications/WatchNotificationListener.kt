@@ -9,7 +9,10 @@ import android.service.notification.StatusBarNotification
 import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.core.notifications.NotificationEvent
 
-/** Never reads notification extras or logs notification metadata. Android invokes callbacks on Main (API 24+). */
+/**
+ * Never logs notification metadata. Extras are read only for apps with person rules (title and conversation title,
+ * to match a sender); nothing else. Android invokes callbacks on Main (API 24+).
+ */
 class WatchNotificationListener : NotificationListenerService() {
     private var relay: NotificationRelay? = null
 
@@ -35,10 +38,12 @@ class WatchNotificationListener : NotificationListenerService() {
         // Missing ranking is treated as silent rather than bypassing the user's silent-notification preference.
         val silent =
             !rankingMap.getRanking(sbn.key, ranking) || ranking.importance < NotificationManager.IMPORTANCE_DEFAULT
+        val senders = if (controller.settings.value.wantsSender(sbn.packageName)) senders(sbn) else emptyList()
         controller.posted(
             notificationEvent(sbn, silent).copy(
                 suspended =
                 Build.VERSION.SDK_INT >= 28 && ranking.isSuspended,
+                senders = senders,
             ),
         )
     }
@@ -62,6 +67,18 @@ class WatchNotificationListener : NotificationListenerService() {
         relay?.listenerDisconnected()
         relay = null
         super.onDestroy()
+    }
+
+    private fun senders(sbn: StatusBarNotification): List<String> {
+        val extras = sbn.notification.extras ?: return emptyList()
+        return listOfNotNull(
+            extras.getCharSequence(Notification.EXTRA_TITLE),
+            extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE),
+        ).map { it.toString() }.filter { it.isNotBlank() }.take(MAX_SENDERS)
+    }
+
+    private companion object {
+        const val MAX_SENDERS = 2
     }
 
     private fun notificationEvent(sbn: StatusBarNotification, silent: Boolean): NotificationEvent = NotificationEvent(

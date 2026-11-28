@@ -228,13 +228,11 @@ private fun DestructiveRow(title: String, enabled: Boolean, onClick: () -> Unit)
             Text(
                 title,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (enabled) color else color.copy(alpha = DISABLED_ALPHA),
+                color = if (enabled) color else MaterialTheme.colorScheme.onSurface,
             )
         },
     )
 }
-
-private const val DISABLED_ALPHA = 0.38f
 
 @Composable
 private fun ScheduleAvailability(host: LabState, supported: Boolean) {

@@ -60,7 +60,7 @@ private fun DayChip(
         enabled = enabled,
         shape = RoundedCornerShape(8.dp),
         color = if (selected) colors.primary.copy(alpha = alpha) else Color.Transparent,
-        contentColor = if (selected) colors.onPrimary else colors.onSurface.copy(alpha = alpha),
+        contentColor = if (selected) colors.onPrimary else colors.onSurface,
         border = if (selected) null else BorderStroke(1.dp, colors.outline.copy(alpha = alpha)),
         modifier = modifier.semantics { contentDescription = description },
     ) {

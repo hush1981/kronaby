@@ -69,7 +69,7 @@ private fun MenuBrand() {
         fontSize = 11.sp,
         lineHeight = 16.5.sp,
         letterSpacing = 3.3.sp,
-        color = MaterialTheme.colorScheme.outline,
+        color = MaterialTheme.colorScheme.onSurface,
         textAlign = TextAlign.Center,
     )
     Spacer(Modifier.height(14.dp))

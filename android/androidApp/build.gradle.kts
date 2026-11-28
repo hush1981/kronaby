@@ -23,7 +23,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "io.github.jonassjoh.kronaby"
+        applicationId = "de.paul42.kronaby"
         minSdk = 26
         targetSdk = 36
         versionCode = 5

@@ -122,6 +122,12 @@ object WatchProtocol {
     }
 
     /**
+     * Fork: ends the watch's setup mode, in which all hands keep spinning after pairing. `{onboarding_done: 1}` as in
+     * joakar/kronaby (writeOnboardingDone(true)).
+     */
+    fun onboardingDone(commandId: Int): ByteArray = packet(commandId, 1)
+
+    /**
      * Side-pusher modes (fork, experimental): `{triggers: [top, bottom]}` with 0 = button events to the app,
      * 1 = camera shutter, 2 = HID media keys (upstream roadmap / victorcrimea). Both pushers are always set together
      * and the value cannot be read back.

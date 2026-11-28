@@ -665,4 +665,13 @@
     <string name="stop_alarm_failed">Die Uhr-App hat den Stopp nicht angenommen.</string>
     <string name="alarm_follow">Wecker an der Uhr stoppen stoppt auch das Handy</string>
     <string name="alarm_follow_description">Wenn du einen Wecker an der Uhr stoppst oder schlummern lässt, wird der klingelnde Handy-Wecker ebenfalls gestoppt bzw. auf Schlummern gesetzt (über die Uhr-App).</string>
+    <plurals name="notification_summary_people">
+        <item quantity="one">%1$d Person</item>
+        <item quantity="other">%1$d Personen</item>
+    </plurals>
+    <string name="notification_summary_filter">Textfilter</string>
+    <string name="finish_setup">Einrichtung der Uhr abschließen</string>
+    <string name="finish_setup_description">Wenn sich nach dem Koppeln alle Zeiger dauernd drehen: sagt der Uhr, dass die Einrichtung fertig ist, und stellt die Uhrzeit.</string>
+    <string name="finish_setup_done">Einrichtung abgeschlossen, Uhrzeit gestellt.</string>
+    <string name="finish_setup_failed">Einrichtung der Uhr konnte nicht abgeschlossen werden.</string>
 </resources>

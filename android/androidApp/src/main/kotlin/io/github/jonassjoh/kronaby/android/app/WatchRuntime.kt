@@ -243,6 +243,7 @@ class WatchRuntime(
     val phoneAlerts = PhoneAlerts(
         context,
         runtimeScope,
+        log = ::log,
         connected = { state.value.connection == SessionState.READY },
         phoneDnd = {
             context.getSystemService(NotificationManager::class.java).currentInterruptionFilter !=

@@ -46,6 +46,7 @@ class PhoneAlerts(
     private val connected: () -> Boolean = { false },
     private val phoneDnd: () -> Boolean = { false },
     private val watchQuiet: () -> Boolean = { false },
+    private val log: (String) -> Unit = {},
     private val pulseWatch: (Int) -> Unit,
 ) {
     private val preferences = context.getSharedPreferences("phone-alerts", Context.MODE_PRIVATE)
@@ -126,7 +127,19 @@ class PhoneAlerts(
 
     /** One chime pulse now, unless the watch's quiet hours or the phone's Do Not Disturb forbid it. */
     fun chime() {
-        if (settings.value.hourlyChime && !watchQuiet() && !phoneDnd()) pulseWatch(CHIME_PULSES)
+        if (!settings.value.hourlyChime) return
+        val reason = when {
+            !connected() -> "watch not connected"
+            phoneDnd() -> "phone is in Do Not Disturb"
+            watchQuiet() -> "watch quiet hours"
+            else -> null
+        }
+        if (reason == null) {
+            log("Hourly chime sent")
+            pulseWatch(CHIME_PULSES)
+        } else {
+            log("Hourly chime skipped: $reason")
+        }
     }
 
     /** Arms the exact alarm again, e.g. after the consent was given in Android's settings. */

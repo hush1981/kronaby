@@ -77,7 +77,7 @@ place, checked every 5 minutes), and a home-screen **cheat-sheet widget**.
 
 - Watch left behind: alarm notification when Bluetooth reports a link loss and the watch is still away after 2 minutes (never after app-side disconnects). The phone is kept awake for those 2 minutes, so the alarm is not late when it sleeps.
 - Low phone battery: three pulses at the threshold while not charging. Android's battery reports are followed only while this alert is on.
-- Hourly chime: one pulse on the watch every full hour; silent in watch quiet hours and phone DND. With Android's "Alarms & reminders" consent (`SCHEDULE_EXACT_ALARM`, offered under the switch) an exact alarm wakes the phone on the hour (`ChimeAlarm`, armed again after a restart or update). Without it an in-app timer is used, which stands still while the phone sleeps; a chime more than 2 minutes late is skipped.
+- Hourly chime: one pulse on the watch every full hour; silent in watch quiet hours and phone DND. With Android's "Alarms & reminders" consent (`SCHEDULE_EXACT_ALARM`, offered under the switch) an exact alarm wakes the phone on the hour (`ChimeAlarm`, armed again after a restart or update). Without it an in-app timer is used, which stands still while the phone sleeps; a chime more than 2 minutes late is skipped. The log says whether a chime was sent or why not.
 
 ## App
 

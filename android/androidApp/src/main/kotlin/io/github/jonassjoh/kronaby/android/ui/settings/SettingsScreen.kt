@@ -9,18 +9,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.BuildConfig
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
+import io.github.jonassjoh.kronaby.android.ui.designsystem.AppDesign
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
+import io.github.jonassjoh.kronaby.android.ui.designsystem.DesignPreference
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.android.ui.watch.connectionLabel
 import io.github.jonassjoh.kronaby.core.connection.SessionState
@@ -124,6 +129,7 @@ internal fun SettingsScreen(
         }
         if (explanation == R.string.background_starts_on_reconnect) BluetoothSettingsRow()
     }
+    DesignSection()
     CompanionSection(stringResource(R.string.settings_tools)) {
         CompanionRow(
             stringResource(R.string.diagnostics),
@@ -158,6 +164,29 @@ internal fun SettingsScreen(
             CompanionIcon(CompanionSymbol.CHEVRON)
         })
         SourceCodeRow()
+    }
+}
+
+@Composable
+private fun DesignSection() {
+    val context = LocalContext.current
+    val current = DesignPreference.current
+    CompanionSection(stringResource(R.string.design_heading)) {
+        AppDesign.entries.forEach { design ->
+            val label = stringResource(
+                when (design) {
+                    AppDesign.AMOLED -> R.string.design_amoled
+                    AppDesign.ORIGINAL -> R.string.design_original
+                    AppDesign.WHITE -> R.string.design_white
+                },
+            )
+            CompanionRow(
+                label,
+                modifier = Modifier.semantics { selected = design == current },
+                onClick = { DesignPreference.set(context, design) },
+                trailing = { if (design == current) CompanionIcon(CompanionSymbol.CHECK) },
+            )
+        }
     }
 }
 

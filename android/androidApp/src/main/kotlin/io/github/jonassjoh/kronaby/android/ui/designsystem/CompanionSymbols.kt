@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.gestureLabel
 import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
 
-internal enum class CompanionSymbol { BACK, MENU, PLUS, CHEVRON, CHEVRON_DOWN, CLOSE }
+internal enum class CompanionSymbol { BACK, MENU, PLUS, CHEVRON, CHEVRON_DOWN, CLOSE, CHECK }
 
 @Composable
 internal fun CompanionIcon(symbol: CompanionSymbol, modifier: Modifier = Modifier) {
@@ -44,6 +44,10 @@ internal fun CompanionIcon(symbol: CompanionSymbol, modifier: Modifier = Modifie
                 line(.2f, .5f, .8f, .5f)
                 line(.5f, .2f, .5f, .8f)
             }
+            CompanionSymbol.CHECK -> {
+                line(.2f, .5f, .42f, .72f)
+                line(.42f, .72f, .82f, .3f)
+            }
             CompanionSymbol.CLOSE -> {
                 line(.25f, .25f, .75f, .75f)
                 line(.25f, .75f, .75f, .25f)
@@ -55,7 +59,7 @@ internal fun CompanionIcon(symbol: CompanionSymbol, modifier: Modifier = Modifie
 @Composable
 internal fun GestureMark(gesture: WatchGesture) {
     val label = gestureLabel(gesture)
-    val ink = MaterialTheme.colorScheme.onSurface
+    val ink = MaterialTheme.colorScheme.outline
     val (count, held) = when (gesture) {
         WatchGesture.PRESS -> 1 to false
         WatchGesture.DOUBLE_PRESS -> 2 to false

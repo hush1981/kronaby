@@ -1,10 +1,23 @@
 package io.github.jonassjoh.kronaby.android.ui.designsystem
 
+import android.content.Context
+import android.graphics.drawable.ColorDrawable
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -22,39 +35,90 @@ internal object CompanionStyle {
 private val BodyFont = FontFamily(Font(R.font.hanken_grotesk))
 private val DisplayFont = FontFamily(Font(R.font.newsreader))
 
-// AMOLED black regardless of the system light/dark mode: black surfaces, white text and icons.
-// No grey text; hierarchy comes from size and weight only.
-private val CompanionColors = darkColorScheme(
-    primary = Color.White,
-    onPrimary = Color.Black,
-    primaryContainer = Color.Black,
-    onPrimaryContainer = Color.White,
-    secondary = Color.White,
-    onSecondary = Color.Black,
-    secondaryContainer = Color(0xFF262626),
-    onSecondaryContainer = Color.White,
-    tertiary = Color.White,
-    onTertiary = Color.Black,
-    background = Color.Black,
-    onBackground = Color.White,
-    surface = Color.Black,
-    onSurface = Color.White,
-    surfaceVariant = Color.Black,
-    onSurfaceVariant = Color.White,
-    surfaceTint = Color.Black,
-    inverseSurface = Color.White,
-    inverseOnSurface = Color.Black,
-    surfaceBright = Color.Black,
-    surfaceDim = Color.Black,
-    surfaceContainerLowest = Color.Black,
-    surfaceContainerLow = Color.Black,
-    surfaceContainer = Color.Black,
-    surfaceContainerHigh = Color.Black,
-    surfaceContainerHighest = Color(0xFF1A1A1A),
-    outline = Color(0xFF8A8A8A),
-    outlineVariant = Color(0xFF3A3A3A),
+/** The original light paper look of upstream Kronaby Unofficial. */
+private val OriginalColors = lightColorScheme(
+    primary = Color(0xFF1C1B1A),
+    onPrimary = Color(0xFFFAF8F5),
+    background = Color(0xFFFAF8F5),
+    surface = Color(0xFFFAF8F5),
+    onBackground = Color(0xFF1C1B1A),
+    onSurface = Color(0xFF1C1B1A),
+    onSurfaceVariant = Color(0xFF7A746B),
+    surfaceContainerLow = Color(0xFFF5F3ED),
+    surfaceContainer = Color(0xFFF0EEE8),
+    surfaceContainerHigh = Color(0xFFEAE8E2),
+    outline = Color(0xFF8A847B),
+    outlineVariant = Color(0xFFE8E5DD),
+    secondary = Color(0xFF675F37),
+)
+
+/** Flat two-tone scheme: [ground] behind everything, [ink] for all text, icons and lines. No grey text. */
+private fun monochrome(ground: Color, ink: Color, divider: Color, raised: Color) = (
+    if (ground == Color.Black) darkColorScheme() else lightColorScheme()
+    ).copy(
+    primary = ink,
+    onPrimary = ground,
+    primaryContainer = ground,
+    onPrimaryContainer = ink,
+    secondary = ink,
+    onSecondary = ground,
+    secondaryContainer = raised,
+    onSecondaryContainer = ink,
+    tertiary = ink,
+    onTertiary = ground,
+    background = ground,
+    onBackground = ink,
+    surface = ground,
+    onSurface = ink,
+    surfaceVariant = ground,
+    onSurfaceVariant = ink,
+    surfaceTint = ground,
+    inverseSurface = ink,
+    inverseOnSurface = ground,
+    surfaceBright = ground,
+    surfaceDim = ground,
+    surfaceContainerLowest = ground,
+    surfaceContainerLow = ground,
+    surfaceContainer = ground,
+    surfaceContainerHigh = ground,
+    surfaceContainerHighest = raised,
+    outline = ink,
+    outlineVariant = divider,
     scrim = Color.Black,
 )
+
+/** AMOLED: pure black regardless of the system light/dark mode, white text and icons. */
+private val AmoledColors = monochrome(Color.Black, Color.White, Color(0xFF3A3A3A), Color(0xFF1A1A1A))
+
+/** Pure white with black text and icons. */
+private val WhiteColors = monochrome(Color.White, Color.Black, Color(0xFFD0D0D0), Color(0xFFEDEDED))
+
+internal enum class AppDesign(val key: String, val dark: Boolean, val colors: ColorScheme) {
+    ORIGINAL("original", false, OriginalColors),
+    AMOLED("amoled", true, AmoledColors),
+    WHITE("white", false, WhiteColors),
+}
+
+/** The chosen design, persisted per install. Original is the default. */
+internal object DesignPreference {
+    private const val FILE = "appearance"
+    private const val KEY = "design"
+    private var loaded = false
+    var current by mutableStateOf(AppDesign.ORIGINAL)
+        private set
+
+    fun load(context: Context) {
+        if (loaded) return
+        loaded = true
+        val stored = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(KEY, null)
+        current = AppDesign.entries.firstOrNull { it.key == stored } ?: AppDesign.ORIGINAL
+    }
+
+    fun set(context: Context, design: AppDesign) {
+        current = design
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString(KEY, design.key).apply()
+    }
+}
 
 private val CompanionTypography = Typography(
     displayLarge = TextStyle(fontFamily = DisplayFont, fontSize = 52.sp, lineHeight = 58.sp),
@@ -87,5 +151,21 @@ private val CompanionTypography = Typography(
 
 @Composable
 internal fun CompanionTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = CompanionColors, typography = CompanionTypography, content = content)
+    val context = LocalContext.current
+    DesignPreference.load(context)
+    val design = DesignPreference.current
+    val activity = context as? ComponentActivity
+    SideEffect {
+        if (activity != null) {
+            val ground = design.colors.background.toArgb()
+            activity.window.setBackgroundDrawable(ColorDrawable(ground))
+            val bars = if (design.dark) {
+                SystemBarStyle.dark(ground)
+            } else {
+                SystemBarStyle.light(ground, ground)
+            }
+            activity.enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+        }
+    }
+    MaterialTheme(colorScheme = design.colors, typography = CompanionTypography, content = content)
 }

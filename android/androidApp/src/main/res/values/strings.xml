@@ -553,4 +553,16 @@
     <string name="notification_filter_include">Only if it contains (comma-separated, optional)</string>
     <string name="notification_filter_exclude">Ignore if it contains (comma-separated, optional)</string>
     <string name="notification_filter_save">Save text filter</string>
+    <string name="action_flashlight">Flashlight on / off</string>
+    <string name="action_flashlight_description">Turn the phone’s flashlight on or off.</string>
+    <string name="flashlight_unavailable">This phone’s flashlight is unavailable or in use by the camera.</string>
+    <string name="alerts_heading">Phone alerts</string>
+    <string name="alerts_left_behind">Watch left behind</string>
+    <string name="alerts_left_behind_description">If the watch disconnects unexpectedly and does not come back within 30 seconds, the phone sounds an alarm notification. Disconnect in the app does not trigger it.</string>
+    <string name="alerts_left_behind_channel">Watch left behind</string>
+    <string name="alerts_left_behind_title">Watch connection lost</string>
+    <string name="alerts_left_behind_text">Did you leave your watch or your phone behind?</string>
+    <string name="alerts_low_battery">Low phone battery on the watch</string>
+    <string name="alerts_low_battery_description">The watch pulses three times when the phone drops to the threshold while not charging.</string>
+    <string name="alerts_low_battery_threshold">Threshold (%)</string>
 </resources>

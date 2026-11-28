@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.BuildConfig
 import io.github.jonassjoh.kronaby.android.R
+import io.github.jonassjoh.kronaby.android.alerts.PhoneAlerts
 import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
 import io.github.jonassjoh.kronaby.android.automation.AutomationPreferences
@@ -35,6 +36,7 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.android.ui.designsystem.DesignPreference
+import io.github.jonassjoh.kronaby.android.ui.designsystem.NumberStepper
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.android.ui.watch.connectionLabel
 import io.github.jonassjoh.kronaby.core.connection.SessionState
@@ -140,6 +142,7 @@ internal fun SettingsScreen(
     }
     DesignSection()
     VibrationSection(model)
+    PhoneAlertsSection(model)
     AutomationSection()
     BackupSection()
     CompanionSection(stringResource(R.string.settings_tools)) {
@@ -207,6 +210,37 @@ private fun AutomationSection() {
                 subtitle = stringResource(R.string.automation_token_new_description),
                 onClick = { token = preferences.regenerate() },
             )
+        }
+    }
+}
+
+@Composable
+private fun PhoneAlertsSection(model: WatchRuntime) {
+    val alerts by model.phoneAlerts.settings.collectAsStateWithLifecycle()
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    CompanionSection(stringResource(R.string.alerts_heading)) {
+        CompanionSwitchRow(
+            stringResource(R.string.alerts_left_behind),
+            stringResource(R.string.alerts_left_behind_description),
+            alerts.leftBehind,
+        ) {
+            if (it && android.os.Build.VERSION.SDK_INT >= 33) {
+                notifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
+            model.phoneAlerts.configure(alerts.copy(leftBehind = it))
+        }
+        CompanionSwitchRow(
+            stringResource(R.string.alerts_low_battery),
+            stringResource(R.string.alerts_low_battery_description),
+            alerts.lowBattery,
+        ) { model.phoneAlerts.configure(alerts.copy(lowBattery = it)) }
+        if (alerts.lowBattery) {
+            NumberStepper(
+                stringResource(R.string.alerts_low_battery_threshold),
+                alerts.batteryThreshold,
+                PhoneAlerts.THRESHOLDS,
+                step = 5,
+            ) { model.phoneAlerts.configure(alerts.copy(batteryThreshold = it)) }
         }
     }
 }

@@ -118,7 +118,8 @@ class DialFeatureTest {
             DialCapabilities.parse(mapOf(21L to listOf(listOf(emptyList<Long>(), 0L, 0L))))
         }
         assertFailsWith<IllegalArgumentException> { DialCapabilities.parse(mapOf(4L to 1L)) }
-        assertFailsWith<IllegalArgumentException> { DialCapabilities.parse(mapOf(1L to List(4) { listOf(360L) })) }
+        // Fork: extra face slots are ignored instead of rejecting the whole layout.
+        assertEquals(3, DialCapabilities.parse(mapOf(1L to List(4) { listOf(360L) })).faceCount)
     }
 
     @Test

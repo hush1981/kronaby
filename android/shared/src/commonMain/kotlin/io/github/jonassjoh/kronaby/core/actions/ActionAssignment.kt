@@ -48,13 +48,16 @@ value class WatchAction private constructor(val name: String) {
         // Owner identity for automation requests from other apps; not a button module in the catalogue.
         val AUTOMATION = WatchAction("AUTOMATION")
 
+        // Owner identity for notification hand positions; not a button module either.
+        val NOTIFICATION = WatchAction("NOTIFICATION")
+
         // Retired in-app camera identity, retained for safe upgrade cleanup; not installed in the catalogue.
         val CAMERA = WatchAction("CAMERA")
         val entries: List<WatchAction> = listOf(
             WEBHOOK, IFTTT, TALLY_COUNTER, MEDIA_PLAY_PAUSE, MEDIA_NEXT_TRACK, MEDIA_PLAY,
             TEMPORARY_DIAL, MEDIA_PREVIOUS_TRACK, VOLUME_UP, VOLUME_DOWN, FIND_PHONE, NEXT_DEPARTURE,
             CAMERA, MUTE_PHONE, LOCATION_BOOKMARK, HABIT_TRACKER, QUIET_CALL, MQTT, PHONE_DND, INTENT_BROADCAST,
-            AUTOMATION,
+            AUTOMATION, NOTIFICATION,
         )
 
         fun valueOf(name: String): WatchAction {

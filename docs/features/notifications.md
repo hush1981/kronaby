@@ -49,3 +49,10 @@ Unverified on hardware: delivery, pulse feel, listener lifecycle, SIM setups, `d
 - `android/notifications/`: `WatchNotificationListener.kt`, `NotificationRelay.kt`, `CallAlertRelay.kt`, `PhoneCallStateReceiver.kt`, `NotificationAccess.kt`, `NotificationSettingsStore.kt`, `InstalledAppRepository.kt`.
 - `android/schedules/ScheduleController.kt`; `android/ui/notifications/NotificationsScreen.kt`.
 - Tests: `NotificationPolicyTest`, `WatchSchedulesTest`, `WatchProtocolTest` (shared); `NotificationRelayTest`, `CallAlertRelayTest`, `InstalledAppRepositoryTest`, `ScheduleControllerTest` (Android).
+
+## Hand positions per app and per person (fork)
+
+Per selected app: hour and minute hand numbers 1–12 (0 = off). After the pulses the main hands point there for
+*Show hands for* seconds (3–60, default 8), then the saved face returns. Per-person rules: a name is matched against
+the notification title and conversation title (exact first, then "contains"); a match overrides the app's hands.
+Titles are read only for apps that have person rules, held in memory, never logged. Unverified on hardware.

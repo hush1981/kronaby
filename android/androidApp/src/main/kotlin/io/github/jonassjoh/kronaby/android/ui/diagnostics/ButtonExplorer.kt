@@ -70,17 +70,21 @@ internal fun ButtonExplorer(exploration: ButtonExploration, canObserve: Boolean,
 }
 
 @Composable
-internal fun buttonLabel(button: WatchButton?): String = stringResource(
+internal fun buttonLabel(button: WatchButton?): String = stringResource(buttonLabelRes(button))
+
+internal fun buttonLabelRes(button: WatchButton?): Int = (
     when (button) {
         WatchButton.TOP -> R.string.button_top
         WatchButton.CROWN -> R.string.button_crown
         WatchButton.BOTTOM -> R.string.button_bottom
         null -> R.string.identity_unknown
-    },
-)
+    }
+    )
 
 @Composable
-internal fun gestureLabel(gesture: WatchGesture?): String = stringResource(
+internal fun gestureLabel(gesture: WatchGesture?): String = stringResource(gestureLabelRes(gesture))
+
+internal fun gestureLabelRes(gesture: WatchGesture?): Int = (
     when (gesture) {
         WatchGesture.PRESS -> R.string.gesture_press
         WatchGesture.LONG_PRESS -> R.string.gesture_long
@@ -93,5 +97,5 @@ internal fun gestureLabel(gesture: WatchGesture?): String = stringResource(
         WatchGesture.ULTRA_LONG_PRESS -> R.string.gesture_ultra_long
         WatchGesture.LONG_PRESS_RELEASE -> R.string.gesture_release
         null -> R.string.identity_unknown
-    },
-)
+    }
+    )

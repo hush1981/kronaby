@@ -597,4 +597,7 @@
     <string name="profiles_use_here">Use the current place</string>
     <string name="profiles_delete">Delete profile</string>
     <string name="profiles_guide">Automatic switching is checked every 5 minutes; the first profile whose time and place match wins. Editing buttons updates the active profile. Place switching while the app is closed needs location “all the time”.</string>
+    <string name="widget_title">Kronaby gestures</string>
+    <string name="widget_description">Cheat sheet of your watch buttons</string>
+    <string name="widget_empty">No gestures assigned yet.</string>
 </resources>

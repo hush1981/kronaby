@@ -1,5 +1,6 @@
 package io.github.jonassjoh.kronaby.android.ui.actions
 
+import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,14 +16,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.modules.WatchModule
@@ -40,6 +42,10 @@ import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
 import kotlinx.coroutines.launch
 
+// The design choice lives in the same file ("appearance").
+private const val VIEW_PREFERENCES = "appearance"
+private const val GRID_KEY = "pushers_grid"
+
 @Composable
 internal fun PushersScreen(
     state: LabState,
@@ -50,9 +56,14 @@ internal fun PushersScreen(
     val catalogue = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
     PageTitle(stringResource(R.string.menu_pushers))
-    var grid by rememberSaveable { mutableStateOf(false) }
+    // The grid is the standard view; switching to the list is remembered.
+    val preferences = LocalContext.current.let { context ->
+        remember(context) { context.getSharedPreferences(VIEW_PREFERENCES, Context.MODE_PRIVATE) }
+    }
+    var grid by remember { mutableStateOf(preferences.getBoolean(GRID_KEY, true)) }
     CompanionSwitchRow(stringResource(R.string.gesture_grid), stringResource(R.string.gesture_grid_description), grid) {
         grid = it
+        preferences.edit { putBoolean(GRID_KEY, it) }
     }
     if (grid) GestureGrid(state, modules, onAssignment)
     if (!grid) {

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="schedule_send">An die Uhr senden</string>
+    <string name="saved">Gespeichert</string>
+    <string name="dial_dials">Zifferblätter</string>
+    <string name="weekday_mon">Mo</string>
+    <string name="weekday_tue">Di</string>
+    <string name="weekday_wed">Mi</string>
+    <string name="weekday_thu">Do</string>
+    <string name="weekday_fri">Fr</string>
+    <string name="weekday_sat">Sa</string>
+    <string name="weekday_sun">So</string>
+    <string name="weekday_monday">Montag</string>
+    <string name="weekday_tuesday">Dienstag</string>
+    <string name="weekday_wednesday">Mittwoch</string>
+    <string name="weekday_thursday">Donnerstag</string>
+    <string name="weekday_friday">Freitag</string>
+    <string name="weekday_saturday">Samstag</string>
+    <string name="weekday_sunday">Sonntag</string>
+    <string name="activity_manual">Manuell</string>
+    <string name="managed_description">Aus lassen, wenn die offizielle Kronaby-App das übernimmt.</string>
+    <string name="alarm_managed">Wecker in dieser App verwalten</string>
+    <string name="moving_managed">„Beweg dich“ in dieser App verwalten</string>
+    <string name="watch_quiet_managed">Ruhezeiten in dieser App verwalten</string>
+    <string name="activity_managed">Schrittziel und Aktivität verwalten</string>
+    <string name="schedule_release_failed">Einstellung konnte auf dem Handy nicht gespeichert werden.</string>
+    <string name="unsaved_back">Ungespeicherte Änderungen. Zum Verwerfen noch einmal zurück drücken.</string>
+    <string name="official_app_conflict_title">Diese App dafür verwenden?</string>
+    <string name="official_app_conflict_body">Die offizielle Kronaby-App kann das auch ändern. Wenn beide Apps es verwalten, überschreiben sie sich gegenseitig.</string>
+    <string name="official_app_conflict_confirm">Einschalten</string>
+</resources>

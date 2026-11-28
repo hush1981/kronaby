@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_mqtt">MQTT</string>
+    <string name="mqtt_description">Eine MQTT-Nachricht per Uhrknopf oder Geste senden.</string>
+    <string name="mqtt_host">Broker-Host</string>
+    <string name="mqtt_port">Port</string>
+    <string name="mqtt_tls">TLS</string>
+    <string name="mqtt_tls_description">Verbindung verschlüsseln und das Zertifikat des Brokers prüfen.</string>
+    <string name="mqtt_username">Benutzername (optional)</string>
+    <string name="mqtt_password">Passwort (optional)</string>
+    <string name="mqtt_client_id">Client-ID</string>
+    <string name="mqtt_topic">Topic</string>
+    <string name="mqtt_payload">Inhalt (UTF-8-Text)</string>
+    <string name="mqtt_qos">QoS</string>
+    <string name="mqtt_qos_0">0 · Höchstens einmal</string>
+    <string name="mqtt_qos_1">1 · Mindestens einmal</string>
+    <string name="mqtt_retain">Retain</string>
+    <string name="mqtt_retain_description">Der Broker behält die Nachricht für neue Abonnenten.</string>
+    <string name="mqtt_test">Gespeicherte Nachricht jetzt senden</string>
+    <string name="mqtt_cancel">MQTT-Nachricht abbrechen</string>
+    <string name="mqtt_guide">Home Assistant: Adresse des Mosquitto-Brokers und einen Home-Assistant-Benutzer eintragen, dann eine Automation mit MQTT-Auslöser auf demselben Topic anlegen.</string>
+    <string name="mqtt_not_configured">Erst eine gültige MQTT-Nachricht speichern.</string>
+    <string name="mqtt_invalid_host">Hostnamen oder IP-Adresse des Brokers eingeben.</string>
+    <string name="mqtt_invalid_port">Einen Port von 1 bis 65535 eingeben.</string>
+    <string name="mqtt_invalid_topic">Ein Topic ohne + oder # eingeben.</string>
+    <string name="mqtt_invalid_payload">Der Inhalt ist zu lang.</string>
+    <string name="mqtt_invalid_client_id">Die Client-ID ist zu lang.</string>
+    <string name="mqtt_invalid_username">Der Benutzername ist zu lang.</string>
+    <string name="mqtt_invalid_password">Ein Passwort braucht einen Benutzernamen.</string>
+    <string name="mqtt_sent">Nachricht gesendet.</string>
+    <string name="mqtt_confirmed">Broker hat die Nachricht bestätigt.</string>
+    <string name="mqtt_connection_failed">Verbindung zum Broker fehlgeschlagen.</string>
+    <string name="mqtt_tls_failed">Sichere Verbindung fehlgeschlagen. Hostnamen und Zertifikat prüfen.</string>
+    <string name="mqtt_timeout">Der Broker hat nicht rechtzeitig geantwortet.</string>
+    <string name="mqtt_bad_credentials">Broker lehnt ab: falscher Benutzername oder falsches Passwort.</string>
+    <string name="mqtt_not_authorized">Broker lehnt ab: nicht berechtigt.</string>
+    <string name="mqtt_identifier_rejected">Broker lehnt ab: Client-ID abgelehnt.</string>
+    <string name="mqtt_unavailable">Broker lehnt ab: nicht verfügbar.</string>
+    <string name="mqtt_protocol_error">Unerwartete Antwort vom Broker.</string>
+</resources>

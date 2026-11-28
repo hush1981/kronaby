@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="health_title">Schritte an Health Connect</string>
+    <string name="health_description">Die heutige Schrittzahl der Uhr an Health Connect senden.</string>
+    <string name="health_unavailable">Diese Funktion braucht Android 14 oder neuer mit Health Connect.</string>
+    <string name="health_allow">Schreiben von Schritten erlauben</string>
+    <string name="health_manage">Health-Connect-Zugriff und -Daten verwalten</string>
+    <string name="health_export">Letzten Wert von heute senden</string>
+    <string name="health_sending">Wird an Health Connect gesendet …</string>
+    <string name="health_reading">%1$s · %2$d Schritte</string>
+    <string name="health_fresh_reading">Vor dem Senden die heutigen Schritte unter Aktivität neu lesen.</string>
+    <string name="health_permission_needed">Erst das Schreiben von Schritten in Health Connect erlauben.</string>
+    <string name="health_failed">Senden an Health Connect fehlgeschlagen. Zugriff prüfen und erneut versuchen.</string>
+    <string name="health_sent">An Health Connect gesendet.</string>
+</resources>

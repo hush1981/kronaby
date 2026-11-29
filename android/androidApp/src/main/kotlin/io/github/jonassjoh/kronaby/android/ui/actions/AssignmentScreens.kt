@@ -54,8 +54,11 @@ internal fun ModuleScreen(
     onRemove: () -> Unit,
     onTitle: (String) -> Unit = {},
     onTest: (() -> Unit)? = null,
+    // Fork: triggers other actions already use, with the title of the action on each.
+    taken: Map<ActionTrigger, String> = emptyMap(),
 ) {
     val action = module.action
+    val gestures = WatchGesture.entries.filter { it != WatchGesture.LONG_PRESS_RELEASE }
     val enabled = state.hasSelectedWatch && state.activeAction == null && !state.busy
     val pushers: List<WatchButton?> = listOf(null) + WatchButton.entries
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -92,15 +95,30 @@ internal fun ModuleScreen(
         },
         enabled,
         { onChange(draft.copy(button = it)) },
+        note = { option ->
+            option?.let { button ->
+                stringResource(
+                    R.string.assignment_free_count,
+                    gestures.count { ActionTrigger(button, it) !in taken },
+                    gestures.size,
+                )
+            }
+        },
     )
     SelectionRow(
         stringResource(R.string.trigger_cadence),
         gestureLabel(draft.gesture),
-        WatchGesture.entries.filter { it != WatchGesture.LONG_PRESS_RELEASE },
+        gestures,
         { gestureLabel(it) },
         enabled,
         { onChange(draft.copy(gesture = it)) },
         draft.gesture,
+        note = { option ->
+            draft.button?.let { button ->
+                taken[ActionTrigger(button, option)]?.let { stringResource(R.string.assignment_taken, it) }
+                    ?: stringResource(R.string.assignment_free)
+            }
+        },
     )
     if (draft.button == WatchButton.CROWN && draft.gesture == WatchGesture.ULTRA_LONG_PRESS) {
         Text(stringResource(R.string.official_app_conflict), color = MaterialTheme.colorScheme.error)
@@ -139,6 +157,7 @@ internal fun <T> SelectionRow(
     enabled: Boolean,
     onSelect: (T) -> Unit,
     gesture: WatchGesture? = null,
+    note: @Composable (T) -> String? = { null },
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     CompanionSection(heading) {
@@ -154,7 +173,12 @@ internal fun <T> SelectionRow(
             )
             DropdownMenu(expanded = expanded && enabled, onDismissRequest = { expanded = false }) {
                 options.forEach { option ->
-                    DropdownMenuItem(text = { Text(label(option)) }, onClick = {
+                    DropdownMenuItem(text = {
+                        Column {
+                            Text(label(option))
+                            note(option)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        }
+                    }, onClick = {
                         onSelect(option)
                         expanded = false
                     })

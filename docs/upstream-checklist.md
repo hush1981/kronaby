@@ -53,6 +53,7 @@ Einzelheiten zu jedem Punkt stehen in [features/fork.md](features/fork.md).
 - [ ] Tasker-Befehle an die App (Token)
 - [ ] Home-Assistant-Dienst aufrufen
 - [ ] „Jetzt testen" je Aktion
+- [ ] Auswahl von Drücker und Geste zeigt, was frei und was belegt ist
 - [ ] Titel für Aktionen, „Vom Drücker entfernen"
 - [ ] Katalog als Vorlagen (jeder Tipp erzeugt eine neue Instanz)
 - [ ] Raster aller Gesten als Standardansicht, Wechsel zur Liste wird gemerkt

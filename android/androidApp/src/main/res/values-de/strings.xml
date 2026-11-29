@@ -82,6 +82,9 @@
     <string name="navigate_back">Zurück</string>
     <string name="button_unassigned">Nicht belegt</string>
     <string name="assignment_conflict">Diese Geste ist schon belegt. Belegung bearbeiten oder andere Geste wählen.</string>
+    <string name="assignment_free">Frei</string>
+    <string name="assignment_taken">Belegt: %1$s</string>
+    <string name="assignment_free_count">%1$d von %2$d Gesten frei</string>
     <string name="select_watch_to_assign">Verbinde deine Uhr einmal, um ihre Belegungen zu laden und zu bearbeiten.</string>
     <string name="exit_to_edit">Erst den Zählermodus beenden, dann Belegungen bearbeiten.</string>
     <string name="action_settings">Einstellungen</string>

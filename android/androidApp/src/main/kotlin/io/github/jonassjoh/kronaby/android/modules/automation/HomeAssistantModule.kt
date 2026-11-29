@@ -47,8 +47,10 @@ class HomeAssistantModule(
     private var data by mutableStateOf("")
 
     override fun load(store: WatchActionStore?) {
-        service = store?.string(SERVICE).orEmpty()
-        entity = store?.string(ENTITY).orEmpty()
+        // Entered the wrong way round is put right here, so an action saved like that works without editing it.
+        val call = orderedHaCall(store?.string(SERVICE).orEmpty(), store?.string(ENTITY).orEmpty())
+        service = call.first
+        entity = call.second
         data = store?.string(DATA).orEmpty()
     }
 
@@ -85,15 +87,19 @@ class HomeAssistantModule(
             override val dirty = serviceDraft != service || entityDraft != entity || dataDraft != data
             override val valid = serviceDraft.count { it == '.' } == 1
             override val validationError = R.string.ha_service_invalid
+            private val ordered get() = orderedHaCall(serviceDraft.trim(), entityDraft.trim())
             override val configuration = ModuleConfiguration {
-                it.string(SERVICE, serviceDraft.trim())
-                it.string(ENTITY, entityDraft.trim())
+                it.string(SERVICE, ordered.first)
+                it.string(ENTITY, ordered.second)
                 it.string(DATA, dataDraft.trim())
             }
 
             override fun saved() {
-                service = serviceDraft.trim()
-                entity = entityDraft.trim()
+                val call = ordered
+                service = call.first
+                entity = call.second
+                serviceDraft = service
+                entityDraft = entity
                 data = dataDraft.trim()
             }
 
@@ -114,7 +120,7 @@ class HomeAssistantModule(
                 results.forEach { (id, name) ->
                     CompanionRow(name, subtitle = id, onClick = {
                         entityDraft = id
-                        if (serviceDraft.isBlank()) serviceDraft = "${id.substringBefore('.')}.toggle"
+                        if (serviceDraft.isBlank()) serviceDraft = defaultHaService(id)
                         results = emptyList()
                     })
                 }
@@ -143,4 +149,35 @@ class HomeAssistantModule(
         const val ENTITY = "ha.entity"
         const val DATA = "ha.data"
     }
+}
+
+private val HA_SERVICE_NAMES = setOf(
+    "toggle", "trigger", "press", "open", "close", "lock", "unlock", "start", "stop", "pause", "reload",
+    "return_to_base", "locate", "volume_up", "volume_down", "volume_mute", "play_media", "increment", "decrement",
+)
+private val HA_SERVICE_PREFIXES = listOf("turn_", "media_", "set_", "select_", "open_", "close_", "stop_")
+
+private fun namesHaService(value: String): Boolean {
+    val name = value.substringAfter('.', "")
+    return name in HA_SERVICE_NAMES || HA_SERVICE_PREFIXES.any { name.startsWith(it) }
+}
+
+/**
+ * Service and entity in that order. Both look alike ("domain.name"), so they are easily entered the wrong way
+ * round; when only the entity field names a service (scene.turn_on, automation.trigger …), the two are swapped.
+ */
+internal fun orderedHaCall(service: String, entity: String): Pair<String, String> =
+    if (namesHaService(entity) && !namesHaService(service) && service.count { it == '.' } == 1) {
+        entity to service
+    } else {
+        service to entity
+    }
+
+/** The service an entity picked from the search most likely wants. */
+internal fun defaultHaService(entityId: String): String = when (val domain = entityId.substringBefore('.')) {
+    "scene", "script" -> "$domain.turn_on"
+    "automation" -> "automation.trigger"
+    "button", "input_button" -> "$domain.press"
+    "lock" -> "lock.unlock"
+    else -> "$domain.toggle"
 }

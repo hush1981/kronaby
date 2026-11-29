@@ -568,6 +568,8 @@
     <string name="alerts_left_behind_channel">Uhr zurückgelassen</string>
     <string name="alerts_left_behind_title">Verbindung zur Uhr verloren</string>
     <string name="alerts_left_behind_text">Hast du deine Uhr oder dein Handy liegen lassen?</string>
+    <string name="alerts_phone_out_of_range">Handy außer Reichweite</string>
+    <string name="alerts_phone_out_of_range_description">Die Uhr vibriert selbst zweimal, wenn sie die Verbindung zum Handy verliert. Das passiert auch, wenn die Verbindung aus anderem Grund endet, z. B. Bluetooth aus. Nur bei Uhren, die das unterstützen.</string>
     <string name="alerts_low_battery">Handy-Akku niedrig an der Uhr melden</string>
     <string name="alerts_low_battery_description">Die Uhr vibriert dreimal, wenn der Handy-Akku auf die Schwelle fällt und nicht lädt.</string>
     <string name="alerts_low_battery_threshold">Schwelle (%)</string>

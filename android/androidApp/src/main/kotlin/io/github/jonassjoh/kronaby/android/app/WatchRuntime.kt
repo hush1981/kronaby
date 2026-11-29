@@ -103,6 +103,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -458,6 +459,15 @@ class WatchRuntime(
             // Started here, not in init: init runs before these properties are initialised.
             profileSyncJob = runtimeScope.launch {
                 state.map { it.assignments }.distinctUntilChanged().collect { syncActiveProfile(it) }
+            }
+            runtimeScope.launch {
+                phoneAlerts.settings.map { it.phoneOutOfRange }.distinctUntilChanged().drop(1).collect {
+                    val target = session
+                    if (target != null && state.value.connection == SessionState.READY) {
+                        runCatching { writeAlertAssign(target) }
+                            .onFailure { log("Alert slots not written: ${it.message}") }
+                    }
+                }
             }
             runtimeScope.launch {
                 combine(state.map { it.assignments }.distinctUntilChanged(), moduleTitles) { assignments, titles ->
@@ -1060,6 +1070,7 @@ class WatchRuntime(
             runCatching {
                 writeVibratorConfig(newSession)
             }.onFailure { log("Vibration strength not written: ${it.message}") }
+            runCatching { writeAlertAssign(newSession) }.onFailure { log("Alert slots not written: ${it.message}") }
             lostWatch.ready()
             phoneAlerts.ready()
             schedules.ready()
@@ -1266,6 +1277,14 @@ class WatchRuntime(
     }
 
     /** Written only after the user chose a strength, so the official app's setting is never overwritten unasked. */
+
+    /** Fork: the watch's own alerts get their vibration slots on every connection; see [WatchProtocol.alertAssign]. */
+    private suspend fun writeAlertAssign(target: WatchSession) {
+        if (!target.hasCommand(WatchCommand.ALERT_ASSIGN)) return
+        val outOfRange = phoneAlerts.settings.value.phoneOutOfRange && target.disconnectAlertSupported
+        target.send(WatchCommand.ALERT_ASSIGN) { WatchProtocol.alertAssign(it, outOfRange) }
+    }
+
     private suspend fun writeVibratorConfig(target: WatchSession) {
         if (!vibrationPreferences.getBoolean("configured", false)) return
         if (!target.hasCommand(WatchCommand.VIBRATOR_CONFIG)) return

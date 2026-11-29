@@ -32,6 +32,8 @@ data class PhoneAlertSettings(
     val hourlyChime: Boolean = false,
     val chimeFrom: Int = 8,
     val chimeTo: Int = 22,
+    // The watch itself vibrates when it loses the phone (its own firmware alert).
+    val phoneOutOfRange: Boolean = false,
 )
 
 /**
@@ -60,6 +62,7 @@ class PhoneAlerts(
             preferences.getBoolean("hourly_chime", false),
             preferences.getInt("chime_from", 8).coerceIn(HOURS),
             preferences.getInt("chime_to", 22).coerceIn(HOURS),
+            preferences.getBoolean("phone_out_of_range", false),
         ),
     ).also { sharedSettings = it }
     val settings = mutableSettings.asStateFlow()
@@ -155,6 +158,7 @@ class PhoneAlerts(
             .putBoolean("hourly_chime", value.hourlyChime)
             .putInt("chime_from", value.chimeFrom)
             .putInt("chime_to", value.chimeTo)
+            .putBoolean("phone_out_of_range", value.phoneOutOfRange)
             .apply()
         mutableSettings.value = value
     }

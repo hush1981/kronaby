@@ -91,6 +91,8 @@ Einzelheiten zu jedem Punkt stehen in [features/fork.md](features/fork.md).
 ## Telefon-Alarme
 
 - [ ] Uhr vergessen: Alarm nach 2 Minuten ohne Verbindung, nicht mehr alle paar Minuten
+- [ ] Handy außer Reichweite: Uhr vibriert selbst zweimal bei Verbindungsverlust
+- [ ] Uhr-Wecker, Bewegungserinnerung und Schrittziel vibrieren (Vibrations-Slots werden bei jeder Verbindung gesetzt)
 - [ ] Handy-Akku schwach: drei Pulse
 - [ ] Stündlicher Gong
 - [ ] Pünktlicher Gong mit „Wecker & Erinnerungen", auch wenn das Handy schläft (Emulator: Alarm wird exakt gestellt)

@@ -568,6 +568,8 @@
     <string name="alerts_left_behind_channel">Watch left behind</string>
     <string name="alerts_left_behind_title">Watch connection lost</string>
     <string name="alerts_left_behind_text">Did you leave your watch or your phone behind?</string>
+    <string name="alerts_phone_out_of_range">Phone out of range</string>
+    <string name="alerts_phone_out_of_range_description">The watch itself vibrates twice when it loses the connection to the phone. It also does so when the connection ends for another reason, e.g. Bluetooth switched off. Needs a watch that supports it.</string>
     <string name="alerts_low_battery">Low phone battery on the watch</string>
     <string name="alerts_low_battery_description">The watch pulses three times when the phone drops to the threshold while not charging.</string>
     <string name="alerts_low_battery_threshold">Threshold (%)</string>

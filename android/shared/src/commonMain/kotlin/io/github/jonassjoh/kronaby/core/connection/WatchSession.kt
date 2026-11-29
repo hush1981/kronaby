@@ -41,6 +41,10 @@ class WatchSession(
         private set
     var dialCapabilities = DialCapabilities()
         private set
+
+    /** Fork: `cap` field 27, the watch can vibrate by itself when the phone connection is lost. */
+    var disconnectAlertSupported = false
+        private set
     private var buildInformationFields: Map<Long, String>? = null
     var onButtonEvent: ((WatchButtonEvent) -> Unit)? = null
     var battery = WatchBattery()
@@ -90,6 +94,7 @@ class WatchSession(
                     val fields = WatchProtocol.informationResponse(capabilitiesId, bytes, lenient = true)
                     // cap holds layout and feature flags only (no serials), so the decoded fields are logged.
                     log("cap fields: $fields")
+                    disconnectAlertSupported = fields[DISCONNECT_ALERT_FIELD] == true
                     val parsed = DialCapabilities.parse(fields).takeIf { it.faceCount > 0 || fallback == null } ?: run {
                         log("cap reports no dials; using the known layout for this model")
                         checkNotNull(fallback)
@@ -376,6 +381,7 @@ class WatchSession(
         earlyEvents.clear()
         compatibility = null
         dialCapabilities = DialCapabilities()
+        disconnectAlertSupported = false
         usedCachedCommands = false
         buildInformationFields = null
         mutableState.value = SessionState.DISCONNECTED
@@ -383,6 +389,7 @@ class WatchSession(
 
     private companion object {
         const val MAX_EARLY_EVENTS = 8
+        const val DISCONNECT_ALERT_FIELD = 27L
 
         // Diagnostic timeout policy, not a firmware-defined duration.
         const val COMMAND_MAP_TIMEOUT_MILLIS = 120_000L

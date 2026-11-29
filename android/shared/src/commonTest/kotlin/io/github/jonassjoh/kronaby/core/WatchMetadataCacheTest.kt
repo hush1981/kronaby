@@ -38,7 +38,8 @@ class WatchMetadataCacheTest {
         assertTrue(next.writes.isEmpty())
         val expectedCommands = "Commands: 1=status_buildinfo, 2=map_buildinfo, 3=vibrator_start"
         assertTrue(expectedCommands in liveLog)
-        assertTrue(expectedCommands in cachedLog)
+        // The cached map is not written out again; it is the one in the first log.
+        assertTrue(cachedLog.none { it.startsWith("Commands: ") })
         assertEquals(1, session.compatibility?.identification?.deviceType)
         session.vibrate()
         assertEquals(mapOf(3L to listOf(150L)), MessagePack.decode(next.writes.last()))

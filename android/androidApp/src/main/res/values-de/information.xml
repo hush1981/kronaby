@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="privacy_title">Datenschutz und Daten</string>
+    <string name="privacy_local_title">Daten auf diesem Handy</string>
+    <string-array name="privacy_local_points">
+        <item>Kein Konto, keine Analyse, keine automatischen Uploads.</item>
+        <item>Nur auf diesem Handy gespeichert: gespeicherte Uhren, deine Einstellungen, ausgewählte Benachrichtigungs-Apps, Schritt- und Gewohnheitszähler sowie Orte, die du speicherst.</item>
+        <item>Webhook-Adressen, IFTTT-Schlüssel und MQTT-Zugangsdaten werden so gespeichert, wie du sie eingibst.</item>
+        <item>Nicht in Android-Backups oder Handy-Umzügen enthalten.</item>
+    </string-array>
+    <string name="privacy_permissions_title">Berechtigungen und optionale Funktionen</string>
+    <string-array name="privacy_permissions_points">
+        <item>Bluetooth: verbindet sich mit deiner Uhr.</item>
+        <item>Hintergrundverbindung: Uhrknöpfe funktionieren auch bei geschlossener App, über den Companion-Zugriff von Android. Keine Dauerbenachrichtigung.</item>
+        <item>Benachrichtigungszugriff: sagt der App, welche App eine Benachrichtigung gesendet hat. Nachrichtentexte werden nur bei Textfiltern gelesen. Bei Apps mit Personenregeln oder Textfiltern werden Titel, Unterhaltungsname und (bei Textfiltern) der Nachrichtentext auf dem Handy gelesen, um zu entscheiden – nie gespeichert oder protokolliert.</item>
+        <item>Telefonstatus: erkennt einen eingehenden Anruf. Nummern und Kontakte werden nicht gelesen.</item>
+        <item>Zugriff auf „Bitte nicht stören“: für Stumm/Laut, den Nicht-stören-Knopf und „Handy finden“.</item>
+        <item>Standort: nur wenn du einen Ort speicherst oder – falls eingeschaltet – nach einem unerwarteten Verbindungsabbruch; im Hintergrund nur, wenn du den Standort „immer“ erlaubst. Ältere Android-Versionen brauchen ihn auch für die Uhrensuche.</item>
+        <item>Health Connect: schreibt nur Schritte, wenn du sie sendest. Es wird nichts gelesen.</item>
+        <item>Wecker &amp; Erinnerungen: nur wenn du es erlaubst; weckt das Handy zur vollen Stunde für den stündlichen Gong.</item>
+    </string-array>
+    <string name="privacy_network_title">Wann Daten das Handy verlassen</string>
+    <string-array name="privacy_network_points">
+        <item>Wetter: deine Ortssuche und die Position des gewählten Orts gehen an Open-Meteo.</item>
+        <item>Nächste Abfahrt: Haltestellensuche und deine Verbindung gehen an SL.</item>
+        <item>Webhooks und IFTTT: die eingerichteten Anfragen gehen an die eingegebenen Adressen.</item>
+        <item>MQTT: die eingerichteten Nachrichten gehen an den eingegebenen Broker.</item>
+        <item>Automation (standardmäßig aus): andere Apps wie Tasker können mit deinem Token Befehle senden; das Knopfmodul „Tasker / Intent“ meldet Knopfdrücke an alle Apps.</item>
+        <item>Beim Öffnen eines gespeicherten Orts geht seine Position an deine Karten-App.</item>
+        <item>Diese Dienste verarbeiten Daten nach ihren eigenen Richtlinien.</item>
+    </string-array>
+    <string name="privacy_diagnostics_title">Diagnose und Teilen</string>
+    <string-array name="privacy_diagnostics_points">
+        <item>Das Diagnose-Log liegt nur im Arbeitsspeicher.</item>
+        <item>Es wird nur gespeichert oder geteilt, wenn du das willst. Uhrnamen und Bluetooth-Adressen werden weggelassen.</item>
+        <item>Vor dem Teilen durchsehen: Es enthält rohe Uhrdaten.</item>
+    </string-array>
+    <string name="privacy_delete_title">Kontrolle und Löschen</string>
+    <string-array name="privacy_delete_points">
+        <item>Berechtigungen in den Android-Einstellungen entziehen oder Funktionen in der App ausschalten.</item>
+        <item>„Uhr vergessen“ entfernt sie aus den gespeicherten Uhren, behält aber ihre Einstellungen.</item>
+        <item>Alles löschen: Android-Einstellungen → Apps → Kronaby Unofficial → Speicher → Speicher löschen, oder die App deinstallieren.</item>
+        <item>Die Uhr wird dadurch nicht zurückgesetzt. An Health Connect gesendete Schritte werden dort verwaltet.</item>
+    </string-array>
+    <string name="notices_title">Lizenzen von Drittanbietern</string>
+    <string name="notices_androidx">AndroidX und Jetpack Compose</string>
+    <string name="notices_kotlin">Kotlin, Coroutines und Serialization</string>
+    <string name="notices_square">OkHttp und Okio</string>
+    <string name="notices_msgpack">MessagePack-Serialisierung</string>
+    <string name="notices_guava">Guava ListenableFuture</string>
+    <string name="notices_annotations">JetBrains-Annotations und JSpecify</string>
+    <string name="notices_public_suffix">Daten der Public Suffix List</string>
+    <string name="notices_hanken">Schrift Hanken Grotesk</string>
+    <string name="notices_newsreader">Schrift Newsreader</string>
+    <string name="notices_loading">Lizenztext wird geladen …</string>
+    <string name="notices_unavailable">Lizenztext ließ sich nicht öffnen. Seite erneut öffnen, um es noch einmal zu versuchen.</string>
+</resources>

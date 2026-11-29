@@ -106,6 +106,18 @@ internal fun rememberAlarmEditor(controller: ScheduleController, host: LabState)
                 )
             }
             Text(stringResource(R.string.alarm_replace_notice))
+            CompanionSwitchRow(
+                stringResource(R.string.alarm_mirror),
+                stringResource(R.string.alarm_mirror_description),
+                state.mirrorPhoneAlarm,
+                host.hasSelectedWatch && !state.busy,
+            ) { controller.setMirrorPhoneAlarm(it) }
+            CompanionSwitchRow(
+                stringResource(R.string.alarm_follow),
+                stringResource(R.string.alarm_follow_description),
+                state.followWatchAlarm,
+                host.hasSelectedWatch && !state.busy,
+            ) { controller.setFollowWatchAlarm(it) }
         }
     }
 }
@@ -195,6 +207,12 @@ internal fun rememberWatchQuietEditor(controller: ScheduleController, host: LabS
             TimeSetting(stringResource(R.string.notification_quiet_start), start, editable) { start = it }
             TimeSetting(stringResource(R.string.notification_quiet_end), end, editable) { end = it }
             Text(stringResource(R.string.watch_quiet_description))
+            CompanionSwitchRow(
+                stringResource(R.string.watch_quiet_mirror),
+                stringResource(R.string.watch_quiet_mirror_description),
+                state.mirrorPhoneDnd,
+                host.hasSelectedWatch && !state.busy,
+            ) { controller.setMirrorPhoneDnd(it) }
             if (!dirty) {
                 CompanionRow(
                     stringResource(if (state.quietConfigured) R.string.watch_quiet_resend else R.string.schedule_send),
@@ -228,13 +246,11 @@ private fun DestructiveRow(title: String, enabled: Boolean, onClick: () -> Unit)
             Text(
                 title,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (enabled) color else color.copy(alpha = DISABLED_ALPHA),
+                color = if (enabled) color else MaterialTheme.colorScheme.onSurface,
             )
         },
     )
 }
-
-private const val DISABLED_ALPHA = 0.38f
 
 @Composable
 private fun ScheduleAvailability(host: LabState, supported: Boolean) {

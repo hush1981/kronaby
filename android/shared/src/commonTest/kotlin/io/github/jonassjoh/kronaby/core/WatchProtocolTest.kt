@@ -21,6 +21,12 @@ import kotlin.test.assertTrue
 
 class WatchProtocolTest {
     @Test
+    fun alertSlotsCarryAlarmStillnessStepGoalAndOptionallyThePhoneOutOfRange() {
+        assertEquals(mapOf(51L to listOf(2L, 4L, 1L)), MessagePack.decode(WatchProtocol.alertAssign(51, false)))
+        assertEquals(mapOf(51L to listOf(2L, 20L, 1L)), MessagePack.decode(WatchProtocol.alertAssign(51, true)))
+    }
+
+    @Test
     fun feedbackPulseSpacingIsEncodedInOneFirmwarePattern() {
         assertEquals(
             mapOf(201L to listOf(150L, 100L, 150L)),

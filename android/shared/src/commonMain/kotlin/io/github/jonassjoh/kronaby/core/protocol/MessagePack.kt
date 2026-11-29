@@ -36,9 +36,21 @@ object MessagePack {
         return result
     }
 
+    /**
+     * The first value and the number of bytes left over. The Apex (firmware 20180911.01.03) declares 24 `cap`
+     * entries but sends 25, so its reply has two trailing bytes that strict decoding rejects.
+     */
+    fun decodeLenient(bytes: ByteArray): Pair<Any?, Int> {
+        require(bytes.size <= 65_536) { "Packet exceeds the diagnostic size limit" }
+        val reader = Reader(bytes)
+        val result = reader.value()
+        return result to reader.remaining
+    }
+
     private class Reader(private val bytes: ByteArray) {
         private var offset = 0
         val finished: Boolean get() = offset == bytes.size
+        val remaining: Int get() = bytes.size - offset
 
         private fun take(count: Int): Int {
             require(count >= 0 && count <= bytes.size - offset) { "Truncated MessagePack packet" }

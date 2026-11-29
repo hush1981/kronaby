@@ -1,0 +1,252 @@
+package io.github.jonassjoh.kronaby.android.alerts
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioAttributes
+import android.media.RingtoneManager
+import android.os.BatteryManager
+import android.os.PowerManager
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import io.github.jonassjoh.kronaby.android.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import java.time.Duration
+import java.time.LocalDateTime
+
+data class PhoneAlertSettings(
+    val leftBehind: Boolean = false,
+    val lowBattery: Boolean = false,
+    val batteryThreshold: Int = 15,
+    val hourlyChime: Boolean = false,
+    val chimeFrom: Int = 8,
+    val chimeTo: Int = 22,
+    // The watch itself vibrates when it loses the phone (its own firmware alert).
+    val phoneOutOfRange: Boolean = false,
+)
+
+/**
+ * Phone-side alerts.
+ * - Left behind: the watch disconnected unexpectedly and did not come back within a short grace period → the phone
+ *   posts an alarm-style notification (the watch itself cannot be reached any more).
+ * - Low phone battery: when the phone drops to the threshold while not charging, the watch pulses.
+ */
+class PhoneAlerts(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val connected: () -> Boolean = { false },
+    private val phoneDnd: () -> Boolean = { false },
+    private val watchQuiet: () -> Boolean = { false },
+    private val log: (String) -> Unit = {},
+    private val pulseWatch: (Int) -> Unit,
+) {
+    private val preferences = context.getSharedPreferences("phone-alerts", Context.MODE_PRIVATE)
+
+    // Shared by all watch slots, like the preferences file behind it.
+    private val mutableSettings = sharedSettings ?: MutableStateFlow(
+        PhoneAlertSettings(
+            preferences.getBoolean("left_behind", false),
+            preferences.getBoolean("low_battery", false),
+            preferences.getInt("battery_threshold", 15).coerceIn(THRESHOLDS),
+            preferences.getBoolean("hourly_chime", false),
+            preferences.getInt("chime_from", 8).coerceIn(HOURS),
+            preferences.getInt("chime_to", 22).coerceIn(HOURS),
+            preferences.getBoolean("phone_out_of_range", false),
+        ),
+    ).also { sharedSettings = it }
+    val settings = mutableSettings.asStateFlow()
+    private var armed = false
+    private var lossJob: Job? = null
+    private var batteryWarned = false
+    private var batteryListening = false
+
+    // A sleeping phone pauses coroutine delays; the grace period after a lost link has to run on time regardless.
+    private val graceLock = context.getSystemService(PowerManager::class.java)
+        ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "KronabyUnofficial:LeftBehind")
+        ?.apply { setReferenceCounted(false) }
+
+    private val batteryReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            intent ?: return
+            val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+            val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+            val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+            if (level < 0 || scale <= 0) return
+            batteryChanged(
+                level * 100 / scale,
+                status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                    status == BatteryManager.BATTERY_STATUS_FULL,
+            )
+        }
+    }
+
+    init {
+        // Android reports the battery every few minutes (level, temperature, voltage); listen only while the alert
+        // is on. The settings are shared, so this also follows a change made on another watch slot.
+        scope.launch {
+            settings.map { it.lowBattery }.distinctUntilChanged().collect { enabled ->
+                if (enabled && !batteryListening) {
+                    ContextCompat.registerReceiver(
+                        context,
+                        batteryReceiver,
+                        IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+                        ContextCompat.RECEIVER_NOT_EXPORTED,
+                    )
+                } else if (!enabled && batteryListening) {
+                    runCatching { context.unregisterReceiver(batteryReceiver) }
+                }
+                batteryListening = enabled
+                if (!enabled) batteryWarned = false
+            }
+        }
+        // Hourly chime: the watch pulses on every full hour; silent in the watch's quiet hours and in phone DND.
+        scope.launch {
+            settings.map { it.hourlyChime }.distinctUntilChanged().collectLatest { enabled ->
+                // With the "Alarms & reminders" consent an exact alarm wakes the phone on the hour (ChimeAlarm).
+                if (enabled) ChimeAlarm.schedule(context) else ChimeAlarm.cancel(context)
+                while (enabled) {
+                    val now = LocalDateTime.now()
+                    val next = now.withMinute(0).withSecond(0).withNano(0).plusHours(1)
+                    delay(Duration.between(now, next).toMillis().coerceAtLeast(1_000))
+                    // Without the consent this timer is all there is. It stands still while the phone sleeps, and a
+                    // chime long after the hour would only mislead.
+                    val late = Duration.between(next, LocalDateTime.now()).toMillis()
+                    if (late in 0..CHIME_TOLERANCE_MILLIS && !ChimeAlarm.exactAllowed(context)) chime()
+                }
+            }
+        }
+    }
+
+    /** One chime pulse now, unless the watch's quiet hours or the phone's Do Not Disturb forbid it. */
+    fun chime() {
+        if (!settings.value.hourlyChime) return
+        val reason = when {
+            !connected() -> "watch not connected"
+            phoneDnd() -> "phone is in Do Not Disturb"
+            watchQuiet() -> "watch quiet hours"
+            else -> null
+        }
+        if (reason == null) {
+            log("Hourly chime sent")
+            pulseWatch(CHIME_PULSES)
+        } else {
+            log("Hourly chime skipped: $reason")
+        }
+    }
+
+    /** Arms the exact alarm again, e.g. after the consent was given in Android's settings. */
+    fun refreshChime() {
+        if (settings.value.hourlyChime) ChimeAlarm.schedule(context)
+    }
+
+    fun configure(value: PhoneAlertSettings) {
+        preferences.edit()
+            .putBoolean("left_behind", value.leftBehind)
+            .putBoolean("low_battery", value.lowBattery)
+            .putInt("battery_threshold", value.batteryThreshold)
+            .putBoolean("hourly_chime", value.hourlyChime)
+            .putInt("chime_from", value.chimeFrom)
+            .putInt("chime_to", value.chimeTo)
+            .putBoolean("phone_out_of_range", value.phoneOutOfRange)
+            .apply()
+        mutableSettings.value = value
+    }
+
+    /** The watch is connected and ready. */
+    fun ready() {
+        armed = true
+        lossJob?.cancel()
+        context.getSystemService(NotificationManager::class.java).cancel(LEFT_BEHIND_ID)
+    }
+
+    fun intentionalDisconnect() {
+        armed = false
+        lossJob?.cancel()
+    }
+
+    fun disconnected() {
+        if (!armed) return
+        armed = false
+        if (!settings.value.leftBehind) return
+        lossJob?.cancel()
+        lossJob = scope.launch {
+            try {
+                runCatching { graceLock?.acquire(GRACE_MILLIS + GRACE_LOCK_MARGIN_MILLIS) }
+                // Short drop-outs reconnect on their own; only warn when the watch stays away.
+                delay(GRACE_MILLIS)
+                if (!connected()) notifyLeftBehind()
+            } finally {
+                runCatching { if (graceLock?.isHeld == true) graceLock.release() }
+            }
+        }
+    }
+
+    private fun batteryChanged(percent: Int, charging: Boolean) {
+        val current = settings.value
+        if (!current.lowBattery) return
+        if (charging || percent > current.batteryThreshold + REARM_MARGIN) {
+            batteryWarned = false
+            return
+        }
+        if (!batteryWarned && percent <= current.batteryThreshold) {
+            batteryWarned = true
+            pulseWatch(LOW_BATTERY_PULSES)
+        }
+    }
+
+    private fun notifyLeftBehind() {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val channel = NotificationChannel(
+            CHANNEL,
+            context.getString(R.string.alerts_left_behind_channel),
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            setSound(
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
+            )
+            enableVibration(true)
+        }
+        manager.createNotificationChannel(channel)
+        if (!manager.areNotificationsEnabled()) return
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        val content = launch?.let {
+            android.app.PendingIntent.getActivity(context, 0, it, android.app.PendingIntent.FLAG_IMMUTABLE)
+        }
+        val notification = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(android.R.drawable.stat_sys_warning)
+            .setContentTitle(context.getString(R.string.alerts_left_behind_title))
+            .setContentText(context.getString(R.string.alerts_left_behind_text))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setAutoCancel(true)
+            .setContentIntent(content)
+            .build()
+        manager.notify(LEFT_BEHIND_ID, notification)
+    }
+
+    companion object {
+        private var sharedSettings: MutableStateFlow<PhoneAlertSettings>? = null
+        val THRESHOLDS = 5..50
+        val HOURS = 0..23
+        private const val CHIME_PULSES = 1
+        private const val CHANNEL = "left_behind"
+        private const val LEFT_BEHIND_ID = 4201
+        private const val GRACE_MILLIS = 120_000L
+        private const val GRACE_LOCK_MARGIN_MILLIS = 5_000L
+        private const val CHIME_TOLERANCE_MILLIS = 120_000L
+        private const val REARM_MARGIN = 5
+        private const val LOW_BATTERY_PULSES = 3
+    }
+}

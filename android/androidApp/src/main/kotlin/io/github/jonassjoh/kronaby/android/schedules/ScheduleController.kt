@@ -12,6 +12,7 @@ import io.github.jonassjoh.kronaby.core.schedules.validAlarmSchedule
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -27,6 +28,9 @@ data class ScheduleState(
     val quietHours: WatchQuietHours = WatchQuietHours(),
     val quietConfigured: Boolean = false,
     val canSetQuietHours: Boolean = false,
+    val mirrorPhoneDnd: Boolean = false,
+    val mirrorPhoneAlarm: Boolean = false,
+    val followWatchAlarm: Boolean = false,
     val released: Set<ManagedSchedule> = ManagedSchedule.entries.toSet(),
     val busy: Boolean = false,
     val message: Int? = null,
@@ -39,7 +43,12 @@ class ScheduleController(
     private val scope: CoroutineScope,
     private val eligible: () -> Boolean,
     private val failed: (WatchCommandClient) -> Unit,
+    private val phoneDnd: () -> Boolean = { false },
+    private val nextPhoneAlarm: () -> java.time.LocalDateTime? = { null },
+    private val now: () -> java.time.LocalDateTime = { java.time.LocalDateTime.now() },
 ) {
+    private var alarmMirrorJob: Job? = null
+    private var mirrorJob: Job? = null
     private val mutableState = MutableStateFlow(ScheduleState())
     val state = mutableState.asStateFlow()
     val working get() = state.value.busy
@@ -65,6 +74,9 @@ class ScheduleController(
             reminderConfigured = preferences?.reminderConfigured() == true,
             quietHours = preferences?.quietHours() ?: WatchQuietHours(),
             quietConfigured = preferences?.quietConfigured() == true,
+            mirrorPhoneDnd = preferences?.mirrorPhoneDnd() == true,
+            mirrorPhoneAlarm = preferences?.mirrorPhoneAlarm() == true,
+            followWatchAlarm = preferences?.followWatchAlarm() == true,
             released = preferences?.let { store ->
                 ManagedSchedule.entries.filterNot(store::managed).toSet()
             } ?: ManagedSchedule.entries.toSet(),
@@ -85,6 +97,102 @@ class ScheduleController(
             canSetReminder = supports(target, WatchCommand.STILLNESS),
             canSetQuietHours = supports(target, WatchCommand.DO_NOT_DISTURB),
         )
+        if (state.value.mirrorPhoneDnd) phoneDndChanged()
+        if (state.value.mirrorPhoneAlarm) phoneAlarmChanged()
+    }
+
+    /**
+     * The phone's next alarm (Android only exposes the next one) is copied into watch alarm slot 8 for its
+     * weekday and time, and updated or removed whenever Android's next alarm changes.
+     */
+    fun setMirrorPhoneAlarm(enabled: Boolean) {
+        val store = preferences ?: return
+        runCatching { store.saveMirrorPhoneAlarm(enabled) }
+        mutableState.value = state.value.copy(mirrorPhoneAlarm = enabled)
+        if (enabled) phoneAlarmChanged() else applyPhoneAlarm(null)
+    }
+
+    fun setFollowWatchAlarm(enabled: Boolean) {
+        val store = preferences ?: return
+        runCatching { store.saveFollowWatchAlarm(enabled) }
+        mutableState.value = state.value.copy(followWatchAlarm = enabled)
+    }
+
+    fun phoneAlarmChanged() {
+        if (state.value.mirrorPhoneAlarm) applyPhoneAlarm(nextPhoneAlarm())
+    }
+
+    private fun applyPhoneAlarm(next: java.time.LocalDateTime?) {
+        val others = state.value.alarms.filterNot { it.id == MIRROR_ALARM_ID }
+        val mirrored = next?.let {
+            WeeklyAlarm(MIRROR_ALARM_ID, it.hour * 60 + it.minute, 1 shl it.dayOfWeek.value)
+        }
+        val wanted = (others + listOfNotNull(mirrored)).sortedBy { it.id }
+        if (wanted == state.value.alarms) return
+        val wait = ringingMillis(next)
+        alarmMirrorJob?.cancel()
+        alarmMirrorJob = scope.launch {
+            delay(wait)
+            repeat(MIRROR_ATTEMPTS) {
+                if (!state.value.canSetAlarms) return@launch
+                if (saveAlarms(wanted)) return@launch
+                delay(MIRROR_RETRY_MILLIS)
+            }
+        }
+    }
+
+    /**
+     * Android reports a new next alarm at the very moment the current one goes off, which is when the watch starts
+     * the copy of it. Writing the alarm list then replaces the alarm the watch is ringing, so the write waits until
+     * the watch has finished (it gives up after about 105 s), but never past the next alarm.
+     */
+    private fun ringingMillis(next: java.time.LocalDateTime?): Long {
+        val current = state.value.alarms.firstOrNull { it.id == MIRROR_ALARM_ID && it.enabled } ?: return 0
+        val time = now()
+        if (current.weekdayMask and (1 shl time.dayOfWeek.value) == 0) return 0
+        val started = time.toLocalDate().atStartOfDay().plusMinutes(current.minuteOfDay.toLong())
+        val until = started.plusSeconds(RING_SECONDS)
+        // The watch's clock may be a little ahead of the phone's.
+        if (time.isBefore(started.minusSeconds(RING_LEAD_SECONDS)) || !time.isBefore(until)) return 0
+        val latest = next?.minusSeconds(RING_LEAD_SECONDS)?.takeIf { it.isBefore(until) } ?: until
+        return java.time.Duration.between(time, latest).toMillis().coerceAtLeast(0)
+    }
+
+    /**
+     * Mirror the phone's Do Not Disturb to the watch: phone DND on → watch quiet hours 00:00–23:59, phone DND off →
+     * the saved quiet hours (or off). Mirror writes are transient; the saved quiet hours are never changed by them.
+     */
+    fun setMirrorPhoneDnd(enabled: Boolean) {
+        val store = preferences ?: return
+        try {
+            store.saveMirrorPhoneDnd(enabled)
+        } catch (_: Exception) {
+            mutableState.value = state.value.copy(message = R.string.schedule_release_failed)
+            return
+        }
+        mutableState.value = state.value.copy(mirrorPhoneDnd = enabled)
+        if (state.value.manages(ManagedSchedule.QUIET_HOURS)) mirror(if (enabled) phoneDnd() else false)
+    }
+
+    fun phoneDndChanged() {
+        if (state.value.mirrorPhoneDnd && state.value.manages(ManagedSchedule.QUIET_HOURS)) mirror(phoneDnd())
+    }
+
+    private fun mirror(phoneActive: Boolean) {
+        val value = when {
+            phoneActive -> WatchQuietHours(true, 0, ALL_DAY_END)
+            state.value.quietConfigured -> state.value.quietHours
+            else -> WatchQuietHours(false)
+        }
+        mirrorJob?.cancel()
+        mirrorJob = scope.launch {
+            // Another watch operation may be running; try again shortly instead of dropping the change.
+            repeat(MIRROR_ATTEMPTS) {
+                if (!state.value.canSetQuietHours) return@launch
+                if (write(WatchCommand.DO_NOT_DISTURB, value::packet, {}, { it }, announce = false)) return@launch
+                delay(MIRROR_RETRY_MILLIS)
+            }
+        }
     }
 
     fun disconnected() {
@@ -165,6 +273,7 @@ class ScheduleController(
         encode: (Int) -> ByteArray,
         persist: (SchedulePreferences) -> Unit,
         accept: (ScheduleState) -> ScheduleState,
+        announce: Boolean = true,
     ): Boolean {
         val target = watch ?: return false
         val store = preferences ?: return false
@@ -180,7 +289,9 @@ class ScheduleController(
                 sent = true
                 if (watch !== target || token != operation || !ready || preferences !== store) return@launch
                 persist(store)
-                mutableState.value = accept(state.value).copy(message = R.string.schedule_sent)
+                mutableState.value = accept(state.value).let {
+                    if (announce) it.copy(message = R.string.schedule_sent) else it
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -202,4 +313,13 @@ class ScheduleController(
     // Watches with a display use show_view; these packets belong to the hybrid (hands-only) path.
     private fun supports(target: WatchCommandClient, command: WatchCommand): Boolean =
         target.hasCommand(command) && !target.hasCommand(WatchCommand.SHOW_VIEW)
+
+    private companion object {
+        const val ALL_DAY_END = 23 * 60 + 59
+        const val MIRROR_ALARM_ID = WeeklyAlarm.MAX_ALARMS
+        const val MIRROR_ATTEMPTS = 10
+        const val MIRROR_RETRY_MILLIS = 1500L
+        const val RING_SECONDS = 150L
+        const val RING_LEAD_SECONDS = 30L
+    }
 }

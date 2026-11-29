@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,6 +35,7 @@ import io.github.jonassjoh.kronaby.android.ui.diagnostics.buttonLabel
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.gestureLabel
 import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
+import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
 import java.text.Collator
@@ -50,12 +52,17 @@ internal fun ModuleScreen(
     needsSave: Boolean,
     onDuplicate: () -> Unit,
     onRemove: () -> Unit,
+    onTitle: (String) -> Unit = {},
+    onTest: (() -> Unit)? = null,
+    // Triggers other actions already use, with the title of the action on each.
+    taken: Map<ActionTrigger, String> = emptyMap(),
 ) {
     val action = module.action
+    val gestures = WatchGesture.entries.filter { it != WatchGesture.LONG_PRESS_RELEASE }
     val enabled = state.hasSelectedWatch && state.activeAction == null && !state.busy
     val pushers: List<WatchButton?> = listOf(null) + WatchButton.entries
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PageTitle(moduleTitle(module))
+        PageTitle(stringResource(module.title))
         Text(
             stringResource(module.description),
             modifier = Modifier.fillMaxWidth(),
@@ -63,6 +70,19 @@ internal fun ModuleScreen(
             textAlign = TextAlign.Center,
         )
     }
+    val savedTitle = LocalModuleTitles.current[action.name].orEmpty()
+    var title by rememberSaveable(action.name) { mutableStateOf(savedTitle) }
+    OutlinedTextField(
+        value = title,
+        onValueChange = {
+            title = it.take(MAX_TITLE)
+            onTitle(title)
+        },
+        label = { Text(stringResource(R.string.module_title)) },
+        placeholder = { Text(defaultModuleTitle(module)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
     editor.Entry(needsSave, onOpenMode)
     SelectionRow(
         stringResource(R.string.assigned_pusher),
@@ -75,15 +95,30 @@ internal fun ModuleScreen(
         },
         enabled,
         { onChange(draft.copy(button = it)) },
+        note = { option ->
+            option?.let { button ->
+                stringResource(
+                    R.string.assignment_free_count,
+                    gestures.count { ActionTrigger(button, it) !in taken },
+                    gestures.size,
+                )
+            }
+        },
     )
     SelectionRow(
         stringResource(R.string.trigger_cadence),
         gestureLabel(draft.gesture),
-        WatchGesture.entries.filter { it != WatchGesture.LONG_PRESS_RELEASE },
+        gestures,
         { gestureLabel(it) },
         enabled,
         { onChange(draft.copy(gesture = it)) },
         draft.gesture,
+        note = { option ->
+            draft.button?.let { button ->
+                taken[ActionTrigger(button, option)]?.let { stringResource(R.string.assignment_taken, it) }
+                    ?: stringResource(R.string.assignment_free)
+            }
+        },
     )
     if (draft.button == WatchButton.CROWN && draft.gesture == WatchGesture.ULTRA_LONG_PRESS) {
         Text(stringResource(R.string.official_app_conflict), color = MaterialTheme.colorScheme.error)
@@ -100,8 +135,15 @@ internal fun ModuleScreen(
         editor.Settings(editable = enabled)
     }
     editor.Guide()
-    CompanionRow(stringResource(R.string.module_duplicate), enabled = enabled, onClick = onDuplicate)
-    if (action.number > 1) {
+    if (previous != null && onTest != null) {
+        CompanionRow(
+            stringResource(R.string.module_test),
+            subtitle = stringResource(R.string.module_test_description),
+            enabled = enabled && !needsSave && state.connection == SessionState.READY,
+            onClick = onTest,
+        )
+    }
+    if (previous != null) {
         CompanionRow(stringResource(R.string.module_remove), enabled = enabled, onClick = onRemove)
     }
 }
@@ -115,6 +157,7 @@ internal fun <T> SelectionRow(
     enabled: Boolean,
     onSelect: (T) -> Unit,
     gesture: WatchGesture? = null,
+    note: @Composable (T) -> String? = { null },
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     CompanionSection(heading) {
@@ -130,7 +173,12 @@ internal fun <T> SelectionRow(
             )
             DropdownMenu(expanded = expanded && enabled, onDismissRequest = { expanded = false }) {
                 options.forEach { option ->
-                    DropdownMenuItem(text = { Text(label(option)) }, onClick = {
+                    DropdownMenuItem(text = {
+                        Column {
+                            Text(label(option))
+                            note(option)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        }
+                    }, onClick = {
                         onSelect(option)
                         expanded = false
                     })
@@ -158,26 +206,12 @@ internal fun ActionCatalogue(
                 .forEach { ModuleCatalogueRow(it, state, onModule) }
         }
     }
-    val copies = modules.filter { it.action.number > 1 }.sortedWith(alphabetical)
-    if (copies.isNotEmpty()) {
-        CompanionSection(stringResource(R.string.modules_copied)) {
-            copies.forEach { ModuleCatalogueRow(it, state, onModule) }
-        }
-    }
 }
 
 @Composable
 private fun ModuleCatalogueRow(module: WatchModule, state: LabState, onModule: (WatchAction) -> Unit) {
     CompanionRow(
-        moduleTitle(module),
-        subtitle = if (state.moduleEnablement.isEnabled(
-                module.action,
-            )
-        ) {
-            null
-        } else {
-            stringResource(R.string.module_disabled)
-        },
+        stringResource(module.title),
         onClick = { onModule(module.action) },
         trailing = { CompanionIcon(CompanionSymbol.PLUS) },
     )
@@ -186,3 +220,5 @@ private fun ModuleCatalogueRow(module: WatchModule, state: LabState, onModule: (
 @Composable
 internal fun actionLabel(action: WatchAction, modules: List<WatchModule>): String =
     moduleTitle(modules.single { it.action == action })
+
+private const val MAX_TITLE = 40

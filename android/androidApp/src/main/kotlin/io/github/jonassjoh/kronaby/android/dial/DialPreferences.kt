@@ -24,11 +24,15 @@ internal object DialSettingsCodec {
         value.scale.name,
         value.rainPeriod.name,
         value.uvPeriod.name,
+        value.twentyFourHour,
+        value.haEntity.replace("|", ""),
+        value.haMin,
+        value.haMax,
     ).joinToString("|")
 
     fun decode(text: String): DialSettings? = runCatching {
         val parts = text.split('|')
-        require(parts.size in 8..9)
+        require(parts.size in 8..13)
         DialSettings(
             DialContent.valueOf(parts[0]),
             ZoneId.of(parts[1]).id,
@@ -39,6 +43,10 @@ internal object DialSettingsCodec {
             TemperatureScale.valueOf(parts[6]),
             RainPeriod.valueOf(parts[7]),
             parts.getOrNull(8)?.let(UvPeriod::valueOf) ?: UvPeriod.CURRENT_HOUR,
+            parts.getOrNull(9)?.toBooleanStrict() ?: false,
+            parts.getOrNull(10).orEmpty(),
+            parts.getOrNull(11)?.toIntOrNull() ?: 0,
+            parts.getOrNull(12)?.toIntOrNull() ?: 100,
         )
     }.getOrNull()
 }
@@ -98,9 +106,17 @@ internal class DialPreferences(private val store: ModulePreferences) {
         },
     )
 
+    /** The face last written to this watch, for the home-screen preview. A display cache, not a setting. */
+    fun shown(): ShownFace? = ShownFaceCodec.decode(store.string(SHOWN))
+
+    fun saveShown(value: ShownFace) = store.edit(
+        write = ModuleConfiguration { writer -> writer.string(SHOWN, ShownFaceCodec.encode(value)) },
+    )
+
     private companion object {
         const val ACCESS = "dial.access"
         const val MODE = "dial.mode"
         const val LEGACY_CONTROLLED = "dial.controlled"
+        const val SHOWN = "dial.shown"
     }
 }

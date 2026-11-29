@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dial_main_locked">Nicht verfügbar: Diese App darf das Hauptzifferblatt nicht ändern.</string>
+    <string name="dial_mode">Steuerung des Zifferblatts</string>
+    <string name="dial_mode_managed">Von dieser App verwaltet</string>
+    <string name="dial_mode_managed_description">Hält Uhrzeit und die Zifferblätter unten aktuell.</string>
+    <string name="dial_mode_restore_only">Nur nach temporären Anzeigen</string>
+    <string name="dial_mode_restore_only_description">Stellt die Zifferblätter unten nur ein, wenn eine temporäre Anzeige endet.</string>
+    <string name="dial_mode_off">Aus</string>
+    <string name="dial_mode_off_description">Ändert nie Uhrzeit oder Zifferblätter. Temporäre Anzeigen sind nicht verfügbar.</string>
+    <string name="dial_access">Zifferblätter, die diese App ändern darf</string>
+    <string name="dial_access_all">Alle</string>
+    <string name="dial_access_all_description">Diese App darf jedes Zifferblatt ändern.</string>
+    <string name="dial_access_main">Nur Hauptzifferblatt</string>
+    <string name="dial_access_main_description">Andere Zifferblätter ändert diese App nie.</string>
+    <string name="dial_access_none">Keine</string>
+    <string name="dial_access_none_description">Diese App ändert nie ein Zifferblatt.</string>
+    <string name="dial_return_to">Zurück zu</string>
+    <string name="dial_restore_time">Beim Zurückkehren Uhrzeit stellen</string>
+    <string name="dial_restore_time_description">Korrigiert die Uhr nach Reisen oder Zeitumstellung.</string>
+</resources>

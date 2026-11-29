@@ -3,6 +3,7 @@
 *.ps1 text eol=crlf
 *.jar binary
 *.png binary
+*.webp binary
 *.ttf binary
 
 # Licence notices are verified byte-for-byte by :androidApp:verifyThirdPartyNotices; never convert their line endings.

@@ -1,7 +1,96 @@
 package io.github.jonassjoh.kronaby.android.app
 
 import android.app.Application
+import io.github.jonassjoh.kronaby.android.notifications.InstalledAppRepository
+import io.github.jonassjoh.kronaby.android.widget.GestureWidget
+import java.io.File
 
 class KronabyApplication : Application() {
-    val watchRuntime: WatchRuntime by lazy { WatchRuntime(this) }
+    private val slotPreferences by lazy { getSharedPreferences("watch-slots", MODE_PRIVATE) }
+
+    /**
+     * One runtime per watch slot, all running at the same time. Slots have stable IDs (0 = the original
+     * single-watch slot), so any slot can be removed without shifting the settings of the others.
+     */
+    val runtimes: List<WatchRuntime> get() = slots
+
+    private val slots: MutableList<WatchRuntime> by lazy { slotIds().map(::createRuntime).toMutableList() }
+
+    /** The saved slot IDs, readable without creating the runtimes (the boot receiver decides with them). */
+    fun slotIds(): List<Int> {
+        val stored = slotPreferences.getString(IDS, null)
+        if (stored != null) {
+            return stored.split(',').mapNotNull { it.trim().toIntOrNull() }.distinct().ifEmpty { listOf(0) }
+        }
+        // Upgrade from 0.6.0, which stored only a count of consecutive slots.
+        return (0 until slotPreferences.getInt(LEGACY_COUNT, 1).coerceAtLeast(1)).toList()
+    }
+
+    private fun persist() {
+        slotPreferences.edit().putString(IDS, slots.joinToString(",") { it.slot.toString() }).apply()
+    }
+
+    /** The watch the app's screens currently show. */
+    val watchRuntime: WatchRuntime
+        get() {
+            val selected = slotPreferences.getInt(SELECTED, 0)
+            return slots.firstOrNull { it.slot == selected } ?: slots.first()
+        }
+
+    private fun createRuntime(slot: Int) = WatchRuntime(this, slot) { address ->
+        slots.any { it.slot != slot && it.currentAddress.equals(address, ignoreCase = true) }
+    }
+
+    fun selectSlot(slot: Int) {
+        slotPreferences.edit().putInt(SELECTED, slot).apply()
+    }
+
+    /** Adds a slot for another simultaneously connected watch and shows it. */
+    fun addSlot(): Int {
+        val slot = (slots.maxOfOrNull { it.slot } ?: -1) + 1
+        slots += createRuntime(slot)
+        persist()
+        selectSlot(slot)
+        return slot
+    }
+
+    /** Removes a slot and its slot-level settings (saved watch list, titles). The watch's own settings stay. */
+    fun removeSlot(slot: Int): Boolean {
+        if (slots.size <= 1) return false
+        val runtime = slots.firstOrNull { it.slot == slot } ?: return false
+        runtime.disconnect()
+        slots.remove(runtime)
+        persist()
+        selectSlot(slots.first().slot)
+        listOf("remembered-watch", "module-titles", "calibration").forEach { base ->
+            deleteSharedPreferences(if (slot == 0) base else "$base-$slot")
+        }
+        GestureWidget.clear(this, slot)
+        return true
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        // Keep the last crash's stack trace so the next start can put it into the diagnostics log.
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching { crashFile(this).writeText(error.stackTraceToString().take(MAX_CRASH_CHARS)) }
+            previous?.uncaughtException(thread, error)
+        }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // This process often lives on for days behind the companion service; lists kept for the screens must not.
+        if (level >= TRIM_MEMORY_UI_HIDDEN) InstalledAppRepository.release()
+    }
+
+    companion object {
+        private const val MAX_CRASH_CHARS = 8_000
+        private const val IDS = "ids"
+        private const val LEGACY_COUNT = "count"
+        private const val SELECTED = "selected"
+
+        fun crashFile(application: Application): File = application.filesDir.resolve("last-crash.txt")
+    }
 }

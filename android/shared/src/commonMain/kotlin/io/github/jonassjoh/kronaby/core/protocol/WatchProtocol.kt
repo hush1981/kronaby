@@ -97,20 +97,85 @@ object WatchProtocol {
         }
     }
 
-    fun vibration(commandId: Int): ByteArray = packet(commandId, listOf(SHORT_VIBRATION_DURATION_MILLIS))
+    /**
+     * "Stronger vibrations". The motor has no power control, so stronger means longer pulses; 400 ms on and
+     * 300 ms off follow the official app's Stronger patterns (victorcrimea/kronaby, vibrator_config).
+     */
+    var strongerVibrations: Boolean = false
+    private const val STRONG_VIBRATION_DURATION_MILLIS = 400
+    private const val STRONG_PAUSE_MILLIS = 300
+    private val pulseMillis
+        get() = if (strongerVibrations) STRONG_VIBRATION_DURATION_MILLIS else SHORT_VIBRATION_DURATION_MILLIS
+    private val pauseMillis get() = if (strongerVibrations) STRONG_PAUSE_MILLIS else FEEDBACK_PAUSE_MILLIS
+
+    fun vibration(commandId: Int): ByteArray = packet(commandId, listOf(pulseMillis))
 
     fun feedbackVibrations(commandId: Int, count: Int): ByteArray {
         require(count in 1..MAX_VIBRATION_PULSES)
-        val pattern = List(count * 2 - 1) { index ->
-            if (index % 2 == 0) SHORT_VIBRATION_DURATION_MILLIS else FEEDBACK_PAUSE_MILLIS
-        }
+        val pattern = List(count * 2 - 1) { index -> if (index % 2 == 0) pulseMillis else pauseMillis }
+        return packet(commandId, pattern)
+    }
+
+    /**
+     * Which of the watch's three vibration slots its own alerts use (victorcrimea/kronaby, alert_assign). A
+     * type without a slot stays silent, and nothing sets them on a watch that never met the official app. Slot 1
+     * (one buzz): get moving. Slot 2 (two): step goal, and the phone out of range when [phoneOutOfRange]. Slot 3
+     * (three): alarm.
+     */
+    fun alertAssign(commandId: Int, phoneOutOfRange: Boolean): ByteArray = packet(
+        commandId,
+        listOf(ALERT_STILLNESS, ALERT_STEP_GOAL or (if (phoneOutOfRange) ALERT_DISCONNECT else 0), ALERT_ALARM),
+    )
+
+    private const val ALERT_ALARM = 0x01
+    private const val ALERT_STILLNESS = 0x02
+    private const val ALERT_STEP_GOAL = 0x04
+    private const val ALERT_DISCONNECT = 0x10
+
+    /** A user-defined on/off pattern in milliseconds (odd length, first entry on). */
+    fun customVibration(commandId: Int, pattern: List<Int>): ByteArray {
+        require(VibrationPattern.valid(pattern))
         return packet(commandId, pattern)
     }
 
     fun feedbackDurationMillis(count: Int): Long {
         require(count in 1..MAX_VIBRATION_PULSES)
-        return (count * SHORT_VIBRATION_DURATION_MILLIS + (count - 1) * FEEDBACK_PAUSE_MILLIS).toLong()
+        return (count * pulseMillis + (count - 1) * pauseMillis).toLong()
     }
+
+    /**
+     * Ends the watch's setup mode, in which all hands keep spinning after pairing. `{onboarding_done: 1}` as in
+     * joakar/kronaby (writeOnboardingDone(true)).
+     */
+    fun onboardingDone(commandId: Int): ByteArray = packet(commandId, 1)
+
+    /**
+     * Side-pusher modes (experimental): `{triggers: [top, bottom]}` with 0 = button events to the app,
+     * 1 = camera shutter, 2 = HID media keys (upstream roadmap / victorcrimea). Both pushers are always set together
+     * and the value cannot be read back.
+     */
+    fun triggers(commandId: Int, top: Int, bottom: Int): ByteArray {
+        require(top in 0..2 && bottom in 0..2)
+        return packet(commandId, listOf(top, bottom))
+    }
+
+    /**
+     * The watch's own alert slots One/Two/Three (IDs 8–10), as the official app writes them for BT001–BT003 (Apex):
+     * Normal pulses the motor in short bursts, Stronger runs it continuously per pulse.
+     */
+    fun vibratorConfigs(commandId: Int, stronger: Boolean): List<ByteArray> =
+        (if (stronger) STRONGER_SLOTS else NORMAL_SLOTS).map { packet(commandId, it) }
+
+    private val NORMAL_SLOTS = listOf(
+        listOf(8, 50, 25, 80, 25, 35, 25, 35, 25, 40, 25, 90),
+        listOf(9, 31, 30, 61, 30, 110, 300, 31, 30, 61, 30, 110),
+        listOf(10, 31, 30, 190, 300, 50, 30, 90, 300, 50, 30, 90),
+    )
+    private val STRONGER_SLOTS = listOf(
+        listOf(8, 600),
+        listOf(9, 400, 300, 400),
+        listOf(10, 330, 250, 330, 250, 330),
+    )
 
     // Information read request: [command ID, []].
     fun informationRequest(commandId: Int): ByteArray {
@@ -118,8 +183,9 @@ object WatchProtocol {
         return MessagePack.encode(listOf(commandId, emptyList<Int>()))
     }
 
-    fun informationResponse(commandId: Int, bytes: ByteArray): Map<Long, Any?> {
-        val envelope = MessagePack.decode(bytes) as? Map<*, *> ?: error("Expected information envelope")
+    fun informationResponse(commandId: Int, bytes: ByteArray, lenient: Boolean = false): Map<Long, Any?> {
+        val decoded = if (lenient) MessagePack.decodeLenient(bytes).first else MessagePack.decode(bytes)
+        val envelope = decoded as? Map<*, *> ?: error("Expected information envelope")
         require(envelope.size == 1 && envelope.containsKey(commandId.toLong())) {
             "Unexpected information response key"
         }
@@ -140,3 +206,28 @@ object WatchProtocol {
 }
 
 fun ByteArray.toHex(): String = joinToString(" ") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
+
+/** Custom vibration patterns, "on,off,on,…" in milliseconds, plus a few presets. */
+object VibrationPattern {
+    private const val MAX_ENTRIES = 17
+    val DURATION = 20..3000
+
+    val PRESETS: Map<String, List<Int>> = linkedMapOf(
+        "long" to listOf(800),
+        "short_long" to listOf(150, 150, 600),
+        "heartbeat" to listOf(120, 100, 120, 500, 120, 100, 120),
+        "sos" to listOf(150, 100, 150, 100, 150, 300, 500, 150, 500, 150, 500, 300, 150, 100, 150, 100, 150),
+        "rising" to listOf(100, 150, 250, 150, 500),
+    )
+
+    fun valid(pattern: List<Int>): Boolean =
+        pattern.size in 1..MAX_ENTRIES && pattern.size % 2 == 1 && pattern.all { it in DURATION }
+
+    fun parse(text: String): List<Int>? {
+        PRESETS[text.trim()]?.let { return it }
+        val values = text.split(',', ' ', ';').filter { it.isNotBlank() }.map { it.trim().toIntOrNull() ?: return null }
+        return values.takeIf(::valid)
+    }
+
+    fun durationMillis(pattern: List<Int>): Long = pattern.sum().toLong()
+}

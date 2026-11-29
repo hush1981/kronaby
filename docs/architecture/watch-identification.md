@@ -18,6 +18,7 @@ Build info can contain serials: decoded in memory only; diagnostics log sizes, f
 | `cap` malformed | No dial features; diagnostics still work |
 | No `cap`, `device_type` 1 | Main dial + one subdial (0–100) |
 | No `cap`, `device_type` 2 | Main dial only |
+| No `cap`, `device_type` 3 (Apex) | Main dial, subdial 1 = right 0–100, subdial 2 = left weekdays ([victorcrimea](https://github.com/victorcrimea/kronaby), Apex 43 mm fw 20180911.01.03) |
 | No `cap`, other/missing type | Unknown; no dial writes |
 | Build-info command(s) missing | No identity; reads skipped |
 | Fields missing | Partial identity |

@@ -38,6 +38,9 @@ import io.github.jonassjoh.kronaby.core.dial.uvDialScale
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -66,6 +69,8 @@ data class DialState(
     val busy: Boolean = false,
     val message: Int? = null,
     val previews: List<String> = emptyList(),
+    // What was last written per face, for the home-screen watch preview; restored when the watch is loaded.
+    val shown: ShownFace = ShownFace(),
 ) {
     /** Faces the saved lock lets this app change; an unknown face count assumes the protocol's three. */
     val writableFaces: Int get() = configuration.access.writableFaces(capabilities.faceCount)
@@ -99,6 +104,11 @@ class DialController(
     private val ownership = DisplayOwnership()
     private val temporaryPower = TemporaryDisplayPower.create(context)
     private var writer: DialWriter? = null
+
+    // The preview's face as kept in the preferences, and whether the face on the watch is a temporary one.
+    private var storedShown: ShownFace? = null
+    private var shownStoredAt = 0L
+    private var showingTemporary = false
     val working get() = mutex.isLocked
 
     init {
@@ -129,6 +139,7 @@ class DialController(
 
     fun load(store: WatchActionStore?) {
         temporaryPower.clear()
+        val previous = state.value
         preferences = store?.let(::DialPreferences)
         override = null
         temporaryHands = emptyMap()
@@ -136,9 +147,16 @@ class DialController(
         lastWeatherAttempt = 0
         lastClockWrite = 0
         lastFrame = null
+        val location = preferences?.location()
+        storedShown = preferences?.shown()
+        shownStoredAt = 0
+        showingTemporary = false
         mutableState.value = DialState(
             configuration = preferences?.load() ?: DialConfiguration(),
-            location = preferences?.location(),
+            location = location,
+            // Every connection loads the watch again; a forecast for the same city is still good and not fetched twice.
+            weather = previous.weather.takeIf { location != null && location == previous.location },
+            shown = storedShown ?: ShownFace(),
         )
     }
 
@@ -165,7 +183,9 @@ class DialController(
             canSetDate = dateDialAvailable(caps, target::hasCommand, 0),
             canSetDayOfWeek = (1 until caps.faceCount).any { dayOfWeekDialAvailable(caps, target::hasCommand, it) },
             canSetPhoneBattery = phoneBatteryDialAvailable(caps, target::hasCommand, 0),
+            shown = state.value.shown.copy(faces = caps.faceCount, twentyFourHourDials = caps.twentyFourHourDials),
         )
+        if (!showingTemporary) storeShown()
         requestSync()
     }
 
@@ -182,6 +202,8 @@ class DialController(
         ownership.disconnected()
         writer?.reset()
         lastFrame = null
+        // Values written since the last periodic save are kept now, so the next start shows the latest ones.
+        if (!showingTemporary) storeShown(force = true)
         mutableState.value = state.value.copy(
             canSetDials = false,
             canSetClock = false,
@@ -208,16 +230,44 @@ class DialController(
             mutableState.value = state.value.copy(message = R.string.dial_unsupported_selection)
             return false
         }
+        val previous = state.value.configuration
+        val faceChanged = configured.dials != previous.dials || configured.mode != previous.mode ||
+            configured.access != previous.access
         preferences?.save(configured)
         // The page confirms a save itself. Only Managed writes now; otherwise the watch keeps its current face.
         mutableState.value = state.value.copy(
             configuration = configured,
             previews = if (configured.managed) state.value.previews else emptyList(),
             message = null,
+            // What was written for the old face says nothing about the new one.
+            shown = if (faceChanged) state.value.shown.cleared() else state.value.shown,
         )
+        if (faceChanged) {
+            showingTemporary = false
+            storeShown(force = true)
+        }
         lastClockWrite = 0
         requestSync()
         return true
+    }
+
+    /**
+     * Keeps the preview's face for the next start. A changed layout is saved at once; remote values drift all
+     * day (battery, sensors), so those are saved only now and then and when the watch disconnects.
+     */
+    private fun storeShown(force: Boolean = false) {
+        val store = preferences ?: return
+        val current = state.value.shown.copy(dials = emptyList())
+        val stored = storedShown
+        if (current == stored) return
+        val now = Instant.now().epochSecond
+        val drifted = stored != null && current.sameLayout(stored)
+        if (!force && drifted && now - shownStoredAt in 0 until SHOWN_STORE_SECONDS) return
+
+        // Only a display cache: failing to keep it must never disturb a dial write.
+        if (runCatching { store.saveShown(current) }.isFailure) return
+        storedShown = current
+        shownStoredAt = now
     }
 
     fun supports(content: DialContent, index: Int = 0, mode: WatchFaceMode = state.value.configuration.mode): Boolean {
@@ -401,6 +451,11 @@ class DialController(
             // Network requests do not hold the display lock or block unrelated phone actions.
             refreshWeather(target)
         }
+        val haEntities = (savedDials + listOfNotNull(override?.second))
+            .filter {
+                dialFeature(it.content).usesHomeAssistant && it.haEntity.isNotBlank()
+            }.map { it.haEntity }.toSet()
+        if (!cleanup && haEntities.isNotEmpty()) refreshHomeAssistant(haEntities)
         return mutex.withLock {
             if (!eligible(target, owner, cleanup)) return@withLock false
             val saved = state.value.configuration
@@ -490,7 +545,13 @@ class DialController(
                             now,
                             batteryPercent,
                         ).copy(uvScale = uvDialScale(state.value.capabilities, index))
-                        val angles = feature.render(dial, input)
+                        // A face that only offers 0–24 always shows world time 24-hour.
+                        val effective = if (index in state.value.capabilities.twentyFourHourDials) {
+                            dial.copy(twentyFourHour = true)
+                        } else {
+                            dial
+                        }
+                        val angles = feature.render(effective, input)
                         if (angles == null) {
                             // Never turn unavailable/stale data into a real-looking zero. Fall back to time on this dial.
                             previews += context.getString(R.string.dial_data_unavailable)
@@ -517,7 +578,20 @@ class DialController(
                     writer.show(frame.modes, frame.hands, frame.timezone)
                     lastFrame = frame
                 }
+                // The preview works out clock-driven faces itself; only remote data and fixed hands are kept as hands.
+                val shownModes = modes.mapIndexed { index, mode ->
+                    val fixed = temporary != null && index in temporaryHands
+                    val clockDriven = dialFeature(selected[index].content).requirement == DialRequirement.WORLD_TIME
+                    if (mode in REMOTE_MODES && clockDriven && !fixed) DialWriter.NATIVE_WORLD_TIME_MODE else mode
+                }
                 mutableState.value = state.value.copy(
+                    shown = state.value.shown.copy(
+                        modes = shownModes,
+                        hands = shownModes.indices.map { i ->
+                            if (shownModes[i] in REMOTE_MODES) hands.getOrNull(i) else null
+                        },
+                        dials = if (temporary != null) selected else emptyList(),
+                    ),
                     previews = previews,
                     message = when {
                         usesWeather && previews.any { it == context.getString(R.string.dial_data_unavailable) } ->
@@ -526,6 +600,8 @@ class DialController(
                         else -> R.string.dial_sent
                     },
                 )
+                showingTemporary = temporary != null
+                if (!showingTemporary) storeShown()
                 true
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -557,6 +633,21 @@ class DialController(
         }
     }
 
+    // Home Assistant states for HA dials, refreshed at most once a minute.
+    private val homeAssistant = io.github.jonassjoh.kronaby.android.ha.HomeAssistant(context)
+    private var haValues: Map<String, Double> = emptyMap()
+    private var lastHaFetch = 0L
+
+    private suspend fun refreshHomeAssistant(entities: Set<String>) {
+        val now = Instant.now().epochSecond
+        if (!homeAssistant.configured || now - lastHaFetch in 0..HA_REFRESH_SECONDS) return
+        lastHaFetch = now
+        // One request per sensor; side by side they take as long as the slowest one instead of all of them in a row.
+        haValues = coroutineScope {
+            entities.map { entity -> async { homeAssistant.numericState(entity)?.let { entity to it } } }.awaitAll()
+        }.filterNotNull().toMap()
+    }
+
     private fun worldZone(settings: DialSettings): ZoneId = DialClock.worldZone(settings)
 
     private fun input(settings: DialSettings, now: Instant, batteryPercent: Double?): DialInput {
@@ -576,10 +667,13 @@ class DialController(
             sun?.minute,
             batteryPercent,
             weather?.uv(now.epochSecond, now.atZone(locationZone).toLocalDate().toEpochDay(), settings.uvPeriod),
+            homeAssistant = haValues,
         )
     }
 
     private companion object {
+        const val HA_REFRESH_SECONDS = 59L
+        const val SHOWN_STORE_SECONDS = 600L
         val REMOTE_MODES = listOf(3, 10, 36)
     }
 }

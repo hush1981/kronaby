@@ -1,5 +1,6 @@
 package io.github.jonassjoh.kronaby.android.ui.shell
 
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -26,13 +27,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionActionButton
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionStyle
 
-internal data class PageSaveAction(val enabled: Boolean, val onSave: () -> Unit)
+/** When saving is not possible, [blockedReason] explains why instead of a silently greyed-out button. */
+internal data class PageSaveAction(val enabled: Boolean, val onSave: () -> Unit, val blockedReason: Int? = null)
 
 private val HEADER_SPACE = 32.dp
 
@@ -77,10 +80,18 @@ private fun SaveBar(action: PageSaveAction) {
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyLarge,
             )
+            val context = LocalContext.current
             CompanionActionButton(
                 label = stringResource(R.string.save_changes),
-                onClick = action.onSave,
-                enabled = action.enabled,
+                onClick = {
+                    if (action.enabled) {
+                        action.onSave()
+                    } else {
+                        Toast.makeText(context, action.blockedReason ?: R.string.save_blocked_busy, Toast.LENGTH_LONG)
+                            .show()
+                    }
+                },
+                enabled = true,
             )
         }
     }

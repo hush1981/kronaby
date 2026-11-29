@@ -25,6 +25,7 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
+import io.github.jonassjoh.kronaby.android.ui.designsystem.copyOnLongPress
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 
 /** Connect a watch. Technical details live on the Diagnostics page under Settings → Tools. */
@@ -65,7 +66,6 @@ private fun ConnectionStatus(state: LabState) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
 }
 
@@ -75,12 +75,37 @@ private fun ConnectedWatch(state: LabState, model: WatchRuntime) {
     CompanionSection(stringResource(R.string.section_watch)) {
         CompanionRow(
             information?.model ?: stringResource(R.string.watch_generic),
+            Modifier.copyOnLongPress(listOfNotNull(information?.model, information?.firmware).joinToString(" ")),
             subtitle = information?.firmware?.let { stringResource(R.string.identity_firmware, it) },
         )
         CompanionRow(
             stringResource(R.string.vibrate),
             onClick = model::vibrate,
             enabled = state.canVibrate && !state.busy,
+        )
+        val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+        var fast by rememberSaveable {
+            mutableStateOf(io.github.jonassjoh.kronaby.android.bluetooth.AndroidWatchTransport.fastResponse(appContext))
+        }
+        io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow(
+            stringResource(R.string.fast_response),
+            stringResource(R.string.fast_response_description),
+            fast,
+        ) {
+            fast = it
+            io.github.jonassjoh.kronaby.android.bluetooth.AndroidWatchTransport.setFastResponse(appContext, it)
+        }
+        CompanionRow(
+            stringResource(R.string.sync_time),
+            subtitle = stringResource(R.string.sync_time_description),
+            onClick = model::syncTime,
+            enabled = !state.busy,
+        )
+        CompanionRow(
+            stringResource(R.string.finish_setup),
+            subtitle = stringResource(R.string.finish_setup_description),
+            onClick = model::finishSetup,
+            enabled = !state.busy,
         )
         CompanionRow(stringResource(R.string.disconnect), onClick = model::disconnect)
     }

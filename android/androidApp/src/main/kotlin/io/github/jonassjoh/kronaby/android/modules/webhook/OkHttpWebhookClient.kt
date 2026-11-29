@@ -1,5 +1,6 @@
 package io.github.jonassjoh.kronaby.android.modules.webhook
 
+import io.github.jonassjoh.kronaby.android.net.SharedHttp
 import io.github.jonassjoh.kronaby.core.actions.parseRequestHeaders
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
@@ -19,24 +20,6 @@ fun interface WebhookClient {
 
 /** No cookies, redirects, authentication follow-ups or automatic retries of side effects. */
 class OkHttpWebhookClient : WebhookClient {
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(15, TimeUnit.SECONDS)
-        .callTimeout(30, TimeUnit.SECONDS)
-        .retryOnConnectionFailure(false)
-        .followRedirects(false)
-        .followSslRedirects(false)
-        .addNetworkInterceptor { chain ->
-            val response = chain.proceed(chain.request())
-            // These statuses can otherwise cause library follow-ups even without connection retries.
-            if (response.code in setOf(408, 421, 503)) {
-                val status = response.code
-                response.close()
-                throw TerminalHttpStatus(status)
-            }
-            response
-        }.build()
-
     override suspend fun execute(request: WebhookRequest): Int {
         require(request.valid) { "Invalid webhook configuration" }
         val builder = Request.Builder().url(request.url)
@@ -48,7 +31,7 @@ class OkHttpWebhookClient : WebhookClient {
         } else {
             null
         }
-        val call = client.newCall(builder.method(request.method, body).build())
+        val call = webhookHttp.newCall(builder.method(request.method, body).build())
         return suspendCancellableCoroutine { continuation ->
             continuation.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
@@ -70,3 +53,24 @@ class OkHttpWebhookClient : WebhookClient {
 }
 
 private class TerminalHttpStatus(val status: Int) : IOException("HTTP $status")
+
+// Every webhook and IFTTT action, each copy and each watch slot shares this client; the first request builds it.
+private val webhookHttp: OkHttpClient by lazy {
+    SharedHttp.client.newBuilder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .callTimeout(30, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(false)
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .addNetworkInterceptor { chain ->
+            val response = chain.proceed(chain.request())
+            // These statuses can otherwise cause library follow-ups even without connection retries.
+            if (response.code in setOf(408, 421, 503)) {
+                val status = response.code
+                response.close()
+                throw TerminalHttpStatus(status)
+            }
+            response
+        }.build()
+}

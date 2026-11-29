@@ -7,6 +7,7 @@ import io.github.jonassjoh.kronaby.core.dial.DialAccess
 import io.github.jonassjoh.kronaby.core.dial.DialConfiguration
 import io.github.jonassjoh.kronaby.core.dial.DialContent
 import io.github.jonassjoh.kronaby.core.dial.DialSettings
+import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.dial.UvPeriod
 import io.github.jonassjoh.kronaby.core.dial.WatchFaceMode
 import kotlin.test.Test
@@ -20,7 +21,8 @@ class DialPreferencesTest {
     fun uvPeakRoundTripsAndOldFaceAndTemporarySettingsRetainHourlyMode() {
         val hourly = DialSettings(content = DialContent.UV_INDEX)
         val peak = hourly.copy(uvPeriod = UvPeriod.DAILY_MAXIMUM)
-        val legacy = DialSettingsCodec.encode(hourly).substringBeforeLast('|')
+        // Later fields (24-hour, Home Assistant) were appended; the 8-field form is the legacy one.
+        val legacy = DialSettingsCodec.encode(hourly).split('|').take(8).joinToString("|")
         assertEquals(hourly, DialSettingsCodec.decode(legacy))
         assertEquals(peak, DialSettingsCodec.decode(DialSettingsCodec.encode(peak)))
         assertNull(DialSettingsCodec.decode("$legacy|UNKNOWN"))
@@ -177,6 +179,22 @@ class DialPreferencesTest {
         assertTrue(storage.durable)
         assertEquals(location, preferences.location())
         assertFalse(preferences.load().configured)
+    }
+
+    @Test
+    fun shownFaceIsKeptBesideTheSavedFaceWithoutADurableWrite() {
+        val storage = Memory()
+        val preferences = DialPreferences(storage)
+        val face = DialConfiguration(configured = true)
+        preferences.save(face)
+        assertNull(preferences.shown())
+
+        val shown = ShownFace(3, setOf(2), listOf(5, 10, 28), listOf(null, HandAngles(123, 123), null))
+        preferences.saveShown(shown)
+
+        assertFalse(storage.durable)
+        assertEquals(shown, preferences.shown())
+        assertEquals(face, preferences.load())
     }
 
     private class Memory : ModulePreferences {

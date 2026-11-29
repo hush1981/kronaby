@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -72,6 +73,7 @@ internal fun contentLabel(content: DialContent): String = stringResource(
         DialContent.DATE -> R.string.dial_date
         DialContent.STEPS -> R.string.dial_steps
         DialContent.PHONE_BATTERY -> R.string.dial_phone_battery
+        DialContent.HOME_ASSISTANT -> R.string.dial_home_assistant
     },
 )
 
@@ -152,6 +154,13 @@ internal fun DialSettingsEditor(
                     onChange(settings.copy(homeZone = it))
                 }
             }
+            CompanionSwitchRow(
+                stringResource(R.string.dial_twenty_four),
+                stringResource(R.string.dial_twenty_four_description),
+                checked = settings.twentyFourHour,
+                enabled = editable,
+                onChange = { onChange(settings.copy(twentyFourHour = it)) },
+            )
         }
         DialContent.TEMPERATURE -> {
             CompanionSwitchRow(
@@ -187,19 +196,20 @@ internal fun DialSettingsEditor(
                 TemperatureScale.entries,
                 {
                     stringResource(
-                        if (it ==
-                            TemperatureScale.MINUTES
-                        ) {
-                            R.string.dial_minutes
-                        } else {
-                            R.string.dial_hundred
+                        when (it) {
+                            TemperatureScale.MINUTES -> R.string.dial_minutes
+                            TemperatureScale.HUNDRED -> R.string.dial_hundred
+                            TemperatureScale.THIRTY -> R.string.dial_thirty
                         },
                     )
                 },
                 editable,
                 { onChange(settings.copy(scale = it)) },
             )
-            Text(stringResource(R.string.dial_temperature_scale_description))
+            Text(
+                stringResource(R.string.dial_temperature_scale_description),
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
         DialContent.RAIN -> {
             DialChoice(
@@ -220,7 +230,7 @@ internal fun DialSettingsEditor(
                 editable,
                 { onChange(settings.copy(rainPeriod = it)) },
             )
-            Text(stringResource(R.string.dial_rain_scale_description))
+            Text(stringResource(R.string.dial_rain_scale_description), style = MaterialTheme.typography.bodySmall)
         }
         DialContent.UV_INDEX -> {
             DialChoice(
@@ -235,12 +245,48 @@ internal fun DialSettingsEditor(
                 editable,
                 { onChange(settings.copy(uvPeriod = it)) },
             )
-            Text(stringResource(R.string.dial_uv_description))
+            Text(stringResource(R.string.dial_uv_description), style = MaterialTheme.typography.bodySmall)
         }
-        DialContent.SUN -> Text(stringResource(R.string.dial_sun_description))
-        DialContent.DATE -> Text(stringResource(R.string.dial_date_description))
-        DialContent.STEPS -> Text(stringResource(R.string.dial_steps_description))
-        DialContent.PHONE_BATTERY -> Text(stringResource(R.string.dial_phone_battery_description))
+        DialContent.SUN -> Text(
+            stringResource(R.string.dial_sun_description),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        DialContent.DATE -> Text(
+            stringResource(R.string.dial_date_description),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        DialContent.STEPS -> Text(
+            stringResource(R.string.dial_steps_description),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        DialContent.HOME_ASSISTANT -> {
+            androidx.compose.material3.OutlinedTextField(
+                value = settings.haEntity,
+                onValueChange = { onChange(settings.copy(haEntity = it.take(120).trim())) },
+                label = { Text(stringResource(R.string.ha_entity)) },
+                singleLine = true,
+                enabled = editable,
+            )
+            io.github.jonassjoh.kronaby.android.ui.designsystem.NumberStepper(
+                stringResource(R.string.dial_ha_min),
+                settings.haMin,
+                -1000..100000,
+                editable,
+                step = 5,
+            ) { onChange(settings.copy(haMin = it)) }
+            io.github.jonassjoh.kronaby.android.ui.designsystem.NumberStepper(
+                stringResource(R.string.dial_ha_max),
+                settings.haMax,
+                -1000..100000,
+                editable,
+                step = 5,
+            ) { onChange(settings.copy(haMax = it)) }
+            Text(stringResource(R.string.dial_ha_description), style = MaterialTheme.typography.bodySmall)
+        }
+        DialContent.PHONE_BATTERY -> Text(
+            stringResource(R.string.dial_phone_battery_description),
+            style = MaterialTheme.typography.bodySmall,
+        )
         DialContent.DAY_OF_WEEK, DialContent.TIME -> Unit
     }
 }

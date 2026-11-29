@@ -19,6 +19,18 @@
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Optional, only for "Location after connection loss" while the app is closed. -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <!-- "watch left behind" alarm notification. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Emergency gesture (SMS with position, or a direct call). Requested only when configured. -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- Dismiss / snooze the phone's alarm from the watch (normal permission, granted at install). -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <!-- Punctual hourly chime; Android asks the user ("Alarms & reminders") before it applies. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
         android:usesPermissionFlags="neverForLocation" tools:targetApi="s" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
@@ -48,6 +60,32 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
+        </receiver>
+        <!-- Tasker & co.: exported, but every command needs Automation enabled and the token (AutomationReceiver). -->
+        <receiver android:name=".automation.AutomationReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="io.github.jonassjoh.kronaby.VIBRATE" />
+                <action android:name="io.github.jonassjoh.kronaby.WATCH_DND" />
+                <action android:name="io.github.jonassjoh.kronaby.SHOW" />
+                <action android:name="io.github.jonassjoh.kronaby.ALARM" />
+            </intent-filter>
+        </receiver>
+        <service android:name=".tile.WatchTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_foreground"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <receiver android:name=".alerts.ChimeReceiver" android:exported="false" />
+        <receiver android:name=".widget.GestureWidget" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_gestures_info" />
         </receiver>
         <receiver android:name=".notifications.PhoneCallStateReceiver"
             android:exported="true" android:permission="android.permission.READ_PHONE_STATE">

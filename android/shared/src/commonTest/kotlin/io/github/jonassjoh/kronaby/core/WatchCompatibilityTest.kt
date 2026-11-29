@@ -41,6 +41,7 @@ class WatchCompatibilityTest {
         assertEquals(IdentificationStatus.REPORTED, identity.status)
         assertEquals(WatchProfile.LEGACY_BT001, report(identity).profile)
         assertEquals(WatchProfile.LEGACY_BT002, report(identity.copy(deviceType = 2)).profile)
+        assertEquals(WatchProfile.LEGACY_BT003, report(identity.copy(deviceType = 3)).profile)
     }
 
     @Test

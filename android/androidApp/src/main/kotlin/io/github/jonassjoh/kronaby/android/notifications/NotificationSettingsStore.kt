@@ -3,8 +3,10 @@ package io.github.jonassjoh.kronaby.android.notifications
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
 import io.github.jonassjoh.kronaby.core.notifications.QuietHours
+import io.github.jonassjoh.kronaby.core.notifications.TextFilter
 
 /** Keep the existing app selections; forwarding remains opt-in after upgrading from draft-only UI. */
 class NotificationSettingsStore internal constructor(
@@ -30,6 +32,17 @@ class NotificationSettingsStore internal constructor(
             includeSilent = options.getBoolean("include_silent", false),
             callsEnabled = options.getBoolean("calls.enabled", false),
             callPulses = options.getInt("calls.pulses", 2).takeIf { it in NotificationSettings.PULSE_RANGE } ?: 2,
+            hands = decodeHands(options.getString("hands.v1", null)),
+            textFilters = decodeFilters(options.getString("filters.v1", null)),
+            patterns = options.getString("patterns.v1", null).orEmpty().lines().mapNotNull { row ->
+                row.split('\t').takeIf { it.size == 2 && it[0].isNotBlank() && it[1].isNotBlank() }?.let {
+                    it[0] to
+                        it[1]
+                }
+            }.toMap(),
+            people = decodePeople(options.getString("people.v1", null)),
+            handSeconds = options.getInt("hands.seconds", NotificationSettings.DEFAULT_HAND_SECONDS)
+                .takeIf { it in NotificationSettings.HAND_SECONDS_RANGE } ?: NotificationSettings.DEFAULT_HAND_SECONDS,
             quietHours = QuietHours(
                 options.getBoolean("quiet.enabled", false),
                 start,
@@ -55,6 +68,54 @@ class NotificationSettingsStore internal constructor(
             putInt("quiet.start", settings.quietHours.startMinute)
             putInt("quiet.end", settings.quietHours.endMinute)
             putInt("quiet.days", settings.quietHours.weekdayMask)
+            putString("hands.v1", settings.hands.entries.joinToString("\n") { (key, target) -> line(key, target) })
+            putString(
+                "people.v1",
+                settings.people.entries.flatMap { (app, names) ->
+                    names.map { (name, target) -> "$app\t${line(name, target)}" }
+                }.joinToString("\n"),
+            )
+            putInt("hands.seconds", settings.handSeconds)
+            putString("patterns.v1", settings.patterns.entries.joinToString("\n") { (app, p) -> "$app\t${clean(p)}" })
+            putString(
+                "filters.v1",
+                settings.textFilters.filterValues { !it.empty }.entries.joinToString("\n") { (app, filter) ->
+                    "$app\t${filter.include.joinToString(",") {
+                        clean(it)
+                    }}\t${filter.exclude.joinToString(",") { clean(it) }}"
+                },
+            )
         }
     }
+
+    // One rule per line, tab-separated: "key<TAB>hour,minute" (0 = unset). Invalid lines are dropped, never fatal.
+    private fun line(key: String, target: HandTarget): String =
+        "${clean(key)}\t${target.hour ?: 0},${target.minute ?: 0}"
+
+    private fun clean(text: String): String = text.replace('\t', ' ').replace('\n', ' ').trim()
+
+    private fun target(text: String): HandTarget? = runCatching {
+        val (hour, minute) = text.split(',').map { it.trim().toInt() }
+        HandTarget.of(hour.takeIf { it != 0 }, minute.takeIf { it != 0 })
+    }.getOrNull()
+
+    private fun decodeHands(text: String?): Map<String, HandTarget> = text.orEmpty().lines().mapNotNull { row ->
+        val parts = row.split('\t')
+        if (parts.size != 2 || parts[0].isBlank()) return@mapNotNull null
+        target(parts[1])?.let { parts[0] to it }
+    }.toMap()
+
+    private fun decodePeople(text: String?): Map<String, Map<String, HandTarget>> =
+        text.orEmpty().lines().mapNotNull { row ->
+            val parts = row.split('\t')
+            if (parts.size != 3 || parts[0].isBlank() || parts[1].isBlank()) return@mapNotNull null
+            target(parts[2])?.let { Triple(parts[0], parts[1], it) }
+        }.groupBy({ it.first }, { it.second to it.third }).mapValues { it.value.toMap() }
+
+    // "package<TAB>include,words<TAB>exclude,words" per line.
+    private fun decodeFilters(text: String?): Map<String, TextFilter> = text.orEmpty().lines().mapNotNull { row ->
+        val parts = row.split('\t')
+        if (parts.size != 3 || parts[0].isBlank()) return@mapNotNull null
+        TextFilter(TextFilter.words(parts[1]), TextFilter.words(parts[2])).takeIf { !it.empty }?.let { parts[0] to it }
+    }.toMap()
 }

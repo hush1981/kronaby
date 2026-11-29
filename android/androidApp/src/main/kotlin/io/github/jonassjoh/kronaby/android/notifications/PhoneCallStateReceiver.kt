@@ -23,9 +23,9 @@ class PhoneCallStateReceiver : BroadcastReceiver() {
         ) {
             return
         }
-        val runtime = (context.applicationContext as KronabyApplication).watchRuntime
+        val runtimes = (context.applicationContext as KronabyApplication).runtimes
         if (state != TelephonyManager.EXTRA_STATE_RINGING) CallSoundAccess.requests.callEnded()
-        runtime.notifications.callStateChanged(state == TelephonyManager.EXTRA_STATE_RINGING)
+        runtimes.forEach { it.notifications.callStateChanged(state == TelephonyManager.EXTRA_STATE_RINGING) }
     }
 }
 

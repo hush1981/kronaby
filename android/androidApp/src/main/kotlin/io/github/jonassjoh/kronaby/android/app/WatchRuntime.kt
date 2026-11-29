@@ -25,6 +25,8 @@ import androidx.core.content.ContextCompat
 import io.github.jonassjoh.kronaby.android.BuildConfig
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.activity.ActivityController
+import io.github.jonassjoh.kronaby.android.alarm.PhoneAlarm
+import io.github.jonassjoh.kronaby.android.alerts.PhoneAlerts
 import io.github.jonassjoh.kronaby.android.bluetooth.AndroidWatchTransport
 import io.github.jonassjoh.kronaby.android.bluetooth.BackgroundPreferences
 import io.github.jonassjoh.kronaby.android.bluetooth.BackgroundReconnectController
@@ -38,6 +40,7 @@ import io.github.jonassjoh.kronaby.android.bluetooth.WatchDiscovery
 import io.github.jonassjoh.kronaby.android.bluetooth.mergeDeviceListings
 import io.github.jonassjoh.kronaby.android.calibration.CalibrationController
 import io.github.jonassjoh.kronaby.android.diagnostics.writeDiagnosticText
+import io.github.jonassjoh.kronaby.android.dial.DialClock
 import io.github.jonassjoh.kronaby.android.dial.DialController
 import io.github.jonassjoh.kronaby.android.health.AndroidHealthSteps
 import io.github.jonassjoh.kronaby.android.health.HealthStepsExport
@@ -58,32 +61,50 @@ import io.github.jonassjoh.kronaby.android.persistence.RememberedWatch
 import io.github.jonassjoh.kronaby.android.persistence.RememberedWatchStore
 import io.github.jonassjoh.kronaby.android.persistence.SavedWatch
 import io.github.jonassjoh.kronaby.android.persistence.WatchActionStore
+import io.github.jonassjoh.kronaby.android.schedules.ManagedSchedule
 import io.github.jonassjoh.kronaby.android.schedules.ScheduleController
+import io.github.jonassjoh.kronaby.android.ui.diagnostics.buttonLabelRes
+import io.github.jonassjoh.kronaby.android.ui.diagnostics.gestureLabelRes
+import io.github.jonassjoh.kronaby.android.widget.GestureWidget
 import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
 import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.actions.FeatureRegistry
 import io.github.jonassjoh.kronaby.core.actions.ModuleEnablement
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.actions.updateActionAssignment
+import io.github.jonassjoh.kronaby.core.automation.AutomationRequest
 import io.github.jonassjoh.kronaby.core.compatibility.CompatibilityReport
 import io.github.jonassjoh.kronaby.core.compatibility.DiagnosticFeature
 import io.github.jonassjoh.kronaby.core.connection.ButtonExploration
 import io.github.jonassjoh.kronaby.core.connection.CommandDiagnostics
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.connection.WatchSession
+import io.github.jonassjoh.kronaby.core.dial.HandAngles
+import io.github.jonassjoh.kronaby.core.dial.clockHands
+import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
+import io.github.jonassjoh.kronaby.core.profiles.ProfileSelection
 import io.github.jonassjoh.kronaby.core.protocol.WatchBattery
+import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
+import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
+import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -91,6 +112,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 data class LabState(
     val battery: WatchBattery = WatchBattery(),
@@ -107,7 +129,6 @@ data class LabState(
     val exporting: Boolean = false,
     val exportMessage: String? = null,
     val message: String? = null,
-    val log: List<String> = emptyList(),
     val buttonExploration: ButtonExploration = ButtonExploration(),
     val assignments: List<ActionAssignment> = emptyList(),
     val hasSelectedWatch: Boolean = false,
@@ -125,13 +146,29 @@ data class LabState(
     val selectedWatchAddress: String? = null,
 )
 
+/**
+ * One runtime per watch slot. Slot 0 is the original single-watch runtime; further slots let several watches
+ * be connected at the same time, each with its own connection, buttons, dials and titles.
+ */
 @SuppressLint("MissingPermission")
-class WatchRuntime(application: Application) {
+class WatchRuntime(
+    application: Application,
+    val slot: Int = 0,
+    private val addressInUseElsewhere: (String) -> Boolean = { false },
+) {
     private val context = application
     private val runtimeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val adapter get() = context.getSystemService(BluetoothManager::class.java)?.adapter
     private val mutableState = MutableStateFlow(LabState())
     val state = mutableState.asStateFlow()
+
+    // The log is kept apart from the UI state: a log line must not make every screen that shows the watch redraw.
+    // Declared before init, which already logs.
+    private val logLines = ArrayDeque<String>()
+    private val mutableLogRevision = MutableStateFlow(0)
+
+    /** Changes with every log line; the lines are read with [logSnapshot] only where they are shown or exported. */
+    val logRevision = mutableLogRevision.asStateFlow()
     private val devices = mutableMapOf<String, BluetoothDevice>()
     private var session: WatchSession? = null
     private var features: FeatureRegistry? = null
@@ -141,7 +178,7 @@ class WatchRuntime(application: Application) {
     private val metadataCache = FileWatchMetadataCache(context.filesDir.resolve("watch-metadata"))
     private var diagnosticSnapshot: String? = null
     private var actionStore: WatchActionStore? = null
-    private val rememberedWatchStore = RememberedWatchStore(context)
+    private val rememberedWatchStore = RememberedWatchStore(context, slot)
     private var rememberedWatch = rememberedWatchStore.load()
     private val reconnectPolicy = ForegroundReconnectPolicy()
     private val companionManager = CompanionWatchManager(context)
@@ -180,21 +217,73 @@ class WatchRuntime(application: Application) {
                     backgroundPolicy.resetPresence()
                     backgroundRecovery.reset()
                     refreshBackgroundState()
-                    if (state.value.connection != SessionState.DISCONNECTED || state.value.busy) disconnectSession()
+                    if (state.value.connection != SessionState.DISCONNECTED || state.value.busy) {
+                        disconnectSession("Bluetooth turned off")
+                    }
                 }
             }
         }
     }
-    private val phoneLocation = AndroidBookmarkLocation(context)
+    internal val phoneLocation = AndroidBookmarkLocation(context)
+
+    // Action titles; declared before init (the widget publisher reads them during start-up).
+    private val titlePreferences =
+        context.getSharedPreferences(if (slot == 0) "module-titles" else "module-titles-$slot", Context.MODE_PRIVATE)
+    private val mutableModuleTitles = MutableStateFlow(
+        titlePreferences.all.mapNotNull { (key, value) -> (value as? String)?.let { key to it } }.toMap(),
+    )
+    val moduleTitles = mutableModuleTitles.asStateFlow()
+
+    // Button profiles. Declared before init, which already loads the saved watch's actions.
+    private val mutableProfiles = MutableStateFlow<List<ButtonProfile>>(emptyList())
+    val profiles = mutableProfiles.asStateFlow()
+    private val mutableActiveProfile = MutableStateFlow<String?>(null)
+    val activeProfile = mutableActiveProfile.asStateFlow()
+    private var profileJob: Job? = null
+    private var profileSyncJob: Job? = null
+    val phoneAlerts = PhoneAlerts(
+        context,
+        runtimeScope,
+        log = ::log,
+        connected = { state.value.connection == SessionState.READY },
+        phoneDnd = {
+            context.getSystemService(NotificationManager::class.java).currentInterruptionFilter !=
+                NotificationManager.INTERRUPTION_FILTER_ALL
+        },
+        watchQuiet = {
+            val schedule = schedules.state.value
+            val quiet = schedule.quietHours
+            if (!quiet.enabled || !schedule.manages(ManagedSchedule.QUIET_HOURS)) {
+                false
+            } else {
+                val now = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+                if (quiet.startMinute < quiet.endMinute) {
+                    now in quiet.startMinute until quiet.endMinute
+                } else {
+                    now >= quiet.startMinute || now < quiet.endMinute
+                }
+            }
+        },
+    ) { pulses ->
+        val target = session ?: return@PhoneAlerts
+        if (state.value.connection == SessionState.READY && target.hasCommand(WatchCommand.VIBRATOR_START)) {
+            runtimeScope.launch {
+                runCatching {
+                    target.send(WatchCommand.VIBRATOR_START) { WatchProtocol.feedbackVibrations(it, pulses) }
+                }
+            }
+        }
+    }
     val healthAccess = AndroidHealthSteps(context)
     val healthSteps = HealthStepsExport(runtimeScope, healthAccess::permitted, healthAccess::write)
     val lostWatch = LostWatchController(
         runtimeScope,
-        { reconnectPolicy.isForeground },
+        { reconnectPolicy.isForeground || phoneLocation.backgroundPermitted() },
         phoneLocation::permitted,
         phoneLocation::fetch,
     )
-    private val calibrationMarker = context.getSharedPreferences("calibration", Context.MODE_PRIVATE)
+    private val calibrationMarker =
+        context.getSharedPreferences(if (slot == 0) "calibration" else "calibration-$slot", Context.MODE_PRIVATE)
     val calibration: CalibrationController = CalibrationController(
         scope = runtimeScope,
         interrupted = { calibrationMarker.getBoolean(CALIBRATION_INTERRUPTED, false) },
@@ -229,6 +318,12 @@ class WatchRuntime(application: Application) {
         },
     )
     val schedules: ScheduleController = ScheduleController(
+        phoneDnd = ::phoneDndActive,
+        nextPhoneAlarm = {
+            context.getSystemService(android.app.AlarmManager::class.java)?.nextAlarmClock?.triggerTime?.let {
+                LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(it), java.time.ZoneId.systemDefault())
+            }
+        },
         scope = runtimeScope,
         eligible = {
             state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
@@ -255,7 +350,10 @@ class WatchRuntime(application: Application) {
         accessGranted = { NotificationAccess.granted(context) },
         elapsedMillis = SystemClock::elapsedRealtime,
         localTime = LocalDateTime::now,
+        showHands = { watchFace.showMainHands(it, WatchAction.NOTIFICATION) },
+        restoreHands = { watchFace.restore(WatchAction.NOTIFICATION) },
         ringingWithPermission = { phoneIsRinging(context) },
+        log = ::log,
         phoneDnd = {
             context.getSystemService(NotificationManager::class.java).currentInterruptionFilter !=
                 NotificationManager.INTERRUPTION_FILTER_ALL
@@ -296,6 +394,9 @@ class WatchRuntime(application: Application) {
             session?.disconnect()
             modulesDisconnected()
         },
+        runAction = { runActionDirect(it) },
+        macroChoices = { macroChoices() },
+        describeAction = { describeAction(it) },
     )
     var modules by mutableStateOf(installedModules(context, moduleEnvironment, watchFace))
         private set
@@ -346,6 +447,177 @@ class WatchRuntime(application: Application) {
         } catch (_: Exception) {
             report(context.getString(R.string.module_change_failed))
             null
+        }
+    }
+
+    // Button profiles per watch, switched by hand or automatically by time and place.
+
+    private fun loadProfiles(store: WatchActionStore) {
+        mutableProfiles.value = store.profiles()
+        mutableActiveProfile.value = store.activeProfile()?.takeIf { name -> profiles.value.any { it.name == name } }
+        if (profileSyncJob == null) {
+            // Started here, not in init: init runs before these properties are initialised.
+            profileSyncJob = runtimeScope.launch {
+                state.map { it.assignments }.distinctUntilChanged().collect { syncActiveProfile(it) }
+            }
+            runtimeScope.launch {
+                phoneAlerts.settings.map { it.phoneOutOfRange }.distinctUntilChanged().drop(1).collect {
+                    val target = session
+                    if (target != null && state.value.connection == SessionState.READY) {
+                        runCatching { writeAlertAssign(target) }
+                            .onFailure { log("Alert slots not written: ${it.message}") }
+                    }
+                }
+            }
+            runtimeScope.launch {
+                combine(state.map { it.assignments }.distinctUntilChanged(), moduleTitles) { assignments, titles ->
+                    assignments to titles
+                }.collect { (assignments, titles) -> publishWidget(assignments, titles) }
+            }
+        }
+        profileJob?.cancel()
+        profileJob = runtimeScope.launch {
+            while (true) {
+                autoSwitchProfile()
+                delay(PROFILE_CHECK_MILLIS)
+            }
+        }
+    }
+
+    private fun persistProfiles() {
+        actionStore?.saveProfiles(profiles.value, activeProfile.value)
+    }
+
+    /** Saves the current buttons under [name] (replacing a profile of that name) and makes it active. */
+    fun saveCurrentAsProfile(name: String) {
+        val clean = name.trim().take(MAX_TITLE_LENGTH).ifEmpty { return }
+        val existing = profiles.value.firstOrNull { it.name == clean }
+        val profile = (existing ?: ButtonProfile(clean, emptyList())).copy(assignments = state.value.assignments)
+        mutableProfiles.value = profiles.value.filterNot { it.name == clean } + profile
+        mutableActiveProfile.value = clean
+        persistProfiles()
+    }
+
+    fun updateProfile(profile: ButtonProfile) {
+        mutableProfiles.value = profiles.value.map { if (it.name == profile.name) profile else it }
+        persistProfiles()
+    }
+
+    fun deleteProfile(name: String) {
+        mutableProfiles.value = profiles.value.filterNot { it.name == name }
+        if (activeProfile.value == name) mutableActiveProfile.value = null
+        persistProfiles()
+    }
+
+    fun applyProfile(name: String): Boolean {
+        val profile = profiles.value.firstOrNull { it.name == name } ?: return false
+        val store = actionStore ?: return false
+        if (state.value.activeAction != null || state.value.busy || disconnecting) return false
+        val available = modules.map { it.action }.toSet()
+        val assignments = profile.assignments.filter { it.action in available }
+        store.saveAssignments(assignments)
+        mutableState.update { it.copy(assignments = assignments) }
+        mutableActiveProfile.value = name
+        persistProfiles()
+        log("Button profile applied: ${profile.name}")
+        return true
+    }
+
+    /** Keeps the active profile in step with button edits, so switching back restores them. */
+    private fun syncActiveProfile(assignments: List<ActionAssignment>) {
+        val name = activeProfile.value ?: return
+        val current = profiles.value.firstOrNull { it.name == name } ?: return
+        if (current.assignments == assignments) return
+        updateProfile(current.copy(assignments = assignments))
+    }
+
+    private fun autoSwitchProfile() {
+        val automatic = profiles.value.filter { it.automatic }
+        if (automatic.isEmpty()) return
+        val now = LocalDateTime.now()
+        val here = if (automatic.any { it.place != null }) phoneLocation.lastKnown() else null
+        val match = ProfileSelection.select(automatic, now.hour * 60 + now.minute, now.dayOfWeek.value, here) ?: return
+        if (match.name != activeProfile.value) applyProfile(match.name)
+    }
+
+    fun currentPlace(): Pair<Double, Double>? = phoneLocation.lastKnown()
+
+    /** Cheat-sheet text for the home-screen widget: one line per gesture, grouped by button. */
+    private fun publishWidget(assignments: List<ActionAssignment>, titles: Map<String, String>) {
+        val text = WatchButton.entries.mapNotNull { button ->
+            val lines = assignments.filter { it.trigger.button == button }.sortedBy { it.trigger.gesture.wireId }.map {
+                val module = modules.firstOrNull { module -> module.action == it.action }
+                val title = titles[it.action.name]?.takeIf { t -> t.isNotBlank() }
+                    ?: module?.let { m -> context.getString(m.title) } ?: it.action.name
+                "  ${context.getString(gestureLabelRes(it.trigger.gesture))}: $title"
+            }
+            if (lines.isEmpty()) {
+                null
+            } else {
+                (
+                    listOf(
+                        context.getString(buttonLabelRes(button)),
+                    ) + lines
+                    ).joinToString("\n")
+            }
+        }.joinToString("\n")
+        val watchName = state.value.savedWatches.firstOrNull { it.address == currentAddress }?.name
+            ?.takeIf { it.isNotBlank() } ?: context.getString(R.string.multi_watch_slot, slot + 1)
+        runCatching {
+            GestureWidget.publish(context, slot, watchName, text.ifEmpty { context.getString(R.string.widget_empty) })
+        }
+    }
+
+    /**
+     * Runs one action instance as if its own gesture had been pressed (macros). Macros cannot run macros,
+     * so a macro can never loop into itself.
+     */
+    private fun runActionDirect(action: WatchAction): Boolean {
+        if (action.base == WatchAction.MACRO || state.value.connection != SessionState.READY) return false
+        val module = modules.firstOrNull { it.action == action } ?: return false
+        val trigger = ActionTrigger(WatchButton.TOP, WatchGesture.PRESS)
+        module.onEvent(
+            WatchButtonEvent(trigger.button.wireId, trigger.gesture.wireId),
+            ActionAssignment(trigger, action),
+        )
+        return true
+    }
+
+    /** Actions without settings (their original instance) plus every instance that is on a button; never macros. */
+    private fun macroChoices(): List<WatchAction> {
+        val simple = setOf(
+            WatchAction.FLASHLIGHT, WatchAction.PHONE_DND, WatchAction.MUTE_PHONE, WatchAction.MEDIA_PLAY_PAUSE,
+            WatchAction.MEDIA_PLAY, WatchAction.MEDIA_NEXT_TRACK, WatchAction.MEDIA_PREVIOUS_TRACK,
+            WatchAction.VOLUME_UP,
+            WatchAction.VOLUME_DOWN,
+            WatchAction.FIND_PHONE,
+            WatchAction.LOCATION_BOOKMARK,
+            WatchAction.QUIET_CALL,
+            WatchAction.OPEN_CAMERA, WatchAction.SLIDE_NEXT, WatchAction.SLIDE_PREVIOUS,
+        )
+        val assigned = state.value.assignments.map { it.action }
+        return (modules.map { it.action }.filter { it in simple } + assigned)
+            .filter { it.base != WatchAction.MACRO }.distinct()
+    }
+
+    private fun describeAction(action: WatchAction): String =
+        moduleTitles.value[action.name]?.takeIf { it.isNotBlank() }
+            ?: modules.firstOrNull { it.action == action }?.let { context.getString(it.title) } ?: action.name
+
+    /** A fresh, unconfigured instance of an action type with no title (the catalogue is a list of templates). */
+    fun newModuleInstance(action: WatchAction): WatchAction? {
+        removeUnassignedCopies()
+        return duplicateModule(action.base)?.also { setModuleTitle(it, "") }
+    }
+
+    /** Copies that never got (or lost) a pusher are not reachable any more, so they are dropped. */
+    fun removeUnassignedCopies() {
+        // Actions used by any profile stay, even when the active buttons do not use them.
+        val assigned = (state.value.assignments + profiles.value.flatMap { it.assignments }).map { it.action }.toSet() +
+            modules.flatMap { it.references }
+        modules.filter { it.action.number > 1 && it.action !in assigned }.forEach {
+            removeModule(it.action)
+            setModuleTitle(it.action, "")
         }
     }
 
@@ -401,8 +673,24 @@ class WatchRuntime(application: Application) {
         return features?.execute(action, block) ?: false
     }
 
+    private val phoneDndReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            runtimeScope.launch { schedules.phoneDndChanged() }
+        }
+    }
+
     init {
         log("${context.getString(R.string.app_name)} ${BuildConfig.VERSION_NAME}; Android API ${Build.VERSION.SDK_INT}")
+        // Read directly: init runs before the vibration properties declared further down are initialised.
+        WatchProtocol.strongerVibrations =
+            context.getSharedPreferences("vibration", Context.MODE_PRIVATE).getBoolean("stronger", false)
+        runCatching {
+            val crash = KronabyApplication.crashFile(context)
+            if (crash.isFile) {
+                log("Previous crash (review before sharing):\n${crash.readText()}")
+                crash.delete()
+            }
+        }
         rememberedWatch?.let {
             loadActions(it.address)
             mutableState.update { state -> state.copy(hasRememberedWatch = true, reconnectOnOpen = it.reconnectOnOpen) }
@@ -415,6 +703,22 @@ class WatchRuntime(application: Application) {
             bluetoothStateReceiver,
             IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
             ContextCompat.RECEIVER_EXPORTED,
+        )
+        ContextCompat.registerReceiver(
+            context,
+            object : BroadcastReceiver() {
+                override fun onReceive(context: Context?, intent: Intent?) {
+                    runtimeScope.launch { schedules.phoneAlarmChanged() }
+                }
+            },
+            IntentFilter(android.app.AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        ContextCompat.registerReceiver(
+            context,
+            phoneDndReceiver,
+            IntentFilter(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         restoreBackground("process initialized")
     }
@@ -533,9 +837,19 @@ class WatchRuntime(application: Application) {
     }
 
     fun connect(id: String) {
-        if (!BluetoothPermissions.canConnect(context)) return permissionDenied()
-        if (!canBeginConnection()) return
-        val device = devices[id] ?: return
+        if (!BluetoothPermissions.canConnect(context)) {
+            log("Connect skipped: Bluetooth permission missing")
+            return permissionDenied()
+        }
+        if (!canBeginConnection()) {
+            log("Connect skipped: busy or not disconnected (${state.value.connection})")
+            return
+        }
+        val device = devices[id] ?: run {
+            log("Connect skipped: device no longer listed")
+            return
+        }
+        log("Connecting to selected device; identifier omitted")
         reconnectPolicy.suppress()
         connectDevice(device)
     }
@@ -547,6 +861,7 @@ class WatchRuntime(application: Application) {
 
     fun onForeground() {
         reconnectPolicy.enterForeground()
+        phoneAlerts.refreshChime()
         refreshBackgroundState()
         ensureBackgroundObservation()
         if (BluetoothPermissions.canConnect(context)) refreshKnownDevices()
@@ -650,9 +965,24 @@ class WatchRuntime(application: Application) {
         }
         modules.forEach { it.load(store.forModule(it.action)) }
         watchFace.load(store)
+        loadProfiles(store)
+    }
+
+    /** Address of this slot's connected or remembered watch, for keeping two slots off the same watch. */
+    val currentAddress: String? get() = if (session !=
+        null
+    ) {
+        state.value.selectedWatchAddress
+    } else {
+        rememberedWatch?.address
     }
 
     private fun connectDevice(device: BluetoothDevice) {
+        if (addressInUseElsewhere(device.address)) {
+            report(context.getString(R.string.multi_watch_in_use))
+            log("Connect skipped: this watch is already used by another watch slot")
+            return
+        }
         stopScan()
         var owner: WatchSession? = null
         val transport = AndroidWatchTransport(
@@ -661,15 +991,28 @@ class WatchRuntime(application: Application) {
             onEvent = { event -> owner?.takeIf { it === session }?.onEvent(event) },
             onDisconnected = { reason ->
                 owner?.takeIf { it === session }?.let {
+                    // Only a link loss reported by Bluetooth can mean "left behind"; app-side closes never do.
+                    phoneAlerts.disconnected()
                     it.disconnect()
                     modulesDisconnected()
+                    log("Disconnected: $reason")
                     report(reason)
                 }
             },
             log = ::log,
+            awaited = { reconnectPolicy.isForeground },
         )
         val newSession = WatchSession(transport, ::log, metadataCache, device.address)
         owner = newSession
+        newSession.onAlarmEvent = { code ->
+            log("Watch alarm event: $code")
+            if (session === newSession && schedules.state.value.followWatchAlarm) {
+                when (code) {
+                    WATCH_ALARM_SNOOZED -> PhoneAlarm.snooze(context)
+                    WATCH_ALARM_STOPPED -> PhoneAlarm.dismiss(context)
+                }
+            }
+        }
         newSession.onBatteryChanged = { battery ->
             if (session === newSession) mutableState.update { it.copy(battery = battery) }
         }
@@ -717,7 +1060,19 @@ class WatchRuntime(application: Application) {
         }
         perform {
             newSession.connect()
+            // A freshly paired watch keeps all hands spinning until it is told setup is done. Do that once per watch.
+            val onboarded = context.getSharedPreferences("onboarded", Context.MODE_PRIVATE)
+            if (transport.pairedNow || !onboarded.getBoolean(device.address, false)) {
+                runCatching { finishWatchSetup(newSession) }.onSuccess {
+                    onboarded.edit().putBoolean(device.address, true).apply()
+                }
+            }
+            runCatching {
+                writeVibratorConfig(newSession)
+            }.onFailure { log("Vibration strength not written: ${it.message}") }
+            runCatching { writeAlertAssign(newSession) }.onFailure { log("Alert slots not written: ${it.message}") }
             lostWatch.ready()
+            phoneAlerts.ready()
             schedules.ready()
             activity.ready()
             calibration.bind(newSession, newSession.dialCapabilities)
@@ -741,6 +1096,11 @@ class WatchRuntime(application: Application) {
             refreshBackgroundState()
             ensureBackgroundObservation()
             nudgeCompanionBinding()
+            if (!reconnectPolicy.isForeground && !canRetainBackgroundConnection()) {
+                runtimeScope.launch {
+                    disconnectSession("setup finished while the app was closed; ${backgroundBlocker()}")
+                }
+            }
         }
     }
 
@@ -869,6 +1229,143 @@ class WatchRuntime(application: Application) {
 
     fun vibrate() = perform { checkNotNull(session).vibrate() }
 
+    /** Sets the watch clock to the phone's time now, in any watch face mode. */
+    fun syncTime() = perform {
+        val target = checkNotNull(session)
+        check(target.hasCommand(WatchCommand.DATETIME))
+        val utcOffset = target.dialCapabilities.utcOffset
+        val fields = DialClock.fields(java.time.Instant.now(), java.time.ZoneId.systemDefault(), utcOffset)
+        target.send(WatchCommand.DATETIME) { WatchProtocol.clockTime(it, fields, utcOffset) }
+        report(context.getString(R.string.sync_time_done))
+    }
+
+    /** Ends the setup mode (all hands spinning after pairing) and sets the watch clock. */
+    fun finishSetup() = perform {
+        val ok = runCatching { finishWatchSetup(checkNotNull(session)) }.isSuccess
+        report(context.getString(if (ok) R.string.finish_setup_done else R.string.finish_setup_failed))
+    }
+
+    private suspend fun finishWatchSetup(target: WatchSession) {
+        if (target.hasCommand(WatchCommand.ONBOARDING_DONE)) {
+            target.send(WatchCommand.ONBOARDING_DONE, WatchProtocol::onboardingDone)
+            log("Watch setup mode ended (onboarding_done)")
+        }
+        if (target.hasCommand(WatchCommand.DATETIME)) {
+            val utcOffset = target.dialCapabilities.utcOffset
+            val fields = DialClock.fields(java.time.Instant.now(), java.time.ZoneId.systemDefault(), utcOffset)
+            target.send(WatchCommand.DATETIME) { WatchProtocol.clockTime(it, fields, utcOffset) }
+        }
+    }
+
+    private fun phoneDndActive(): Boolean =
+        context.getSystemService(NotificationManager::class.java).currentInterruptionFilter !=
+            NotificationManager.INTERRUPTION_FILTER_ALL
+
+    private var automationShow: Job? = null
+
+    // "Stronger vibrations" for this app's pulses and, once chosen, the watch's own alert slots.
+    private val vibrationPreferences = context.getSharedPreferences("vibration", Context.MODE_PRIVATE)
+    private val mutableStrongerVibrations = MutableStateFlow(vibrationPreferences.getBoolean("stronger", false))
+    val strongerVibrations = mutableStrongerVibrations.asStateFlow()
+
+    fun setStrongerVibrations(stronger: Boolean) {
+        vibrationPreferences.edit().putBoolean("stronger", stronger).putBoolean("configured", true).apply()
+        WatchProtocol.strongerVibrations = stronger
+        mutableStrongerVibrations.value = stronger
+        val target = session ?: return
+        if (state.value.connection == SessionState.READY) perform { writeVibratorConfig(target) }
+    }
+
+    /** Written only after the user chose a strength, so the official app's setting is never overwritten unasked. */
+
+    /** The watch's own alerts get their vibration slots on every connection; see [WatchProtocol.alertAssign]. */
+    private suspend fun writeAlertAssign(target: WatchSession) {
+        if (!target.hasCommand(WatchCommand.ALERT_ASSIGN)) return
+        val outOfRange = phoneAlerts.settings.value.phoneOutOfRange && target.disconnectAlertSupported
+        target.send(WatchCommand.ALERT_ASSIGN) { WatchProtocol.alertAssign(it, outOfRange) }
+    }
+
+    private suspend fun writeVibratorConfig(target: WatchSession) {
+        if (!vibrationPreferences.getBoolean("configured", false)) return
+        if (!target.hasCommand(WatchCommand.VIBRATOR_CONFIG)) return
+        val stronger = vibrationPreferences.getBoolean("stronger", false)
+        repeat(VIBRATOR_SLOTS) { slot ->
+            target.send(WatchCommand.VIBRATOR_CONFIG) { WatchProtocol.vibratorConfigs(it, stronger)[slot] }
+        }
+    }
+
+    // User-given titles for actions and their copies, e.g. several webhooks.
+
+    fun setModuleTitle(action: WatchAction, title: String) {
+        val clean = title.replace('\n', ' ').take(MAX_TITLE_LENGTH)
+        titlePreferences.edit().apply {
+            if (clean.isBlank()) remove(action.name) else putString(action.name, clean)
+        }.apply()
+        mutableModuleTitles.value =
+            if (clean.isBlank()) moduleTitles.value - action.name else moduleTitles.value + (action.name to clean)
+    }
+
+    fun automationLog(message: String) = log(message)
+
+    /** Requests from other apps (Tasker & co.), already authorised and validated by AutomationReceiver. */
+    fun automation(request: AutomationRequest) {
+        val name = request.kind.name
+        if (state.value.connection != SessionState.READY) {
+            log("Automation $name skipped: watch not ready")
+            return
+        }
+        when (request) {
+            is AutomationRequest.Vibrate -> perform {
+                checkNotNull(session).send(WatchCommand.VIBRATOR_START) {
+                    WatchProtocol.feedbackVibrations(it, request.pulses)
+                }
+            }
+            is AutomationRequest.WatchDnd -> {
+                val value = request.applyTo(schedules.state.value.quietHours)
+                if (!value.valid || !schedules.saveQuietHours(value)) log("Automation $name not applied")
+            }
+            is AutomationRequest.Alarm -> {
+                if (!schedules.saveAlarms(request.applyTo(schedules.state.value.alarms))) {
+                    log("Automation $name not applied")
+                }
+            }
+            is AutomationRequest.Show -> showAutomation(request)
+        }
+    }
+
+    private fun showAutomation(request: AutomationRequest.Show) {
+        val previous = automationShow
+        automationShow = runtimeScope.launch {
+            previous?.cancelAndJoin()
+            val now = LocalTime.now()
+            val time = clockHands(now.hour, now.minute)
+            fun subdial(value: Int?): HandAngles {
+                val degrees = (value ?: 0) * FULL_TURN / PERCENT % FULL_TURN
+                return HandAngles(degrees, degrees)
+            }
+            val hands = listOf(
+                HandAngles(
+                    request.mainHour?.let { it * DEGREES_PER_MARK } ?: time.hour,
+                    request.mainMinute?.let { it * DEGREES_PER_MARK } ?: time.minute,
+                ),
+                subdial(request.value1),
+                subdial(request.value2),
+            ).take(request.faces)
+            var shown = false
+            try {
+                shown = watchFace.showTemporaryHands(hands, WatchAction.AUTOMATION)
+                if (!shown) {
+                    log("Automation Show not displayed: temporary displays off, dial locked or watch busy")
+                    return@launch
+                }
+                watchFace.keepTemporaryDisplayAwake(WatchAction.AUTOMATION, request.seconds)
+                delay(request.seconds * MILLIS_PER_SECOND)
+            } finally {
+                if (shown) withContext(NonCancellable) { watchFace.restore(WatchAction.AUTOMATION) }
+            }
+        }
+    }
+
     fun stopVibration() = perform { checkNotNull(session).stopVibration() }
 
     fun saveModuleConfiguration(
@@ -900,6 +1397,13 @@ class WatchRuntime(application: Application) {
         val assignments = state.value.assignments.filterNot { it.trigger == trigger }
         actionStore?.saveAssignments(assignments)
         mutableState.update { it.copy(assignments = assignments) }
+    }
+
+    /** Runs an action as if its gesture had been pressed on the watch ("Test now"). */
+    fun testAction(action: WatchAction) {
+        val assignment = state.value.assignments.firstOrNull { it.action == action } ?: return
+        log("Testing action ${action.name} with its saved gesture")
+        handleActionEvent(WatchButtonEvent(assignment.trigger.button.wireId, assignment.trigger.gesture.wireId))
     }
 
     private fun handleActionEvent(event: WatchButtonEvent) {
@@ -972,6 +1476,7 @@ class WatchRuntime(application: Application) {
                 throw cancelled
             } catch (error: Exception) {
                 session?.disconnect()
+                log("Operation failed: ${error::class.simpleName}: ${error.message}")
                 report(error.message ?: context.getString(R.string.bluetooth_operation_failed))
             } finally {
                 mutableState.update { it.copy(busy = false) }
@@ -984,6 +1489,7 @@ class WatchRuntime(application: Application) {
     fun disconnect() {
         backgroundRecovery.reset()
         lostWatch.intentionalDisconnect()
+        phoneAlerts.intentionalDisconnect()
         reconnectPolicy.suppress()
         stopBackgroundObservation()
         rememberedWatch?.let {
@@ -997,12 +1503,13 @@ class WatchRuntime(application: Application) {
             mutableState.update { current -> current.copy(reconnectOnOpen = false) }
             refreshBackgroundState()
         }
-        disconnectSession()
+        disconnectSession("requested in the app")
     }
 
-    private fun disconnectSession() {
+    private fun disconnectSession(reason: String) {
         if (disconnecting) return
         disconnecting = true
+        log("Disconnecting: $reason")
         schedules.disconnected()
         activity.disconnected()
         notifications.cancelPending()
@@ -1039,10 +1546,16 @@ class WatchRuntime(application: Application) {
             )
             return
         }
+        if (state.value.connection in SETUP_STATES && session != null && !disconnecting) {
+            // The first connection reads the whole command map (about a minute on an Apex). Leaving the app or the
+            // screen turning off would otherwise throw that away; finish it, save the cache, then disconnect.
+            log("UI closed during connection setup; finishing setup in the background")
+            return
+        }
         if (state.value.scanning || state.value.connection != SessionState.DISCONNECTED ||
             state.value.busy
         ) {
-            disconnectSession()
+            disconnectSession("app closed; ${backgroundBlocker()}")
         }
     }
 
@@ -1051,6 +1564,18 @@ class WatchRuntime(application: Application) {
             backgroundPolicy.shouldKeepConnection(
                 sessionOpen = session != null && state.value.connection != SessionState.DISCONNECTED && !disconnecting,
             )
+
+    /** Why the watch connection ends when the app leaves the screen; for the log. */
+    private fun backgroundBlocker(): String = when {
+        !companionManager.supported -> "this Android has no companion-device support"
+        rememberedWatch == null -> "no saved watch"
+        !backgroundPolicy.enabled -> "\"Keep connected in the background\" is off"
+        !backgroundPolicy.associated ->
+            "Android's background permission (companion association) for this watch is missing"
+        rememberedWatch?.reconnectOnOpen != true -> "reconnect is paused"
+        !BluetoothPermissions.canConnect(context) -> "Bluetooth permission missing"
+        else -> "no open connection to keep"
+    }
 
     fun backgroundAssociationRequest(): AssociationRequest? {
         if (!companionManager.supported || rememberedWatch == null) {
@@ -1083,10 +1608,14 @@ class WatchRuntime(application: Application) {
     }
 
     fun completeBackgroundSetup() {
-        if (!enableBackgroundIfAssociated()) backgroundSetupFailed()
+        if (!enableBackgroundIfAssociated()) backgroundSetupFailed("Android reports no association for this watch")
     }
 
-    fun backgroundSetupFailed() = report(context.getString(R.string.background_setup_failed))
+    /** [reason] goes to the log only: Android's own wording or an exception name, never an identifier. */
+    fun backgroundSetupFailed(reason: String) {
+        log("Background setup failed: $reason")
+        report(context.getString(R.string.background_setup_failed))
+    }
 
     fun setBackgroundEnabled(enabled: Boolean) {
         refreshBackgroundState()
@@ -1104,14 +1633,14 @@ class WatchRuntime(application: Application) {
                 stopBackgroundObservation()
             }
             refreshBackgroundState()
-            if (!reconnectPolicy.isForeground) disconnectSession()
+            if (!reconnectPolicy.isForeground) disconnectSession("background setting could not be saved")
             report(context.getString(R.string.background_save_failed))
             return
         }
         if (enabled) ensureBackgroundObservation() else stopBackgroundObservation()
         refreshBackgroundState()
         if (enabled) nudgeCompanionBinding()
-        if (!enabled && !reconnectPolicy.isForeground) disconnectSession()
+        if (!enabled && !reconnectPolicy.isForeground) disconnectSession("background connection turned off")
     }
 
     private fun refreshBackgroundState() {
@@ -1148,10 +1677,10 @@ class WatchRuntime(application: Application) {
             observedAddress = saved.address
             log("Companion presence observation enabled; identifier omitted")
             refreshBackgroundState()
-        } catch (_: Exception) {
+        } catch (error: Exception) {
             observedAddress = null
             refreshBackgroundState()
-            backgroundSetupFailed()
+            backgroundSetupFailed("presence observation not started: ${error.javaClass.simpleName}")
         }
     }
 
@@ -1216,8 +1745,13 @@ class WatchRuntime(application: Application) {
         observedAddress = null
         refreshBackgroundState()
         log("Android unbound the companion service")
-        if (!reconnectPolicy.isForeground && !canRetainBackgroundConnection()) disconnectSession()
+        if (!reconnectPolicy.isForeground && !canRetainBackgroundConnection()) {
+            disconnectSession("Android unbound the companion service; ${backgroundBlocker()}")
+        }
     }
+
+    /** The message was seen (or its page left); it is not shown again. The log keeps it. */
+    fun dismissMessage() = mutableState.update { if (it.message == null) it else it.copy(message = null) }
 
     private fun report(message: String) {
         mutableState.update { it.copy(message = message) }
@@ -1225,16 +1759,38 @@ class WatchRuntime(application: Application) {
     }
 
     private fun log(message: String) {
-        mutableState.update { it.copy(log = (it.log + "${Instant.now()} $message").takeLast(300)) }
+        val line = "${Instant.now()} $message"
+        synchronized(logLines) {
+            if (logLines.size == LOG_LIMIT) logLines.removeFirst()
+            logLines.addLast(line)
+        }
+        mutableLogRevision.update { it + 1 }
     }
 
+    fun logSnapshot(): List<String> = synchronized(logLines) { logLines.toList() }
+
     fun diagnosticText(): String = (
-        state.value.log +
+        logSnapshot() +
             listOf("Latest connected watch command map (${diagnosticCommands.size} commands):") +
             CommandDiagnostics.lines(diagnosticCommands)
         ).joinToString("\n")
 
     private companion object {
+        val SETUP_STATES = setOf(
+            SessionState.CONNECTING,
+            SessionState.DISCOVERING_COMMANDS,
+            SessionState.READING_IDENTIFICATION,
+        )
+        const val LOG_LIMIT = 1000
+        const val MAX_TITLE_LENGTH = 40
+        const val VIBRATOR_SLOTS = 3
+        const val WATCH_ALARM_SNOOZED = 3
+        const val WATCH_ALARM_STOPPED = 4
+        const val PROFILE_CHECK_MILLIS = 5 * 60_000L
+        const val FULL_TURN = 360
+        const val PERCENT = 100
+        const val DEGREES_PER_MARK = 6
+        const val MILLIS_PER_SECOND = 1000L
         const val SCAN_DURATION_MILLIS = 15_000L
         const val CALIBRATION_INTERRUPTED = "interrupted"
         const val BINDING_NUDGE_INTERVAL_MILLIS = 60_000L

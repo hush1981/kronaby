@@ -1,6 +1,29 @@
 package io.github.jonassjoh.kronaby.core.notifications
 
+import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
+
+/**
+ * Where the main hands point after a notification: dial numbers 1–12 for the hour and the minute hand.
+ * A null hand points to 12. Set per app and per person.
+ */
+data class HandTarget(val hour: Int? = null, val minute: Int? = null) {
+    init {
+        require(hour == null || hour in NUMBERS)
+        require(minute == null || minute in NUMBERS)
+        require(hour != null || minute != null)
+    }
+
+    fun angles(): HandAngles = HandAngles(((hour ?: 12) % 12) * DEGREES, ((minute ?: 12) % 12) * DEGREES)
+
+    companion object {
+        val NUMBERS = 1..12
+        private const val DEGREES = 30
+
+        fun of(hour: Int?, minute: Int?): HandTarget? =
+            if (hour == null && minute == null) null else HandTarget(hour, minute)
+    }
+}
 
 data class QuietHours(
     val enabled: Boolean = false,
@@ -37,6 +60,24 @@ data class QuietHours(
     }
 }
 
+/**
+ * Per-app text filter. A notification is forwarded only if its title or text contains one of [include]
+ * (when set) and none of [exclude]. Case-insensitive substring match.
+ */
+data class TextFilter(val include: List<String> = emptyList(), val exclude: List<String> = emptyList()) {
+    val empty: Boolean get() = include.isEmpty() && exclude.isEmpty()
+
+    fun allows(text: String): Boolean {
+        val haystack = text.lowercase()
+        if (exclude.any { haystack.contains(it.lowercase()) }) return false
+        return include.isEmpty() || include.any { haystack.contains(it.lowercase()) }
+    }
+
+    companion object {
+        fun words(text: String): List<String> = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+    }
+}
+
 data class NotificationSettings(
     val enabled: Boolean = false,
     val apps: Map<String, Int> = emptyMap(),
@@ -45,10 +86,39 @@ data class NotificationSettings(
     val quietHours: QuietHours = QuietHours(),
     val callsEnabled: Boolean = false,
     val callPulses: Int = 2,
+    val hands: Map<String, HandTarget> = emptyMap(),
+    val people: Map<String, Map<String, HandTarget>> = emptyMap(),
+    val handSeconds: Int = DEFAULT_HAND_SECONDS,
+    val textFilters: Map<String, TextFilter> = emptyMap(),
+    // Per-app vibration pattern (preset name or "on,off,on" ms); replaces the plain pulses when set.
+    val patterns: Map<String, String> = emptyMap(),
 ) {
     init {
         require(apps.all { (name, pulses) -> name.isNotBlank() && pulses in PULSE_RANGE })
         require(callPulses in PULSE_RANGE)
+        require(handSeconds in HAND_SECONDS_RANGE)
+        require(people.values.all { names -> names.keys.all { it.isNotBlank() } })
+    }
+
+    /** Only apps with person rules need the sender at all; others never have their notification title read. */
+    fun wantsSender(packageName: String): Boolean = people[packageName].orEmpty().isNotEmpty()
+
+    /** Text is read only for apps with a text filter. */
+    fun wantsText(packageName: String): Boolean = textFilters[packageName]?.empty == false
+
+    /**
+     * A person rule wins over the app's own hands. Names are matched case-insensitively against the notification's
+     * sender/conversation names: exact first, then "contains" (so "Anna" also matches "Anna Schmidt").
+     */
+    fun handsFor(packageName: String, senders: List<String>): HandTarget? {
+        val rules = people[packageName].orEmpty()
+        val names = senders.map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+        val exact = rules.entries.firstOrNull { (name, _) -> name.trim().lowercase() in names }
+        val partial = exact ?: rules.entries.firstOrNull { (name, _) ->
+            val wanted = name.trim().lowercase()
+            names.any { it.contains(wanted) }
+        }
+        return partial?.value ?: hands[packageName]
     }
 
     fun permits(minute: Int, isoDayOfWeek: Int, phoneDnd: Boolean): Boolean =
@@ -60,6 +130,8 @@ data class NotificationSettings(
     companion object {
         // One vibrator_start pattern; no artificial cap below what the watch accepts.
         val PULSE_RANGE = 1..WatchProtocol.MAX_VIBRATION_PULSES
+        val HAND_SECONDS_RANGE = 3..60
+        const val DEFAULT_HAND_SECONDS = 8
     }
 }
 
@@ -74,14 +146,28 @@ data class NotificationEvent(
     val onlyAlertOnce: Boolean = false,
     val localOnly: Boolean = false,
     val suspended: Boolean = false,
+    // Sender/conversation names, read only for apps with person rules; kept in memory, never logged.
+    val senders: List<String> = emptyList(),
+    // Title and message text, read only for apps with a text filter; kept in memory, never logged.
+    val text: String = "",
 ) {
     override fun toString(): String = "NotificationEvent(redacted)"
 }
+
+/** Why a notification from a selected app was not forwarded; never carries anything about the notification. */
+enum class NotificationSkip { PHONE_DND, QUIET_HOURS, SILENT, TEXT_FILTER, NOT_READY, TOO_SOON }
 
 /** Main-thread policy: no queue, no replay, bounded duplicate history and a monotonic flood limit. */
 class NotificationPolicy(private val ownPackage: String) {
     private val recent = linkedMapOf<String, Long>()
     private var lastAccepted: Long? = null
+
+    /**
+     * Set by [select] when it turns down a notification the user would expect on the watch: a new one from a
+     * selected app with forwarding on. Null after an accepted one and for everything that is never forwarded.
+     */
+    var skipped: NotificationSkip? = null
+        private set
 
     fun remember(event: NotificationEvent) {
         val latest = maxOf(recent[event.key] ?: Long.MIN_VALUE, event.postedAt)
@@ -97,6 +183,7 @@ class NotificationPolicy(private val ownPackage: String) {
     fun reset() {
         recent.clear()
         lastAccepted = null
+        skipped = null
     }
 
     fun select(
@@ -108,22 +195,33 @@ class NotificationPolicy(private val ownPackage: String) {
         phoneDnd: Boolean,
         ready: Boolean,
     ): Int? {
+        skipped = null
         val previous = recent[event.key]
         remember(event)
         if (previous != null && (event.postedAt <= previous || event.onlyAlertOnce)) return null
-        if (!ready || !settings.permits(minute, isoDayOfWeek, phoneDnd)) return null
         if (event.packageName == ownPackage || event.ongoing || event.groupSummary || event.localOnly ||
             event.suspended
         ) {
             return null
         }
-        if (event.silent && !settings.includeSilent) return null
         val pulses = settings.apps[event.packageName] ?: return null
+        if (!settings.enabled) return null
+        if (settings.followPhoneDnd && phoneDnd) return skip(NotificationSkip.PHONE_DND)
+        if (settings.quietHours.contains(minute, isoDayOfWeek)) return skip(NotificationSkip.QUIET_HOURS)
+        if (event.silent && !settings.includeSilent) return skip(NotificationSkip.SILENT)
+        val filter = settings.textFilters[event.packageName]
+        if (filter != null && !filter.empty && !filter.allows(event.text)) return skip(NotificationSkip.TEXT_FILTER)
+        if (!ready) return skip(NotificationSkip.NOT_READY)
         val last = lastAccepted
-        if (last != null && elapsedMillis - last < MIN_INTERVAL_MILLIS) return null
+        if (last != null && elapsedMillis - last < MIN_INTERVAL_MILLIS) return skip(NotificationSkip.TOO_SOON)
         // Reserve before attempting a write: an uncertain BLE outcome must never cause a retry.
         lastAccepted = elapsedMillis
         return pulses
+    }
+
+    private fun skip(reason: NotificationSkip): Int? {
+        skipped = reason
+        return null
     }
 
     companion object {

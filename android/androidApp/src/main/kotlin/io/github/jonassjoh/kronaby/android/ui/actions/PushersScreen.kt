@@ -1,28 +1,50 @@
 package io.github.jonassjoh.kronaby.android.ui.actions
 
+import android.content.Context
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.modules.WatchModule
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.android.ui.designsystem.GestureMark
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.buttonLabel
+import io.github.jonassjoh.kronaby.android.ui.diagnostics.gestureLabel
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
 import kotlinx.coroutines.launch
+
+// The design choice lives in the same file ("appearance").
+private const val VIEW_PREFERENCES = "appearance"
+private const val GRID_KEY = "pushers_grid"
 
 @Composable
 internal fun PushersScreen(
@@ -34,32 +56,44 @@ internal fun PushersScreen(
     val catalogue = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
     PageTitle(stringResource(R.string.menu_pushers))
-    WatchButton.entries.forEach { button ->
-        CompanionSection(stringResource(R.string.pusher_name, buttonLabel(button))) {
-            val assigned = state.assignments.filter {
-                it.trigger.button == button
-            }.sortedBy { it.trigger.gesture.wireId }
-            if (assigned.isEmpty()) {
-                CompanionRow(
-                    stringResource(R.string.button_unassigned),
-                    muted = true,
-                    onClick = { scope.launch { catalogue.bringIntoView() } },
-                )
-            } else {
-                assigned.forEach { assignment ->
+    // The grid is the standard view; switching to the list is remembered.
+    val preferences = LocalContext.current.let { context ->
+        remember(context) { context.getSharedPreferences(VIEW_PREFERENCES, Context.MODE_PRIVATE) }
+    }
+    var grid by remember { mutableStateOf(preferences.getBoolean(GRID_KEY, true)) }
+    CompanionSwitchRow(stringResource(R.string.gesture_grid), stringResource(R.string.gesture_grid_description), grid) {
+        grid = it
+        preferences.edit { putBoolean(GRID_KEY, it) }
+    }
+    if (grid) GestureGrid(state, modules, onAssignment)
+    if (!grid) {
+        WatchButton.entries.forEach { button ->
+            CompanionSection(stringResource(R.string.pusher_name, buttonLabel(button))) {
+                val assigned = state.assignments.filter {
+                    it.trigger.button == button
+                }.sortedBy { it.trigger.gesture.wireId }
+                if (assigned.isEmpty()) {
                     CompanionRow(
-                        actionLabel(assignment.action, modules),
-                        subtitle = if (state.moduleEnablement.isEnabled(assignment.action)) {
-                            null
-                        } else {
-                            stringResource(R.string.module_disabled)
-                        },
-                        onClick = { onAssignment(button, assignment.trigger.gesture) },
-                        trailing = {
-                            GestureMark(assignment.trigger.gesture)
-                            CompanionIcon(CompanionSymbol.CHEVRON)
-                        },
+                        stringResource(R.string.button_unassigned),
+                        muted = true,
+                        onClick = { scope.launch { catalogue.bringIntoView() } },
                     )
+                } else {
+                    assigned.forEach { assignment ->
+                        CompanionRow(
+                            actionLabel(assignment.action, modules),
+                            subtitle = if (state.moduleEnablement.isEnabled(assignment.action)) {
+                                null
+                            } else {
+                                stringResource(R.string.module_disabled)
+                            },
+                            onClick = { onAssignment(button, assignment.trigger.gesture) },
+                            trailing = {
+                                GestureMark(assignment.trigger.gesture)
+                                CompanionIcon(CompanionSymbol.CHEVRON)
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -71,5 +105,62 @@ internal fun PushersScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/** All gestures × all three buttons at a glance. Tapping an assigned cell opens its action. */
+@Composable
+private fun GestureGrid(
+    state: LabState,
+    modules: List<WatchModule>,
+    onAssignment: (WatchButton, WatchGesture) -> Unit,
+) {
+    val gestures = WatchGesture.entries.filter { it != WatchGesture.LONG_PRESS_RELEASE }
+    val cell = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth()) {
+            Text(
+                stringResource(R.string.explorer_gesture),
+                Modifier.weight(1.3f).then(cell),
+                style = MaterialTheme.typography.labelMedium,
+            )
+            WatchButton.entries.forEach {
+                Text(buttonLabel(it), Modifier.weight(1f).then(cell), style = MaterialTheme.typography.labelMedium)
+            }
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        gestures.forEach { gesture ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    gestureLabel(gesture),
+                    Modifier.weight(1.3f).then(cell),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                WatchButton.entries.forEach { button ->
+                    val assignment = state.assignments.firstOrNull {
+                        it.trigger.button == button && it.trigger.gesture == gesture
+                    }
+                    Text(
+                        assignment?.let { actionLabel(it.action, modules) } ?: "—",
+                        Modifier.weight(1f)
+                            .then(
+                                if (assignment !=
+                                    null
+                                ) {
+                                    Modifier.clickable { onAssignment(button, gesture) }
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .then(cell),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = if (assignment != null) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
     }
 }

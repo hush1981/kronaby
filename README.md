@@ -22,9 +22,28 @@ Most things are not tested. I've mainly tested features I use myself.
 
 What's available depends on what your watch reports.
 
+### More
+
+- **Kronaby Apex** and **Kronaby Jaguar** support: connection on Android 17 (MTU and timeout fixes), dial layout, battery level, pairing of unpaired watches, ending the setup mode (spinning hands) after pairing
+- **Fast response** option: keeps the fast Bluetooth interval so pushers react sooner (costs watch battery)
+- **Several watches at once** (e.g. Apex and Jaguar), each with its own buttons, dials and profiles
+- **Actions:** phone Do Not Disturb, flashlight, stopwatch and timer (optionally live on the hands), dice, switch dial (cycle contents), stop alarm, camera, presentation remote (next/previous slide), emergency SMS or call, macros, Tasker / intent
+- **Action catalogue as templates**, titles per action, test button, gesture grid, button profiles switched by time and place, home-screen cheat-sheet widget
+- **Watch face:** temperature on 0–30 and 0–100 scales, 24-hour world time, one block per dial
+- **Notifications:** hand positions per app and per person, text filters, stronger vibrations
+- **Watch:** follow phone Do Not Disturb, copy the phone's next alarm, stopping the watch alarm stops the phone alarm, step goal from 500
+- **Phone alerts:** watch left behind, low phone battery, hourly chime on the watch
+- **Home Assistant** directly: service calls from a button and a sensor on a dial
+- **Automation** from Tasker & co. (vibrate, hands, quiet hours, alarms) with a token
+- **Designs:** Original (follows system light/dark), AMOLED black, White; English and German
+- Custom vibration patterns per app, Quick Settings tile
+- Settings export/import, crash capture in the diagnostics log
+
+Details: [docs/features/more-features.md](docs/features/more-features.md).
+
 ## Supported watches
 
-Tested on a Kronaby Sekel (A1000-1600). Other models using the same protocol should work, at least partly. [Hardware reports](https://github.com/jonassjoh/kronaby/issues/new/choose) welcome.
+Tested on a Kronaby Sekel (A1000-1600). Also tested: the Kronaby Apex (BT003, e.g. Apex 43 mm A1003-7632, firmware 20180911.01.03) and the Kronaby Jaguar (pairing, pushers, setting the time), whose protocol is documented by [victorcrimea/kronaby](https://github.com/victorcrimea/kronaby). Other models using the same protocol should work, at least partly. [Hardware reports](https://github.com/jonassjoh/kronaby/issues/new/choose) welcome.
 
 ## Build
 

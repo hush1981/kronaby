@@ -9,59 +9,89 @@ import android.service.notification.StatusBarNotification
 import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.core.notifications.NotificationEvent
 
-/** Never reads notification extras or logs notification metadata. Android invokes callbacks on Main (API 24+). */
+/**
+ * Never logs notification metadata (the relay logs only why something was not forwarded, without naming it). Extras are read only for apps with person rules (title and conversation title,
+ * to match a sender); nothing else. Android invokes callbacks on Main (API 24+).
+ */
 class WatchNotificationListener : NotificationListenerService() {
-    private var relay: NotificationRelay? = null
+    // One relay per watch slot; every connected watch gets the notification.
+    private var relays: List<NotificationRelay> = emptyList()
 
     override fun onListenerConnected() {
         CallSoundAccess.disconnected(this)
-        val controller = (application as KronabyApplication).watchRuntime.notifications
+        val controllers = (application as KronabyApplication).runtimes.map { it.notifications }
+        val controller = controllers.first()
         // Seed existing cards without forwarding them when Android rebinds the listener.
         val existing = try {
             activeNotifications?.map { notificationEvent(it, silent = true) }.orEmpty()
         } catch (_: SecurityException) {
-            controller.listenerDisconnected()
+            controllers.forEach { it.listenerDisconnected() }
             return
         }
-        relay = controller
+        relays = controllers
         CallSoundAccess.connected(this)
-        controller.listenerConnected(existing)
+        controllers.forEach { it.listenerConnected(existing) }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap) {
-        val controller = relay ?: return
+        val controller = relays.firstOrNull() ?: return
         if (sbn.user != Process.myUserHandle()) return
         val ranking = Ranking()
         // Missing ranking is treated as silent rather than bypassing the user's silent-notification preference.
         val silent =
             !rankingMap.getRanking(sbn.key, ranking) || ranking.importance < NotificationManager.IMPORTANCE_DEFAULT
-        controller.posted(
-            notificationEvent(sbn, silent).copy(
-                suspended =
-                Build.VERSION.SDK_INT >= 28 && ranking.isSuspended,
-            ),
+        val senders = if (controller.settings.value.wantsSender(sbn.packageName)) senders(sbn) else emptyList()
+        val text = if (controller.settings.value.wantsText(sbn.packageName)) text(sbn) else ""
+        val event = notificationEvent(sbn, silent).copy(
+            suspended =
+            Build.VERSION.SDK_INT >= 28 && ranking.isSuspended,
+            senders = senders,
+            text = text,
         )
+        relays.forEach { it.posted(event) }
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
-        relay?.removed(sbn.key)
+        relays.forEach { it.removed(sbn.key) }
     }
 
     override fun onInterruptionFilterChanged(interruptionFilter: Int) {
-        relay?.cancelPending()
+        relays.forEach { it.cancelPending() }
     }
 
     override fun onListenerDisconnected() {
         CallSoundAccess.disconnected(this)
-        relay?.listenerDisconnected()
-        relay = null
+        relays.forEach { it.listenerDisconnected() }
+        relays = emptyList()
     }
 
     override fun onDestroy() {
         CallSoundAccess.disconnected(this)
-        relay?.listenerDisconnected()
-        relay = null
+        relays.forEach { it.listenerDisconnected() }
+        relays = emptyList()
         super.onDestroy()
+    }
+
+    private fun senders(sbn: StatusBarNotification): List<String> {
+        val extras = sbn.notification.extras ?: return emptyList()
+        return listOfNotNull(
+            extras.getCharSequence(Notification.EXTRA_TITLE),
+            extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE),
+        ).map { it.toString() }.filter { it.isNotBlank() }.take(MAX_SENDERS)
+    }
+
+    private fun text(sbn: StatusBarNotification): String {
+        val extras = sbn.notification.extras ?: return ""
+        return listOfNotNull(
+            extras.getCharSequence(Notification.EXTRA_TITLE),
+            extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE),
+            extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT),
+        ).joinToString("\n").take(MAX_TEXT)
+    }
+
+    private companion object {
+        const val MAX_SENDERS = 2
+        const val MAX_TEXT = 4_000
     }
 
     private fun notificationEvent(sbn: StatusBarNotification, silent: Boolean): NotificationEvent = NotificationEvent(

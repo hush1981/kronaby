@@ -26,7 +26,25 @@ internal fun HealthStepsScreen(model: WatchRuntime) {
     val activity by model.activity.state.collectAsStateWithLifecycle()
     val state by model.healthSteps.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+    fun openManage() {
+        if (Build.VERSION.SDK_INT >= 34) {
+            try {
+                context.startActivity(
+                    Intent(HealthConnectManager.ACTION_MANAGE_HEALTH_PERMISSIONS)
+                        .putExtra(Intent.EXTRA_PACKAGE_NAME, context.packageName),
+                )
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(context, R.string.health_unavailable, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    // Android 17's permission dialog can crash for Health Connect; fall back to its access page when not granted.
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (!model.healthAccess.permitted()) {
+            Toast.makeText(context, R.string.health_grant_manually, Toast.LENGTH_LONG).show()
+            openManage()
+        }
+    }
     PageTitle(stringResource(R.string.health_title))
     Text(stringResource(R.string.health_description))
     if (!model.healthAccess.available()) {
@@ -34,7 +52,11 @@ internal fun HealthStepsScreen(model: WatchRuntime) {
         return
     }
     CompanionRow(stringResource(R.string.health_allow), onClick = {
-        permission.launch(arrayOf(AndroidHealthSteps.WRITE_STEPS))
+        try {
+            permission.launch(arrayOf(AndroidHealthSteps.WRITE_STEPS))
+        } catch (_: RuntimeException) {
+            Toast.makeText(context, R.string.health_unavailable, Toast.LENGTH_SHORT).show()
+        }
     })
     CompanionRow(stringResource(R.string.health_manage), onClick = {
         if (Build.VERSION.SDK_INT >= 34) {

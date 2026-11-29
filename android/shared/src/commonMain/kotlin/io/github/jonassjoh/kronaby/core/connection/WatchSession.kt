@@ -41,11 +41,18 @@ class WatchSession(
         private set
     var dialCapabilities = DialCapabilities()
         private set
+
+    /** `cap` field 27, the watch can vibrate by itself when the phone connection is lost. */
+    var disconnectAlertSupported = false
+        private set
     private var buildInformationFields: Map<Long, String>? = null
     var onButtonEvent: ((WatchButtonEvent) -> Unit)? = null
     var battery = WatchBattery()
         private set
     var onBatteryChanged: ((WatchBattery) -> Unit)? = null
+
+    /** The watch's alarm lifecycle ({alarm: N}): 0 ringing, 2/5 timed out, 3 snoozed, 4 stopped. */
+    var onAlarmEvent: ((Int) -> Unit)? = null
 
     suspend fun connect() = queue.withLock {
         check(state.value == SessionState.DISCONNECTED) { "Disconnect before connecting again" }
@@ -59,6 +66,7 @@ class WatchSession(
             mutableState.value = SessionState.DISCOVERING_COMMANDS
             usedCachedCommands = cached != null
             commands = cached?.commands?.toMap() ?: discoverCommands()
+            replayEarlyEvents()
             buildInformationFields = cached?.buildInformationFields?.toMap()
             log(
                 if (usedCachedCommands) {
@@ -67,7 +75,8 @@ class WatchSession(
                     "Command map read from watch"
                 },
             )
-            CommandDiagnostics.lines(commands).forEach(log)
+            // A cached map is the one already logged when it was read; the diagnostics export appends it anyway.
+            if (!usedCachedCommands) CommandDiagnostics.lines(commands).forEach(log)
             val identification = cached?.identification?.also {
                 log("Using cached watch identification for this watch, model and firmware; ${it.status}")
             } ?: run {
@@ -78,25 +87,47 @@ class WatchSession(
             val capabilitiesId = commandId(WatchCommand.CAPABILITIES)
             dialCapabilities = if (capabilitiesId != null) {
                 val bytes = readInformation(WatchCommand.CAPABILITIES, capabilitiesId)
+                val fallback = DialCapabilities.forModel(transport.deviceInformation.model)
                 try {
-                    DialCapabilities.parse(WatchProtocol.informationResponse(capabilitiesId, bytes))
-                } catch (_: IllegalArgumentException) {
-                    log("Invalid optional dial capabilities; dial configuration unavailable")
-                    DialCapabilities()
-                } catch (_: IllegalStateException) {
-                    log("Invalid optional dial capabilities; dial configuration unavailable")
-                    DialCapabilities()
+                    val trailing = MessagePack.decodeLenient(bytes).second
+                    if (trailing > 0) log("cap reply has $trailing trailing bytes (firmware quirk); ignored")
+                    val fields = WatchProtocol.informationResponse(capabilitiesId, bytes, lenient = true)
+                    // cap holds layout and feature flags only (no serials), so the decoded fields are logged.
+                    log("cap fields: $fields")
+                    disconnectAlertSupported = fields[DISCONNECT_ALERT_FIELD] == true
+                    val parsed = DialCapabilities.parse(fields).takeIf { it.faceCount > 0 || fallback == null } ?: run {
+                        log("cap reports no dials; using the known layout for this model")
+                        checkNotNull(fallback)
+                    }
+                    // The Apex leaves the remote-data flag unset although the official app drives its hands that way.
+                    if (fallback?.remoteDataFix == true && !parsed.remoteDataFix) {
+                        log("Remote hand data enabled for this model")
+                        parsed.copy(remoteDataFix = true)
+                    } else {
+                        parsed
+                    }
+                } catch (error: IllegalArgumentException) {
+                    log("Invalid optional dial capabilities (${error.message}); cap raw: ${bytes.toHex()}")
+                    fallback?.also { log("Using the known dial layout for this model") } ?: DialCapabilities()
+                } catch (error: IllegalStateException) {
+                    log("Invalid optional dial capabilities (${error.message}); cap raw: ${bytes.toHex()}")
+                    fallback?.also { log("Using the known dial layout for this model") } ?: DialCapabilities()
                 }
             } else {
                 // Official legacy constructor mapping, independent of the marketing/model name.
-                DialCapabilities(
-                    faceCount = when (identification.deviceType) {
-                        1 -> 2
-                        2 -> 1
-                        else -> 0
-                    },
-                    hundredScaleDials = if (identification.deviceType == 1) setOf(1) else emptySet(),
-                )
+                // BT003 (Apex): main dial, right subdial 0-100 (face 1), left subdial weekdays (face 2),
+                // per victorcrimea/kronaby (Apex 43 mm, firmware 20180911.01.03) and the printed dial.
+                when (identification.deviceType) {
+                    1 -> DialCapabilities(faceCount = 2, hundredScaleDials = setOf(1))
+                    2 -> DialCapabilities(faceCount = 1)
+                    3 -> DialCapabilities(
+                        faceCount = 3,
+                        hundredScaleDials = setOf(1),
+                        weekdayScaleDials = setOf(2),
+                        handCounts = listOf(2, 1, 1),
+                    )
+                    else -> DialCapabilities()
+                }
             }
             if (capabilitiesId != null && dialCapabilities.faceCount > 0) {
                 compatibility = compatibility?.copy(profile = WatchProfile.CAPABILITIES_DIALS_READ)
@@ -276,11 +307,37 @@ class WatchSession(
         decode(id, response)
     }
 
+    // The Apex reports its battery level ({error: 22}) once, right after connecting and before the command map is
+    // known. Keep such early events and evaluate them once IDs can be resolved.
+    private val earlyEvents = mutableListOf<Map<*, *>>()
+
+    private fun replayEarlyEvents() {
+        val pending = earlyEvents.toList()
+        earlyEvents.clear()
+        pending.forEach(::updateBattery)
+    }
+
+    private fun updateBattery(envelope: Map<*, *>?) {
+        for (command in listOf(WatchCommand.BATTERY, WatchCommand.ERROR)) {
+            val id = commandId(command)?.toLong() ?: continue
+            if (envelope?.containsKey(id) == true) {
+                val updated = battery.updated(command, envelope[id])
+                if (updated != battery) {
+                    battery = updated
+                    onBatteryChanged?.invoke(updated)
+                }
+            }
+        }
+    }
+
     fun onEvent(bytes: ByteArray) {
         log("RX event: ${bytes.toHex()}")
         runCatching { MessagePack.decode(bytes) }.fold(
             onSuccess = { event ->
                 val envelope = event as? Map<*, *>
+                if (commands.isEmpty() && envelope != null && earlyEvents.size < MAX_EARLY_EVENTS) {
+                    earlyEvents += envelope
+                }
                 for (command in listOf(WatchCommand.BATTERY, WatchCommand.ERROR)) {
                     val id = commandId(command)?.toLong() ?: continue
                     if (envelope?.containsKey(id) == true) {
@@ -291,6 +348,9 @@ class WatchSession(
                         }
                     }
                 }
+                commandId(WatchCommand.ALARMS)?.toLong()?.let { alarmId ->
+                    (envelope?.get(alarmId) as? Long)?.let { onAlarmEvent?.invoke(it.toInt()) }
+                }
                 val buttonId = commands.entries.firstOrNull { it.value == WatchCommand.BUTTON.wireName }?.key?.toLong()
                 val button = (event as? Map<*, *>)?.get(buttonId)
                 if (button == null) {
@@ -298,6 +358,7 @@ class WatchSession(
                 } else {
                     runCatching { WatchButtonEvent.decode(button) }.fold(
                         onSuccess = { decoded ->
+                            transport.boost()
                             log(
                                 "Button event: button=${decoded.button ?: "UNKNOWN"} (${decoded.buttonId}), " +
                                     "gesture=${decoded.gesture ?: "UNKNOWN"} (${decoded.gestureId})",
@@ -317,14 +378,19 @@ class WatchSession(
         battery = WatchBattery()
         onBatteryChanged?.invoke(battery)
         commands = emptyMap()
+        earlyEvents.clear()
         compatibility = null
         dialCapabilities = DialCapabilities()
+        disconnectAlertSupported = false
         usedCachedCommands = false
         buildInformationFields = null
         mutableState.value = SessionState.DISCONNECTED
     }
 
     private companion object {
+        const val MAX_EARLY_EVENTS = 8
+        const val DISCONNECT_ALERT_FIELD = 27L
+
         // Diagnostic timeout policy, not a firmware-defined duration.
         const val COMMAND_MAP_TIMEOUT_MILLIS = 120_000L
         const val READ_ONLY_QUERY_ATTEMPTS = 3

@@ -37,7 +37,7 @@ fun NumberStepper(
                 onClick = { onChange((value.toLong() - step).coerceAtLeast(range.first.toLong()).toInt()) },
                 enabled = enabled && value > range.first,
                 modifier = Modifier.semantics { contentDescription = decrease },
-            ) { Text("−") }
+            ) { CompanionIcon(CompanionSymbol.MINUS) }
             Text(value.toString(), style = MaterialTheme.typography.bodyMedium)
             val increase = stringResource(R.string.number_increase, label)
             IconButton(

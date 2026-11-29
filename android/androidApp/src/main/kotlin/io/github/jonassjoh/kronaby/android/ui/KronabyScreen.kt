@@ -3,29 +3,39 @@ package io.github.jonassjoh.kronaby.android.ui
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
 import io.github.jonassjoh.kronaby.android.persistence.ModuleConfiguration
+import io.github.jonassjoh.kronaby.android.ui.actions.LocalModuleTitles
 import io.github.jonassjoh.kronaby.android.ui.actions.ModuleDraft
 import io.github.jonassjoh.kronaby.android.ui.actions.ModuleDraftSaver
 import io.github.jonassjoh.kronaby.android.ui.actions.ModuleScreen
 import io.github.jonassjoh.kronaby.android.ui.actions.PushersScreen
+import io.github.jonassjoh.kronaby.android.ui.actions.moduleTitle
 import io.github.jonassjoh.kronaby.android.ui.activity.HealthStepsScreen
 import io.github.jonassjoh.kronaby.android.ui.activity.rememberActivityEditor
 import io.github.jonassjoh.kronaby.android.ui.calibration.CalibrationScreen
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionPage
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionStyle
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionTheme
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.ButtonTestScreen
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.DiagnosticsScreen
@@ -40,6 +50,7 @@ import io.github.jonassjoh.kronaby.android.ui.settings.LostWatchScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.NoticeDocument
 import io.github.jonassjoh.kronaby.android.ui.settings.NoticeScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.PrivacyScreen
+import io.github.jonassjoh.kronaby.android.ui.settings.ProfilesScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.SettingsScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.WatchDetailScreen
 import io.github.jonassjoh.kronaby.android.ui.shell.CompanionShell
@@ -47,8 +58,10 @@ import io.github.jonassjoh.kronaby.android.ui.shell.MainMenu
 import io.github.jonassjoh.kronaby.android.ui.shell.PageSaveAction
 import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
+import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
+import kotlinx.coroutines.delay
 
 private const val DISCARD_WINDOW_MILLIS = 3_000L
 
@@ -74,6 +87,7 @@ private enum class Destination {
     WATCH_DETAIL,
     LOST_WATCH,
     HEALTH_STEPS,
+    PROFILES,
 }
 
 @Composable
@@ -142,6 +156,7 @@ fun KronabyScreen(
             Destination.WATCH_DETAIL,
             Destination.LOST_WATCH,
             Destination.HEALTH_STEPS,
+            Destination.PROFILES,
             -> Destination.SETTINGS
             else -> Destination.MENU
         }
@@ -177,6 +192,11 @@ fun KronabyScreen(
                 state.hasSelectedWatch &&
                     (state.activeAction == null || (selectedAction == state.activeAction && !draft.enabled)) &&
                     !state.busy,
+                blockedReason = when {
+                    !state.hasSelectedWatch -> R.string.save_blocked_no_watch
+                    state.activeAction != null -> R.string.exit_to_edit
+                    else -> R.string.save_blocked_busy
+                },
                 onSave = save@{
                     val error = when {
                         draft.conflicts(state.assignments, previous) -> R.string.assignment_conflict
@@ -206,113 +226,209 @@ fun KronabyScreen(
             PageSaveAction(
                 enabled = state.hasSelectedWatch && state.activeAction == null && !state.busy && !faceState.busy,
                 onSave = { if (faceEditor.save()) showSaved() },
+                blockedReason = if (!state.hasSelectedWatch) {
+                    R.string.save_blocked_no_watch
+                } else {
+                    R.string.save_blocked_busy
+                },
             )
         } else if (pageEditor?.dirty == true) {
-            PageSaveAction(enabled = pageEditor.canSend, onSave = { pageEditor.save() })
+            PageSaveAction(
+                enabled = pageEditor.canSend,
+                onSave = { pageEditor.save() },
+                blockedReason = when {
+                    !state.hasSelectedWatch -> R.string.save_blocked_no_watch
+                    state.connection != SessionState.READY -> R.string.schedule_connect
+                    else -> R.string.save_blocked_busy
+                },
+            )
         } else {
             null
         }
-        CompanionShell(saveAction = saveAction) { header ->
-            when (destination) {
-                Destination.MENU -> MainMenu(
-                    header = header,
-                    onPushers = { destination = Destination.PUSHERS },
-                    onNotifications = { destination = Destination.NOTIFICATIONS },
-                    onSettings = { destination = Destination.SETTINGS },
-                    onWatchFace = { destination = Destination.WATCH_FACE },
-                    onAlarms = { destination = Destination.ALARMS },
-                    onActivity = { destination = Destination.ACTIVITY },
-                )
-                Destination.NOTIFICATIONS -> NotificationsScreen(model.notifications, header)
-                else -> key(destination) {
-                    CompanionPage(header) {
-                        when (destination) {
-                            Destination.PRIVACY -> PrivacyScreen()
-                            Destination.LICENCES -> LicencesScreen {
-                                notice = it
-                                destination = Destination.NOTICE
+        val moduleTitles by model.moduleTitles.collectAsStateWithLifecycle()
+        CompositionLocalProvider(LocalModuleTitles provides moduleTitles) {
+            CompanionShell(saveAction = saveAction) { shellHeader ->
+                // A message stands at the top of whatever page is open and goes once it has been seen: after
+                // a tap, a while on screen, or when the page is left.
+                val message = state.message
+                var messageSeen by remember { mutableStateOf(false) }
+                LaunchedEffect(message) {
+                    messageSeen = false
+                    if (message != null) {
+                        messageSeen = true
+                        delay(MESSAGE_MILLIS)
+                        model.dismissMessage()
+                    }
+                }
+                var messagePage by remember { mutableStateOf(destination) }
+                LaunchedEffect(destination) {
+                    if (messagePage != destination && messageSeen) model.dismissMessage()
+                    messagePage = destination
+                }
+                val header: @Composable () -> Unit = {
+                    shellHeader()
+                    if (message != null) {
+                        Text(
+                            message,
+                            Modifier.fillMaxWidth().clickable(onClick = model::dismissMessage)
+                                .padding(horizontal = CompanionStyle.pageInset, vertical = 12.dp),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+                when (destination) {
+                    Destination.MENU -> MainMenu(
+                        header = header,
+                        onPushers = { destination = Destination.PUSHERS },
+                        onNotifications = { destination = Destination.NOTIFICATIONS },
+                        onSettings = { destination = Destination.SETTINGS },
+                        onWatchFace = { destination = Destination.WATCH_FACE },
+                        onAlarms = { destination = Destination.ALARMS },
+                        onActivity = { destination = Destination.ACTIVITY },
+                        preview = {
+                            val watchName = state.savedWatches.firstOrNull { it.address == model.currentAddress }?.name
+                                ?.takeIf { it.isNotBlank() } ?: stringResource(R.string.watch_generic)
+                            val battery = when (state.battery.level) {
+                                io.github.jonassjoh.kronaby.core.protocol.BatteryLevel.NORMAL ->
+                                    stringResource(R.string.watch_battery_normal)
+                                io.github.jonassjoh.kronaby.core.protocol.BatteryLevel.LOW ->
+                                    stringResource(R.string.watch_battery_low)
+                                io.github.jonassjoh.kronaby.core.protocol.BatteryLevel.CRITICAL ->
+                                    stringResource(R.string.watch_battery_critical)
+                                null -> null
                             }
-                            Destination.NOTICE -> NoticeScreen(notice)
-                            Destination.LOST_WATCH -> LostWatchScreen(model.lostWatch)
-                            Destination.HEALTH_STEPS -> HealthStepsScreen(model)
-                            Destination.WATCH_DETAIL -> WatchDetailScreen(
-                                model,
-                                state,
-                                watchAddress,
-                                onReconnect,
-                                onForgotten = { destination = Destination.SETTINGS },
+                            io.github.jonassjoh.kronaby.android.ui.shell.WatchPreview(
+                                faceState,
+                                watchName,
+                                listOfNotNull(
+                                    io.github.jonassjoh.kronaby.android.ui.watch.connectionLabel(state.connection),
+                                    battery?.let { stringResource(R.string.watch_battery_title) + ": " + it },
+                                ).joinToString(" · "),
                             )
-                            Destination.WATCH_FACE -> faceEditor?.Content()
-                            Destination.CALIBRATION -> CalibrationScreen(model.calibration)
-                            Destination.ALARMS, Destination.GET_MOVING, Destination.ACTIVITY,
-                            Destination.WATCH_QUIET_HOURS,
-                            -> pageEditor?.Content()
-                            Destination.PUSHERS -> PushersScreen(
-                                state,
-                                model.modules,
-                                onAssignment = { button, gesture ->
-                                    state.assignments.firstOrNull {
-                                        it.trigger == ActionTrigger(button, gesture)
-                                    }?.let { openModule(it.action, button, gesture) }
-                                },
-                                onModule = { action ->
-                                    val assignment = state.assignments.firstOrNull {
-                                        it.action == action
-                                    }
-                                    openModule(action, assignment?.trigger?.button, assignment?.trigger?.gesture)
-                                },
-                            )
-                            Destination.MODULE -> ModuleScreen(
-                                module,
-                                editor,
-                                draft,
-                                previous,
-                                state,
-                                onChange = { draft = it },
-                                onOpenMode = { destination = Destination.MODE },
-                                needsSave = dirty,
-                                onDuplicate = {
-                                    model.duplicateModule(selectedAction)?.let { openModule(it, null) }
-                                },
-                                onRemove = {
-                                    if (model.removeModule(selectedAction)) {
-                                        selectedActionName = selectedAction.base.name
-                                        editorGeneration++
-                                        destination = Destination.PUSHERS
-                                    }
-                                },
-                            )
-                            Destination.MODE -> module.Mode()
-                            Destination.BUTTON_TEST -> ButtonTestScreen(model, state)
-                            Destination.DIAGNOSTICS -> WatchConnectionScreen(model, state, onScan, onKnownDevices)
-                            Destination.DIAGNOSTIC_DETAILS -> DiagnosticsScreen(model, state, onShare, onSave)
-                            Destination.SETTINGS -> SettingsScreen(
-                                model,
-                                state,
-                                onBackgroundChange,
-                                onWatch = {
-                                    watchAddress = it
-                                    destination = Destination.WATCH_DETAIL
-                                },
-                                onAddWatch = { destination = Destination.DIAGNOSTICS },
-                                onDiagnostics = { destination = Destination.DIAGNOSTICS },
-                                onButtonTest = { destination = Destination.BUTTON_TEST },
-                                onDiagnosticDetails = { destination = Destination.DIAGNOSTIC_DETAILS },
-                                onGetMoving = { destination = Destination.GET_MOVING },
-                                onCalibration = { destination = Destination.CALIBRATION },
-                                onWatchQuietHours = { destination = Destination.WATCH_QUIET_HOURS },
-                                onPrivacy = {
-                                    privacyOrigin = Destination.SETTINGS
-                                    destination = Destination.PRIVACY
-                                },
-                                onLicences = { destination = Destination.LICENCES },
-                                onLostWatch = { destination = Destination.LOST_WATCH },
-                                onHealth = { destination = Destination.HEALTH_STEPS },
-                            )
-                            else -> Unit
+                        },
+                    )
+                    Destination.NOTIFICATIONS -> NotificationsScreen(
+                        model.notifications,
+                        header,
+                        // Without the background connection nothing arrives once the app leaves the screen.
+                        foregroundOnly = state.backgroundSupported && state.hasRememberedWatch &&
+                            !(state.backgroundEnabled && state.backgroundAssociated),
+                        onBackgroundSetup = { onBackgroundChange(true) },
+                    )
+                    else -> key(destination) {
+                        val pageKey = if (destination ==
+                            Destination.MODULE
+                        ) {
+                            "MODULE:$selectedActionName"
+                        } else {
+                            destination.name
                         }
-                        if (destination != Destination.DIAGNOSTICS) {
-                            state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        CompanionPage(header, pageKey) {
+                            when (destination) {
+                                Destination.PRIVACY -> PrivacyScreen()
+                                Destination.LICENCES -> LicencesScreen {
+                                    notice = it
+                                    destination = Destination.NOTICE
+                                }
+                                Destination.NOTICE -> NoticeScreen(notice)
+                                Destination.LOST_WATCH -> LostWatchScreen(
+                                    model.lostWatch,
+                                    model.phoneLocation::backgroundPermitted,
+                                )
+                                Destination.HEALTH_STEPS -> HealthStepsScreen(model)
+                                Destination.PROFILES -> ProfilesScreen(model)
+                                Destination.WATCH_DETAIL -> WatchDetailScreen(
+                                    model,
+                                    state,
+                                    watchAddress,
+                                    onReconnect,
+                                    onForgotten = { destination = Destination.SETTINGS },
+                                )
+                                Destination.WATCH_FACE -> faceEditor?.Content()
+                                Destination.CALIBRATION -> CalibrationScreen(model.calibration)
+                                Destination.ALARMS, Destination.GET_MOVING, Destination.ACTIVITY,
+                                Destination.WATCH_QUIET_HOURS,
+                                -> pageEditor?.Content()
+                                Destination.PUSHERS -> {
+                                    LaunchedEffect(Unit) { model.removeUnassignedCopies() }
+                                    PushersScreen(
+                                        state,
+                                        model.modules,
+                                        onAssignment = { button, gesture ->
+                                            state.assignments.firstOrNull {
+                                                it.trigger == ActionTrigger(button, gesture)
+                                            }?.let { openModule(it.action, button, gesture) }
+                                        },
+                                        onModule = { action ->
+                                            // The catalogue is a list of templates: every tap starts a new, empty
+                                            // instance. Configured instances are reached through their pusher.
+                                            model.newModuleInstance(action)?.let { openModule(it, null) }
+                                        },
+                                    )
+                                }
+                                Destination.MODULE -> ModuleScreen(
+                                    module,
+                                    editor,
+                                    draft,
+                                    previous,
+                                    state,
+                                    onChange = { draft = it },
+                                    onOpenMode = { destination = Destination.MODE },
+                                    needsSave = dirty,
+                                    onDuplicate = {
+                                        model.duplicateModule(selectedAction)?.let { openModule(it, null) }
+                                    },
+                                    onTitle = { model.setModuleTitle(selectedAction, it) },
+                                    onTest = { model.testAction(selectedAction) },
+                                    taken = state.assignments.filter { it.action != selectedAction }
+                                        .mapNotNull { assignment ->
+                                            model.modules.firstOrNull { it.action == assignment.action }
+                                                ?.let { assignment.trigger to moduleTitle(it) }
+                                        }.toMap(),
+                                    onRemove = {
+                                        val removed = if (selectedAction.number == 1) {
+                                            model.saveModuleConfiguration(selectedAction, null, previous, draft.enabled)
+                                        } else {
+                                            model.removeModule(selectedAction)
+                                        }
+                                        if (removed) {
+                                            model.setModuleTitle(selectedAction, "")
+                                            selectedActionName = selectedAction.base.name
+                                            editorGeneration++
+                                            destination = Destination.PUSHERS
+                                        }
+                                    },
+                                )
+                                Destination.MODE -> module.Mode()
+                                Destination.BUTTON_TEST -> ButtonTestScreen(model, state)
+                                Destination.DIAGNOSTICS -> WatchConnectionScreen(model, state, onScan, onKnownDevices)
+                                Destination.DIAGNOSTIC_DETAILS -> DiagnosticsScreen(model, state, onShare, onSave)
+                                Destination.SETTINGS -> SettingsScreen(
+                                    model,
+                                    state,
+                                    onBackgroundChange,
+                                    onWatch = {
+                                        watchAddress = it
+                                        destination = Destination.WATCH_DETAIL
+                                    },
+                                    onAddWatch = { destination = Destination.DIAGNOSTICS },
+                                    onDiagnostics = { destination = Destination.DIAGNOSTICS },
+                                    onButtonTest = { destination = Destination.BUTTON_TEST },
+                                    onDiagnosticDetails = { destination = Destination.DIAGNOSTIC_DETAILS },
+                                    onGetMoving = { destination = Destination.GET_MOVING },
+                                    onCalibration = { destination = Destination.CALIBRATION },
+                                    onWatchQuietHours = { destination = Destination.WATCH_QUIET_HOURS },
+                                    onPrivacy = {
+                                        privacyOrigin = Destination.SETTINGS
+                                        destination = Destination.PRIVACY
+                                    },
+                                    onLicences = { destination = Destination.LICENCES },
+                                    onLostWatch = { destination = Destination.LOST_WATCH },
+                                    onProfiles = { destination = Destination.PROFILES },
+                                    onHealth = { destination = Destination.HEALTH_STEPS },
+                                )
+                                else -> Unit
+                            }
                         }
                     }
                 }
@@ -320,3 +436,5 @@ fun KronabyScreen(
         }
     }
 }
+
+private const val MESSAGE_MILLIS = 15_000L

@@ -11,19 +11,23 @@ import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 /** Bound by Android's companion manager, never started as a foreground service. */
 @TargetApi(31)
 class WatchCompanionService : CompanionDeviceService() {
-    private val runtime get() = (application as KronabyApplication).watchRuntime
+    private val runtimes get() = (application as KronabyApplication).runtimes
+
+    /** Presence goes to the slot that owns this watch (slot 0 when none claims it yet). */
+    private fun runtimeFor(address: String) =
+        runtimes.firstOrNull { it.currentAddress.equals(address, ignoreCase = true) } ?: runtimes.first()
 
     override fun onCreate() {
         super.onCreate()
-        runtime.onCompanionBound()
+        runtimes.forEach { it.onCompanionBound() }
     }
 
     override fun onDeviceAppeared(address: String) {
-        runtime.onCompanionPresence(address, PresenceSignal.BLE_APPEARED)
+        runtimeFor(address).onCompanionPresence(address, PresenceSignal.BLE_APPEARED)
     }
 
     override fun onDeviceDisappeared(address: String) {
-        runtime.onCompanionPresence(address, PresenceSignal.BLE_DISAPPEARED)
+        runtimeFor(address).onCompanionPresence(address, PresenceSignal.BLE_DISAPPEARED)
     }
 
     @TargetApi(33)
@@ -46,11 +50,11 @@ class WatchCompanionService : CompanionDeviceService() {
             DevicePresenceEvent.EVENT_BT_DISCONNECTED -> PresenceSignal.BT_DISCONNECTED
             else -> return
         }
-        runtime.onCompanionPresence(address, signal)
+        runtimeFor(address).onCompanionPresence(address, signal)
     }
 
     override fun onDestroy() {
-        runtime.onCompanionUnbound()
+        runtimes.forEach { it.onCompanionUnbound() }
         super.onDestroy()
     }
 }

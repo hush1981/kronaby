@@ -47,7 +47,6 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.android.ui.designsystem.DesignPreference
 import io.github.jonassjoh.kronaby.android.ui.designsystem.NumberStepper
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
-import io.github.jonassjoh.kronaby.android.ui.watch.connectionLabel
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.protocol.BatteryLevel
 import kotlinx.coroutines.launch
@@ -73,24 +72,7 @@ internal fun SettingsScreen(
 ) {
     val recovery by model.backgroundRecovery.state.collectAsStateWithLifecycle()
     PageTitle(stringResource(R.string.section_settings))
-    WatchSlotsSection(model)
-    CompanionSection(stringResource(R.string.saved_watches_title)) {
-        state.savedWatches.forEach { watch ->
-            CompanionRow(
-                savedWatchName(watch),
-                subtitle = savedWatchStatus(watch, state),
-                onClick = { onWatch(watch.address) },
-                trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
-            )
-        }
-        if (state.savedWatches.isEmpty()) {
-            CompanionRow(
-                stringResource(R.string.add_watch),
-                onClick = onAddWatch,
-                trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
-            )
-        }
-    }
+    SavedWatchesSection(model, onWatch, onAddWatch)
     CompanionSection(stringResource(R.string.section_features)) {
         CompanionRow(stringResource(R.string.profiles_title), onClick = onProfiles, trailing = {
             CompanionIcon(CompanionSymbol.CHEVRON)
@@ -231,50 +213,46 @@ private fun AutomationSection() {
     }
 }
 
-/** Several watches at once. Each slot is its own connection with its own buttons and dials. */
+/**
+ * Every saved watch across all watch slots (watches connected at the same time). The check marks the watch the
+ * home screen shows. Empty slots are never listed; "Add watch" fills one, or adds a slot so the new watch connects
+ * alongside the others. A watch is removed with Forget on its detail page.
+ */
 @Composable
-private fun WatchSlotsSection(current: WatchRuntime) {
+private fun SavedWatchesSection(current: WatchRuntime, onWatch: (String) -> Unit, onAddWatch: () -> Unit) {
     val context = LocalContext.current
     val app = context.applicationContext as KronabyApplication
-    fun reopen() {
+    fun show(slot: Int) {
+        app.selectSlot(slot)
         (context as? android.app.Activity)?.recreate()
     }
-    CompanionSection(stringResource(R.string.multi_watch_heading)) {
-        app.runtimes.forEachIndexed { position, runtime ->
+    CompanionSection(stringResource(R.string.saved_watches_title)) {
+        app.runtimes.forEach { runtime ->
             val slotState by runtime.state.collectAsStateWithLifecycle()
-            val name = slotState.savedWatches.firstOrNull { it.address == runtime.currentAddress }?.name
-                ?.takeIf { it.isNotBlank() } ?: stringResource(R.string.multi_watch_slot, position + 1)
-            CompanionRow(
-                name,
-                subtitle = connectionLabel(slotState.connection) +
-                    if (runtime === current) " · " + stringResource(R.string.multi_watch_shown) else "",
-                onClick = {
-                    if (runtime !== current) {
-                        app.selectSlot(runtime.slot)
-                        reopen()
-                    }
-                },
-                trailing = {
-                    if (runtime === current) CompanionIcon(CompanionSymbol.CHECK)
-                    if (app.runtimes.size > 1) {
-                        androidx.compose.material3.IconButton(onClick = {
-                            if (app.removeSlot(runtime.slot)) reopen()
-                        }) { CompanionIcon(CompanionSymbol.CLOSE) }
-                    }
-                },
-            )
-        }
-        if (app.runtimes.size >
-            1
-        ) {
-            Text(stringResource(R.string.multi_watch_remove_hint), style = MaterialTheme.typography.bodySmall)
+            slotState.savedWatches.forEach { watch ->
+                val shown = runtime === current && slotState.selectedWatchAddress == watch.address
+                CompanionRow(
+                    savedWatchName(watch),
+                    subtitle = savedWatchStatus(watch, slotState),
+                    onClick = {
+                        // The page survives the recreation that switches to the watch's slot.
+                        onWatch(watch.address)
+                        if (runtime !== current) show(runtime.slot)
+                    },
+                    trailing = {
+                        if (shown) CompanionIcon(CompanionSymbol.CHECK)
+                        CompanionIcon(CompanionSymbol.CHEVRON)
+                    },
+                )
+            }
         }
         CompanionRow(
-            stringResource(R.string.multi_watch_add),
-            subtitle = stringResource(R.string.multi_watch_add_description),
+            stringResource(R.string.add_watch),
             onClick = {
-                app.addSlot()
-                reopen()
+                // The first watch goes into the original slot; later ones get a slot of their own.
+                val slot = app.runtimes.firstOrNull { it.state.value.savedWatches.isEmpty() }?.slot ?: app.addSlot()
+                onAddWatch()
+                if (slot != current.slot) show(slot)
             },
             trailing = { CompanionIcon(CompanionSymbol.PLUS) },
         )

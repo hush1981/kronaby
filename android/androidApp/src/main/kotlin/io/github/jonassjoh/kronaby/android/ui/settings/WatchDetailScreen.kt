@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.github.jonassjoh.kronaby.android.R
@@ -23,6 +24,7 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
+import io.github.jonassjoh.kronaby.android.ui.designsystem.copyOnLongPress
 import io.github.jonassjoh.kronaby.android.ui.watch.connectionLabel
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.protocol.BatteryLevel
@@ -66,8 +68,14 @@ internal fun WatchDetailScreen(
         CompanionSection(stringResource(R.string.section_watch)) {
             state.compatibility?.information?.let { information ->
                 val unknown = stringResource(R.string.identity_unknown)
-                CompanionRow(stringResource(R.string.identity_model, information.model ?: unknown))
-                CompanionRow(stringResource(R.string.identity_firmware, information.firmware ?: unknown))
+                CompanionRow(
+                    stringResource(R.string.identity_model, information.model ?: unknown),
+                    Modifier.copyOnLongPress(information.model),
+                )
+                CompanionRow(
+                    stringResource(R.string.identity_firmware, information.firmware ?: unknown),
+                    Modifier.copyOnLongPress(information.firmware),
+                )
             }
             BatteryRow(state)
             CompanionRow(stringResource(R.string.disconnect), onClick = model::disconnect)

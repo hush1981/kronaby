@@ -166,6 +166,7 @@
     <string name="identity_unknown">Unbekannt</string>
     <string name="identity_model">Modell: %1$s</string>
     <string name="identity_firmware">Firmware: %1$s</string>
+    <string name="copied">Kopiert</string>
     <string name="identity_type">Hardwaretyp (device_type): %1$s</string>
     <string name="identity_variant">Firmware-Variante (target_id): %1$s</string>
     <string name="identity_reported">Kennungsfelder von der Uhr gemeldet.</string>

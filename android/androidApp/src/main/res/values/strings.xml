@@ -166,6 +166,7 @@
     <string name="identity_unknown">Unknown</string>
     <string name="identity_model">Model: %1$s</string>
     <string name="identity_firmware">Firmware: %1$s</string>
+    <string name="copied">Copied</string>
     <string name="identity_type">Hardware type (device_type): %1$s</string>
     <string name="identity_variant">Firmware variant (target_id): %1$s</string>
     <string name="identity_reported">Identity fields reported by the watch.</string>

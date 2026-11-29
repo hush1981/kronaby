@@ -3,6 +3,9 @@ package io.github.jonassjoh.kronaby.android.ui
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,8 +17,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
@@ -30,6 +35,7 @@ import io.github.jonassjoh.kronaby.android.ui.activity.HealthStepsScreen
 import io.github.jonassjoh.kronaby.android.ui.activity.rememberActivityEditor
 import io.github.jonassjoh.kronaby.android.ui.calibration.CalibrationScreen
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionPage
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionStyle
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionTheme
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.ButtonTestScreen
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.DiagnosticsScreen
@@ -55,6 +61,7 @@ import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
+import kotlinx.coroutines.delay
 
 private const val DISCARD_WINDOW_MILLIS = 3_000L
 
@@ -240,7 +247,35 @@ fun KronabyScreen(
         }
         val moduleTitles by model.moduleTitles.collectAsStateWithLifecycle()
         CompositionLocalProvider(LocalModuleTitles provides moduleTitles) {
-            CompanionShell(saveAction = saveAction) { header ->
+            CompanionShell(saveAction = saveAction) { shellHeader ->
+                // A message stands at the top of whatever page is open and goes once it has been seen: after
+                // a tap, a while on screen, or when the page is left.
+                val message = state.message
+                var messageSeen by remember { mutableStateOf(false) }
+                LaunchedEffect(message) {
+                    messageSeen = false
+                    if (message != null) {
+                        messageSeen = true
+                        delay(MESSAGE_MILLIS)
+                        model.dismissMessage()
+                    }
+                }
+                var messagePage by remember { mutableStateOf(destination) }
+                LaunchedEffect(destination) {
+                    if (messagePage != destination && messageSeen) model.dismissMessage()
+                    messagePage = destination
+                }
+                val header: @Composable () -> Unit = {
+                    shellHeader()
+                    if (message != null) {
+                        Text(
+                            message,
+                            Modifier.fillMaxWidth().clickable(onClick = model::dismissMessage)
+                                .padding(horizontal = CompanionStyle.pageInset, vertical = 12.dp),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
                 when (destination) {
                     Destination.MENU -> MainMenu(
                         header = header,
@@ -394,9 +429,6 @@ fun KronabyScreen(
                                 )
                                 else -> Unit
                             }
-                            if (destination != Destination.DIAGNOSTICS) {
-                                state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                            }
                         }
                     }
                 }
@@ -404,3 +436,5 @@ fun KronabyScreen(
         }
     }
 }
+
+private const val MESSAGE_MILLIS = 15_000L

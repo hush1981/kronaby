@@ -65,7 +65,6 @@ private fun ConnectionStatus(state: LabState) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
 }
 

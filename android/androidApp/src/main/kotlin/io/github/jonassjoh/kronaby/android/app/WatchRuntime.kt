@@ -1731,6 +1731,9 @@ class WatchRuntime(
         }
     }
 
+    /** The message was seen (or its page left); it is not shown again. The log keeps it. */
+    fun dismissMessage() = mutableState.update { if (it.message == null) it else it.copy(message = null) }
+
     private fun report(message: String) {
         mutableState.update { it.copy(message = message) }
         log(message)

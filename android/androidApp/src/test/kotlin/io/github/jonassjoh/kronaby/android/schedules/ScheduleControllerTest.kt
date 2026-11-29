@@ -13,6 +13,7 @@ import io.github.jonassjoh.kronaby.core.schedules.WeeklyAlarm
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -295,5 +296,29 @@ class ScheduleControllerTest {
         assertEquals(R.string.schedule_invalid_storage, f.controller.state.value.message)
         advanceUntilIdle()
         assertTrue(f.watch.packets.isEmpty())
+    }
+
+    @Test
+    fun mirroredAlarmIsNotRewrittenWhileTheWatchIsRingingIt() = runTest {
+        // Sunday 2026-11-29: Android names the 07:40 alarm at the moment the 07:30 one goes off.
+        var now = java.time.LocalDateTime.of(2026, 11, 29, 6, 0)
+        var next: java.time.LocalDateTime? = java.time.LocalDateTime.of(2026, 11, 29, 7, 30)
+        val watch = Watch()
+        val controller = ScheduleController(this, { true }, {}, nextPhoneAlarm = { next }, now = { now })
+        controller.load(Preferences(), "watch")
+        controller.bind(watch)
+        controller.ready()
+        controller.setMirrorPhoneAlarm(true)
+        advanceUntilIdle()
+        val written = watch.packets.size
+        assertTrue(written > 0)
+
+        now = java.time.LocalDateTime.of(2026, 11, 29, 7, 30)
+        next = java.time.LocalDateTime.of(2026, 11, 29, 7, 40)
+        controller.phoneAlarmChanged()
+        advanceTimeBy(100_000)
+        assertEquals(written, watch.packets.size)
+        advanceUntilIdle()
+        assertEquals(written + 1, watch.packets.size)
     }
 }

@@ -69,7 +69,7 @@ place, checked every 5 minutes), and a home-screen **cheat-sheet widget**.
 ## Watch schedules
 
 - Quiet hours can follow the phone's Do Not Disturb (00:00–23:59 while DND is on), which also covers Android's Bedtime mode.
-- The phone's next alarm can be copied into watch alarm 8; stopping or snoozing a watch alarm can stop or snooze the
+- The phone's next alarm can be copied into watch alarm 8 (not rewritten while the watch is ringing that copy); stopping or snoozing a watch alarm can stop or snooze the
   phone's ringing alarm (`alarm` events 4 / 3).
 - Step goal 500–30,000 in steps of 500.
 

@@ -25,6 +25,7 @@ import io.github.jonassjoh.kronaby.android.ui.actions.ModuleDraft
 import io.github.jonassjoh.kronaby.android.ui.actions.ModuleDraftSaver
 import io.github.jonassjoh.kronaby.android.ui.actions.ModuleScreen
 import io.github.jonassjoh.kronaby.android.ui.actions.PushersScreen
+import io.github.jonassjoh.kronaby.android.ui.actions.moduleTitle
 import io.github.jonassjoh.kronaby.android.ui.activity.HealthStepsScreen
 import io.github.jonassjoh.kronaby.android.ui.activity.rememberActivityEditor
 import io.github.jonassjoh.kronaby.android.ui.calibration.CalibrationScreen
@@ -344,6 +345,11 @@ fun KronabyScreen(
                                     },
                                     onTitle = { model.setModuleTitle(selectedAction, it) },
                                     onTest = { model.testAction(selectedAction) },
+                                    taken = state.assignments.filter { it.action != selectedAction }
+                                        .mapNotNull { assignment ->
+                                            model.modules.firstOrNull { it.action == assignment.action }
+                                                ?.let { assignment.trigger to moduleTitle(it) }
+                                        }.toMap(),
                                     onRemove = {
                                         val removed = if (selectedAction.number == 1) {
                                             model.saveModuleConfiguration(selectedAction, null, previous, draft.enabled)

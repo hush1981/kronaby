@@ -45,6 +45,7 @@ class ScheduleController(
     private val failed: (WatchCommandClient) -> Unit,
     private val phoneDnd: () -> Boolean = { false },
     private val nextPhoneAlarm: () -> java.time.LocalDateTime? = { null },
+    private val now: () -> java.time.LocalDateTime = { java.time.LocalDateTime.now() },
 ) {
     private var alarmMirrorJob: Job? = null
     private var mirrorJob: Job? = null
@@ -128,14 +129,33 @@ class ScheduleController(
         }
         val wanted = (others + listOfNotNull(mirrored)).sortedBy { it.id }
         if (wanted == state.value.alarms) return
+        val wait = ringingMillis(next)
         alarmMirrorJob?.cancel()
         alarmMirrorJob = scope.launch {
+            delay(wait)
             repeat(MIRROR_ATTEMPTS) {
                 if (!state.value.canSetAlarms) return@launch
                 if (saveAlarms(wanted)) return@launch
                 delay(MIRROR_RETRY_MILLIS)
             }
         }
+    }
+
+    /**
+     * Android reports a new next alarm at the very moment the current one goes off, which is when the watch starts
+     * the copy of it. Writing the alarm list then replaces the alarm the watch is ringing, so the write waits until
+     * the watch has finished (it gives up after about 105 s), but never past the next alarm.
+     */
+    private fun ringingMillis(next: java.time.LocalDateTime?): Long {
+        val current = state.value.alarms.firstOrNull { it.id == MIRROR_ALARM_ID && it.enabled } ?: return 0
+        val time = now()
+        if (current.weekdayMask and (1 shl time.dayOfWeek.value) == 0) return 0
+        val started = time.toLocalDate().atStartOfDay().plusMinutes(current.minuteOfDay.toLong())
+        val until = started.plusSeconds(RING_SECONDS)
+        // The watch's clock may be a little ahead of the phone's.
+        if (time.isBefore(started.minusSeconds(RING_LEAD_SECONDS)) || !time.isBefore(until)) return 0
+        val latest = next?.minusSeconds(RING_LEAD_SECONDS)?.takeIf { it.isBefore(until) } ?: until
+        return java.time.Duration.between(time, latest).toMillis().coerceAtLeast(0)
     }
 
     /**
@@ -299,5 +319,7 @@ class ScheduleController(
         const val MIRROR_ALARM_ID = WeeklyAlarm.MAX_ALARMS
         const val MIRROR_ATTEMPTS = 10
         const val MIRROR_RETRY_MILLIS = 1500L
+        const val RING_SECONDS = 150L
+        const val RING_LEAD_SECONDS = 30L
     }
 }

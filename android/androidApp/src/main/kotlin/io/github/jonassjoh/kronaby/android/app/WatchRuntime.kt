@@ -607,17 +607,26 @@ class WatchRuntime(
     /** A fresh, unconfigured instance of an action type with no title (the catalogue is a list of templates). */
     fun newModuleInstance(action: WatchAction): WatchAction? {
         removeUnassignedCopies()
-        return duplicateModule(action.base)?.also { setModuleTitle(it, "") }
+        return duplicateModule(action.base)?.also {
+            setModuleTitle(it, "")
+            unsavedInstances += it
+        }
     }
 
-    /** Copies that never got (or lost) a pusher are not reachable any more, so they are dropped. */
+    // Instances started from the catalogue in this run and never saved. Only these are dropped when they have no
+    // pusher; a saved copy keeps its settings and is listed on the Pushers page until it is assigned again.
+    private val unsavedInstances = mutableSetOf<WatchAction>()
+
+    /** Drops catalogue instances that were opened but never saved and have no pusher. */
     fun removeUnassignedCopies() {
         // Actions used by any profile stay, even when the active buttons do not use them.
         val assigned = (state.value.assignments + profiles.value.flatMap { it.assignments }).map { it.action }.toSet() +
             modules.flatMap { it.references }
-        modules.filter { it.action.number > 1 && it.action !in assigned }.forEach {
-            removeModule(it.action)
-            setModuleTitle(it.action, "")
+        modules.filter { it.action.number > 1 && it.action !in assigned && it.action in unsavedInstances }.forEach {
+            if (removeModule(it.action)) {
+                setModuleTitle(it.action, "")
+                unsavedInstances -= it.action
+            }
         }
     }
 
@@ -1388,6 +1397,7 @@ class WatchRuntime(
         val enablement = state.value.moduleEnablement.withEnabled(action, enabled)
         store.saveModuleConfiguration(assignments, enablement, configuration, action)
         mutableState.update { it.copy(assignments = assignments, moduleEnablement = enablement, message = null) }
+        unsavedInstances -= action
         if (!enabled) module.deactivate()
         return true
     }

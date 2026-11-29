@@ -143,7 +143,8 @@ internal fun ModuleScreen(
             onClick = onTest,
         )
     }
-    if (previous != null) {
+    // A copy without a pusher (listed under "Not on a pusher") can be removed too.
+    if (previous != null || action.number > 1) {
         CompanionRow(stringResource(R.string.module_remove), enabled = enabled, onClick = onRemove)
     }
 }

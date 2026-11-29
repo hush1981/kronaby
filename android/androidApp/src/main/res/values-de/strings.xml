@@ -15,6 +15,7 @@
     <string name="quiet_call_try">Klingelnden Anruf jetzt stumm schalten</string>
     <string name="quiet_call_release">Anruftöne wiederherstellen</string>
     <string name="quiet_call_release_failed">Anruftöne konnten nicht wiederhergestellt werden. Erneut versuchen oder Benachrichtigungszugriff ausschalten.</string>
+    <string name="modules_unassigned">Keinem Drücker zugewiesen</string>
     <string name="modules_copied">Kopierte Aktionen</string>
     <string name="module_invalid_settings">Vor dem Speichern die Einstellungen der Aktion prüfen.</string>
     <string name="module_duplicate">Aktion duplizieren</string>

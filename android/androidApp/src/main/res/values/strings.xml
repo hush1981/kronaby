@@ -15,6 +15,7 @@
     <string name="quiet_call_try">Quiet ringing calls now</string>
     <string name="quiet_call_release">Restore call sounds</string>
     <string name="quiet_call_release_failed">Could not restore call sounds. Try again, or turn off notification access.</string>
+    <string name="modules_unassigned">Not on a pusher</string>
     <string name="modules_copied">Copied actions</string>
     <string name="module_invalid_settings">Check the action settings before saving.</string>
     <string name="module_duplicate">Duplicate action</string>

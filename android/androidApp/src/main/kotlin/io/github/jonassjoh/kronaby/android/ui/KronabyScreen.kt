@@ -364,6 +364,7 @@ fun KronabyScreen(
                                             // instance. Configured instances are reached through their pusher.
                                             model.newModuleInstance(action)?.let { openModule(it, null) }
                                         },
+                                        onCopy = { action -> openModule(action, null) },
                                     )
                                 }
                                 Destination.MODULE -> ModuleScreen(

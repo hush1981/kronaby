@@ -52,6 +52,7 @@ internal fun PushersScreen(
     modules: List<WatchModule>,
     onAssignment: (WatchButton, WatchGesture) -> Unit,
     onModule: (WatchAction) -> Unit,
+    onCopy: (WatchAction) -> Unit = {},
 ) {
     val catalogue = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
@@ -99,6 +100,20 @@ internal fun PushersScreen(
         }
     }
     ActionCatalogue(onModule, state, modules, Modifier.bringIntoViewRequester(catalogue))
+    // Saved copies without a pusher (removed from one, replaced, or from an older version) keep their settings.
+    val assigned = state.assignments.map { it.action }.toSet()
+    val loose = modules.filter { it.action.number > 1 && it.action !in assigned }
+    if (loose.isNotEmpty()) {
+        CompanionSection(stringResource(R.string.modules_unassigned)) {
+            loose.forEach { module ->
+                CompanionRow(
+                    moduleTitle(module),
+                    onClick = { onCopy(module.action) },
+                    trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
+                )
+            }
+        }
+    }
     if (!state.hasSelectedWatch) {
         Text(
             stringResource(R.string.select_watch_to_assign),

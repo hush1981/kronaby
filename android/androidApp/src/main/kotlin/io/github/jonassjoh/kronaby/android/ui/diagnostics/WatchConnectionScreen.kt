@@ -25,6 +25,7 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
+import io.github.jonassjoh.kronaby.android.ui.designsystem.copyOnLongPress
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 
 /** Connect a watch. Technical details live on the Diagnostics page under Settings → Tools. */
@@ -74,6 +75,7 @@ private fun ConnectedWatch(state: LabState, model: WatchRuntime) {
     CompanionSection(stringResource(R.string.section_watch)) {
         CompanionRow(
             information?.model ?: stringResource(R.string.watch_generic),
+            Modifier.copyOnLongPress(listOfNotNull(information?.model, information?.firmware).joinToString(" ")),
             subtitle = information?.firmware?.let { stringResource(R.string.identity_firmware, it) },
         )
         CompanionRow(

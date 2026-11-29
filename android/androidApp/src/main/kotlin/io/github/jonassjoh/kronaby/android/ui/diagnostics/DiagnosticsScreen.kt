@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -16,6 +17,7 @@ import io.github.jonassjoh.kronaby.android.app.WatchRuntime
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
+import io.github.jonassjoh.kronaby.android.ui.designsystem.copyOnLongPress
 import io.github.jonassjoh.kronaby.core.compatibility.CompatibilityReport
 import io.github.jonassjoh.kronaby.core.compatibility.DiagnosticFeature
 import io.github.jonassjoh.kronaby.core.compatibility.IdentificationStatus
@@ -72,8 +74,14 @@ internal fun DiagnosticsScreen(model: WatchRuntime, state: LabState, onShare: ()
 private fun CompatibilitySummary(report: CompatibilityReport) {
     val unknown = stringResource(R.string.identity_unknown)
     Text(stringResource(R.string.compatibility_title), style = MaterialTheme.typography.titleMedium)
-    Text(stringResource(R.string.identity_model, report.information.model ?: unknown))
-    Text(stringResource(R.string.identity_firmware, report.information.firmware ?: unknown))
+    Text(
+        stringResource(R.string.identity_model, report.information.model ?: unknown),
+        Modifier.copyOnLongPress(report.information.model),
+    )
+    Text(
+        stringResource(R.string.identity_firmware, report.information.firmware ?: unknown),
+        Modifier.copyOnLongPress(report.information.firmware),
+    )
     Text(stringResource(R.string.identity_type, report.identification.deviceType?.toString() ?: unknown))
     Text(stringResource(R.string.identity_variant, report.identification.firmwareVariant?.toString() ?: unknown))
 

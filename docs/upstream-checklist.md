@@ -107,3 +107,9 @@ Einzelheiten zu jedem Punkt stehen in [features/fork.md](features/fork.md).
 - [x] Scrollposition je Seite bleibt erhalten
 - [ ] Standort nach Verbindungsverlust auch im Hintergrund
 - [ ] Health Connect öffnet unter Android 17 ohne Absturz
+
+## Von Jonas übernommen (0.7.14)
+
+- [ ] Gespeicherte Aktion ohne Drücker bleibt erhalten und steht unter „Keinem Drücker zugewiesen"
+- [ ] Eine Liste aller gespeicherten Uhren über alle Uhr-Plätze, Haken an der angezeigten Uhr
+- [ ] Uhr-Vorschau: ein einzelnes Subdial sitzt mittig Richtung 6 Uhr

@@ -464,7 +464,8 @@ class WatchRuntime(
                 phoneAlerts.settings.map { it.phoneOutOfRange }.distinctUntilChanged().drop(1).collect {
                     val target = session
                     if (target != null && state.value.connection == SessionState.READY) {
-                        runCatching { writeAlertAssign(target) }
+                        // The user changed it, so it is written even when it is being switched off.
+                        runCatching { writeAlertAssign(target, force = true) }
                             .onFailure { log("Alert slots not written: ${it.message}") }
                     }
                 }
@@ -1285,15 +1286,22 @@ class WatchRuntime(
         if (state.value.connection == SessionState.READY) perform { writeVibratorConfig(target) }
     }
 
-    /** Written only after the user chose a strength, so the official app's setting is never overwritten unasked. */
-
-    /** Fork: the watch's own alerts get their vibration slots on every connection; see [WatchProtocol.alertAssign]. */
-    private suspend fun writeAlertAssign(target: WatchSession) {
+    /**
+     * The watch's own alerts get their vibration slots ([WatchProtocol.alertAssign]) on every connection, but only
+     * while this app manages alarms, get moving or the step goal, or the phone-out-of-range alert is on. Otherwise
+     * the official app's assignment is left alone.
+     */
+    private suspend fun writeAlertAssign(target: WatchSession, force: Boolean = false) {
         if (!target.hasCommand(WatchCommand.ALERT_ASSIGN)) return
         val outOfRange = phoneAlerts.settings.value.phoneOutOfRange && target.disconnectAlertSupported
+        val schedule = schedules.state.value
+        val managesAlerts = schedule.manages(ManagedSchedule.ALARMS) || schedule.manages(ManagedSchedule.REMINDER) ||
+            activity.state.value.managed
+        if (!force && !outOfRange && !managesAlerts) return
         target.send(WatchCommand.ALERT_ASSIGN) { WatchProtocol.alertAssign(it, outOfRange) }
     }
 
+    /** Written only after the user chose a strength, so the official app's setting is never overwritten unasked. */
     private suspend fun writeVibratorConfig(target: WatchSession) {
         if (!vibrationPreferences.getBoolean("configured", false)) return
         if (!target.hasCommand(WatchCommand.VIBRATOR_CONFIG)) return

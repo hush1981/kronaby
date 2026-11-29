@@ -381,6 +381,11 @@ private fun PhoneAlertsSection(model: WatchRuntime) {
             model.phoneAlerts.configure(alerts.copy(leftBehind = it))
         }
         CompanionSwitchRow(
+            stringResource(R.string.alerts_phone_out_of_range),
+            stringResource(R.string.alerts_phone_out_of_range_description),
+            alerts.phoneOutOfRange,
+        ) { model.phoneAlerts.configure(alerts.copy(phoneOutOfRange = it)) }
+        CompanionSwitchRow(
             stringResource(R.string.alerts_low_battery),
             stringResource(R.string.alerts_low_battery_description),
             alerts.lowBattery,

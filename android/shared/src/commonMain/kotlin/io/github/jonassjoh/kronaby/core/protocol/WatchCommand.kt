@@ -26,4 +26,5 @@ enum class WatchCommand(val wireName: String) {
     VIBRATOR_CONFIG("vibrator_config"),
     TRIGGERS("triggers"),
     ONBOARDING_DONE("onboarding_done"),
+    ALERT_ASSIGN("alert_assign"),
 }

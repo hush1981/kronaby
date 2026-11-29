@@ -116,6 +116,22 @@ object WatchProtocol {
         return packet(commandId, pattern)
     }
 
+    /**
+     * Which of the watch's three vibration slots its own alerts use (victorcrimea/kronaby, alert_assign). A
+     * type without a slot stays silent, and nothing sets them on a watch that never met the official app. Slot 1
+     * (one buzz): get moving. Slot 2 (two): step goal, and the phone out of range when [phoneOutOfRange]. Slot 3
+     * (three): alarm.
+     */
+    fun alertAssign(commandId: Int, phoneOutOfRange: Boolean): ByteArray = packet(
+        commandId,
+        listOf(ALERT_STILLNESS, ALERT_STEP_GOAL or (if (phoneOutOfRange) ALERT_DISCONNECT else 0), ALERT_ALARM),
+    )
+
+    private const val ALERT_ALARM = 0x01
+    private const val ALERT_STILLNESS = 0x02
+    private const val ALERT_STEP_GOAL = 0x04
+    private const val ALERT_DISCONNECT = 0x10
+
     /** A user-defined on/off pattern in milliseconds (odd length, first entry on). */
     fun customVibration(commandId: Int, pattern: List<Int>): ByteArray {
         require(VibrationPattern.valid(pattern))

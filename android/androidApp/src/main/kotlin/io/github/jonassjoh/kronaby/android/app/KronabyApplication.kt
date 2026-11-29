@@ -22,8 +22,7 @@ class KronabyApplication : Application() {
         if (stored != null) {
             return stored.split(',').mapNotNull { it.trim().toIntOrNull() }.distinct().ifEmpty { listOf(0) }
         }
-        // Upgrade from 0.6.0, which stored only a count of consecutive slots.
-        return (0 until slotPreferences.getInt(LEGACY_COUNT, 1).coerceAtLeast(1)).toList()
+        return listOf(0)
     }
 
     private fun persist() {
@@ -88,7 +87,6 @@ class KronabyApplication : Application() {
     companion object {
         private const val MAX_CRASH_CHARS = 8_000
         private const val IDS = "ids"
-        private const val LEGACY_COUNT = "count"
         private const val SELECTED = "selected"
 
         fun crashFile(application: Application): File = application.filesDir.resolve("last-crash.txt")

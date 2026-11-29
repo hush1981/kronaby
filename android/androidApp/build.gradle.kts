@@ -23,11 +23,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "io.github.jonassjoh.kronaby"
+        applicationId = "de.paul42.kronaby"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.4.0"
+        versionCode = 45
+        versionName = "0.7.16"
     }
 
     signingConfigs {

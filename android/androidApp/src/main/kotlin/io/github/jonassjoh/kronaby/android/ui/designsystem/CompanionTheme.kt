@@ -115,9 +115,10 @@ private val AmoledColors = monochrome(Color.Black, Color.White, Color(0xFF3A3A3A
 private val WhiteColors = monochrome(Color.White, Color.Black, Color(0xFFD0D0D0), Color(0xFFEDEDED))
 
 internal enum class AppDesign(val key: String, val dark: Boolean, val colors: ColorScheme) {
+    AMOLED("amoled", true, AmoledColors),
+
     // Follows the system light/dark setting.
     ORIGINAL("original", false, OriginalColors),
-    AMOLED("amoled", true, AmoledColors),
     WHITE("white", false, WhiteColors),
     ;
 
@@ -126,19 +127,19 @@ internal enum class AppDesign(val key: String, val dark: Boolean, val colors: Co
     fun colors(systemDark: Boolean): ColorScheme = if (this == ORIGINAL && systemDark) OriginalDarkColors else colors
 }
 
-/** The chosen design, persisted per install. Original is the default. */
+/** The chosen design, persisted per install. AMOLED is the default. */
 internal object DesignPreference {
     private const val FILE = "appearance"
     private const val KEY = "design"
     private var loaded = false
-    var current by mutableStateOf(AppDesign.ORIGINAL)
+    var current by mutableStateOf(AppDesign.AMOLED)
         private set
 
     fun load(context: Context) {
         if (loaded) return
         loaded = true
         val stored = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(KEY, null)
-        current = AppDesign.entries.firstOrNull { it.key == stored } ?: AppDesign.ORIGINAL
+        current = AppDesign.entries.firstOrNull { it.key == stored } ?: AppDesign.AMOLED
     }
 
     fun set(context: Context, design: AppDesign) {

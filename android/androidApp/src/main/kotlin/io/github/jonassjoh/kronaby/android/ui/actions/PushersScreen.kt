@@ -47,7 +47,7 @@ import kotlinx.coroutines.launch
 internal object PushersView {
     private const val FILE = "appearance"
     private const val KEY = "pushers_grid"
-    private const val DEFAULT = false
+    private const val DEFAULT = true
 
     fun grid(context: Context): Boolean =
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(KEY, DEFAULT)

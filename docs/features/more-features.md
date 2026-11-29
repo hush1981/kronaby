@@ -20,7 +20,9 @@ button events and basic writes are. Settings live per watch unless noted.
 ## Actions
 
 The catalogue is a list of templates: each tap creates a fresh instance; instances live only on a pusher and get
-an optional title. Unassigned copies are removed when the Pushers page opens (unless a profile or macro uses them).
+an optional title. A saved instance without a pusher keeps its settings and is listed under **Not on a pusher** on the
+Pushers page, where it can be opened, reassigned or removed. Only instances opened from the catalogue and never saved
+are dropped.
 
 | Action | Notes |
 |---|---|
@@ -37,8 +39,8 @@ an optional title. Unassigned copies are removed when the Pushers page opens (un
 | Tasker / intent | See [automation](automation.md). |
 | Home Assistant | Calls a service (`domain.service`, entity, optional JSON) with the long-lived token from Settings → Home Assistant; entities can be searched. |
 
-Also: the pusher and gesture lists of an action show what is still free (free gestures per pusher, and for each gesture "Free" or the action that has it), **Test now** per action, a grid of all gestures (the standard view of the Pushers page; switching to the
-list is remembered), **button profiles** (saved layouts, switched by hand or automatically by weekday/time and
+Also: the pusher and gesture lists of an action show what is still free (free gestures per pusher, and for each gesture "Free" or the action that has it), **Test now** per action, a grid of all gestures (the standard view of the Pushers page; the list per button is chosen under
+Settings → Design), **button profiles** (saved layouts, switched by hand or automatically by weekday/time and
 place, checked every 5 minutes), and a home-screen **cheat-sheet widget**.
 
 ## Watch face
@@ -77,7 +79,7 @@ place, checked every 5 minutes), and a home-screen **cheat-sheet widget**.
 
 - Watch left behind: alarm notification when Bluetooth reports a link loss and the watch is still away after 2 minutes (never after app-side disconnects). The phone is kept awake for those 2 minutes, so the alarm is not late when it sleeps.
 - Phone out of range: the watch itself vibrates twice when it loses the phone (`alert_assign` bit `0x10`, only with `cap` field 27). It cannot tell range loss from any other end of the connection.
-- The watch's own alerts get their vibration slots on every connection (`alert_assign`: get moving one buzz, step goal two, alarm three). Without a slot they stay silent, and nothing else sets them on a watch that never met the official app.
+- The watch's own alerts get their vibration slots on every connection while this app manages alarms (or mirrors the phone's next alarm), get moving or the step goal, or the phone-out-of-range alert is on (`alert_assign`: get moving one buzz, step goal two, alarm three). Without a slot they stay silent, and nothing else sets them on a watch that never met the official app.
 - Low phone battery: three pulses at the threshold while not charging. Android's battery reports are followed only while this alert is on.
 - Hourly chime: one pulse on the watch every full hour; silent in watch quiet hours and phone DND. With Android's "Alarms & reminders" consent (`SCHEDULE_EXACT_ALARM`, offered under the switch) an exact alarm wakes the phone on the hour (`ChimeAlarm`, armed again after a restart or update). Without it an in-app timer is used, which stands still while the phone sleeps; a chime more than 2 minutes late is skipped. The log says whether a chime was sent or why not.
 

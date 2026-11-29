@@ -10,6 +10,8 @@ permissions:
 
 jobs:
   release:
+    # Fork: releases come from fork-release.yml on the self-hosted runner.
+    if: github.repository == 'jonassjoh/kronaby'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

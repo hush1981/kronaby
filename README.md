@@ -4,7 +4,7 @@ Open-source Android app for Kronaby watches. Talks to the watch directly over Bl
 
 Not affiliated with Kronaby.
 
-**Download:** APK under [Releases](https://github.com/jonassjoh/kronaby/releases/latest). Allow installing from unknown sources on the phone.
+**Download:** APK under [Releases](https://github.com/hush1981/kronaby/releases/latest) of this fork (upstream: [jonassjoh/kronaby](https://github.com/jonassjoh/kronaby/releases/latest)). Allow installing from unknown sources on the phone.
 
 ## Notes
 
@@ -60,6 +60,8 @@ cd android
 ```
 
 Release builds are signed if `android/keystore.properties` exists (see `keystore.properties.example`).
+
+In this fork, every push to `main` builds and tests the signed APK on a self-hosted runner and publishes a GitHub release when `versionName` is new (`.github/workflows/fork-release.yml`).
 
 ## Layout
 

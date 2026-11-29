@@ -52,7 +52,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/AppTheme">
         <receiver android:name=".bluetooth.BackgroundRestoreReceiver"
             android:enabled="@bool/companion_presence_supported"
             android:exported="false">
@@ -65,10 +65,10 @@
         <receiver android:name=".automation.AutomationReceiver"
             android:exported="true">
             <intent-filter>
-                <action android:name="io.github.jonassjoh.kronaby.VIBRATE" />
-                <action android:name="io.github.jonassjoh.kronaby.WATCH_DND" />
-                <action android:name="io.github.jonassjoh.kronaby.SHOW" />
-                <action android:name="io.github.jonassjoh.kronaby.ALARM" />
+                <action android:name="de.paul42.kronaby.VIBRATE" />
+                <action android:name="de.paul42.kronaby.WATCH_DND" />
+                <action android:name="de.paul42.kronaby.SHOW" />
+                <action android:name="de.paul42.kronaby.ALARM" />
             </intent-filter>
         </receiver>
         <service android:name=".tile.WatchTileService"

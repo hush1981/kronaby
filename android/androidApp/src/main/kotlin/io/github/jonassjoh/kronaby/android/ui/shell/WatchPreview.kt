@@ -74,12 +74,17 @@ internal fun WatchPreview(face: DialState, title: String, status: String) {
                     if (long) 2f else 1f,
                 )
             }
-            // Subdials: face 1 right, face 2 left (Apex print), slightly below the centre.
+            // Two subdials: face 1 right, face 2 left (Apex print), slightly below the centre. A single subdial sits
+            // centred towards 6 o'clock.
             val subRadius = radius * 0.24f
-            val subCenters = listOf(
-                Offset(center.x + radius * 0.4f, center.y + radius * 0.18f),
-                Offset(center.x - radius * 0.4f, center.y + radius * 0.18f),
-            )
+            val subCenters = if (faces == 2) {
+                listOf(Offset(center.x, center.y + radius * 0.45f))
+            } else {
+                listOf(
+                    Offset(center.x + radius * 0.4f, center.y + radius * 0.18f),
+                    Offset(center.x - radius * 0.4f, center.y + radius * 0.18f),
+                )
+            }
             for (index in 1 until faces.coerceAtMost(DEFAULT_FACES)) {
                 val c = subCenters[index - 1]
                 drawCircle(faint, subRadius, c, style = Stroke(1.dp.toPx()))

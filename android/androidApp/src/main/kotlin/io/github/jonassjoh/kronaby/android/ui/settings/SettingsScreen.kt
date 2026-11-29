@@ -38,6 +38,7 @@ import io.github.jonassjoh.kronaby.android.app.WatchRuntime
 import io.github.jonassjoh.kronaby.android.automation.AutomationPreferences
 import io.github.jonassjoh.kronaby.android.persistence.SettingsBackup
 import io.github.jonassjoh.kronaby.android.presentation.PresentationRemote
+import io.github.jonassjoh.kronaby.android.ui.actions.PushersView
 import io.github.jonassjoh.kronaby.android.ui.designsystem.AppDesign
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
@@ -470,6 +471,15 @@ private fun DesignSection() {
                 onClick = { DesignPreference.set(context, design) },
                 trailing = { if (design == current) CompanionIcon(CompanionSymbol.CHECK) },
             )
+        }
+        var grid by remember { mutableStateOf(PushersView.grid(context)) }
+        CompanionSwitchRow(
+            stringResource(R.string.gesture_grid),
+            stringResource(R.string.gesture_grid_description),
+            grid,
+        ) {
+            grid = it
+            PushersView.set(context, it)
         }
     }
 }

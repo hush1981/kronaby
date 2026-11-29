@@ -43,8 +43,19 @@ import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
 import kotlinx.coroutines.launch
 
 // The design choice lives in the same file ("appearance").
-private const val VIEW_PREFERENCES = "appearance"
-private const val GRID_KEY = "pushers_grid"
+/** How the Pushers page shows the gestures: all three buttons in one grid, or one list per button. */
+internal object PushersView {
+    private const val FILE = "appearance"
+    private const val KEY = "pushers_grid"
+    private const val DEFAULT = true
+
+    fun grid(context: Context): Boolean =
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(KEY, DEFAULT)
+
+    fun set(context: Context, grid: Boolean) {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean(KEY, grid) }
+    }
+}
 
 @Composable
 internal fun PushersScreen(
@@ -57,15 +68,9 @@ internal fun PushersScreen(
     val catalogue = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
     PageTitle(stringResource(R.string.menu_pushers))
-    // Fork: the grid is the standard view; switching to the list is remembered.
-    val preferences = LocalContext.current.let { context ->
-        remember(context) { context.getSharedPreferences(VIEW_PREFERENCES, Context.MODE_PRIVATE) }
-    }
-    var grid by remember { mutableStateOf(preferences.getBoolean(GRID_KEY, true)) }
-    CompanionSwitchRow(stringResource(R.string.gesture_grid), stringResource(R.string.gesture_grid_description), grid) {
-        grid = it
-        preferences.edit { putBoolean(GRID_KEY, it) }
-    }
+    // Chosen under Settings → Design.
+    val context = LocalContext.current
+    val grid = remember(context) { PushersView.grid(context) }
     if (grid) GestureGrid(state, modules, onAssignment)
     if (!grid) {
         WatchButton.entries.forEach { button ->

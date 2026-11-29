@@ -39,8 +39,8 @@ are dropped.
 | Tasker / intent | See [automation](automation.md). |
 | Home Assistant | Calls a service (`domain.service`, entity, optional JSON) with the long-lived token from Settings → Home Assistant; entities can be searched. |
 
-Also: the pusher and gesture lists of an action show what is still free (free gestures per pusher, and for each gesture "Free" or the action that has it), **Test now** per action, a grid of all gestures (the standard view of the Pushers page; switching to the
-list is remembered), **button profiles** (saved layouts, switched by hand or automatically by weekday/time and
+Also: the pusher and gesture lists of an action show what is still free (free gestures per pusher, and for each gesture "Free" or the action that has it), **Test now** per action, a grid of all gestures (the standard view of the Pushers page; the list per button is chosen under
+Settings → Design), **button profiles** (saved layouts, switched by hand or automatically by weekday/time and
 place, checked every 5 minutes), and a home-screen **cheat-sheet widget**.
 
 ## Watch face

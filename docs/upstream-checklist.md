@@ -56,7 +56,7 @@ Einzelheiten zu jedem Punkt stehen in [features/fork.md](features/fork.md).
 - [ ] Auswahl von Drücker und Geste zeigt, was frei und was belegt ist
 - [ ] Titel für Aktionen, „Vom Drücker entfernen"
 - [ ] Katalog als Vorlagen (jeder Tipp erzeugt eine neue Instanz)
-- [ ] Raster aller Gesten als Standardansicht, Wechsel zur Liste wird gemerkt
+- [ ] Raster aller Gesten als Standardansicht; Schalter für die Liste unter Einstellungen → Design
 - [ ] Drücker-Profile: von Hand wechseln
 - [ ] Drücker-Profile: automatisch nach Wochentag/Uhrzeit und Ort
 - [ ] Spickzettel-Widget auf dem Startbildschirm

@@ -56,11 +56,11 @@ internal fun PushersScreen(
     val catalogue = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
     PageTitle(stringResource(R.string.menu_pushers))
-    // The grid is the standard view; switching to the list is remembered.
+    // The list is the standard view; switching to the grid is remembered.
     val preferences = LocalContext.current.let { context ->
         remember(context) { context.getSharedPreferences(VIEW_PREFERENCES, Context.MODE_PRIVATE) }
     }
-    var grid by remember { mutableStateOf(preferences.getBoolean(GRID_KEY, true)) }
+    var grid by remember { mutableStateOf(preferences.getBoolean(GRID_KEY, false)) }
     CompanionSwitchRow(stringResource(R.string.gesture_grid), stringResource(R.string.gesture_grid_description), grid) {
         grid = it
         preferences.edit { putBoolean(GRID_KEY, it) }

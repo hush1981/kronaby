@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.github.jonassjoh.kronaby.android.R
+import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
 import io.github.jonassjoh.kronaby.android.persistence.SavedWatch
@@ -103,7 +104,14 @@ internal fun WatchDetailScreen(
     LaunchedEffect(forgetPending, idle) {
         if (forgetPending && idle) {
             forgetPending = false
-            if (model.forgetSavedWatch(watch.address)) onForgotten()
+            if (model.forgetSavedWatch(watch.address)) {
+                onForgotten()
+                // A slot without saved watches is not listed any more; drop it so the list and slots stay in step.
+                val app = context.applicationContext as KronabyApplication
+                if (model.state.value.savedWatches.isEmpty() && app.removeSlot(model.slot)) {
+                    (context as? android.app.Activity)?.recreate()
+                }
+            }
         }
     }
 

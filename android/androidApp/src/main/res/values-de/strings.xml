@@ -656,12 +656,7 @@
     <string name="presentation_connect">Gekoppelten Laptop verbinden</string>
     <string name="presentation_connect_failed">Verbindung fehlgeschlagen. Laptop zuerst mit dem Handy koppeln.</string>
     <string name="presentation_not_connected">Die Präsentations-Fernbedienung ist mit keinem Laptop verbunden.</string>
-    <string name="multi_watch_heading">Uhren an diesem Handy</string>
     <string name="multi_watch_slot">Uhr %1$d</string>
-    <string name="multi_watch_shown">angezeigt</string>
-    <string name="multi_watch_add">Weitere Uhr hinzufügen</string>
-    <string name="multi_watch_add_description">Gleichzeitig verbunden, mit eigenen Knöpfen und Zifferblättern. Benachrichtigungen, Anrufe, Tasker und Handy-Hinweise gehen an jede verbundene Uhr.</string>
-    <string name="multi_watch_remove_hint">× entfernt eine Uhr aus dieser Liste; ihre Knöpfe und Zifferblätter bleiben für diese Uhr gespeichert.</string>
     <string name="multi_watch_in_use">Diese Uhr ist schon in einem anderen Uhren-Platz verbunden.</string>
     <string name="activity_goal_type">Oder Ziel eintippen</string>
     <string name="alerts_chime_window">Die Uhr vibriert einmal zu jeder vollen Stunde von %1$d:00 bis %2$d:00 (beide eingeschlossen). Ist „ab“ später als „bis“, läuft der Gong über Nacht.</string>

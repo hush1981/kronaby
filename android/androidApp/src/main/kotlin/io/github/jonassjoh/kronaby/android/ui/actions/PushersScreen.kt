@@ -62,7 +62,7 @@ internal fun PushersScreen(
         remember(context) { context.getSharedPreferences(VIEW_PREFERENCES, Context.MODE_PRIVATE) }
     }
     var grid by remember { mutableStateOf(preferences.getBoolean(GRID_KEY, false)) }
-    CompanionSwitchRow(stringResource(R.string.gesture_grid), stringResource(R.string.gesture_grid_description), grid) {
+    CompanionSwitchRow(stringResource(R.string.gesture_grid), "", grid) {
         grid = it
         preferences.edit { putBoolean(GRID_KEY, it) }
     }

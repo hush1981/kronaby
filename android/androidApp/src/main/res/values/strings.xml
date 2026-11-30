@@ -590,7 +590,6 @@
     <string name="timing_live">Live on the watch</string>
     <string name="timing_live_description">While running, the hands follow the time every second (hour hand = minutes, minute hand = seconds). Other watch displays wait until it stops. Uses a little more battery.</string>
     <string name="gesture_grid">Show all gestures as a grid</string>
-    <string name="gesture_grid_description">Every gesture of all three buttons at a glance; tap an entry to open it.</string>
     <string name="module_test">Test now</string>
     <string name="module_test_description">Runs this action as if you had pressed its gesture on the watch.</string>
     <string name="profiles_title">Button profiles</string>

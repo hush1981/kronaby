@@ -1288,15 +1288,17 @@ class WatchRuntime(
 
     /**
      * The watch's own alerts get their vibration slots ([WatchProtocol.alertAssign]) on every connection, but only
-     * while this app manages alarms, get moving or the step goal, or the phone-out-of-range alert is on. Otherwise
+     * while this app manages alarms (or mirrors the phone's), get moving or the step goal, or the phone-out-of-range
+     * alert is on. Otherwise
      * the official app's assignment is left alone.
      */
     private suspend fun writeAlertAssign(target: WatchSession, force: Boolean = false) {
         if (!target.hasCommand(WatchCommand.ALERT_ASSIGN)) return
         val outOfRange = phoneAlerts.settings.value.phoneOutOfRange && target.disconnectAlertSupported
         val schedule = schedules.state.value
+        // A mirrored phone alarm rings on the watch too, so it needs its slot like the app's own alarms.
         val managesAlerts = schedule.manages(ManagedSchedule.ALARMS) || schedule.manages(ManagedSchedule.REMINDER) ||
-            activity.state.value.managed
+            schedule.mirrorPhoneAlarm || activity.state.value.managed
         if (!force && !outOfRange && !managesAlerts) return
         target.send(WatchCommand.ALERT_ASSIGN) { WatchProtocol.alertAssign(it, outOfRange) }
     }

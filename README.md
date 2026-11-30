@@ -43,9 +43,11 @@ Details: [docs/features/more-features.md](docs/features/more-features.md).
 
 ## Supported watches
 
-- Kronaby Sekel
-- Kronaby Apex
-- Kronaby Jaguar
+- Kronaby Sekel (A1000-1600)
+- Kronaby Apex (A1003)
+- Kronaby Jaguar (J929/1)
+
+Firmware and phones tested: [docs/hardware-testing.md](docs/hardware-testing.md).
 
 Other models using the same protocol should work, at least partly. [Hardware reports](https://github.com/jonassjoh/kronaby/issues/new/choose) welcome.
 

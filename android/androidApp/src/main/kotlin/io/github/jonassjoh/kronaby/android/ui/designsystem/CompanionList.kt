@@ -95,7 +95,8 @@ internal fun CompanionSwitchRow(
 ) {
     CompanionRow(
         title = title,
-        subtitle = description,
+        // An empty description means no subtitle line at all.
+        subtitle = description.takeIf { it.isNotEmpty() },
         modifier = Modifier.then(
             Modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
         ),

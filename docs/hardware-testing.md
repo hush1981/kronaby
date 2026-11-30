@@ -2,7 +2,13 @@
 
 ## Hardware so far
 
-One **Sekel A1000-1600**, Android 16 (API 36), firmware **20170502.01** (74 commands) and **20180515.01** (83 commands, via official-app update). No `device_type`/`target_id` in build info; on 20180515.01 layout comes from `cap`. No other model tested.
+| Watch | Firmware | Phone | Tested |
+|---|---|---|---|
+| Sekel A1000-1600 | 20170502.01, 20180515.01 | Android 16 | See below |
+| Apex 43 mm A1003 (BT003) | 20180911.01.03 | Android 17 | Connection, pushers, `cap` decoding, dials, flashlight, stronger vibrations (contributor) |
+| Jaguar Hybrid Diver J929/1 | Not recorded | Not recorded | Pairing from the app, pushers, dials, two watches at once with the Apex (contributor) |
+
+Sekel: firmware **20170502.01** has 74 commands, **20180515.01** (via official-app update) has 83. No `device_type`/`target_id` in build info; on 20180515.01 layout comes from `cap`.
 
 Confirmed on the Sekel:
 

@@ -113,3 +113,11 @@ Einzelheiten zu jedem Punkt stehen in [features/more-features.md](features/more-
 - [ ] Gespeicherte Aktion ohne Drücker bleibt erhalten und steht unter „Keinem Drücker zugewiesen"
 - [ ] Eine Liste aller gespeicherten Uhren über alle Uhr-Plätze, Haken an der angezeigten Uhr
 - [ ] Uhr-Vorschau: ein einzelnes Subdial sitzt mittig Richtung 6 Uhr
+
+## Von Jonas übernommen (0.7.17)
+
+Stand: Upstream 0.4.1. Der Schalter für das Gesten-Raster bleibt in diesem Fork unter Einstellungen → Design (mit
+Beschreibung); Jonas zeigt ihn auf der Drücker-Seite ohne Beschreibung.
+
+- [ ] Schalter ohne Beschreibung zeigt keine leere Unterzeile (`CompanionSwitchRow`)
+- [x] README nennt die getesteten Modelle (Sekel A1000-1600, Apex A1003, Jaguar J929/1); Tabelle der getesteten Hardware in `hardware-testing.md`

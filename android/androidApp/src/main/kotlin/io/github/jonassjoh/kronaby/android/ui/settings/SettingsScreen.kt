@@ -1,11 +1,13 @@
 package io.github.jonassjoh.kronaby.android.ui.settings
 
+import android.app.LocaleManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.LocaleList
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -138,6 +140,7 @@ internal fun SettingsScreen(
         if (explanation == R.string.background_starts_on_reconnect) BluetoothSettingsRow()
     }
     DesignSection()
+    LanguageSection()
     VibrationSection(model)
     PhoneAlertsSection(model)
     PresentationSection()
@@ -479,6 +482,28 @@ private fun DesignSection() {
                 modifier = Modifier.semantics { selected = design == current },
                 onClick = { DesignPreference.set(context, design) },
                 trailing = { if (design == current) CompanionIcon(CompanionSymbol.CHECK) },
+            )
+        }
+    }
+}
+
+/** Endonyms, so each language is recognisable whatever the current one is. Empty tag = follow the phone. */
+private val APP_LANGUAGES = listOf("" to null, "en" to "English", "de" to "Deutsch", "sv" to "Svenska")
+
+/** Per-app language through Android 13+'s LocaleManager; older Android versions follow the phone's language. */
+@Composable
+private fun LanguageSection() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val context = LocalContext.current
+    val manager = context.getSystemService(LocaleManager::class.java) ?: return
+    val current = manager.applicationLocales.get(0)?.language.orEmpty()
+    CompanionSection(stringResource(R.string.language_heading)) {
+        APP_LANGUAGES.forEach { (tag, name) ->
+            CompanionRow(
+                name ?: stringResource(R.string.language_phone),
+                modifier = Modifier.semantics { selected = tag == current },
+                onClick = { manager.applicationLocales = LocaleList.forLanguageTags(tag) },
+                trailing = { if (tag == current) CompanionIcon(CompanionSymbol.CHECK) },
             )
         }
     }

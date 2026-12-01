@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="background_save_failed">Couldn’t save the background setting.</string>
-    <string name="background_paused">Automatic reconnect is paused. Use Reconnect saved watch to resume.</string>
+    <string name="background_paused">Automatic reconnect is paused. Connect to resume.</string>
     <string name="background_restore_needed">Background connection needs setting up again.</string>
     <string name="background_restore">Retry background setup</string>
-    <string name="background_retries_exhausted">Background reconnection stopped. Use Reconnect saved watch.</string>
+    <string name="background_retries_exhausted">Background reconnection stopped. Connect to try again.</string>
     <string name="quiet_call_title">Quiet ringing calls</string>
     <string name="quiet_call_description">Silence a ringing phone call without rejecting it.</string>
     <string name="quiet_call_phone_access">Allow phone-state access</string>

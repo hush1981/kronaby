@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="privacy_title">Integritet och data</string>
+    <string name="privacy_local_title">Data på den här telefonen</string>
+    <string-array name="privacy_local_points">
+        <item>Inget konto, ingen analys, inga automatiska uppladdningar.</item>
+        <item>Inställningar, sparade klockor, antal steg och vanor samt sparade platser stannar på den här telefonen.</item>
+        <item>Inloggningsuppgifter för webhook, IFTTT, MQTT och Home Assistant sparas som du anger dem.</item>
+        <item>Ingår inte i Android-säkerhetskopior eller vid byte av telefon.</item>
+    </string-array>
+    <string name="privacy_permissions_title">Behörigheter och valfria funktioner</string>
+    <string-array name="privacy_permissions_points">
+        <item>Bluetooth: ansluter till din klocka.</item>
+        <item>Anslutning i bakgrunden: klockans knappar fungerar när appen är stängd. Ingen permanent notis.</item>
+        <item>Notisåtkomst: låter appen se vilken app som skickade en notis och stänga av telefonens larm. Titel och text läses bara för personregler och textfilter och sparas eller loggas aldrig.</item>
+        <item>Telefonstatus: känner av inkommande samtal. Nummer och kontakter läses inte.</item>
+        <item>Åtkomst till Stör ej: för ”Telefonens ljud av / på”, åtgärden Stör ej och ”Hitta telefonen”.</item>
+        <item>Plats: spara en plats, plats vid tappad anslutning, platsbaserade profiler och nöd-sms:et. I bakgrunden bara om du väljer ”Tillåt alltid”. Äldre Android-versioner kräver platsåtkomst även för att hitta klockor.</item>
+        <item>Notiser: varningen ”Klockan kvarglömd”.</item>
+        <item>Sms och telefon: bara för åtgärden Nödläge.</item>
+        <item>Health Connect: skriver steg när du skickar dem. Inget läses.</item>
+        <item>Alarm och påminnelser: timsignalen.</item>
+    </string-array>
+    <string name="privacy_network_title">När data lämnar telefonen</string>
+    <string-array name="privacy_network_points">
+        <item>Väder: din ortsökning och ortens position skickas till Open-Meteo.</item>
+        <item>Nästa avgång: hållplatssökningar och din resa skickas till SL.</item>
+        <item>Webhooks, IFTTT, MQTT och Home Assistant: bara till adresserna du anger.</item>
+        <item>Åtgärden Nödläge: ett sms med din position, eller ett samtal, till numret du anger.</item>
+        <item>Automatisering: appar med din token kan skicka kommandon. Åtgärden Tasker / intent visar knapptryck för alla appar.</item>
+        <item>När du öppnar en sparad plats skickas dess position till din kartapp.</item>
+    </string-array>
+    <string name="privacy_diagnostics_title">Diagnostik och delning</string>
+    <string-array name="privacy_diagnostics_points">
+        <item>Diagnostikloggen sparas i minnet och delas bara när du väljer det.</item>
+        <item>Klocknamn och Bluetooth-adresser utelämnas. Granska loggen innan du delar.</item>
+    </string-array>
+    <string name="privacy_delete_title">Kontroll och radering</string>
+    <string-array name="privacy_delete_points">
+        <item>Återkalla behörigheter i Androids inställningar eller stäng av funktioner i appen.</item>
+        <item>En glömd klocka behåller sina inställningar på den här telefonen.</item>
+        <item>Radera allt genom att rensa appens lagringsutrymme eller avinstallera appen. Klockan återställs inte. Steg som skickats till Health Connect finns kvar där.</item>
+    </string-array>
+    <string name="notices_title">Licenser för tredje part</string>
+    <string name="notices_androidx">AndroidX och Jetpack Compose</string>
+    <string name="notices_kotlin">Kotlin, coroutines och serialization</string>
+    <string name="notices_square">OkHttp och Okio</string>
+    <string name="notices_msgpack">MessagePack-serialisering</string>
+    <string name="notices_guava">Guava ListenableFuture</string>
+    <string name="notices_annotations">JetBrains annotations och JSpecify</string>
+    <string name="notices_public_suffix">Data från Public Suffix List</string>
+    <string name="notices_hanken">Typsnittet Hanken Grotesk</string>
+    <string name="notices_newsreader">Typsnittet Newsreader</string>
+    <string name="notices_loading">Läser in licenstext…</string>
+    <string name="notices_unavailable">Det gick inte att öppna licenstexten.</string>
+</resources>

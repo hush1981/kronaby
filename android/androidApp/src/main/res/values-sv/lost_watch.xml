@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lost_watch_title">Plats vid tappad anslutning</string>
+    <string name="lost_watch_explanation">Sparar var telefonen var när klockan oväntat kopplas från.</string>
+    <string name="lost_watch_enable">Spara plats vid tappad anslutning</string>
+    <string name="lost_watch_foreground">Bara medan appen är öppen.</string>
+    <string name="lost_watch_always">Även när appen är stängd (plats tillåts alltid).</string>
+    <string name="lost_watch_background">Spara även i bakgrunden</string>
+    <string name="lost_watch_background_description">Kräver platsåtkomst ”Tillåt alltid” och ”Håll anslutningen i bakgrunden”.</string>
+    <string name="lost_watch_permission">Tillåt platsåtkomst först och aktivera sedan det här alternativet.</string>
+    <string name="lost_watch_failed">Det gick inte att spara platsen. En tidigare sparad plats behålls.</string>
+    <string name="lost_watch_waiting">Väntar på telefonens plats…</string>
+    <string name="lost_watch_none">Ingen telefonplats har sparats för den här klockan.</string>
+</resources>

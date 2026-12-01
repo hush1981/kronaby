@@ -102,7 +102,7 @@ Unassigned instances are removed when the Pushers page opens, unless a profile o
 ## App
 
 - Designs: Original (default, follows system light/dark), AMOLED black, White.
-- English and German.
+- English, German and Swedish. Android 13+: language choice under Settings (also Android's App languages); older versions follow the phone.
 - Quick Settings tile "Watch notifications": forwarding on/off for every watch, with the number of connected watches.
 - Settings export/import (all preferences as JSON; contains webhook URLs, MQTT logins, the automation token).
 - Scroll position kept per page; location after connection loss also in the background ("allow all the time").

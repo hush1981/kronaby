@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="background_save_failed">Die Hintergrund-Einstellung ließ sich nicht speichern.</string>
-    <string name="background_paused">Automatisches Neuverbinden ist pausiert. Mit „Gespeicherte Uhr neu verbinden“ fortsetzen.</string>
+    <string name="background_paused">Automatisches Neuverbinden ist pausiert. Zum Fortsetzen verbinden.</string>
     <string name="background_restore_needed">Die Hintergrundverbindung muss neu eingerichtet werden.</string>
     <string name="background_restore">Hintergrund-Einrichtung wiederholen</string>
-    <string name="background_retries_exhausted">Neuverbindung im Hintergrund gestoppt. „Gespeicherte Uhr neu verbinden“ verwenden.</string>
+    <string name="background_retries_exhausted">Neuverbindung im Hintergrund gestoppt. Zum erneuten Versuch verbinden.</string>
     <string name="quiet_call_title">Klingelnde Anrufe stumm schalten</string>
     <string name="quiet_call_description">Einen klingelnden Anruf stumm schalten, ohne ihn abzulehnen.</string>
     <string name="quiet_call_phone_access">Zugriff auf Telefonstatus erlauben</string>

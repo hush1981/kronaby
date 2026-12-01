@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dial_main_locked">Inte tillgängligt: appen får inte ändra huvudurtavlan.</string>
+    <string name="dial_mode">Urtavlestyrning</string>
+    <string name="dial_mode_managed">Hanteras av den här appen</string>
+    <string name="dial_mode_managed_description">Håller tiden och urtavlorna nedan uppdaterade.</string>
+    <string name="dial_mode_restore_only">Bara efter tillfälliga visningar</string>
+    <string name="dial_mode_restore_only_description">Ställer in urtavlorna nedan bara när en tillfällig visning slutar.</string>
+    <string name="dial_mode_off">Av</string>
+    <string name="dial_mode_off_description">Ändrar aldrig tid eller urtavlor. Tillfälliga visningar är inte tillgängliga.</string>
+    <string name="dial_access">Urtavlor som appen får ändra</string>
+    <string name="dial_access_all">Alla</string>
+    <string name="dial_access_all_description">Appen får ändra alla urtavlor.</string>
+    <string name="dial_access_main">Bara huvudurtavlan</string>
+    <string name="dial_access_main_description">Appen ändrar aldrig andra urtavlor.</string>
+    <string name="dial_access_none">Inga</string>
+    <string name="dial_access_none_description">Appen ändrar aldrig någon urtavla.</string>
+    <string name="dial_return_to">Återgå till</string>
+    <string name="dial_restore_time">Ställ tiden vid återgång</string>
+    <string name="dial_restore_time_description">Korrigerar klockan efter resor eller byte till och från sommartid.</string>
+</resources>

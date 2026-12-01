@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="language_heading">Språk</string>
+    <string name="language_phone">Telefonens språk</string>
+</resources>

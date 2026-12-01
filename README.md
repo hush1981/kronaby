@@ -24,7 +24,7 @@ What's available depends on what your watch reports.
 
 ### More
 
-- **Kronaby Apex** and **Kronaby Jaguar** support: connection on Android 17 (MTU and timeout fixes), dial layout, battery level, pairing of unpaired watches, ending the setup mode (spinning hands) after pairing
+- **Kronaby Apex** and **Jaguar Swiss Watch J929** support: connection on Android 17 (MTU and timeout fixes), dial layout, battery level, pairing of unpaired watches, ending the setup mode (spinning hands) after pairing
 - **Fast response** option: keeps the fast Bluetooth interval so pushers react sooner (costs watch battery)
 - **Several watches at once** (e.g. Apex and Jaguar), each with its own buttons, dials and profiles
 - **Actions:** phone Do Not Disturb, flashlight, stopwatch and timer (optionally live on the hands), dice, switch dial (cycle contents), stop alarm, camera, presentation remote (next/previous slide), emergency SMS or call, macros, Tasker / intent
@@ -45,7 +45,7 @@ Details: [docs/features/more-features.md](docs/features/more-features.md).
 
 - Kronaby Sekel (A1000-1600)
 - Kronaby Apex (A1003)
-- Kronaby Jaguar (J929/1)
+- Jaguar Swiss Watch J929/1
 
 Firmware and phones tested: [docs/hardware-testing.md](docs/hardware-testing.md).
 

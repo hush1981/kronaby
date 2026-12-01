@@ -321,4 +321,67 @@ class ScheduleControllerTest {
         advanceUntilIdle()
         assertEquals(written + 1, watch.packets.size)
     }
+
+    private fun alarmLists(watch: Watch): List<Any?> = watch.packets
+        .filter { it.first == WatchCommand.ALARMS }
+        .map { (MessagePack.decode(it.second) as Map<*, *>)[301L] }
+
+    @Test
+    fun stoppingThePhoneAlarmEndsTheWatchCopyAtOnce() = runTest {
+        // Tuesday 2026-12-01 09:10, a daily alarm: the next one is Wednesday's.
+        var now = java.time.LocalDateTime.of(2026, 12, 1, 8, 0)
+        var next: java.time.LocalDateTime? = java.time.LocalDateTime.of(2026, 12, 1, 9, 10)
+        val watch = Watch()
+        val controller = ScheduleController(this, { true }, {}, nextPhoneAlarm = { next }, now = { now })
+        controller.load(Preferences(), "watch")
+        controller.bind(watch)
+        controller.ready()
+        controller.setMirrorPhoneAlarm(true)
+        advanceUntilIdle()
+        assertEquals(listOf<Any?>(listOf(9L, 10L, 4L)), alarmLists(watch))
+        // Nothing rings yet: nothing to end.
+        assertFalse(controller.silenceMirroredAlarm())
+
+        now = java.time.LocalDateTime.of(2026, 12, 1, 9, 10, 10)
+        next = java.time.LocalDateTime.of(2026, 12, 2, 9, 10)
+        controller.phoneAlarmChanged()
+        runCurrent()
+        assertEquals(1, watch.packets.size)
+        assertTrue(controller.silenceMirroredAlarm())
+        // A second report of the same end (the gesture and the removed notification) must not write twice.
+        assertTrue(controller.silenceMirroredAlarm())
+        runCurrent()
+        assertEquals(listOf<Any?>(listOf(9L, 10L, 4L), listOf(9L, 10L, 8L)), alarmLists(watch))
+        assertFalse(controller.silenceMirroredAlarm())
+        advanceUntilIdle()
+        assertEquals(2, watch.packets.size)
+    }
+
+    @Test
+    fun aWeeklyAlarmStaysOffTheWatchUntilItsRingingTimeHasPassed() = runTest {
+        // The same weekday and time is also the next alarm; written back at once the watch could ring it again.
+        var now = java.time.LocalDateTime.of(2026, 12, 1, 8, 0)
+        var next: java.time.LocalDateTime? = java.time.LocalDateTime.of(2026, 12, 1, 9, 10)
+        val watch = Watch()
+        val controller = ScheduleController(this, { true }, {}, nextPhoneAlarm = { next }, now = { now })
+        controller.load(Preferences(), "watch")
+        controller.bind(watch)
+        controller.ready()
+        controller.setMirrorPhoneAlarm(true)
+        advanceUntilIdle()
+
+        now = java.time.LocalDateTime.of(2026, 12, 1, 9, 10, 30)
+        next = java.time.LocalDateTime.of(2026, 12, 8, 9, 10)
+        assertTrue(controller.silenceMirroredAlarm())
+        runCurrent()
+        assertEquals(listOf<Any?>(listOf(9L, 10L, 4L), emptyList<Any?>()), alarmLists(watch))
+        // Android repeats the next alarm meanwhile: still not written back.
+        controller.phoneAlarmChanged()
+        advanceTimeBy(60_000)
+        assertEquals(2, watch.packets.size)
+
+        now = java.time.LocalDateTime.of(2026, 12, 1, 9, 12, 31)
+        advanceUntilIdle()
+        assertEquals(listOf<Any?>(listOf(9L, 10L, 4L)), alarmLists(watch).drop(2))
+    }
 }

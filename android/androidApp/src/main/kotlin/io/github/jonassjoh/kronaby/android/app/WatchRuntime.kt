@@ -155,6 +155,8 @@ class WatchRuntime(
     application: Application,
     val slot: Int = 0,
     private val addressInUseElsewhere: (String) -> Boolean = { false },
+    private val moved: () -> Unit = {},
+    private val alarmWanted: () -> Boolean = { true },
 ) {
     private val context = application
     private val runtimeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -171,6 +173,7 @@ class WatchRuntime(
     val logRevision = mutableLogRevision.asStateFlow()
     private val devices = mutableMapOf<String, BluetoothDevice>()
     private var session: WatchSession? = null
+    private var lastSteps: Long? = null
     private var features: FeatureRegistry? = null
     private var actionJob: Job? = null
     private var scanJob: Job? = null
@@ -376,6 +379,20 @@ class WatchRuntime(
         },
         blocked = { calibration.working },
     )
+    val connected get() = state.value.connection == SessionState.READY
+
+    /** The phone's alarm starts: with several watches connected, only the worn one keeps its copy of it. */
+    fun phoneAlarmStarted() {
+        if (!alarmWanted() && schedules.silenceMirroredAlarm()) {
+            log("Phone alarm: another watch is the worn one; ending this watch's copy")
+        }
+    }
+
+    /** The phone's alarm was stopped or snoozed, on the phone or from a watch: the watch's copy ends with it. */
+    fun phoneAlarmEnded() {
+        if (schedules.silenceMirroredAlarm()) log("Phone alarm ended; ending the watch's copy")
+    }
+
     private val moduleEnvironment = ModuleEnvironment(
         state = state,
         scope = runtimeScope,
@@ -397,6 +414,7 @@ class WatchRuntime(
         runAction = { runActionDirect(it) },
         macroChoices = { macroChoices() },
         describeAction = { describeAction(it) },
+        phoneAlarmEnded = ::phoneAlarmEnded,
     )
     var modules by mutableStateOf(installedModules(context, moduleEnvironment, watchFace))
         private set
@@ -1016,12 +1034,19 @@ class WatchRuntime(
         owner = newSession
         newSession.onAlarmEvent = { code ->
             log("Watch alarm event: $code")
+            // Also here, because the phone alarm's start is only seen with notification access.
+            if (session === newSession && code == WATCH_ALARM_RINGING) phoneAlarmStarted()
             if (session === newSession && schedules.state.value.followWatchAlarm) {
                 when (code) {
                     WATCH_ALARM_SNOOZED -> PhoneAlarm.snooze(context)
                     WATCH_ALARM_STOPPED -> PhoneAlarm.dismiss(context)
                 }
             }
+        }
+        newSession.onStepsEvent = { steps ->
+            // Only counted steps show that the watch is on a wrist; the same count again does not.
+            if (session === newSession && steps > (lastSteps ?: steps)) moved()
+            lastSteps = steps
         }
         newSession.onBatteryChanged = { battery ->
             if (session === newSession) mutableState.update { it.copy(battery = battery) }
@@ -1040,6 +1065,7 @@ class WatchRuntime(
         }
         newSession.onButtonEvent = { event ->
             if (session === newSession) {
+                moved()
                 val timestamp = Instant.now().toEpochMilli()
                 mutableState.update { it.copy(buttonExploration = it.buttonExploration.record(event, timestamp)) }
                 handleActionEvent(event)
@@ -1804,6 +1830,7 @@ class WatchRuntime(
         const val LOG_LIMIT = 1000
         const val MAX_TITLE_LENGTH = 40
         const val VIBRATOR_SLOTS = 3
+        const val WATCH_ALARM_RINGING = 0
         const val WATCH_ALARM_SNOOZED = 3
         const val WATCH_ALARM_STOPPED = 4
         const val PROFILE_CHECK_MILLIS = 5 * 60_000L

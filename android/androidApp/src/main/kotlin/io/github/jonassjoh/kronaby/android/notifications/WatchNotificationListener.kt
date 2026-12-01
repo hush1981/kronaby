@@ -6,6 +6,8 @@ import android.os.Build
 import android.os.Process
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import io.github.jonassjoh.kronaby.android.alarm.PhoneAlarm
+import io.github.jonassjoh.kronaby.android.alarm.PhoneAlarmChange
 import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.core.notifications.NotificationEvent
 
@@ -23,7 +25,9 @@ class WatchNotificationListener : NotificationListenerService() {
         val controller = controllers.first()
         // Seed existing cards without forwarding them when Android rebinds the listener.
         val existing = try {
-            activeNotifications?.map { notificationEvent(it, silent = true) }.orEmpty()
+            val active = activeNotifications?.toList().orEmpty()
+            PhoneAlarm.listenerConnected(active.filter { it.user == Process.myUserHandle() }, packageName)
+            active.map { notificationEvent(it, silent = true) }
         } catch (_: SecurityException) {
             controllers.forEach { it.listenerDisconnected() }
             return
@@ -36,6 +40,7 @@ class WatchNotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap) {
         val controller = relays.firstOrNull() ?: return
         if (sbn.user != Process.myUserHandle()) return
+        alarmChanged(PhoneAlarm.posted(sbn, packageName))
         val ranking = Ranking()
         // Missing ranking is treated as silent rather than bypassing the user's silent-notification preference.
         val silent =
@@ -52,7 +57,17 @@ class WatchNotificationListener : NotificationListenerService() {
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        alarmChanged(PhoneAlarm.removed(sbn.key))
         relays.forEach { it.removed(sbn.key) }
+    }
+
+    private fun alarmChanged(change: PhoneAlarmChange?) {
+        val runtimes = (application as KronabyApplication).runtimes
+        when (change) {
+            PhoneAlarmChange.STARTED -> runtimes.forEach { it.phoneAlarmStarted() }
+            PhoneAlarmChange.ENDED -> runtimes.forEach { it.phoneAlarmEnded() }
+            null -> Unit
+        }
     }
 
     override fun onInterruptionFilterChanged(interruptionFilter: Int) {
@@ -60,12 +75,14 @@ class WatchNotificationListener : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
+        PhoneAlarm.listenerDisconnected()
         CallSoundAccess.disconnected(this)
         relays.forEach { it.listenerDisconnected() }
         relays = emptyList()
     }
 
     override fun onDestroy() {
+        PhoneAlarm.listenerDisconnected()
         CallSoundAccess.disconnected(this)
         relays.forEach { it.listenerDisconnected() }
         relays = emptyList()

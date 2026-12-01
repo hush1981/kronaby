@@ -14,7 +14,7 @@ button events and basic writes are. Settings live per watch unless noted.
 | Connection setup | With the app open, the high connection priority is also requested for the first 20 s of a connection, so subscriptions, capabilities, clock and the first dial write do not crawl at the 500 ms interval. Reconnections in the background are left at the watch's own interval. |
 | First setup | Finishes in the background when the app is left (about a minute on the Apex), then disconnects. |
 | Pairing | An unpaired watch (bond state none) is paired through Android before connecting; GATT status 133 is retried up to three times. |
-| Several watches | One runtime per watch slot (`KronabyApplication.runtimes`, stable slot IDs). Notifications, calls, Tasker commands and phone alerts go to every connected watch; buttons, dials, profiles and titles are per watch. Any slot can be removed. |
+| Several watches | One runtime per watch slot (`KronabyApplication.runtimes`, stable slot IDs). Notifications, calls, Tasker commands and phone alerts go to every connected watch; the mirrored phone alarm rings only on the worn one (see Watch schedules); buttons, dials, profiles and titles are per watch. Any slot can be removed. |
 | Diagnostics | Connection steps, GATT status codes, the decoded `cap`, and the previous crash's stack trace are logged, plus why a connection was closed, why Android's background setup failed and why a notification from a selected app was not forwarded (the reason only, nothing about the notification). 1000 lines; a cached command map is not written out again on every connection. |
 
 ## Actions
@@ -31,7 +31,7 @@ are dropped.
 | Stopwatch / Timer | Phone-side timing (the watch's `stopwatch` command is undocumented). Result on the main hands: hour hand = minutes, minute hand = seconds. Optional live mode updates the hands every second. Timer ends with three vibrations. |
 | Dice | d2–d20, result on the hands. |
 | Switch dial | Cycles one dial through a list of contents per press; pulses show the position. |
-| Stop alarm | Dismisses the phone's ringing alarm (`AlarmClock.ACTION_DISMISS_ALARM`) and stops the watch vibration. |
+| Stop alarm | Dismisses the phone's ringing alarm and ends the watch's copy of it. With notification access the alarm is found by its notification (category alarm, full-screen intent) and stopped through that notification's own Dismiss button, so the clock app that rings is asked and no app is opened; nothing ringing means nothing is done. Without notification access `AlarmClock.ACTION_DISMISS_ALARM` is sent, which Android may hand to another clock app (Fossify Clock only accepts it for a named alarm). |
 | Camera | Opens the camera app. Experimental: writes `triggers` so the side pushers act as camera shutter (1) — they then stop sending gestures. |
 | Next / previous slide | Phone acts as a Bluetooth HID keyboard (Android 9+) for a laptop; sends arrow keys. |
 | Emergency | SMS with a map link to the position, or a direct call (`TelecomManager.placeCall`). |
@@ -73,6 +73,17 @@ place, checked every 5 minutes), and a home-screen **cheat-sheet widget**.
 - Quiet hours can follow the phone's Do Not Disturb (00:00–23:59 while DND is on), which also covers Android's Bedtime mode.
 - The phone's next alarm can be copied into watch alarm 8 (not rewritten while the watch is ringing that copy); stopping or snoozing a watch alarm can stop or snooze the
   phone's ringing alarm (`alarm` events 4 / 3).
+- The watch rings its copy on its own (Apex, firmware 20180911.01.03: `alarm` event 0, about 24 s of `alert` events,
+  event 2, a pause of a minute, another 24 s, event 5) and `vibrator_end` does not end it. When the phone's alarm is
+  stopped or snoozed (its notification goes away, or the Stop alarm action), the alarm list is therefore written at
+  once, without the alarm that is ringing: the next phone alarm takes its place, and an alarm that is its own
+  successor (same weekday and time) stays off the watch until the ringing time has passed. Needs notification access
+  when the alarm is stopped on the phone. **Not yet verified on hardware** that the write ends the ringing.
+- Several watches: the copy rings only on the worn watch (**Only on the watch being worn**, on by default, shared by
+  all watches). The watches have no wear sensor; the worn one is the connected watch that moved last (a pusher press
+  or a rising `steps_now` count, remembered across restarts). The others are silenced as described above when the
+  phone's alarm starts (its notification, or the watch's own `alarm` event 0). Without any sign of movement every
+  watch rings.
 - Step goal 500–30,000 in steps of 500.
 
 ## Phone alerts (shared by all watches)

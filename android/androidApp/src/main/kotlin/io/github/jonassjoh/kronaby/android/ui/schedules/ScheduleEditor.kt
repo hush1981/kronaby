@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -15,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.R
+import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.schedules.ManagedSchedule
 import io.github.jonassjoh.kronaby.android.schedules.ScheduleController
@@ -112,6 +114,18 @@ internal fun rememberAlarmEditor(controller: ScheduleController, host: LabState)
                 state.mirrorPhoneAlarm,
                 host.hasSelectedWatch && !state.busy,
             ) { controller.setMirrorPhoneAlarm(it) }
+            val application = LocalContext.current.applicationContext as? KronabyApplication
+            if (application != null && application.runtimes.size > 1 && state.mirrorPhoneAlarm) {
+                var wornOnly by remember { mutableStateOf(application.alarmOnWornWatchOnly) }
+                CompanionSwitchRow(
+                    stringResource(R.string.alarm_worn_only),
+                    stringResource(R.string.alarm_worn_only_description),
+                    wornOnly,
+                ) {
+                    application.alarmOnWornWatchOnly = it
+                    wornOnly = it
+                }
+            }
             CompanionSwitchRow(
                 stringResource(R.string.alarm_follow),
                 stringResource(R.string.alarm_follow_description),

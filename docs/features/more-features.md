@@ -107,6 +107,12 @@ place, checked every 5 minutes), and a home-screen **cheat-sheet widget**.
 - Watch left behind: alarm notification when Bluetooth reports a link loss and the watch is still away after 2 minutes (never after app-side disconnects). The phone is kept awake for those 2 minutes, so the alarm is not late when it sleeps.
 - Phone out of range: the watch itself vibrates twice when it loses the phone (`alert_assign` bit `0x10`, only with `cap` field 27). It cannot tell range loss from any other end of the connection.
 - The watch's own alerts get their vibration slots on every connection while this app manages alarms (or mirrors the phone's next alarm), get moving or the step goal, or the phone-out-of-range alert is on (`alert_assign`: get moving one buzz, step goal two, alarm three). Without a slot they stay silent, and nothing else sets them on a watch that never met the official app.
+- Drink and move reminders (Settings → Reminders): pulses every 15–240 minutes inside a chosen part of the day, the
+  first one an interval after its start. Optionally the main hands point to chosen dial numbers for as long as
+  notification hands are shown (display owner `REMINDER`). Silent in the phone's Do Not Disturb; with several
+  watches only the worn one is reminded. The move reminder is left out when the watch reported a rising step count
+  (`steps_now`) within the last interval. Timed in the app's process: a reminder more than 5 minutes late (the phone
+  slept) is left out.
 - Low phone battery: three pulses at the threshold while not charging. Android's battery reports are followed only while this alert is on.
 - Hourly chime: one pulse on the watch every full hour; silent in watch quiet hours and phone DND. With Android's "Alarms & reminders" consent (`SCHEDULE_EXACT_ALARM`, offered under the switch) an exact alarm wakes the phone on the hour (`ChimeAlarm`, armed again after a restart or update). Without it an in-app timer is used, which stands still while the phone sleeps; a chime more than 2 minutes late is skipped. The log says whether a chime was sent or why not.
 
@@ -116,6 +122,11 @@ place, checked every 5 minutes), and a home-screen **cheat-sheet widget**.
 - English and German.
 - Quick Settings tile "Watch notifications": forwarding on/off for every watch, with the number of connected watches.
 - Settings export/import (all preferences as JSON; contains webhook URLs, MQTT logins, the automation token).
+- Copy settings from another saved watch (Settings): replaces the shown watch's buttons, profiles, action settings,
+  dials and schedules with the other watch's; step readings, habit history, tally count, the last shown face and the
+  lost-watch place stay. Nothing is written to the watch by the copy itself. The app restarts afterwards.
+- Activity: a bar chart of the last 14 days of step readings with the goal as a line, and the average of the last
+  seven readings.
 - Scroll position kept per page; location after connection loss also in the background ("allow all the time").
 - The app list of the Notifications page is read in parallel and kept while the app is on screen, so the page opens
   at once on the next visit; unchanged apps are not read again.

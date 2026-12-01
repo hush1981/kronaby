@@ -1,6 +1,8 @@
 package io.github.jonassjoh.kronaby.android.ui.activity
 
 import android.widget.Toast
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -12,9 +14,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.activity.ActivityController
+import io.github.jonassjoh.kronaby.android.activity.StepSnapshot
 import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
@@ -119,6 +123,9 @@ internal fun rememberActivityEditor(controller: ActivityController, host: LabSta
                     }
                 }
             }
+            if (state.observations.size > 1) {
+                CompanionSection(stringResource(R.string.activity_chart)) { StepChart(state.observations, state.goal) }
+            }
             CompanionSection(stringResource(R.string.activity_goal)) {
                 NumberStepper(
                     label = stringResource(R.string.activity_goal),
@@ -171,3 +178,49 @@ internal fun rememberActivityEditor(controller: ActivityController, host: LabSta
         }
     }
 }
+
+/**
+ * The last two weeks of readings as bars, one per day (a day without a reading leaves a gap), with the step goal
+ * as a line and the average of the last seven days with a reading.
+ */
+@Composable
+private fun StepChart(readings: List<StepSnapshot>, goal: Int?) {
+    val newest = readings.maxOf { it.date }
+    val days = readings.filter { java.time.temporal.ChronoUnit.DAYS.between(it.date, newest) < CHART_DAYS }
+    val top = maxOf(days.maxOf { it.count }, goal ?: 0, 1)
+    val bar = androidx.compose.material3.MaterialTheme.colorScheme.primary
+    val reached = androidx.compose.material3.MaterialTheme.colorScheme.tertiary
+    val line = androidx.compose.material3.MaterialTheme.colorScheme.outline
+    androidx.compose.foundation.Canvas(
+        androidx.compose.ui.Modifier.fillMaxWidth().height(ChartHeight),
+    ) {
+        val slot = size.width / CHART_DAYS
+        days.forEach { day ->
+            val index = CHART_DAYS - 1 - java.time.temporal.ChronoUnit.DAYS.between(day.date, newest).toInt()
+            val height = size.height * day.count / top
+            drawRect(
+                color = if (goal != null && day.count >= goal) reached else bar,
+                topLeft = androidx.compose.ui.geometry.Offset(index * slot + slot * BAR_INSET, size.height - height),
+                size = androidx.compose.ui.geometry.Size(slot * (1 - 2 * BAR_INSET), height),
+            )
+        }
+        if (goal != null) {
+            val y = size.height * (1 - goal.toFloat() / top)
+            drawLine(
+                line,
+                androidx.compose.ui.geometry.Offset(0f, y),
+                androidx.compose.ui.geometry.Offset(size.width, y),
+                strokeWidth = GOAL_LINE_WIDTH,
+            )
+        }
+    }
+    val week = readings.sortedByDescending { it.date }.take(WEEK)
+    Text(stringResource(R.string.activity_average, week.sumOf { it.count } / week.size, week.size))
+}
+
+private const val CHART_DAYS = 14
+private const val WEEK = 7
+private const val BAR_INSET = 0.15f
+private const val GOAL_LINE_WIDTH = 2f
+private val ChartHeight = 120.dp
+

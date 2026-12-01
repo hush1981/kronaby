@@ -27,6 +27,8 @@ import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.activity.ActivityController
 import io.github.jonassjoh.kronaby.android.alarm.PhoneAlarm
 import io.github.jonassjoh.kronaby.android.alerts.PhoneAlerts
+import io.github.jonassjoh.kronaby.android.alerts.ReminderKind
+import io.github.jonassjoh.kronaby.android.alerts.Reminders
 import io.github.jonassjoh.kronaby.android.bluetooth.AndroidWatchTransport
 import io.github.jonassjoh.kronaby.android.bluetooth.BackgroundPreferences
 import io.github.jonassjoh.kronaby.android.bluetooth.BackgroundReconnectController
@@ -48,6 +50,7 @@ import io.github.jonassjoh.kronaby.android.location.LostWatchController
 import io.github.jonassjoh.kronaby.android.modules.ModuleEnvironment
 import io.github.jonassjoh.kronaby.android.modules.WatchModule
 import io.github.jonassjoh.kronaby.android.modules.createModule
+import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchFeedback
 import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchPattern
 import io.github.jonassjoh.kronaby.android.modules.installedModules
 import io.github.jonassjoh.kronaby.android.modules.location.AndroidBookmarkLocation
@@ -91,6 +94,7 @@ import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
 import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
+import io.github.jonassjoh.kronaby.core.schedules.TimedReminder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -178,6 +182,7 @@ class WatchRuntime(
     private val devices = mutableMapOf<String, BluetoothDevice>()
     private var session: WatchSession? = null
     private var lastSteps: Long? = null
+    private var lastStepRiseAt = 0L
     private var alarmMuteJob: Job? = null
     private var features: FeatureRegistry? = null
     private var actionJob: Job? = null
@@ -325,6 +330,39 @@ class WatchRuntime(
             }
         },
     )
+    val reminders = Reminders(context, runtimeScope, ::log, ::remind)
+
+    /** A drink or move reminder is due: pulses, then the chosen hand position as long as notification hands show. */
+    private fun remind(kind: ReminderKind, reminder: TimedReminder) {
+        val target = session
+        val sinceSteps = SystemClock.elapsedRealtime() - lastStepRiseAt
+        val reason = when {
+            target == null || !connected -> "watch not connected"
+            !notificationsWanted() -> "another watch is the worn one"
+            phoneDndActive() -> "phone is in Do Not Disturb"
+            // The watch counted steps since the last move reminder was due: nothing to remind of.
+            kind == ReminderKind.MOVE && lastStepRiseAt != 0L && sinceSteps < reminder.intervalMinutes * 60_000L ->
+                "steps were counted meanwhile"
+            else -> null
+        }
+        if (target == null || reason != null) {
+            log("${kind.key} reminder skipped: $reason")
+            return
+        }
+        log("${kind.key} reminder sent")
+        runtimeScope.launch {
+            sendWatchFeedback(target, reminder.pulses, eligible = { session === target }, failed = {})
+            val hands = reminder.hands ?: return@launch
+            var shown = false
+            try {
+                shown = watchFace.showMainHands(hands.angles(), WatchAction.REMINDER)
+                if (shown) delay(notifications.settings.value.handSeconds * 1000L)
+            } finally {
+                if (shown) withContext(NonCancellable) { watchFace.restore(WatchAction.REMINDER) }
+            }
+        }
+    }
+
     val schedules: ScheduleController = ScheduleController(
         phoneDnd = ::phoneDndActive,
         nextPhoneAlarm = {
@@ -1097,7 +1135,10 @@ class WatchRuntime(
         }
         newSession.onStepsEvent = { steps ->
             // Only counted steps show that the watch is on a wrist; the same count again does not.
-            if (session === newSession && steps > (lastSteps ?: steps)) moved()
+            if (session === newSession && steps > (lastSteps ?: steps)) {
+                moved()
+                lastStepRiseAt = SystemClock.elapsedRealtime()
+            }
             lastSteps = steps
         }
         newSession.onBatteryChanged = { battery ->

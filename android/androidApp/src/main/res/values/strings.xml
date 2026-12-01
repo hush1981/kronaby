@@ -747,5 +747,5 @@
     <string name="sync_time_description">Sends the phone’s current time to the watch.</string>
     <string name="sync_time_done">Watch time set.</string>
     <string name="fast_response">Fast response</string>
-    <string name="fast_response_description">The watch normally talks to the phone only every half second and may hold a pusher press back for up to about 2.5 seconds to save battery. This keeps the fast Bluetooth interval all the time, so pushers react sooner, at the cost of watch battery. Without it, the fast interval is used for one minute after each press. Takes effect on the next connection.</string>
+    <string name="fast_response_description">Uses more watch battery.</string>
 </resources>

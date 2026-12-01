@@ -747,5 +747,5 @@
     <string name="sync_time_description">Schickt die aktuelle Uhrzeit des Handys an die Uhr.</string>
     <string name="sync_time_done">Uhrzeit gestellt.</string>
     <string name="fast_response">Schnelle Reaktion</string>
-    <string name="fast_response_description">Die Uhr meldet sich zum Akkusparen nur alle halbe Sekunde und darf einen Knopfdruck bis zu etwa 2,5 Sekunden zurückhalten. Damit bleibt Bluetooth dauerhaft im schnellen Takt, die Knöpfe reagieren früher, die Uhr braucht aber mehr Akku. Ohne die Option gilt der schnelle Takt eine Minute nach jedem Knopfdruck. Wirkt ab der nächsten Verbindung.</string>
+    <string name="fast_response_description">Verbraucht mehr Akku der Uhr.</string>
 </resources>

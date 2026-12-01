@@ -54,6 +54,9 @@ class WatchSession(
     /** The watch's alarm lifecycle ({alarm: N}): 0 ringing, 2/5 timed out, 3 snoozed, 4 stopped. */
     var onAlarmEvent: ((Int) -> Unit)? = null
 
+    /** The step count the watch reports by itself while it is moved ({steps_now: [count, …]}). */
+    var onStepsEvent: ((Long) -> Unit)? = null
+
     suspend fun connect() = queue.withLock {
         check(state.value == SessionState.DISCONNECTED) { "Disconnect before connecting again" }
         try {
@@ -350,6 +353,9 @@ class WatchSession(
                 }
                 commandId(WatchCommand.ALARMS)?.toLong()?.let { alarmId ->
                     (envelope?.get(alarmId) as? Long)?.let { onAlarmEvent?.invoke(it.toInt()) }
+                }
+                commandId(WatchCommand.STEPS_NOW)?.toLong()?.let { stepsId ->
+                    ((envelope?.get(stepsId) as? List<*>)?.firstOrNull() as? Long)?.let { onStepsEvent?.invoke(it) }
                 }
                 val buttonId = commands.entries.firstOrNull { it.value == WatchCommand.BUTTON.wireName }?.key?.toLong()
                 val button = (event as? Map<*, *>)?.get(buttonId)

@@ -38,6 +38,7 @@ class StopAlarmModule(
         environment.execute(action) {
             if (!PhoneAlarm.dismiss(context)) environment.report(context.getString(R.string.stop_alarm_failed))
         }
+        environment.phoneAlarmEnded()
         if (session != null && session.hasCommand(WatchCommand.VIBRATOR_END)) {
             environment.scope.launch {
                 runCatching { session.send(WatchCommand.VIBRATOR_END, WatchProtocol::stopVibration) }

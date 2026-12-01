@@ -1,13 +1,13 @@
 [versions]
-agp = "9.2.1"
+agp = "9.5.3"
 kotlin = "2.4.21"
-coroutines = "1.10.2"
-activity = "1.12.4"
-lifecycle = "2.10.0"
-compose = "2026.04.01"
-ktlint = "1.7.1"
+coroutines = "1.11.0"
+activity = "1.13.0"
+lifecycle = "2.11.1"
+compose = "2026.11.01"
+ktlint = "1.8.0"
 messagepack = "0.6.1"
-okhttp = "5.3.2"
+okhttp = "5.5.1"
 
 [libraries]
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -22,11 +22,11 @@ compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose"
 compose-material3 = { module = "androidx.compose.material3:material3" }
 ktlint-cli = { module = "com.pinterest.ktlint:ktlint-cli", version.ref = "ktlint" }
 messagepack = { module = "com.ensarsarajcic.kotlinx:serialization-msgpack", version.ref = "messagepack" }
-okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
+okhttp = "5.5.1"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-kmp = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+compose = "2026.11.01"
 

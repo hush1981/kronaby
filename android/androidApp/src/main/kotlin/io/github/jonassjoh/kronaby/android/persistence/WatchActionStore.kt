@@ -200,6 +200,7 @@ class WatchActionStore internal constructor(
     private companion object {
         private const val PROFILES = "profiles.v1"
         private const val ACTIVE_PROFILE = "profiles.active"
+
         /**
          * Replaces one watch's settings with another's: buttons, profiles, modules, dials, schedules. What only
          * describes the target watch itself stays as it is ([KEPT]).

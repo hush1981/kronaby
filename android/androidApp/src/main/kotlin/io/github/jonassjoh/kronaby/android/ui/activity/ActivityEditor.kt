@@ -223,4 +223,3 @@ private const val WEEK = 7
 private const val BAR_INSET = 0.15f
 private const val GOAL_LINE_WIDTH = 2f
 private val ChartHeight = 120.dp
-

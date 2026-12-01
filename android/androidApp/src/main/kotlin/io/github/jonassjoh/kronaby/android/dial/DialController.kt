@@ -28,13 +28,16 @@ import io.github.jonassjoh.kronaby.core.dial.dateDialAvailable
 import io.github.jonassjoh.kronaby.core.dial.dateDialSlotAvailable
 import io.github.jonassjoh.kronaby.core.dial.dayOfWeekDialAvailable
 import io.github.jonassjoh.kronaby.core.dial.dayOfWeekDialSlotAvailable
+import io.github.jonassjoh.kronaby.core.dial.dayProgressPercent
 import io.github.jonassjoh.kronaby.core.dial.dialFeature
 import io.github.jonassjoh.kronaby.core.dial.forwardTimeDifference
+import io.github.jonassjoh.kronaby.core.dial.moonCyclePercent
 import io.github.jonassjoh.kronaby.core.dial.percentageDialSlotAvailable
 import io.github.jonassjoh.kronaby.core.dial.phoneBatteryDialAvailable
 import io.github.jonassjoh.kronaby.core.dial.stepsDialAvailable
 import io.github.jonassjoh.kronaby.core.dial.syncPlan
 import io.github.jonassjoh.kronaby.core.dial.uvDialScale
+import io.github.jonassjoh.kronaby.core.dial.yearProgressPercent
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -284,6 +287,7 @@ class DialController(
             DialRequirement.DATE -> dial.canSetDate && dateDialSlotAvailable(caps, index)
             DialRequirement.STEPS -> dial.canSetSteps && percentageDialSlotAvailable(caps, index)
             DialRequirement.PHONE_BATTERY -> dial.canSetPhoneBattery && percentageDialSlotAvailable(caps, index)
+            DialRequirement.PERCENT -> dial.canSetWeather && percentageDialSlotAvailable(caps, index)
         }
     }
 
@@ -652,6 +656,7 @@ class DialController(
 
     private fun input(settings: DialSettings, now: Instant, batteryPercent: Double?): DialInput {
         val world = now.atZone(worldZone(settings))
+        val local = now.atZone(ZoneId.systemDefault())
         val weather = state.value.weather?.takeIf { it.fresh(now.epochSecond) }
         val hour = weather?.hour(now.epochSecond)
         val locationZone = state.value.location?.zone?.let(ZoneId::of) ?: ZoneId.systemDefault()
@@ -668,6 +673,13 @@ class DialController(
             batteryPercent,
             weather?.uv(now.epochSecond, now.atZone(locationZone).toLocalDate().toEpochDay(), settings.uvPeriod),
             homeAssistant = haValues,
+            dayPercent = dayProgressPercent(local.hour * 60 + local.minute),
+            yearPercent = yearProgressPercent(
+                local.dayOfYear,
+                local.toLocalDate().lengthOfYear(),
+                local.hour * 60 + local.minute,
+            ),
+            moonPercent = moonCyclePercent(now.epochSecond),
         )
     }
 

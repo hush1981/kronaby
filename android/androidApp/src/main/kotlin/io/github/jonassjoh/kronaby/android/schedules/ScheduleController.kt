@@ -38,6 +38,9 @@ data class ScheduleState(
     fun manages(setting: ManagedSchedule): Boolean = setting !in released
 }
 
+/** The watch alarm that holds the copy of the phone's next alarm. */
+internal const val MIRROR_ALARM_ID = WeeklyAlarm.MAX_ALARMS
+
 /** Only explicit saves write schedules. Loading, binding and reconnecting never reconcile defaults. */
 class ScheduleController(
     private val scope: CoroutineScope,
@@ -322,7 +325,6 @@ class ScheduleController(
 
     private companion object {
         const val ALL_DAY_END = 23 * 60 + 59
-        const val MIRROR_ALARM_ID = WeeklyAlarm.MAX_ALARMS
         const val MIRROR_ATTEMPTS = 10
         const val MIRROR_RETRY_MILLIS = 1500L
         const val RING_SECONDS = 150L

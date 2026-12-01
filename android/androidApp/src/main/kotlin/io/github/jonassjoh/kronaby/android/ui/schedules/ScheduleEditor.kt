@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.android.app.LabState
+import io.github.jonassjoh.kronaby.android.schedules.MIRROR_ALARM_ID
 import io.github.jonassjoh.kronaby.android.schedules.ManagedSchedule
 import io.github.jonassjoh.kronaby.android.schedules.ScheduleController
 import io.github.jonassjoh.kronaby.android.schedules.ScheduleState
@@ -49,16 +50,27 @@ internal fun rememberAlarmEditor(controller: ScheduleController, host: LabState)
     var alarms by rememberSaveable(state.generation, stateSaver = AlarmDraftSaver) { mutableStateOf(state.alarms) }
     var managed by rememberSaveable(state.generation) { mutableStateOf(state.manages(ManagedSchedule.ALARMS)) }
     val editable = host.hasSelectedWatch && !host.busy && host.activeAction == null && !state.busy
+
+    // The copy of the phone's alarm belongs to the phone's clock app: it is not listed, and a save keeps it.
+    fun own(all: List<WeeklyAlarm>) = if (state.mirrorPhoneAlarm) all.filterNot { it.id == MIRROR_ALARM_ID } else all
+    val mirrored = state.alarms.firstOrNull { it.id == MIRROR_ALARM_ID }.takeIf { state.mirrorPhoneAlarm }
+    val ownAlarms = own(alarms)
+    val slots = if (state.mirrorPhoneAlarm) WeeklyAlarm.MAX_ALARMS - 1 else WeeklyAlarm.MAX_ALARMS
     ScheduleFeedback(controller, state)
     return object : PageEditor {
-        override val dirty = managed != state.manages(ManagedSchedule.ALARMS) || (managed && alarms != state.alarms)
+        override val dirty = managed != state.manages(ManagedSchedule.ALARMS) ||
+            (managed && ownAlarms != own(state.alarms))
         override val canSend = if (managed) {
             editable && state.canSetAlarms && host.connection == SessionState.READY
         } else {
             canRelease(host, state)
         }
         override fun save(): Boolean =
-            if (managed) controller.saveAlarms(alarms) else controller.release(ManagedSchedule.ALARMS)
+            if (managed) {
+                controller.saveAlarms((ownAlarms + listOfNotNull(mirrored)).sortedBy { it.id })
+            } else {
+                controller.release(ManagedSchedule.ALARMS)
+            }
 
         @Composable
         override fun Content() {
@@ -66,7 +78,7 @@ internal fun rememberAlarmEditor(controller: ScheduleController, host: LabState)
             ManagedSwitch(stringResource(R.string.alarm_managed), managed, canRelease(host, state)) { managed = it }
             if (!managed) return
             ScheduleAvailability(host, state.canSetAlarms)
-            alarms.forEach { alarm ->
+            ownAlarms.forEach { alarm ->
                 key(alarm.id) {
                     CompanionSection(stringResource(R.string.alarm_name, alarm.id)) {
                         CompanionSwitchRow(
@@ -89,12 +101,12 @@ internal fun rememberAlarmEditor(controller: ScheduleController, host: LabState)
                     }
                 }
             }
-            if (alarms.size < WeeklyAlarm.MAX_ALARMS) {
+            if (ownAlarms.size < slots) {
                 CompanionRow(
                     stringResource(R.string.alarm_add),
                     enabled = editable,
                     onClick = {
-                        val next = (1..WeeklyAlarm.MAX_ALARMS).first { id -> alarms.none { it.id == id } }
+                        val next = (1..slots).first { id -> ownAlarms.none { it.id == id } }
                         alarms = alarms + WeeklyAlarm(next, 7 * 60)
                     },
                     trailing = { CompanionIcon(CompanionSymbol.PLUS) },
@@ -114,6 +126,10 @@ internal fun rememberAlarmEditor(controller: ScheduleController, host: LabState)
                 state.mirrorPhoneAlarm,
                 host.hasSelectedWatch && !state.busy,
             ) { controller.setMirrorPhoneAlarm(it) }
+            if (mirrored != null) {
+                val time = "%02d:%02d".format(mirrored.minuteOfDay / 60, mirrored.minuteOfDay % 60)
+                Text(stringResource(R.string.alarm_mirror_current, time), style = MaterialTheme.typography.bodySmall)
+            }
             val application = LocalContext.current.applicationContext as? KronabyApplication
             if (application != null && application.runtimes.size > 1 && state.mirrorPhoneAlarm) {
                 var wornOnly by remember { mutableStateOf(application.alarmOnWornWatchOnly) }

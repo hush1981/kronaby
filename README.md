@@ -51,6 +51,12 @@ Firmware and phones tested: [docs/hardware-testing.md](docs/hardware-testing.md)
 
 Other models using the same protocol should work, at least partly. [Hardware reports](https://github.com/jonassjoh/kronaby/issues/new/choose) welcome.
 
+Hybrid watches from these brands work at least partially, or may work:
+
+- Festina Connected
+- Lotus Connected
+- Jaguar Connected
+
 ## Build
 
 Needs JDK 21 and the Android SDK (platform 36).

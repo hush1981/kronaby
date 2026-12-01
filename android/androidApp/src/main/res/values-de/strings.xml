@@ -334,7 +334,7 @@
     <string name="find_phone_stop">Handyton stoppen</string>
     <string name="find_phone_failed">Der Ton ließ sich nicht abspielen. Einen anderen Ton wählen.</string>
     <string name="find_phone_picker_unavailable">Keine Tonauswahl auf diesem Handy. Der Standard-Weckton wird verwendet.</string>
-    <string name="action_next_departure">Nächste Abfahrt</string>
+    <string name="action_next_departure">Nächste Abfahrt (SL)</string>
     <string name="transit_description">Die nächste Abfahrt deiner SL-Verbindung auf der Uhr zeigen.</string>
     <string name="transit_from">Von Haltestelle</string>
     <string name="transit_to">Nach Haltestelle</string>

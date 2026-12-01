@@ -334,7 +334,7 @@
     <string name="find_phone_stop">Stop phone sound</string>
     <string name="find_phone_failed">Couldn’t play the sound. Pick another sound.</string>
     <string name="find_phone_picker_unavailable">No sound picker on this phone. The default alarm sound is used.</string>
-    <string name="action_next_departure">Next departure</string>
+    <string name="action_next_departure">Next departure (SL)</string>
     <string name="transit_description">Show the next departure of your SL journey on the watch.</string>
     <string name="transit_from">From station</string>
     <string name="transit_to">To station</string>

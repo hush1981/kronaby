@@ -334,7 +334,7 @@
     <string name="find_phone_stop">Stoppa telefonljudet</string>
     <string name="find_phone_failed">Kunde inte spela upp ljudet. Välj ett annat ljud.</string>
     <string name="find_phone_picker_unavailable">Ingen ljudväljare på den här telefonen. Standardlarmljudet används.</string>
-    <string name="action_next_departure">Nästa avgång</string>
+    <string name="action_next_departure">Nästa avgång (SL)</string>
     <string name="transit_description">Visa nästa avgång för din SL-resa på klockan.</string>
     <string name="transit_from">Från hållplats</string>
     <string name="transit_to">Till hållplats</string>

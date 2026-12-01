@@ -197,7 +197,7 @@ class WatchActionStore internal constructor(
         }
     }
 
-    private companion object {
+    internal companion object {
         private const val PROFILES = "profiles.v1"
         private const val ACTIVE_PROFILE = "profiles.active"
 

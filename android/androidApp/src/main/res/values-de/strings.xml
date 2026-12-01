@@ -666,6 +666,22 @@
     <string name="transport_pairing_failed">Die Uhr hat die Kopplung abgelehnt (z. B. „falsche PIN oder falscher Schlüssel“). Vermutlich ist sie noch mit einem anderen Handy oder einer früheren Kopplung verbunden: einmal in der offiziellen Kronaby-App koppeln (dort bzw. laut Kronaby-Anleitung ggf. zurücksetzen), diese App beenden und hier erneut verbinden.</string>
     <string name="save_blocked_no_watch">In diesem Uhren-Platz ist noch keine Uhr. Einmal unter Einstellungen → Uhrverbindung verbinden oder unter „Uhren an diesem Handy“ zu deiner Uhr wechseln.</string>
     <string name="save_blocked_busy">Die Uhr ist gerade mit etwas anderem beschäftigt. In ein paar Sekunden erneut versuchen.</string>
+    <string name="dial_day_progress">Tagesfortschritt</string>
+    <string name="dial_day_progress_preview">Tag: %1$d %%</string>
+    <string name="dial_year_progress">Jahresfortschritt</string>
+    <string name="dial_year_progress_preview">Jahr: %1$d %%</string>
+    <string name="dial_progress_description" formatted="false">Zeigt, wie viel vom Tag bzw. Jahr vergangen ist. Jeder Minutenstrich sind 2 %: Minute 50 bedeutet 100 %.</string>
+    <string name="dial_moon">Mondphase</string>
+    <string name="dial_moon_preview">%1$s (%2$d %%)</string>
+    <string name="dial_moon_description" formatted="false">Zeigt auf der Skala 0–100, wo der Mond in seinem Zyklus steht: 0 Neumond, 25 erstes Viertel, 50 Vollmond, 75 letztes Viertel. Wird auf dem Handy berechnet, ohne Internet.</string>
+    <string name="dial_moon_new">Neumond</string>
+    <string name="dial_moon_waxing_crescent">Zunehmende Sichel</string>
+    <string name="dial_moon_first_quarter">Erstes Viertel</string>
+    <string name="dial_moon_waxing_gibbous">Zunehmender Mond</string>
+    <string name="dial_moon_full">Vollmond</string>
+    <string name="dial_moon_waning_gibbous">Abnehmender Mond</string>
+    <string name="dial_moon_last_quarter">Letztes Viertel</string>
+    <string name="dial_moon_waning_crescent">Abnehmende Sichel</string>
     <string name="action_stop_alarm">Wecker stoppen</string>
     <string name="action_stop_alarm_description">Stoppt den klingelnden Handy-Wecker und die Vibration der Uhr.</string>
     <string name="stop_alarm_failed">Die Uhr-App hat den Stopp nicht angenommen.</string>

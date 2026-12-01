@@ -666,6 +666,22 @@
     <string name="transport_pairing_failed">The watch did not accept pairing (for example “incorrect PIN or passkey”). It is probably still paired with another phone or an earlier pairing: pair it once in the official Kronaby app (reset it there or per Kronaby’s manual if needed), stop that app, then connect here again.</string>
     <string name="save_blocked_no_watch">This watch slot has no watch yet. Connect it once under Settings → Watch connection, or switch to your watch in “Watches on this phone”.</string>
     <string name="save_blocked_busy">The watch is busy with something else. Try again in a few seconds.</string>
+    <string name="dial_day_progress">Day progress</string>
+    <string name="dial_day_progress_preview">Day: %1$d%%</string>
+    <string name="dial_year_progress">Year progress</string>
+    <string name="dial_year_progress_preview">Year: %1$d%%</string>
+    <string name="dial_progress_description" formatted="false">Shows how much of the day or year has passed. Each minute mark is 2%: minute 50 means 100%.</string>
+    <string name="dial_moon">Moon phase</string>
+    <string name="dial_moon_preview">%1$s (%2$d%%)</string>
+    <string name="dial_moon_description" formatted="false">Shows where the moon is in its cycle on the 0–100 scale: 0 new moon, 25 first quarter, 50 full moon, 75 last quarter. Worked out on the phone; no internet needed.</string>
+    <string name="dial_moon_new">New moon</string>
+    <string name="dial_moon_waxing_crescent">Waxing crescent</string>
+    <string name="dial_moon_first_quarter">First quarter</string>
+    <string name="dial_moon_waxing_gibbous">Waxing gibbous</string>
+    <string name="dial_moon_full">Full moon</string>
+    <string name="dial_moon_waning_gibbous">Waning gibbous</string>
+    <string name="dial_moon_last_quarter">Last quarter</string>
+    <string name="dial_moon_waning_crescent">Waning crescent</string>
     <string name="action_stop_alarm">Stop alarm</string>
     <string name="action_stop_alarm_description">Stops the phone’s ringing alarm and the watch’s vibration.</string>
     <string name="stop_alarm_failed">The clock app did not accept the stop request.</string>

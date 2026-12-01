@@ -7,6 +7,7 @@ import io.github.jonassjoh.kronaby.core.dial.DialInput
 import io.github.jonassjoh.kronaby.core.dial.DialSettings
 import io.github.jonassjoh.kronaby.core.dial.TemperatureUnit
 import io.github.jonassjoh.kronaby.core.dial.UvPeriod
+import io.github.jonassjoh.kronaby.core.dial.moonPhaseIndex
 import io.github.jonassjoh.kronaby.core.dial.temperatureValue
 import kotlin.math.roundToInt
 
@@ -96,6 +97,37 @@ private object TemperaturePresentation : DialPresentation {
         )
 }
 
+private class PercentPresentation(
+    override val content: DialContent,
+    private val text: Int,
+    private val value: (DialInput) -> Double?,
+) : DialPresentation {
+    override fun preview(context: Context, settings: DialSettings, input: DialInput, sunrise: Boolean?) =
+        context.getString(text, value(input)?.toInt())
+}
+
+private object MoonPhasePresentation : DialPresentation {
+    override val content = DialContent.MOON_PHASE
+    private val names = listOf(
+        R.string.dial_moon_new,
+        R.string.dial_moon_waxing_crescent,
+        R.string.dial_moon_first_quarter,
+        R.string.dial_moon_waxing_gibbous,
+        R.string.dial_moon_full,
+        R.string.dial_moon_waning_gibbous,
+        R.string.dial_moon_last_quarter,
+        R.string.dial_moon_waning_crescent,
+    )
+    override fun preview(context: Context, settings: DialSettings, input: DialInput, sunrise: Boolean?): String {
+        val percent = input.moonPercent ?: return ""
+        return context.getString(
+            R.string.dial_moon_preview,
+            context.getString(names[moonPhaseIndex(percent)]),
+            percent.toInt(),
+        )
+    }
+}
+
 private val presentations = listOf(
     TimePresentation,
     StepsPresentation,
@@ -107,7 +139,11 @@ private val presentations = listOf(
     SunPresentation,
     RainPresentation,
     TemperaturePresentation,
+    PercentPresentation(DialContent.DAY_PROGRESS, R.string.dial_day_progress_preview) { it.dayPercent },
+    PercentPresentation(DialContent.YEAR_PROGRESS, R.string.dial_year_progress_preview) { it.yearPercent },
+    MoonPhasePresentation,
 ).associateBy { it.content }
 
 internal fun dialPreview(context: Context, settings: DialSettings, input: DialInput, sunrise: Boolean?): String =
-    checkNotNull(presentations[settings.content]).preview(context, settings, input, sunrise)
+    // Content without a text of its own (a Home Assistant sensor) shows none.
+    presentations[settings.content]?.preview(context, settings, input, sunrise).orEmpty()

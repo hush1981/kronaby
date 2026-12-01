@@ -73,15 +73,17 @@ place, checked every 5 minutes), and a home-screen **cheat-sheet widget**.
 - Quiet hours can follow the phone's Do Not Disturb (00:00–23:59 while DND is on), which also covers Android's Bedtime mode.
 - The phone's next alarm can be copied into watch alarm 8 (not rewritten while the watch is ringing that copy); stopping or snoozing a watch alarm can stop or snooze the
   phone's ringing alarm (`alarm` events 4 / 3).
-- The watch rings its copy on its own (Apex, firmware 20180911.01.03: `alarm` event 0, about 24 s of `alert` events,
-  event 2, a pause of a minute, another 24 s, event 5) and `vibrator_end` does not end it. When the phone's alarm is
-  stopped or snoozed (its notification goes away, or the Stop alarm action), the alarm list is therefore written at
-  once, without the alarm that is ringing: the next phone alarm takes its place, and an alarm that is its own
-  successor (same weekday and time) stays off the watch until the ringing time has passed. Needs notification access
-  when the alarm is stopped on the phone. **Not yet verified on hardware** that the write ends the ringing.
+- The watch rings its copy on its own (Apex, firmware 20180911.01.03: `alarm` event 0, about 24 s of `alert` events
+  `[0, 1, hour, minute, second]` every 2.5 s, event 2, a pause of a minute, another 24 s, event 5). Observed on that
+  watch: neither `vibrator_end` nor a new alarm list ends it (the list written 4 s into the ringing changed nothing).
+  When the phone's alarm is stopped or snoozed (its notification goes away, or the Stop alarm action), the alarm is
+  therefore taken out of `alert_assign` (`[2, 4, 0]`), so the remaining alerts have no vibration slot, followed by
+  `vibrator_end` for the buzz that is running. The slot is assigned again when the watch reports event 5, at the
+  latest 150 s after the alarm's minute, and on every connection. Needs notification access when the alarm is
+  stopped on the phone. **Not yet verified on hardware** that the alerts are silent without the slot.
 - Several watches: the copy rings only on the worn watch (**Only on the watch being worn**, on by default, shared by
   all watches). The watches have no wear sensor; the worn one is the connected watch that moved last (a pusher press
-  or a rising `steps_now` count, remembered across restarts). The others are silenced as described above when the
+  or a rising `steps_now` count, remembered across restarts). The others are muted as described above when the
   phone's alarm starts (its notification, or the watch's own `alarm` event 0). Without any sign of movement every
   watch rings.
 - Step goal 500–30,000 in steps of 500.

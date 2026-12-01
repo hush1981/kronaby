@@ -45,6 +45,7 @@ place, checked every 5 minutes), and a home-screen **cheat-sheet widget**.
 
 - Temperature scales: minute marks, printed 0–100 (100 at minute 50), printed 0–30 (full turn).
 - World time on a 24-hour subdial (`twentyFourHour`).
+- Day progress, year progress and moon phase on a 0–100 scale, worked out on the phone ([watch face](watch-face.md)).
 - Home Assistant sensor: a numeric state mapped from "value at 0" to "value at 100" on the printed 0–100 scale, refreshed about once a minute.
 - Return-to faces in "Only after temporary displays" offer watch-owned content only; temperature and weather need
   "Managed by this app".

@@ -669,6 +669,22 @@
     <string name="alarm_worn_only">Only on the watch being worn</string>
     <string name="alarm_worn_only_description">With several watches connected, the phone’s alarm rings only on the watch that moved last (a pusher press or counted steps); the others are stopped as it starts. Applies to all watches.</string>
     <string name="alarm_mirror_current">Watch alarm 8 holds the phone’s alarm at %1$s. It is set by the phone’s clock app and cannot be edited here.</string>
+    <string name="dial_day_progress">Day progress</string>
+    <string name="dial_day_progress_preview">Day: %1$d%%</string>
+    <string name="dial_year_progress">Year progress</string>
+    <string name="dial_year_progress_preview">Year: %1$d%%</string>
+    <string name="dial_progress_description" formatted="false">Shows how much of the day or year has passed. Each minute mark is 2%: minute 50 means 100%.</string>
+    <string name="dial_moon">Moon phase</string>
+    <string name="dial_moon_preview">%1$s (%2$d%%)</string>
+    <string name="dial_moon_description" formatted="false">Shows where the moon is in its cycle on the 0–100 scale: 0 new moon, 25 first quarter, 50 full moon, 75 last quarter. Worked out on the phone; no internet needed.</string>
+    <string name="dial_moon_new">New moon</string>
+    <string name="dial_moon_waxing_crescent">Waxing crescent</string>
+    <string name="dial_moon_first_quarter">First quarter</string>
+    <string name="dial_moon_waxing_gibbous">Waxing gibbous</string>
+    <string name="dial_moon_full">Full moon</string>
+    <string name="dial_moon_waning_gibbous">Waning gibbous</string>
+    <string name="dial_moon_last_quarter">Last quarter</string>
+    <string name="dial_moon_waning_crescent">Waning crescent</string>
     <string name="action_stop_alarm">Stop alarm</string>
     <string name="action_stop_alarm_description">Stops the phone’s ringing alarm in the clock app that rings (needs notification access) and the watch’s alarm.</string>
     <string name="stop_alarm_failed">The clock app did not accept the stop request.</string>

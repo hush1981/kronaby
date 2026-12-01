@@ -65,12 +65,11 @@ internal fun rememberAlarmEditor(controller: ScheduleController, host: LabState)
         } else {
             canRelease(host, state)
         }
-        override fun save(): Boolean =
-            if (managed) {
-                controller.saveAlarms((ownAlarms + listOfNotNull(mirrored)).sortedBy { it.id })
-            } else {
-                controller.release(ManagedSchedule.ALARMS)
-            }
+        override fun save(): Boolean = if (managed) {
+            controller.saveAlarms((ownAlarms + listOfNotNull(mirrored)).sortedBy { it.id })
+        } else {
+            controller.release(ManagedSchedule.ALARMS)
+        }
 
         @Composable
         override fun Content() {

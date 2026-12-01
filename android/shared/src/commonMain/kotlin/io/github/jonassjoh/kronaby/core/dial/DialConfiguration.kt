@@ -267,10 +267,7 @@ class PhoneBatteryDialFeature : DialFeature {
  * A percentage on the printed 0–100 scale: 2% per minute mark, 100% at minute 50 (300 degrees). Used for the
  * part of the day and of the year that has passed, and for the moon's cycle (0 new, 50 full, back to new at 100).
  */
-class PercentDialFeature(
-    override val content: DialContent,
-    private val value: (DialInput) -> Double?,
-) : DialFeature {
+class PercentDialFeature(override val content: DialContent, private val value: (DialInput) -> Double?) : DialFeature {
     override val requirement = DialRequirement.PERCENT
     override fun render(settings: DialSettings, input: DialInput): HandAngles? {
         val percent = value(input) ?: return null

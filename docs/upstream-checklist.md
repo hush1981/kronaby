@@ -109,6 +109,7 @@ Einzelheiten zu jedem Punkt stehen in [features/more-features.md](features/more-
 - [ ] Uhr-Wecker, Bewegungserinnerung und Schrittziel vibrieren (Vibrations-Slots werden bei jeder Verbindung gesetzt)
 - [ ] Handy-Akku schwach: drei Pulse
 - [ ] Stündlicher Gong
+- [ ] Trink- und Bewegungserinnerung mit wählbarer Zeigerposition
 - [ ] Pünktlicher Gong mit „Wecker & Erinnerungen", auch wenn das Handy schläft (Emulator: Alarm wird exakt gestellt)
 
 ## App
@@ -118,6 +119,8 @@ Einzelheiten zu jedem Punkt stehen in [features/more-features.md](features/more-
 - [x] Design Weiß
 - [x] Deutsche Übersetzung vollständig
 - [x] Einstellungen exportieren und importieren
+- [ ] Einstellungen einer anderen Uhr übernehmen
+- [ ] Schritt-Verlauf als Balkendiagramm der letzten 14 Tage
 - [x] Scrollposition je Seite bleibt erhalten
 - [ ] Standort nach Verbindungsverlust auch im Hintergrund
 - [ ] Health Connect öffnet unter Android 17 ohne Absturz

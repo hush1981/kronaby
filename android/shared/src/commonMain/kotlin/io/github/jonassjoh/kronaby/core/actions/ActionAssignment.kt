@@ -66,6 +66,9 @@ value class WatchAction private constructor(val name: String) {
         // Owner identity for notification hand positions; not a button module either.
         val NOTIFICATION = WatchAction("NOTIFICATION")
 
+        // Owner identity for the hand position of drink and move reminders; not a button module either.
+        val REMINDER = WatchAction("REMINDER")
+
         // Retired in-app camera identity, retained for safe upgrade cleanup; not installed in the catalogue.
         val CAMERA = WatchAction("CAMERA")
         val entries: List<WatchAction> = listOf(
@@ -75,7 +78,7 @@ value class WatchAction private constructor(val name: String) {
             STOPWATCH, TIMER, CYCLE_DIAL, FLASHLIGHT, DICE, EMERGENCY, MACRO,
             OPEN_CAMERA, SLIDE_NEXT, SLIDE_PREVIOUS, STOP_ALARM, HOME_ASSISTANT,
             SNOOZE_ALARM, MORSE_TIME, DECLINE_CALL,
-            AUTOMATION, NOTIFICATION,
+            AUTOMATION, NOTIFICATION, REMINDER,
         )
 
         fun valueOf(name: String): WatchAction {

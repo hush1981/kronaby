@@ -197,9 +197,37 @@ class WatchActionStore internal constructor(
         }
     }
 
-    private companion object {
+    internal companion object {
         private const val PROFILES = "profiles.v1"
         private const val ACTIVE_PROFILE = "profiles.active"
+
+        /**
+         * Replaces one watch's settings with another's: buttons, profiles, modules, dials, schedules. What only
+         * describes the target watch itself stays as it is ([KEPT]).
+         */
+        fun copy(context: Context, fromKey: String, toKey: String): Boolean {
+            val source = context.getSharedPreferences("actions-${digest(fromKey)}", Context.MODE_PRIVATE).all
+            if (source.isEmpty() || digest(fromKey) == digest(toKey)) return false
+            val target = context.getSharedPreferences("actions-${digest(toKey)}", Context.MODE_PRIVATE)
+            fun kept(key: String) = KEPT.any { it in key }
+            val edit = target.edit()
+            target.all.keys.filterNot(::kept).forEach(edit::remove)
+            source.filterKeys { !kept(it) }.forEach { (key, value) ->
+                when (value) {
+                    is Boolean -> edit.putBoolean(key, value)
+                    is Int -> edit.putInt(key, value)
+                    is Long -> edit.putLong(key, value)
+                    is Float -> edit.putFloat(key, value)
+                    is String -> edit.putString(key, value)
+                    is Set<*> -> edit.putStringSet(key, value.map { it.toString() }.toSet())
+                }
+            }
+            return edit.commit()
+        }
+
+        // The face last shown, step readings, the place the watch was lost, habit history and the tally count.
+        private val KEPT = listOf("dial.shown", "activity.obs", "lost-watch.place", "habit.history", "tally.value")
+
         fun digest(deviceKey: String): String = MessageDigest.getInstance("SHA-256").digest(deviceKey.toByteArray())
             .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 

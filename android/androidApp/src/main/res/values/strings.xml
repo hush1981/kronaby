@@ -733,6 +733,27 @@
     <string name="profiles_notifications_all">Everything</string>
     <string name="profiles_notifications_calls">Calls only</string>
     <string name="profiles_notifications_none">Nothing</string>
+    <string name="reminders_heading">Reminders</string>
+    <string name="reminders_drink">Drink reminder</string>
+    <string name="reminders_drink_description">The watch pulses at a fixed interval during the day.</string>
+    <string name="reminders_move">Move reminder</string>
+    <string name="reminders_move_description">Like the drink reminder, but left out when the watch counted steps since the last one.</string>
+    <string name="reminders_interval">Every (minutes)</string>
+    <string name="reminders_from">From (hour)</string>
+    <string name="reminders_to">Until (hour)</string>
+    <string name="reminders_pulses">Pulses</string>
+    <string name="reminders_hour_hand">Hour hand points to (0 = not used)</string>
+    <string name="reminders_minute_hand">Minute hand points to (0 = not used)</string>
+    <string name="reminders_guide">Shared by all watches. With a hand position the main hands point there for as long as notification hands are shown. Silent in the phone’s Do Not Disturb; with several watches only the worn one is reminded. Timed by the app, so a reminder can be missed while the phone sleeps.</string>
+    <string name="copy_settings_heading">Copy settings from another watch</string>
+    <string name="copy_settings_from">From %1$s</string>
+    <string name="copy_settings_guide">Replaces the buttons, profiles, actions, dials and schedules of the watch shown here with those of the other watch. Step readings, habit history and counter values stay. Nothing is written to the watch until you save or send there.</string>
+    <string name="copy_settings_confirm">The settings of the watch shown here are replaced. The app restarts afterwards.</string>
+    <string name="copy_settings_action">Copy</string>
+    <string name="copy_settings_done">Settings copied. Restarting…</string>
+    <string name="copy_settings_failed">The other watch has no saved settings to copy.</string>
+    <string name="activity_chart">Last 14 days</string>
+    <string name="activity_average">Average %1$d steps a day over the last %2$d readings</string>
     <string name="action_stop_alarm">Stop alarm</string>
     <string name="action_stop_alarm_description">Stops the phone’s ringing alarm in the clock app that rings (needs notification access) and the watch’s alarm.</string>
     <string name="stop_alarm_failed">The clock app did not accept the stop request.</string>

@@ -87,7 +87,7 @@ Einzelheiten zu jedem Punkt stehen in [features/more-features.md](features/more-
 - [ ] Nächster Handy-Wecker wird in Uhr-Wecker 8 übernommen
 - [ ] Wecker an der Uhr stoppen/schlummern stoppt/schlummert den Handy-Wecker
 - [ ] „Wecker stoppen" stoppt die Uhr-App, die klingelt (Fossify Clock), über deren Benachrichtigung, ohne eine App zu öffnen
-- [ ] Handy-Wecker gestoppt/Schlummern: der Wecker der Uhr hört sofort auf (Weckerliste wird neu geschrieben)
+- [ ] Handy-Wecker gestoppt/Schlummern: der Wecker der Uhr hört sofort auf (`alert_assign` ohne Wecker, bis die Uhr fertig ist; Weckerliste neu schreiben hat auf dem Apex nichts beendet)
 - [ ] Mehrere Uhren: der Handy-Wecker weckt nur an der getragenen Uhr (zuletzt bewegt)
 - [ ] Schrittziel 500–30.000 in 500er-Schritten
 

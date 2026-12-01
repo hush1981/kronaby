@@ -122,9 +122,14 @@ object WatchProtocol {
      * (one buzz): get moving. Slot 2 (two): step goal, and the phone out of range when [phoneOutOfRange]. Slot 3
      * (three): alarm.
      */
-    fun alertAssign(commandId: Int, phoneOutOfRange: Boolean): ByteArray = packet(
+    fun alertAssign(commandId: Int, phoneOutOfRange: Boolean, alarm: Boolean = true): ByteArray = packet(
         commandId,
-        listOf(ALERT_STILLNESS, ALERT_STEP_GOAL or (if (phoneOutOfRange) ALERT_DISCONNECT else 0), ALERT_ALARM),
+        listOf(
+            ALERT_STILLNESS,
+            ALERT_STEP_GOAL or (if (phoneOutOfRange) ALERT_DISCONNECT else 0),
+            // Without a slot a ringing alarm goes on silently; that is how its vibration is ended from the phone.
+            if (alarm) ALERT_ALARM else 0,
+        ),
     )
 
     private const val ALERT_ALARM = 0x01

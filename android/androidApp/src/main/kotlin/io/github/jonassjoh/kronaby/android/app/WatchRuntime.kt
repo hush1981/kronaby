@@ -174,6 +174,7 @@ class WatchRuntime(
     private val devices = mutableMapOf<String, BluetoothDevice>()
     private var session: WatchSession? = null
     private var lastSteps: Long? = null
+    private var alarmMuteJob: Job? = null
     private var features: FeatureRegistry? = null
     private var actionJob: Job? = null
     private var scanJob: Job? = null
@@ -383,14 +384,44 @@ class WatchRuntime(
 
     /** The phone's alarm starts: with several watches connected, only the worn one keeps its copy of it. */
     fun phoneAlarmStarted() {
-        if (!alarmWanted() && schedules.silenceMirroredAlarm()) {
-            log("Phone alarm: another watch is the worn one; ending this watch's copy")
-        }
+        if (!alarmWanted()) muteWatchAlarm("Phone alarm: another watch is the worn one")
     }
 
     /** The phone's alarm was stopped or snoozed, on the phone or from a watch: the watch's copy ends with it. */
-    fun phoneAlarmEnded() {
-        if (schedules.silenceMirroredAlarm()) log("Phone alarm ended; ending the watch's copy")
+    fun phoneAlarmEnded() = muteWatchAlarm("Phone alarm ended")
+
+    /**
+     * The watch rings its copy of the phone alarm on its own, and neither `vibrator_end` nor a new alarm list ends
+     * that. Each buzz is an alert that vibrates through the alarm's slot in `alert_assign`, so the slot is taken
+     * away until the watch has finished and given back then. Should the app die meanwhile, every connection
+     * assigns the slots again.
+     */
+    private fun muteWatchAlarm(reason: String) {
+        val target = session ?: return
+        val remaining = schedules.mirroredAlarmRingingMillis()
+        if (remaining == 0L || alarmMuteJob?.isActive == true || !target.hasCommand(WatchCommand.ALERT_ASSIGN)) return
+        log("$reason; the watch's alarm is muted until it has finished")
+        alarmMuteJob = runtimeScope.launch {
+            try {
+                writeAlertAssign(target, force = true, alarm = false)
+                if (target.hasCommand(WatchCommand.VIBRATOR_END)) {
+                    target.send(WatchCommand.VIBRATOR_END, WatchProtocol::stopVibration)
+                }
+                delay(remaining)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                log("Watch alarm not muted: ${error.message}")
+            } finally {
+                withContext(NonCancellable) {
+                    if (session === target && connected) {
+                        runCatching { writeAlertAssign(target) }
+                            .onSuccess { log("Watch alarm slot assigned again") }
+                            .onFailure { log("Alert slots not written: ${it.message}") }
+                    }
+                }
+            }
+        }
     }
 
     private val moduleEnvironment = ModuleEnvironment(
@@ -1036,6 +1067,8 @@ class WatchRuntime(
             log("Watch alarm event: $code")
             // Also here, because the phone alarm's start is only seen with notification access.
             if (session === newSession && code == WATCH_ALARM_RINGING) phoneAlarmStarted()
+            // The watch is done with this alarm, so the next one gets its vibration back at once.
+            if (session === newSession && code == WATCH_ALARM_FINISHED) alarmMuteJob?.cancel()
             if (session === newSession && schedules.state.value.followWatchAlarm) {
                 when (code) {
                     WATCH_ALARM_SNOOZED -> PhoneAlarm.snooze(context)
@@ -1318,7 +1351,7 @@ class WatchRuntime(
      * alert is on. Otherwise
      * the official app's assignment is left alone.
      */
-    private suspend fun writeAlertAssign(target: WatchSession, force: Boolean = false) {
+    private suspend fun writeAlertAssign(target: WatchSession, force: Boolean = false, alarm: Boolean = true) {
         if (!target.hasCommand(WatchCommand.ALERT_ASSIGN)) return
         val outOfRange = phoneAlerts.settings.value.phoneOutOfRange && target.disconnectAlertSupported
         val schedule = schedules.state.value
@@ -1326,7 +1359,7 @@ class WatchRuntime(
         val managesAlerts = schedule.manages(ManagedSchedule.ALARMS) || schedule.manages(ManagedSchedule.REMINDER) ||
             schedule.mirrorPhoneAlarm || activity.state.value.managed
         if (!force && !outOfRange && !managesAlerts) return
-        target.send(WatchCommand.ALERT_ASSIGN) { WatchProtocol.alertAssign(it, outOfRange) }
+        target.send(WatchCommand.ALERT_ASSIGN) { WatchProtocol.alertAssign(it, outOfRange, alarm) }
     }
 
     /** Written only after the user chose a strength, so the official app's setting is never overwritten unasked. */
@@ -1831,6 +1864,7 @@ class WatchRuntime(
         const val MAX_TITLE_LENGTH = 40
         const val VIBRATOR_SLOTS = 3
         const val WATCH_ALARM_RINGING = 0
+        const val WATCH_ALARM_FINISHED = 5
         const val WATCH_ALARM_SNOOZED = 3
         const val WATCH_ALARM_STOPPED = 4
         const val PROFILE_CHECK_MILLIS = 5 * 60_000L

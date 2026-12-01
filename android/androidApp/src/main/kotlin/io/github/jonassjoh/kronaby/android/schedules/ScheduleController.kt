@@ -48,10 +48,6 @@ class ScheduleController(
     private val now: () -> java.time.LocalDateTime = { java.time.LocalDateTime.now() },
 ) {
     private var alarmMirrorJob: Job? = null
-
-    // The mirrored alarm that was taken off the watch while it rang, and until when it stays off.
-    private var silenced: WeeklyAlarm? = null
-    private var silencedUntil: java.time.LocalDateTime? = null
     private var mirrorJob: Job? = null
     private val mutableState = MutableStateFlow(ScheduleState())
     val state = mutableState.asStateFlow()
@@ -127,78 +123,45 @@ class ScheduleController(
     }
 
     /**
-     * Ends the watch's ringing copy of the phone alarm: the phone's alarm was stopped or snoozed, or another watch
-     * is the one being worn. The watch has no stop command for its own alarm; replacing the alarm list is what
-     * ends it. Returns whether the watch is (about to be) ringing that copy.
+     * How long the watch still rings its copy of the phone alarm (both rounds and the pause between them), 0 when
+     * it is not ringing it now.
      */
-    fun silenceMirroredAlarm(): Boolean {
-        if (!state.value.mirrorPhoneAlarm || ringingUntil() == null) return false
-        applyPhoneAlarm(nextPhoneAlarm(), silence = true)
-        return true
-    }
+    fun mirroredAlarmRingingMillis(): Long = if (state.value.mirrorPhoneAlarm) ringingMillis(null) else 0
 
-    private fun applyPhoneAlarm(next: java.time.LocalDateTime?, silence: Boolean = false) {
-        val current = state.value.alarms.firstOrNull { it.id == MIRROR_ALARM_ID }
+    private fun applyPhoneAlarm(next: java.time.LocalDateTime?) {
         val others = state.value.alarms.filterNot { it.id == MIRROR_ALARM_ID }
         val mirrored = next?.let {
             WeeklyAlarm(MIRROR_ALARM_ID, it.hour * 60 + it.minute, 1 shl it.dayOfWeek.value)
         }
-        val time = now()
-        val ringingUntil = ringingUntil()
-        // A weekly alarm is its own successor. Written while it rings, the watch could start it again, so it is
-        // left out until the ringing time has passed.
-        val postponed = silence && ringingUntil != null && mirrored == current
-        if (postponed) {
-            silenced = current
-            silencedUntil = ringingUntil
-        }
-        val wanted = (others + listOfNotNull(mirrored?.takeUnless { postponed })).sortedBy { it.id }
+        val wanted = (others + listOfNotNull(mirrored)).sortedBy { it.id }
         if (wanted == state.value.alarms) return
-        val offUntil = silencedUntil?.takeIf { mirrored != null && mirrored == silenced && it.isAfter(time) }
-        val wait = when {
-            silence -> 0L
-            offUntil != null -> java.time.Duration.between(time, offUntil).toMillis()
-            else -> ringingMillis(next, ringingUntil)
-        }
+        val wait = ringingMillis(next)
         alarmMirrorJob?.cancel()
         alarmMirrorJob = scope.launch {
             delay(wait)
-            var attempts = 0
-            // Unchanged by now: an earlier report of the same end has already written it.
-            while (wanted != state.value.alarms && !saveAlarms(wanted)) {
-                if (!state.value.canSetAlarms || ++attempts >= MIRROR_ATTEMPTS) return@launch
+            repeat(MIRROR_ATTEMPTS) {
+                if (!state.value.canSetAlarms) return@launch
+                if (saveAlarms(wanted)) return@launch
                 delay(MIRROR_RETRY_MILLIS)
             }
-            if (postponed && ringingUntil != null) {
-                delay(java.time.Duration.between(now(), ringingUntil).toMillis().coerceAtLeast(0))
-                phoneAlarmChanged()
-            }
         }
-    }
-
-    /**
-     * The end of the time in which the watch rings its copy of the phone alarm (it gives up after about 105 s),
-     * or null when it is not ringing it now.
-     */
-    private fun ringingUntil(): java.time.LocalDateTime? {
-        val current = state.value.alarms.firstOrNull { it.id == MIRROR_ALARM_ID && it.enabled } ?: return null
-        val time = now()
-        if (current.weekdayMask and (1 shl time.dayOfWeek.value) == 0) return null
-        val started = time.toLocalDate().atStartOfDay().plusMinutes(current.minuteOfDay.toLong())
-        val until = started.plusSeconds(RING_SECONDS)
-        // The watch's clock may be a little ahead of the phone's.
-        return until.takeUnless { time.isBefore(started.minusSeconds(RING_LEAD_SECONDS)) || !time.isBefore(until) }
     }
 
     /**
      * Android reports a new next alarm at the very moment the current one goes off, which is when the watch starts
      * the copy of it. Writing the alarm list then replaces the alarm the watch is ringing, so the write waits until
-     * the watch has finished, but never past the next alarm.
+     * the watch has finished (it gives up after about 105 s), but never past the next alarm.
      */
-    private fun ringingMillis(next: java.time.LocalDateTime?, until: java.time.LocalDateTime?): Long {
-        if (until == null) return 0
+    private fun ringingMillis(next: java.time.LocalDateTime?): Long {
+        val current = state.value.alarms.firstOrNull { it.id == MIRROR_ALARM_ID && it.enabled } ?: return 0
+        val time = now()
+        if (current.weekdayMask and (1 shl time.dayOfWeek.value) == 0) return 0
+        val started = time.toLocalDate().atStartOfDay().plusMinutes(current.minuteOfDay.toLong())
+        val until = started.plusSeconds(RING_SECONDS)
+        // The watch's clock may be a little ahead of the phone's.
+        if (time.isBefore(started.minusSeconds(RING_LEAD_SECONDS)) || !time.isBefore(until)) return 0
         val latest = next?.minusSeconds(RING_LEAD_SECONDS)?.takeIf { it.isBefore(until) } ?: until
-        return java.time.Duration.between(now(), latest).toMillis().coerceAtLeast(0)
+        return java.time.Duration.between(time, latest).toMillis().coerceAtLeast(0)
     }
 
     /**

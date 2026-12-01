@@ -225,6 +225,7 @@ class WatchRuntime(
                         }
                     }
                 }
+
                 BluetoothAdapter.STATE_TURNING_OFF, BluetoothAdapter.STATE_OFF -> {
                     stopScan()
                     backgroundPolicy.resetPresence()
@@ -338,11 +339,15 @@ class WatchRuntime(
         val sinceSteps = SystemClock.elapsedRealtime() - lastStepRiseAt
         val reason = when {
             target == null || !connected -> "watch not connected"
+
             !notificationsWanted() -> "another watch is the worn one"
+
             phoneDndActive() -> "phone is in Do Not Disturb"
+
             // The watch counted steps since the last move reminder was due: nothing to remind of.
             kind == ReminderKind.MOVE && lastStepRiseAt != 0L && sinceSteps < reminder.intervalMinutes * 60_000L ->
                 "steps were counted meanwhile"
+
             else -> null
         }
         if (target == null || reason != null) {
@@ -1497,15 +1502,18 @@ class WatchRuntime(
                     WatchProtocol.feedbackVibrations(it, request.pulses)
                 }
             }
+
             is AutomationRequest.WatchDnd -> {
                 val value = request.applyTo(schedules.state.value.quietHours)
                 if (!value.valid || !schedules.saveQuietHours(value)) log("Automation $name not applied")
             }
+
             is AutomationRequest.Alarm -> {
                 if (!schedules.saveAlarms(request.applyTo(schedules.state.value.alarms))) {
                     log("Automation $name not applied")
                 }
             }
+
             is AutomationRequest.Show -> showAutomation(request)
         }
     }
@@ -1746,12 +1754,18 @@ class WatchRuntime(
     /** Why the watch connection ends when the app leaves the screen; for the log. */
     private fun backgroundBlocker(): String = when {
         !companionManager.supported -> "this Android has no companion-device support"
+
         rememberedWatch == null -> "no saved watch"
+
         !backgroundPolicy.enabled -> "\"Keep connected in the background\" is off"
+
         !backgroundPolicy.associated ->
             "Android's background permission (companion association) for this watch is missing"
+
         rememberedWatch?.reconnectOnOpen != true -> "reconnect is paused"
+
         !BluetoothPermissions.canConnect(context) -> "Bluetooth permission missing"
+
         else -> "no open connection to keep"
     }
 

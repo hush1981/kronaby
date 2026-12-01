@@ -43,6 +43,10 @@ Einzelheiten zu jedem Punkt stehen in [features/more-features.md](features/more-
 - [ ] Würfel
 - [ ] Zifferblatt umschalten (Inhalte durchschalten)
 - [ ] Wecker stoppen
+- [ ] Wecker schlummern
+- [ ] Anruf ablehnen, auf Wunsch mit SMS an den Anrufer
+- [ ] Uhrzeit als Morsecode
+- [ ] Uhr suchen (Uhr-Verbindung): vibriert bis zum Drücker-Druck
 - [ ] Kamera öffnen
 - [ ] Kamera: Drücker als Auslöser (`triggers`, experimentell)
 - [ ] Nächste / vorherige Folie (Bluetooth-Tastatur)

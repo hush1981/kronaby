@@ -10,7 +10,17 @@ import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
 import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 
-/** Reads state only; never accesses incoming-number extras, contacts or call logs. */
+/**
+ * The caller of the ringing call, for the Decline call action's SMS reply. Android only reports it to an app
+ * with the call-log permission, which that action asks for. Kept in memory while the phone rings, never stored
+ * or logged.
+ */
+object IncomingCall {
+    var number: String? = null
+        internal set
+}
+
+/** Reads the call state, and the ringing caller's number for [IncomingCall]; never contacts or call logs. */
 class PhoneCallStateReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != TelephonyManager.ACTION_PHONE_STATE_CHANGED) return
@@ -22,6 +32,13 @@ class PhoneCallStateReceiver : BroadcastReceiver() {
             )
         ) {
             return
+        }
+        if (state == TelephonyManager.EXTRA_STATE_RINGING) {
+            // Sent twice while ringing, once without the number.
+            @Suppress("DEPRECATION")
+            intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)?.let { IncomingCall.number = it }
+        } else {
+            IncomingCall.number = null
         }
         val runtimes = (context.applicationContext as KronabyApplication).runtimes
         if (state != TelephonyManager.EXTRA_STATE_RINGING) CallSoundAccess.requests.callEnded()

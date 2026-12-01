@@ -15,6 +15,7 @@ button events and basic writes are. Settings live per watch unless noted.
 | First setup | Finishes in the background when the app is left (about a minute on the Apex), then disconnects. |
 | Pairing | An unpaired watch (bond state none) is paired through Android before connecting; GATT status 133 is retried up to three times. |
 | Several watches | One runtime per watch slot (`KronabyApplication.runtimes`, stable slot IDs). Notifications, calls, Tasker commands and phone alerts go to every connected watch; the mirrored phone alarm rings only on the worn one (see Watch schedules); buttons, dials, profiles and titles are per watch. Any slot can be removed. |
+| Find watch | Watch connection → Find watch: the watch vibrates (three long buzzes, repeated) for up to two minutes, until a pusher is pressed (that press runs no action) or it is stopped in the app. |
 | Diagnostics | Connection steps, GATT status codes, the decoded `cap`, and the previous crash's stack trace are logged, plus why a connection was closed, why Android's background setup failed and why a notification from a selected app was not forwarded (the reason only, nothing about the notification). 1000 lines; a cached command map is not written out again on every connection. |
 
 ## Actions
@@ -32,6 +33,9 @@ are dropped.
 | Dice | d2–d20, result on the hands. |
 | Switch dial | Cycles one dial through a list of contents per press; pulses show the position. |
 | Stop alarm | Dismisses the phone's ringing alarm and ends the watch's copy of it. With notification access the alarm is found by its notification (category alarm, full-screen intent) and stopped through that notification's own Dismiss button, so the clock app that rings is asked and no app is opened; nothing ringing means nothing is done. Without notification access `AlarmClock.ACTION_DISMISS_ALARM` is sent, which Android may hand to another clock app (Fossify Clock only accepts it for a named alarm). |
+| Snooze alarm | Snoozes the phone's ringing alarm through its notification's Snooze button (the first of several buttons) and mutes the watch's copy like Stop alarm. |
+| Decline call | Ends the ringing call (`TelecomManager.endCall`, Android 9+, `ANSWER_PHONE_CALLS`). Optionally sends the caller a stored SMS; the number comes from the phone-state broadcast (needs `READ_CALL_LOG`), is held in memory while the phone rings and never stored or logged. A hidden number gets no reply. |
+| Time in Morse code | Vibrates the phone's time as four Morse digits (24-hour), one `vibrator_start` pattern per digit; dot length 60–300 ms (default 120). A second press stops it. |
 | Camera | Opens the camera app. Experimental: writes `triggers` so the side pushers act as camera shutter (1) — they then stop sending gestures. |
 | Next / previous slide | Phone acts as a Bluetooth HID keyboard (Android 9+) for a laptop; sends arrow keys. |
 | Emergency | SMS with a map link to the position, or a direct call (`TelecomManager.placeCall`). |

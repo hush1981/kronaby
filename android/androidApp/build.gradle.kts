@@ -20,14 +20,17 @@ fun signingValue(property: String, environment: String): String? =
 
 android {
     namespace = "io.github.jonassjoh.kronaby.android"
-    compileSdk = 36
+    // The current androidx libraries need the API 37.1 definitions to compile; the app still targets 36.
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "de.paul42.kronaby"
         minSdk = 26
         targetSdk = 36
-        versionCode = 54
-        versionName = "0.7.25"
+        versionCode = 55
+        versionName = "0.7.26"
     }
 
     signingConfigs {

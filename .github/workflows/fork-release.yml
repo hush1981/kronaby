@@ -23,7 +23,7 @@ jobs:
     runs-on: [self-hosted, kronaby]
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Signing key from the build host
         run: cp /opt/kronaby-ci/keystore.properties android/keystore.properties

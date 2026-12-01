@@ -146,10 +146,15 @@ fun KronabyScreen(
     fun back() {
         destination = when (destination) {
             Destination.PRIVACY -> privacyOrigin
+
             Destination.LICENCES -> Destination.SETTINGS
+
             Destination.NOTICE -> Destination.LICENCES
+
             Destination.MODE -> Destination.MODULE
+
             Destination.MODULE -> Destination.PUSHERS
+
             Destination.DIAGNOSTICS, Destination.DIAGNOSTIC_DETAILS, Destination.BUTTON_TEST, Destination.GET_MOVING,
             Destination.CALIBRATION,
             Destination.WATCH_QUIET_HOURS,
@@ -158,6 +163,7 @@ fun KronabyScreen(
             Destination.HEALTH_STEPS,
             Destination.PROFILES,
             -> Destination.SETTINGS
+
             else -> Destination.MENU
         }
     }
@@ -291,10 +297,13 @@ fun KronabyScreen(
                             val battery = when (state.battery.level) {
                                 io.github.jonassjoh.kronaby.core.protocol.BatteryLevel.NORMAL ->
                                     stringResource(R.string.watch_battery_normal)
+
                                 io.github.jonassjoh.kronaby.core.protocol.BatteryLevel.LOW ->
                                     stringResource(R.string.watch_battery_low)
+
                                 io.github.jonassjoh.kronaby.core.protocol.BatteryLevel.CRITICAL ->
                                     stringResource(R.string.watch_battery_critical)
+
                                 null -> null
                             }
                             io.github.jonassjoh.kronaby.android.ui.shell.WatchPreview(
@@ -307,6 +316,7 @@ fun KronabyScreen(
                             )
                         },
                     )
+
                     Destination.NOTIFICATIONS -> NotificationsScreen(
                         model.notifications,
                         header,
@@ -315,6 +325,7 @@ fun KronabyScreen(
                             !(state.backgroundEnabled && state.backgroundAssociated),
                         onBackgroundSetup = { onBackgroundChange(true) },
                     )
+
                     else -> key(destination) {
                         val pageKey = if (destination ==
                             Destination.MODULE
@@ -326,17 +337,23 @@ fun KronabyScreen(
                         CompanionPage(header, pageKey) {
                             when (destination) {
                                 Destination.PRIVACY -> PrivacyScreen()
+
                                 Destination.LICENCES -> LicencesScreen {
                                     notice = it
                                     destination = Destination.NOTICE
                                 }
+
                                 Destination.NOTICE -> NoticeScreen(notice)
+
                                 Destination.LOST_WATCH -> LostWatchScreen(
                                     model.lostWatch,
                                     model.phoneLocation::backgroundPermitted,
                                 )
+
                                 Destination.HEALTH_STEPS -> HealthStepsScreen(model)
+
                                 Destination.PROFILES -> ProfilesScreen(model)
+
                                 Destination.WATCH_DETAIL -> WatchDetailScreen(
                                     model,
                                     state,
@@ -344,11 +361,15 @@ fun KronabyScreen(
                                     onReconnect,
                                     onForgotten = { destination = Destination.SETTINGS },
                                 )
+
                                 Destination.WATCH_FACE -> faceEditor?.Content()
+
                                 Destination.CALIBRATION -> CalibrationScreen(model.calibration)
+
                                 Destination.ALARMS, Destination.GET_MOVING, Destination.ACTIVITY,
                                 Destination.WATCH_QUIET_HOURS,
                                 -> pageEditor?.Content()
+
                                 Destination.PUSHERS -> {
                                     LaunchedEffect(Unit) { model.removeUnassignedCopies() }
                                     PushersScreen(
@@ -367,6 +388,7 @@ fun KronabyScreen(
                                         onCopy = { action -> openModule(action, null) },
                                     )
                                 }
+
                                 Destination.MODULE -> ModuleScreen(
                                     module,
                                     editor,
@@ -400,10 +422,15 @@ fun KronabyScreen(
                                         }
                                     },
                                 )
+
                                 Destination.MODE -> module.Mode()
+
                                 Destination.BUTTON_TEST -> ButtonTestScreen(model, state)
+
                                 Destination.DIAGNOSTICS -> WatchConnectionScreen(model, state, onScan, onKnownDevices)
+
                                 Destination.DIAGNOSTIC_DETAILS -> DiagnosticsScreen(model, state, onShare, onSave)
+
                                 Destination.SETTINGS -> SettingsScreen(
                                     model,
                                     state,
@@ -428,6 +455,7 @@ fun KronabyScreen(
                                     onProfiles = { destination = Destination.PROFILES },
                                     onHealth = { destination = Destination.HEALTH_STEPS },
                                 )
+
                                 else -> Unit
                             }
                         }

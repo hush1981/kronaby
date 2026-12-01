@@ -664,7 +664,7 @@
     <string name="alarm_mirror">Nächsten Handy-Wecker auf die Uhr übernehmen</string>
     <string name="alarm_mirror_description">Nutzt Wecker 8 der Uhr. Android gibt nur den nächsten Wecker preis, daher hat die Uhr immer den kommenden und wird bei Änderungen aktualisiert. Wird der Handy-Wecker gestoppt oder auf Schlummern gesetzt, hört auch die Uhr auf (braucht den Benachrichtigungszugriff).</string>
     <string name="transport_pairing_failed">Die Uhr hat die Kopplung abgelehnt (z. B. „falsche PIN oder falscher Schlüssel“). Vermutlich ist sie noch mit einem anderen Handy oder einer früheren Kopplung verbunden: einmal in der offiziellen Kronaby-App koppeln (dort bzw. laut Kronaby-Anleitung ggf. zurücksetzen), diese App beenden und hier erneut verbinden.</string>
-    <string name="save_blocked_no_watch">In diesem Uhren-Platz ist noch keine Uhr. Einmal unter Einstellungen → Uhrverbindung verbinden oder unter „Uhren an diesem Handy“ zu deiner Uhr wechseln.</string>
+    <string name="save_blocked_no_watch">Keine Uhr ausgewählt. Unter Einstellungen → Gespeicherte Uhren eine hinzufügen oder deine auswählen.</string>
     <string name="save_blocked_busy">Die Uhr ist gerade mit etwas anderem beschäftigt. In ein paar Sekunden erneut versuchen.</string>
     <string name="alarm_worn_only">Nur an der getragenen Uhr</string>
     <string name="alarm_worn_only_description">Sind mehrere Uhren verbunden, weckt der Handy-Wecker nur an der Uhr, die sich zuletzt bewegt hat (Drücker oder gezählte Schritte); die anderen werden beim Start gestoppt. Gilt für alle Uhren.</string>

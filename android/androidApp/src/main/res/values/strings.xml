@@ -664,7 +664,7 @@
     <string name="alarm_mirror">Copy the phone’s next alarm to the watch</string>
     <string name="alarm_mirror_description">Uses watch alarm 8. Android only shares its next alarm, so the watch always holds the upcoming one and is updated when it changes. When the phone’s alarm is stopped or snoozed, the watch stops too (needs notification access).</string>
     <string name="transport_pairing_failed">The watch did not accept pairing (for example “incorrect PIN or passkey”). It is probably still paired with another phone or an earlier pairing: pair it once in the official Kronaby app (reset it there or per Kronaby’s manual if needed), stop that app, then connect here again.</string>
-    <string name="save_blocked_no_watch">This watch slot has no watch yet. Connect it once under Settings → Watch connection, or switch to your watch in “Watches on this phone”.</string>
+    <string name="save_blocked_no_watch">No watch is selected. Add one or pick yours under Settings → Saved watches.</string>
     <string name="save_blocked_busy">The watch is busy with something else. Try again in a few seconds.</string>
     <string name="alarm_worn_only">Only on the watch being worn</string>
     <string name="alarm_worn_only_description">With several watches connected, the phone’s alarm rings only on the watch that moved last (a pusher press or counted steps); the others are stopped as it starts. Applies to all watches.</string>

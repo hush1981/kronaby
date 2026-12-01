@@ -15,9 +15,8 @@ class NextCalendarEvent(private val context: Context) {
     private var cachedAt = 0L
     private var cached: Long? = null
 
-    fun permitted(): Boolean =
-        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
-            PackageManager.PERMISSION_GRANTED
+    fun permitted(): Boolean = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
+        PackageManager.PERMISSION_GRANTED
 
     /** Epoch seconds of the next start after [nowSeconds], or null without one or without the permission. */
     fun next(nowSeconds: Long): Long? {

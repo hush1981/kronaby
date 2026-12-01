@@ -295,10 +295,8 @@ class PercentDialFeature(
 }
 
 /** A time of day as clock hands, or as one turn per day on a 24-hour dial. Unknown stays unknown. */
-class TimeOfDayDialFeature(
-    override val content: DialContent,
-    private val minuteOfDay: (DialInput) -> Int?,
-) : DialFeature {
+class TimeOfDayDialFeature(override val content: DialContent, private val minuteOfDay: (DialInput) -> Int?) :
+    DialFeature {
     override fun render(settings: DialSettings, input: DialInput): HandAngles? {
         val minute = minuteOfDay(input)?.takeIf { it in 0 until MINUTES_PER_DAY } ?: return null
         if (!settings.twentyFourHour) return clockHands(minute / 60, minute % 60)

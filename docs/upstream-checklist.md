@@ -82,6 +82,9 @@ Einzelheiten zu jedem Punkt stehen in [features/more-features.md](features/more-
 - [ ] Zeigerstellung je Person
 - [ ] Vibrationsmuster je App
 - [ ] Textfilter je App
+- [ ] Erinnern, bis gelesen
+- [ ] Mehrere Uhren: Benachrichtigungen und Anrufe nur an der getragenen Uhr
+- [ ] Drücker-Profil begrenzt Benachrichtigungen (alles / nur Anrufe / nichts) nach Zeit und Ort
 - [x] Stärkere Vibrationen
 - [ ] Benachrichtigung wartet bis zu 10 s, wenn die Uhr beschäftigt ist
 - [ ] Hinweis „Nur bei geöffneter App" mit Sprung zur Hintergrund-Erlaubnis

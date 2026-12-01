@@ -41,6 +41,10 @@ class NotificationSettingsStore internal constructor(
                 }
             }.toMap(),
             people = decodePeople(options.getString("people.v1", null)),
+            remindMinutes = options.getInt("remind.minutes", 0)
+                .takeIf { it in NotificationSettings.REMIND_MINUTES_RANGE } ?: 0,
+            remindTimes = options.getInt("remind.times", NotificationSettings.DEFAULT_REMIND_TIMES)
+                .takeIf { it in NotificationSettings.REMIND_TIMES_RANGE } ?: NotificationSettings.DEFAULT_REMIND_TIMES,
             handSeconds = options.getInt("hands.seconds", NotificationSettings.DEFAULT_HAND_SECONDS)
                 .takeIf { it in NotificationSettings.HAND_SECONDS_RANGE } ?: NotificationSettings.DEFAULT_HAND_SECONDS,
             quietHours = QuietHours(
@@ -76,6 +80,8 @@ class NotificationSettingsStore internal constructor(
                 }.joinToString("\n"),
             )
             putInt("hands.seconds", settings.handSeconds)
+            putInt("remind.minutes", settings.remindMinutes)
+            putInt("remind.times", settings.remindTimes)
             putString("patterns.v1", settings.patterns.entries.joinToString("\n") { (app, p) -> "$app\t${clean(p)}" })
             putString(
                 "filters.v1",

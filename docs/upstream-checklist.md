@@ -13,7 +13,7 @@ Einzelheiten zu jedem Punkt stehen in [features/more-features.md](features/more-
 - [x] Apex: `cap` wird gelesen (Hauptzifferblatt, rechts 0–100 und Datum, links 0–24 und Wochentage)
 - [x] Ersteinrichtung läuft im Hintergrund zu Ende, wenn die App verlassen wird
 - [x] Befehlsliste kommt bei der nächsten Verbindung aus dem Zwischenspeicher
-- [x] Jaguar Swiss Watch J929: Verbindung, Drücker und Zifferblätter
+- [x] Jaguar Swiss Watch J929/A: Verbindung, Drücker und Zifferblätter
 - [x] Koppeln einer ungekoppelten Uhr direkt aus der App (auf dem Jaguar mit „falsche PIN" gescheitert, danach über die offizielle App gekoppelt)
 - [x] Einrichtungsmodus beenden (`onboarding_done`), auch über „Uhr-Einrichtung abschließen"
 - [ ] „Uhrzeit jetzt stellen" unter Uhr-Verbindung
@@ -123,4 +123,4 @@ Stand: Upstream 0.4.1. Der Schalter für das Gesten-Raster bleibt in diesem Fork
 Beschreibung); Jonas zeigt ihn auf der Drücker-Seite ohne Beschreibung.
 
 - [ ] Schalter ohne Beschreibung zeigt keine leere Unterzeile (`CompanionSwitchRow`)
-- [x] README nennt die getesteten Modelle (Sekel A1000-1600, Apex A1003, Jaguar J929/1); Tabelle der getesteten Hardware in `hardware-testing.md`
+- [x] README nennt die getesteten Modelle (Sekel A1000-1600, Apex A1003, Jaguar J929/A); Tabelle der getesteten Hardware in `hardware-testing.md`

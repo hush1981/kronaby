@@ -74,6 +74,9 @@ internal fun contentLabel(content: DialContent): String = stringResource(
         DialContent.STEPS -> R.string.dial_steps
         DialContent.PHONE_BATTERY -> R.string.dial_phone_battery
         DialContent.HOME_ASSISTANT -> R.string.dial_home_assistant
+        DialContent.DAY_PROGRESS -> R.string.dial_day_progress
+        DialContent.YEAR_PROGRESS -> R.string.dial_year_progress
+        DialContent.MOON_PHASE -> R.string.dial_moon
     },
 )
 
@@ -285,6 +288,14 @@ internal fun DialSettingsEditor(
         }
         DialContent.PHONE_BATTERY -> Text(
             stringResource(R.string.dial_phone_battery_description),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        DialContent.DAY_PROGRESS, DialContent.YEAR_PROGRESS -> Text(
+            stringResource(R.string.dial_progress_description),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        DialContent.MOON_PHASE -> Text(
+            stringResource(R.string.dial_moon_description),
             style = MaterialTheme.typography.bodySmall,
         )
         DialContent.DAY_OF_WEEK, DialContent.TIME -> Unit

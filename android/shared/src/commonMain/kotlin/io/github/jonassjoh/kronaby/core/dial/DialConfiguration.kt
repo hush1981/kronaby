@@ -1,6 +1,7 @@
 package io.github.jonassjoh.kronaby.core.dial
 
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 enum class DialContent {
@@ -15,6 +16,9 @@ enum class DialContent {
     DAY_OF_WEEK,
     UV_INDEX,
     HOME_ASSISTANT,
+    DAY_PROGRESS,
+    YEAR_PROGRESS,
+    MOON_PHASE,
 }
 enum class TemperatureUnit { CELSIUS, FAHRENHEIT }
 
@@ -115,7 +119,19 @@ interface DialFeature {
     fun render(settings: DialSettings, input: DialInput): HandAngles?
 }
 
-enum class DialRequirement { CLOCK, WORLD_TIME, REMOTE_DATA, STEPS, PHONE_BATTERY, DATE, DAY_OF_WEEK, UV_INDEX }
+enum class DialRequirement {
+    CLOCK,
+    WORLD_TIME,
+    REMOTE_DATA,
+    STEPS,
+    PHONE_BATTERY,
+    DATE,
+    DAY_OF_WEEK,
+    UV_INDEX,
+
+    // A value the phone works out by itself, shown on a printed 0–100 scale (or the main dial's minute marks).
+    PERCENT,
+}
 
 data class DialInput(
     val hour: Int = 0,
@@ -129,6 +145,9 @@ data class DialInput(
     val uvIndex: Double? = null,
     val uvScale: UvDialScale? = null,
     val homeAssistant: Map<String, Double> = emptyMap(),
+    val dayPercent: Double? = null,
+    val yearPercent: Double? = null,
+    val moonPercent: Double? = null,
 )
 
 fun clockHands(hour: Int, minute: Int): HandAngles {
@@ -244,6 +263,42 @@ class PhoneBatteryDialFeature : DialFeature {
     }
 }
 
+/**
+ * A percentage on the printed 0–100 scale: 2% per minute mark, 100% at minute 50 (300 degrees). Used for the
+ * part of the day and of the year that has passed, and for the moon's cycle (0 new, 50 full, back to new at 100).
+ */
+class PercentDialFeature(override val content: DialContent, private val value: (DialInput) -> Double?) : DialFeature {
+    override val requirement = DialRequirement.PERCENT
+    override fun render(settings: DialSettings, input: DialInput): HandAngles? {
+        val percent = value(input) ?: return null
+        if (!percent.isFinite() || percent !in 0.0..100.0) return null
+        val angle = (percent * 3).toInt()
+        return HandAngles(angle, angle)
+    }
+}
+
+fun dayProgressPercent(minuteOfDay: Int): Double = minuteOfDay.coerceIn(0, MINUTES_PER_DAY) * 100.0 / MINUTES_PER_DAY
+
+fun yearProgressPercent(dayOfYear: Int, daysInYear: Int, minuteOfDay: Int): Double =
+    ((dayOfYear - 1) + minuteOfDay.toDouble() / MINUTES_PER_DAY).coerceIn(0.0, daysInYear.toDouble()) * 100 /
+        daysInYear
+
+/**
+ * Where the moon is in its cycle: 0 new moon, 25 first quarter, 50 full moon, 75 last quarter. Counted in mean
+ * synodic months from the new moon of 2000-01-06 18:14 UTC; the real moon is up to about half a day off that mean.
+ */
+fun moonCyclePercent(epochSeconds: Long): Double {
+    val cycles = (epochSeconds - REFERENCE_NEW_MOON_EPOCH_SECONDS) / SYNODIC_MONTH_SECONDS
+    return (cycles - floor(cycles)) * 100
+}
+
+/** The eighth of the cycle, 0 = new moon … 4 = full moon … 7 = waning crescent, each centred on its event. */
+fun moonPhaseIndex(cyclePercent: Double): Int = ((cyclePercent / 12.5 + 0.5).toInt() % 8 + 8) % 8
+
+private const val MINUTES_PER_DAY = 1440
+private const val REFERENCE_NEW_MOON_EPOCH_SECONDS = 947_182_440L
+private const val SYNODIC_MONTH_SECONDS = 29.530588853 * 86_400
+
 fun phoneBatteryPercentage(level: Int, scale: Int): Double? =
     if (scale > 0 && level in 0..scale) level.toDouble() * 100 / scale else null
 
@@ -259,6 +314,9 @@ val dialFeatures: List<DialFeature> = listOf(
     UvIndexDialFeature(),
     PhoneBatteryDialFeature(),
     HomeAssistantDialFeature(),
+    PercentDialFeature(DialContent.DAY_PROGRESS) { it.dayPercent },
+    PercentDialFeature(DialContent.YEAR_PROGRESS) { it.yearPercent },
+    PercentDialFeature(DialContent.MOON_PHASE) { it.moonPercent },
 )
 
 fun dialFeature(content: DialContent): DialFeature = dialFeatures.single { it.content == content }

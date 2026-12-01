@@ -28,6 +28,9 @@ Per-dial content, saved per watch. Temporary dial shows other content briefly, t
 | Sunrise/sunset | Remote | City-local time of next event |
 | UV index | Main; 0–12/24/60/31 subdial | Current hour (default) or today's max |
 | Phone battery | Main, 0–100 subdial | 0% → 0°, 100% → 300° |
+| Day progress | Main, 0–100 subdial | Part of the phone-local day that has passed; 0% → 0°, 100% → 300° |
+| Year progress | Main, 0–100 subdial | Part of the year that has passed, same scale |
+| Moon phase | Main, 0–100 subdial | Position in the moon's cycle, same scale: 0 new, 25 first quarter, 50 full, 75 last quarter. Mean synodic month from the new moon of 2000-01-06 18:14 UTC, up to about half a day off the real moon. No network |
 
 - Watch-owned modes run from the watch clock and work disconnected. Date/weekday follow the base clock.
 - Remote content needs `remote_data` and `cap` field 4; refreshed every 30 s. Missing, invalid or > 1 h old → normal time, never zero.

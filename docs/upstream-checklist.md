@@ -67,6 +67,7 @@ Einzelheiten zu jedem Punkt stehen in [features/more-features.md](features/more-
 - [ ] Temperaturskala 0–30 (volle Umdrehung)
 - [ ] Weltzeit auf dem 24-Stunden-Subdial
 - [ ] Home-Assistant-Sensor auf der 0–100-Skala
+- [ ] Tagesfortschritt, Jahresfortschritt und Mondphase auf der 0–100-Skala
 - [x] Uhr auf der Startseite: Hauptzeiger und beide Subdials sofort beim Öffnen (Emulator)
 
 ## Benachrichtigungen
@@ -85,6 +86,7 @@ Einzelheiten zu jedem Punkt stehen in [features/more-features.md](features/more-
 
 - [ ] Ruhezeiten folgen „Nicht stören" des Handys (auch Schlafenszeit-Modus)
 - [ ] Nächster Handy-Wecker wird in Uhr-Wecker 8 übernommen
+- [ ] Übernommener Handy-Wecker steht nicht mehr als löschbarer Wecker in der Liste
 - [ ] Wecker an der Uhr stoppen/schlummern stoppt/schlummert den Handy-Wecker
 - [ ] „Wecker stoppen" stoppt die Uhr-App, die klingelt (Fossify Clock), über deren Benachrichtigung, ohne eine App zu öffnen
 - [ ] Handy-Wecker gestoppt/Schlummern: der Wecker der Uhr hört sofort auf (`alert_assign` ohne Wecker, bis die Uhr fertig ist; Weckerliste neu schreiben hat auf dem Apex nichts beendet)

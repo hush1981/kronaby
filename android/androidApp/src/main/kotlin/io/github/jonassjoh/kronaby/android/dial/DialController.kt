@@ -97,6 +97,7 @@ class DialController(
     private var preferences: DialPreferences? = null
     private val mutex = Mutex()
     private val weatherService = OpenMeteoWeather()
+    private val calendar = NextCalendarEvent(context)
     private val phoneBattery = PhoneBatterySource(context)
     private var lastWeatherAttempt = 0L
     private var lastClockWrite = 0L
@@ -680,10 +681,26 @@ class DialController(
                 local.hour * 60 + local.minute,
             ),
             moonPercent = moonCyclePercent(now.epochSecond),
+            humidityPercent = hour?.humidity,
+            windKmh = hour?.windKmh,
+            airQualityIndex = weather?.airQuality(now.epochSecond),
+            alarmMinuteOfDay = minuteOfDayWithinADay(nextAlarmSeconds(), now),
+            eventMinuteOfDay = minuteOfDayWithinADay(calendar.next(now.epochSecond), now),
         )
     }
 
+    private fun nextAlarmSeconds(): Long? =
+        context.getSystemService(android.app.AlarmManager::class.java)?.nextAlarmClock?.triggerTime?.div(1000)
+
+    /** The phone-local minute of the day of a moment in the next 24 hours; anything else is not shown. */
+    private fun minuteOfDayWithinADay(epochSeconds: Long?, now: Instant): Int? {
+        if (epochSeconds == null || epochSeconds - now.epochSecond !in 0 until SECONDS_PER_DAY) return null
+        val local = Instant.ofEpochSecond(epochSeconds).atZone(ZoneId.systemDefault())
+        return local.hour * 60 + local.minute
+    }
+
     private companion object {
+        const val SECONDS_PER_DAY = 86_400L
         const val HA_REFRESH_SECONDS = 59L
         const val SHOWN_STORE_SECONDS = 600L
         val REMOTE_MODES = listOf(3, 10, 36)

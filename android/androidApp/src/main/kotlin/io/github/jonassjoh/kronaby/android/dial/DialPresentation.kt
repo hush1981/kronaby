@@ -106,6 +106,17 @@ private class PercentPresentation(
         context.getString(text, value(input)?.toInt())
 }
 
+private class TimeOfDayPresentation(
+    override val content: DialContent,
+    private val text: Int,
+    private val minuteOfDay: (DialInput) -> Int?,
+) : DialPresentation {
+    override fun preview(context: Context, settings: DialSettings, input: DialInput, sunrise: Boolean?): String {
+        val minute = minuteOfDay(input) ?: return ""
+        return context.getString(text, "%02d:%02d".format(minute / 60, minute % 60))
+    }
+}
+
 private object MoonPhasePresentation : DialPresentation {
     override val content = DialContent.MOON_PHASE
     private val names = listOf(
@@ -142,6 +153,11 @@ private val presentations = listOf(
     PercentPresentation(DialContent.DAY_PROGRESS, R.string.dial_day_progress_preview) { it.dayPercent },
     PercentPresentation(DialContent.YEAR_PROGRESS, R.string.dial_year_progress_preview) { it.yearPercent },
     MoonPhasePresentation,
+    PercentPresentation(DialContent.HUMIDITY, R.string.dial_humidity_preview) { it.humidityPercent },
+    PercentPresentation(DialContent.WIND, R.string.dial_wind_preview) { it.windKmh },
+    PercentPresentation(DialContent.AIR_QUALITY, R.string.dial_air_quality_preview) { it.airQualityIndex },
+    TimeOfDayPresentation(DialContent.NEXT_ALARM, R.string.dial_next_alarm_preview) { it.alarmMinuteOfDay },
+    TimeOfDayPresentation(DialContent.NEXT_EVENT, R.string.dial_next_event_preview) { it.eventMinuteOfDay },
 ).associateBy { it.content }
 
 internal fun dialPreview(context: Context, settings: DialSettings, input: DialInput, sunrise: Boolean?): String =

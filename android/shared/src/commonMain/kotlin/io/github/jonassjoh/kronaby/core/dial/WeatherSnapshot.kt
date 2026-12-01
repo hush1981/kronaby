@@ -6,6 +6,8 @@ data class WeatherHour(
     val apparent: Double?,
     val rain: Double?,
     val uvIndex: Double? = null,
+    val humidity: Double? = null,
+    val windKmh: Double? = null,
 )
 data class SunEvent(val epochSeconds: Long, val sunrise: Boolean)
 
@@ -33,9 +35,12 @@ fun forecastHours(
     apparent: List<Double?>,
     precedingRain: List<Double?>,
     precedingUv: List<Double?> = List(times.size) { null },
+    // Humidity and wind are values at the timestamp itself, not means over the preceding hour.
+    humidity: List<Double?> = List(times.size) { null },
+    windKmh: List<Double?> = List(times.size) { null },
 ): List<WeatherHour> {
     require(
-        times.size in 1..100 && listOf(temperatures, apparent, precedingRain, precedingUv).all {
+        times.size in 1..100 && listOf(temperatures, apparent, precedingRain, precedingUv, humidity, windKmh).all {
             it.size == times.size
         },
     )
@@ -48,6 +53,8 @@ fun forecastHours(
             apparent[index],
             precedingRain.getOrNull(index + 1),
             precedingUv.getOrNull(index + 1)?.takeIf { it.isFinite() && it >= 0 },
+            humidity[index]?.takeIf { it.isFinite() && it in 0.0..100.0 },
+            windKmh[index]?.takeIf { it.isFinite() && it >= 0 },
         )
     }
 }
@@ -57,6 +64,8 @@ data class WeatherSnapshot(
     val hours: List<WeatherHour>,
     val sunEvents: List<SunEvent>,
     val days: List<WeatherDay> = emptyList(),
+    // European air quality index by the start of its hour (epoch seconds); empty when that service failed.
+    val airQuality: Map<Long, Double> = emptyMap(),
 ) {
     fun fresh(now: Long): Boolean = now >= fetchedAt && now - fetchedAt < MAX_AGE_SECONDS
 
@@ -77,6 +86,12 @@ data class WeatherSnapshot(
         val relevant = hours.filter { it.epochSeconds + 3600 > now && it.epochSeconds < end }
         if (relevant.isEmpty() || relevant.any { it.rain == null }) return null
         return relevant.mapNotNull { it.rain }.maxOrNull()
+    }
+
+    fun airQuality(now: Long): Double? {
+        if (!fresh(now)) return null
+        return airQuality.entries.lastOrNull { it.key <= now && now < it.key + 3600 }?.value
+            ?.takeIf { it.isFinite() && it >= 0 }
     }
 
     fun nextSun(now: Long): SunEvent? = sunEvents.filter { it.epochSeconds > now }.minByOrNull { it.epochSeconds }

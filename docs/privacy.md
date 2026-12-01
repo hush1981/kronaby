@@ -24,6 +24,7 @@ All permissions except Bluetooth are optional and requested only when you turn o
 | Location | Scanning for watches on Android 11 and older; *Remember this place* and *Lost watch location* |
 | Notification access | Vibrating the watch for notifications from apps you choose; quieting a ringing call. Notification content is not stored or sent anywhere. |
 | Phone state | Detecting incoming calls for call alerts. Contacts are not read. |
+| Calendar | Only for the dial content Next calendar event: the start time of the next event is read. Titles, places and guests are not read; nothing is stored or sent. |
 | Ending calls, call log | Only for the Decline call action. The call log permission is what lets Android report the number of the ringing call; it is used for the optional SMS reply, held in memory while the phone rings and never stored. The call log itself is not read. |
 | Do Not Disturb access, audio settings | Find phone, mute/unmute phone |
 | Health Connect (write steps) | Exporting step counts to Health Connect when you ask for it |

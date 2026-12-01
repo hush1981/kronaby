@@ -72,6 +72,8 @@ Einzelheiten zu jedem Punkt stehen in [features/more-features.md](features/more-
 - [ ] Weltzeit auf dem 24-Stunden-Subdial
 - [ ] Home-Assistant-Sensor auf der 0–100-Skala
 - [ ] Tagesfortschritt, Jahresfortschritt und Mondphase auf der 0–100-Skala
+- [ ] Luftfeuchtigkeit, Wind und Luftqualität auf der 0–100-Skala
+- [ ] Nächster Wecker und nächster Kalendertermin (Zeiger bzw. 24-Stunden-Subdial)
 - [x] Uhr auf der Startseite: Hauptzeiger und beide Subdials sofort beim Öffnen (Emulator)
 
 ## Benachrichtigungen

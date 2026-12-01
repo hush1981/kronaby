@@ -313,7 +313,10 @@ class ScheduleControllerTest {
         val written = watch.packets.size
         assertTrue(written > 0)
 
+        assertEquals(0L, controller.mirroredAlarmRingingMillis())
         now = java.time.LocalDateTime.of(2026, 11, 29, 7, 30)
+        // Both rounds and the pause between them: 150 s from the alarm's minute.
+        assertEquals(150_000L, controller.mirroredAlarmRingingMillis())
         next = java.time.LocalDateTime.of(2026, 11, 29, 7, 40)
         controller.phoneAlarmChanged()
         advanceTimeBy(100_000)

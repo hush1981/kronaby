@@ -122,6 +122,12 @@ class ScheduleController(
         if (state.value.mirrorPhoneAlarm) applyPhoneAlarm(nextPhoneAlarm())
     }
 
+    /**
+     * How long the watch still rings its copy of the phone alarm (both rounds and the pause between them), 0 when
+     * it is not ringing it now.
+     */
+    fun mirroredAlarmRingingMillis(): Long = if (state.value.mirrorPhoneAlarm) ringingMillis(null) else 0
+
     private fun applyPhoneAlarm(next: java.time.LocalDateTime?) {
         val others = state.value.alarms.filterNot { it.id == MIRROR_ALARM_ID }
         val mirrored = next?.let {

@@ -9,6 +9,7 @@ enum class WatchCommand(val wireName: String) {
     DO_NOT_DISTURB("dnd"),
     SHOW_VIEW("show_view"),
     STEPS_DAY("steps_day"),
+    STEPS_NOW("steps_now"),
     STEPS_TARGET("steps_target"),
     VIBRATOR_START("vibrator_start"),
     VIBRATOR_END("vibrator_end"),

@@ -662,7 +662,7 @@
     <string name="alerts_chime_window">Die Uhr vibriert einmal zu jeder vollen Stunde von %1$d:00 bis %2$d:00 (beide eingeschlossen). Ist „ab“ später als „bis“, läuft der Gong über Nacht.</string>
     <string name="alerts_low_battery_explained">Die Uhr vibriert dreimal, sobald der Handy-Akku auf %1$d %% oder weniger fällt und nicht lädt; erneut erst, nachdem er wieder darüber geladen wurde.</string>
     <string name="alarm_mirror">Nächsten Handy-Wecker auf die Uhr übernehmen</string>
-    <string name="alarm_mirror_description">Nutzt Wecker 8 der Uhr. Android gibt nur den nächsten Wecker preis, daher hat die Uhr immer den kommenden und wird bei Änderungen aktualisiert. Wird der Handy-Wecker gestoppt oder auf Schlummern gesetzt, hört auch die Uhr auf (braucht den Benachrichtigungszugriff).</string>
+    <string name="alarm_mirror_description">Überschreibt Wecker 8 der Uhr. Mit Benachrichtigungszugriff stoppt auch die Uhr, wenn der Handy-Wecker gestoppt wird.</string>
     <string name="transport_pairing_failed">Die Uhr hat die Kopplung abgelehnt (z. B. „falsche PIN oder falscher Schlüssel“). Vermutlich ist sie noch mit einem anderen Handy oder einer früheren Kopplung verbunden: einmal in der offiziellen Kronaby-App koppeln (dort bzw. laut Kronaby-Anleitung ggf. zurücksetzen), diese App beenden und hier erneut verbinden.</string>
     <string name="save_blocked_no_watch">Keine Uhr ausgewählt. Unter Einstellungen → Gespeicherte Uhren eine hinzufügen oder deine auswählen.</string>
     <string name="save_blocked_busy">Die Uhr ist gerade mit etwas anderem beschäftigt. In ein paar Sekunden erneut versuchen.</string>
@@ -686,10 +686,10 @@
     <string name="dial_moon_last_quarter">Letztes Viertel</string>
     <string name="dial_moon_waning_crescent">Abnehmende Sichel</string>
     <string name="action_stop_alarm">Wecker stoppen</string>
-    <string name="action_stop_alarm_description">Stoppt den klingelnden Handy-Wecker in der Uhr-App, die gerade klingelt (braucht den Benachrichtigungszugriff), und den Wecker der Uhr.</string>
+    <string name="action_stop_alarm_description">Stoppt den Wecker von Handy und Uhr. Manche Uhr-Apps brauchen den Benachrichtigungszugriff.</string>
     <string name="stop_alarm_failed">Die Uhr-App hat den Stopp nicht angenommen.</string>
     <string name="alarm_follow">Wecker an der Uhr stoppen stoppt auch das Handy</string>
-    <string name="alarm_follow_description">Wenn du einen Wecker an der Uhr stoppst oder schlummern lässt, wird der klingelnde Handy-Wecker ebenfalls gestoppt bzw. auf Schlummern gesetzt.</string>
+    <string name="alarm_follow_description">Schlummern lässt auch das Handy schlummern. Manche Uhr-Apps brauchen den Benachrichtigungszugriff.</string>
     <plurals name="notification_summary_people">
         <item quantity="one">%1$d Person</item>
         <item quantity="other">%1$d Personen</item>

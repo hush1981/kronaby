@@ -707,6 +707,22 @@
     <string name="find_watch">Find watch</string>
     <string name="find_watch_stop">Stop finding the watch</string>
     <string name="find_watch_description">The watch vibrates for up to two minutes, until you press one of its pushers or stop it here.</string>
+    <string name="dial_humidity">Humidity</string>
+    <string name="dial_humidity_preview">Humidity: %1$d%%</string>
+    <string name="dial_humidity_description" formatted="false">Relative humidity in the chosen city. Each minute mark is 2%: minute 50 means 100%.</string>
+    <string name="dial_wind">Wind</string>
+    <string name="dial_wind_preview">Wind: %1$d km/h</string>
+    <string name="dial_wind_description">Wind speed in the chosen city in km/h on the 0–100 scale. Anything above 100 km/h stays at 100.</string>
+    <string name="dial_air_quality">Air quality</string>
+    <string name="dial_air_quality_preview">Air quality index: %1$d</string>
+    <string name="dial_air_quality_description">European air quality index for the chosen city on the 0–100 scale: up to 20 good, 40 fair, 60 moderate, 80 poor, 100 very poor. Higher values stay at 100.</string>
+    <string name="dial_next_alarm">Next alarm</string>
+    <string name="dial_next_alarm_preview">Alarm at %1$s</string>
+    <string name="dial_next_alarm_description">The time of the phone’s next alarm, when it rings within 24 hours: as hour and minute hands, or on a 24-hour dial as one turn per day. Without such an alarm the dial shows the time.</string>
+    <string name="dial_next_event">Next calendar event</string>
+    <string name="dial_next_event_preview">Event at %1$s</string>
+    <string name="dial_next_event_description">The start of the next calendar event within 24 hours (all-day entries are skipped), shown like the next alarm. Only start times are read. Without an event the dial shows the time.</string>
+    <string name="dial_next_event_allow">Allow reading the calendar</string>
     <string name="action_stop_alarm">Stop alarm</string>
     <string name="action_stop_alarm_description">Stops the phone’s ringing alarm in the clock app that rings (needs notification access) and the watch’s alarm.</string>
     <string name="stop_alarm_failed">The clock app did not accept the stop request.</string>

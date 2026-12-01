@@ -31,6 +31,11 @@ Per-dial content, saved per watch. Temporary dial shows other content briefly, t
 | Day progress | Main, 0–100 subdial | Part of the phone-local day that has passed; 0% → 0°, 100% → 300° |
 | Year progress | Main, 0–100 subdial | Part of the year that has passed, same scale |
 | Moon phase | Main, 0–100 subdial | Position in the moon's cycle, same scale: 0 new, 25 first quarter, 50 full, 75 last quarter. Mean synodic month from the new moon of 2000-01-06 18:14 UTC, up to about half a day off the real moon. No network |
+| Humidity | Main, 0–100 subdial | Relative humidity of the current hour, same scale |
+| Wind | Main, 0–100 subdial | Wind speed at 10 m in km/h, same scale, capped at 100 |
+| Air quality | Main, 0–100 subdial | European air quality index of the current hour, same scale, capped at 100 |
+| Next alarm | Any | Time of the phone's next alarm (`AlarmManager.getNextAlarmClock`) if within 24 h: clock hands, or one turn per day on a 24-hour dial. None → normal time |
+| Next calendar event | Any | Start of the next event that is not all-day within 24 h (`CalendarContract.Instances`, start times only, `READ_CALENDAR`, asked at most once a minute); shown like the next alarm |
 
 - Watch-owned modes run from the watch clock and work disconnected. Date/weekday follow the base clock.
 - Remote content needs `remote_data` and `cap` field 4; refreshed every 30 s. Missing, invalid or > 1 h old → normal time, never zero.
@@ -52,6 +57,7 @@ Button module: dial, content, duration (1–300 s, default 10). Needs Managed wi
 
 ## Weather data
 
+- Humidity and wind come with the forecast request; air quality from the separate [Open-Meteo air quality API](https://open-meteo.com/en/docs/air-quality-api) (`european_aqi`). If that request fails, only the air quality content shows no data.
 - [Open-Meteo](https://open-meteo.com/en/docs) forecast and [geocoding](https://open-meteo.com/en/docs/geocoding-api); credits Open-Meteo (CC BY 4.0) and GeoNames. Public endpoint is non-commercial.
 - Sends search text and city coordinates; phone location never used. City saved; forecasts in memory, reused 1 h (also across reconnections of a watch with the same city), failures retried ≥ 5 min apart. Not logged; failures never disconnect Bluetooth.
 

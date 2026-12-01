@@ -19,6 +19,11 @@ enum class DialContent {
     DAY_PROGRESS,
     YEAR_PROGRESS,
     MOON_PHASE,
+    HUMIDITY,
+    WIND,
+    AIR_QUALITY,
+    NEXT_ALARM,
+    NEXT_EVENT,
 }
 enum class TemperatureUnit { CELSIUS, FAHRENHEIT }
 
@@ -148,6 +153,12 @@ data class DialInput(
     val dayPercent: Double? = null,
     val yearPercent: Double? = null,
     val moonPercent: Double? = null,
+    val humidityPercent: Double? = null,
+    val windKmh: Double? = null,
+    val airQualityIndex: Double? = null,
+    // Minute of the day of the phone's next alarm and of the next calendar event, when within 24 hours.
+    val alarmMinuteOfDay: Int? = null,
+    val eventMinuteOfDay: Int? = null,
 )
 
 fun clockHands(hour: Int, minute: Int): HandAngles {
@@ -267,13 +278,32 @@ class PhoneBatteryDialFeature : DialFeature {
  * A percentage on the printed 0–100 scale: 2% per minute mark, 100% at minute 50 (300 degrees). Used for the
  * part of the day and of the year that has passed, and for the moon's cycle (0 new, 50 full, back to new at 100).
  */
-class PercentDialFeature(override val content: DialContent, private val value: (DialInput) -> Double?) : DialFeature {
+class PercentDialFeature(
+    override val content: DialContent,
+    override val usesWeather: Boolean = false,
+    // Open-ended values (wind speed, air quality index) stop at the end of the scale instead of wrapping around.
+    private val capped: Boolean = false,
+    private val value: (DialInput) -> Double?,
+) : DialFeature {
     override val requirement = DialRequirement.PERCENT
     override fun render(settings: DialSettings, input: DialInput): HandAngles? {
-        val percent = value(input) ?: return null
+        val percent = value(input)?.let { if (capped) it.coerceAtMost(100.0) else it } ?: return null
         if (!percent.isFinite() || percent !in 0.0..100.0) return null
         val angle = (percent * 3).toInt()
         return HandAngles(angle, angle)
+    }
+}
+
+/** A time of day as clock hands, or as one turn per day on a 24-hour dial. Unknown stays unknown. */
+class TimeOfDayDialFeature(
+    override val content: DialContent,
+    private val minuteOfDay: (DialInput) -> Int?,
+) : DialFeature {
+    override fun render(settings: DialSettings, input: DialInput): HandAngles? {
+        val minute = minuteOfDay(input)?.takeIf { it in 0 until MINUTES_PER_DAY } ?: return null
+        if (!settings.twentyFourHour) return clockHands(minute / 60, minute % 60)
+        val degrees = minute / 4 % 360
+        return HandAngles(degrees, degrees)
     }
 }
 
@@ -317,6 +347,11 @@ val dialFeatures: List<DialFeature> = listOf(
     PercentDialFeature(DialContent.DAY_PROGRESS) { it.dayPercent },
     PercentDialFeature(DialContent.YEAR_PROGRESS) { it.yearPercent },
     PercentDialFeature(DialContent.MOON_PHASE) { it.moonPercent },
+    PercentDialFeature(DialContent.HUMIDITY, usesWeather = true) { it.humidityPercent },
+    PercentDialFeature(DialContent.WIND, usesWeather = true, capped = true) { it.windKmh },
+    PercentDialFeature(DialContent.AIR_QUALITY, usesWeather = true, capped = true) { it.airQualityIndex },
+    TimeOfDayDialFeature(DialContent.NEXT_ALARM) { it.alarmMinuteOfDay },
+    TimeOfDayDialFeature(DialContent.NEXT_EVENT) { it.eventMinuteOfDay },
 )
 
 fun dialFeature(content: DialContent): DialFeature = dialFeatures.single { it.content == content }

@@ -5,8 +5,10 @@ import io.github.jonassjoh.kronaby.core.dial.DialInput
 import io.github.jonassjoh.kronaby.core.dial.DialRequirement
 import io.github.jonassjoh.kronaby.core.dial.DialSettings
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
+import io.github.jonassjoh.kronaby.core.dial.WeatherSnapshot
 import io.github.jonassjoh.kronaby.core.dial.dayProgressPercent
 import io.github.jonassjoh.kronaby.core.dial.dialFeature
+import io.github.jonassjoh.kronaby.core.dial.forecastHours
 import io.github.jonassjoh.kronaby.core.dial.moonCyclePercent
 import io.github.jonassjoh.kronaby.core.dial.moonPhaseIndex
 import io.github.jonassjoh.kronaby.core.dial.returnToContent
@@ -56,5 +58,41 @@ class ProgressDialTest {
         )
         // Worked out on the phone, so nothing for a face the phone no longer updates.
         assertFalse(returnToContent(DialContent.MOON_PHASE))
+    }
+
+    @Test
+    fun openEndedValuesStopAtTheEndOfTheScale() {
+        val settings = DialSettings()
+        assertEquals(
+            HandAngles(300, 300),
+            dialFeature(DialContent.WIND).render(settings, DialInput(windKmh = 140.0)),
+        )
+        assertEquals(
+            HandAngles(135, 135),
+            dialFeature(DialContent.AIR_QUALITY).render(settings, DialInput(airQualityIndex = 45.0)),
+        )
+        assertNull(dialFeature(DialContent.HUMIDITY).render(settings, DialInput(humidityPercent = 140.0)))
+        assertTrue(dialFeature(DialContent.HUMIDITY).usesWeather)
+        assertFalse(dialFeature(DialContent.MOON_PHASE).usesWeather)
+    }
+
+    @Test
+    fun aTimeOfDayIsShownAsClockHandsOrAsOneTurnPerDay() {
+        val alarm = dialFeature(DialContent.NEXT_ALARM)
+        val input = DialInput(alarmMinuteOfDay = 6 * 60 + 30)
+        assertEquals(HandAngles(195, 180), alarm.render(DialSettings(), input))
+        assertEquals(HandAngles(97, 97), alarm.render(DialSettings(twentyFourHour = true), input))
+        assertNull(alarm.render(DialSettings(), DialInput()))
+        assertNull(dialFeature(DialContent.NEXT_EVENT).render(DialSettings(), input))
+    }
+
+    @Test
+    fun airQualityBelongsToItsHourAndExpiresWithTheForecast() {
+        val hours = forecastHours(listOf(0, 3600), listOf(null, null), listOf(null, null), listOf(null, null))
+        val snapshot = WeatherSnapshot(0, hours, emptyList(), airQuality = mapOf(0L to 30.0, 3600L to 55.0))
+        assertEquals(30.0, snapshot.airQuality(1800))
+        assertEquals(55.0, snapshot.airQuality(3600))
+        assertNull(snapshot.airQuality(7200))
+        assertNull(snapshot.airQuality(WeatherSnapshot.MAX_AGE_SECONDS))
     }
 }

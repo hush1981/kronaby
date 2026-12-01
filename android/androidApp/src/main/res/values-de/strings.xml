@@ -707,6 +707,22 @@
     <string name="find_watch">Uhr suchen</string>
     <string name="find_watch_stop">Suche nach der Uhr beenden</string>
     <string name="find_watch_description">Die Uhr vibriert bis zu zwei Minuten lang, bis du einen ihrer Drücker drückst oder die Suche hier beendest.</string>
+    <string name="dial_humidity">Luftfeuchtigkeit</string>
+    <string name="dial_humidity_preview">Luftfeuchtigkeit: %1$d %%</string>
+    <string name="dial_humidity_description" formatted="false">Relative Luftfeuchtigkeit in der gewählten Stadt. Jeder Minutenstrich sind 2 %: Minute 50 bedeutet 100 %.</string>
+    <string name="dial_wind">Wind</string>
+    <string name="dial_wind_preview">Wind: %1$d km/h</string>
+    <string name="dial_wind_description">Windgeschwindigkeit in der gewählten Stadt in km/h auf der Skala 0–100. Alles über 100 km/h bleibt bei 100.</string>
+    <string name="dial_air_quality">Luftqualität</string>
+    <string name="dial_air_quality_preview">Luftqualitätsindex: %1$d</string>
+    <string name="dial_air_quality_description">Europäischer Luftqualitätsindex für die gewählte Stadt auf der Skala 0–100: bis 20 gut, 40 ordentlich, 60 mäßig, 80 schlecht, 100 sehr schlecht. Höhere Werte bleiben bei 100.</string>
+    <string name="dial_next_alarm">Nächster Wecker</string>
+    <string name="dial_next_alarm_preview">Wecker um %1$s</string>
+    <string name="dial_next_alarm_description">Die Uhrzeit des nächsten Handy-Weckers, wenn er innerhalb von 24 Stunden klingelt: als Stunden- und Minutenzeiger oder auf einem 24-Stunden-Zifferblatt als eine Umdrehung pro Tag. Ohne solchen Wecker zeigt das Zifferblatt die Uhrzeit.</string>
+    <string name="dial_next_event">Nächster Kalendertermin</string>
+    <string name="dial_next_event_preview">Termin um %1$s</string>
+    <string name="dial_next_event_description">Der Beginn des nächsten Kalendertermins innerhalb von 24 Stunden (ganztägige Einträge werden übersprungen), angezeigt wie der nächste Wecker. Gelesen werden nur die Startzeiten. Ohne Termin zeigt das Zifferblatt die Uhrzeit.</string>
+    <string name="dial_next_event_allow">Kalender lesen erlauben</string>
     <string name="action_stop_alarm">Wecker stoppen</string>
     <string name="action_stop_alarm_description">Stoppt den klingelnden Handy-Wecker in der Uhr-App, die gerade klingelt (braucht den Benachrichtigungszugriff), und den Wecker der Uhr.</string>
     <string name="stop_alarm_failed">Die Uhr-App hat den Stopp nicht angenommen.</string>

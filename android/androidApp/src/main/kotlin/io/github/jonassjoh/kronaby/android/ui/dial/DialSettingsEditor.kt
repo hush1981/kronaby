@@ -1,5 +1,7 @@
 package io.github.jonassjoh.kronaby.android.ui.dial
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -77,6 +79,11 @@ internal fun contentLabel(content: DialContent): String = stringResource(
         DialContent.DAY_PROGRESS -> R.string.dial_day_progress
         DialContent.YEAR_PROGRESS -> R.string.dial_year_progress
         DialContent.MOON_PHASE -> R.string.dial_moon
+        DialContent.HUMIDITY -> R.string.dial_humidity
+        DialContent.WIND -> R.string.dial_wind
+        DialContent.AIR_QUALITY -> R.string.dial_air_quality
+        DialContent.NEXT_ALARM -> R.string.dial_next_alarm
+        DialContent.NEXT_EVENT -> R.string.dial_next_event
     },
 )
 
@@ -298,6 +305,27 @@ internal fun DialSettingsEditor(
             stringResource(R.string.dial_moon_description),
             style = MaterialTheme.typography.bodySmall,
         )
+        DialContent.HUMIDITY, DialContent.WIND, DialContent.AIR_QUALITY -> Text(
+            stringResource(
+                when (settings.content) {
+                    DialContent.HUMIDITY -> R.string.dial_humidity_description
+                    DialContent.WIND -> R.string.dial_wind_description
+                    else -> R.string.dial_air_quality_description
+                },
+            ),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        DialContent.NEXT_ALARM -> Text(
+            stringResource(R.string.dial_next_alarm_description),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        DialContent.NEXT_EVENT -> {
+            val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+            CompanionRow(stringResource(R.string.dial_next_event_allow), onClick = {
+                permission.launch(android.Manifest.permission.READ_CALENDAR)
+            })
+            Text(stringResource(R.string.dial_next_event_description), style = MaterialTheme.typography.bodySmall)
+        }
         DialContent.DAY_OF_WEEK, DialContent.TIME -> Unit
     }
 }

@@ -16,17 +16,13 @@
     <string name="quiet_call_release">Anruftöne wiederherstellen</string>
     <string name="quiet_call_release_failed">Anruftöne konnten nicht wiederhergestellt werden. Erneut versuchen oder Benachrichtigungszugriff ausschalten.</string>
     <string name="modules_unassigned">Keinem Drücker zugewiesen</string>
-    <string name="modules_copied">Kopierte Aktionen</string>
     <string name="module_invalid_settings">Vor dem Speichern die Einstellungen der Aktion prüfen.</string>
-    <string name="module_duplicate">Aktion duplizieren</string>
     <string name="module_remove">Aktion entfernen</string>
-    <string name="module_copy_name">%1$s %2$d</string>
     <string name="module_change_failed">Aktionen konnten nicht aktualisiert werden. Bitte erneut versuchen.</string>
     <string name="number_decrease">%1$s verringern</string>
     <string name="number_increase">%1$s erhöhen</string>
     <string name="webhook_headers_placeholder">ExampleHeader: example-value</string>
     <string name="find_phone_max_volume">Maximale Weckerlautstärke</string>
-    <string name="find_phone_policy_access">Tonzugriff erlauben</string>
     <string name="find_phone_dnd_blocked">Wecker in „Bitte nicht stören“ erlauben, damit „Handy finden“ hörbar ist.</string>
     <string name="find_phone_volume_unavailable">Dieses Handy erlaubt keine Änderung der Weckerlautstärke.</string>
 
@@ -64,7 +60,6 @@
     <string name="background_description">Uhrknöpfe und Benachrichtigungen funktionieren auch bei geschlossener App.</string>
     <string name="background_unsupported">Knöpfe im Hintergrund brauchen Android 12 und Companion-Geräte-Unterstützung.</string>
     <string name="background_connect_first">Erst eine Uhr verbinden, um Knöpfe im Hintergrund zu nutzen.</string>
-    <string name="background_ready">Die Uhrknöpfe funktionieren weiter, wenn du die App verlässt.</string>
     <string name="background_starts_on_reconnect">Startet bei der nächsten Verbindung der Uhr. Sofort starten: Bluetooth aus- und wieder einschalten.</string>
     <string name="bluetooth_settings">Bluetooth-Einstellungen</string>
     <string name="bluetooth_settings_unavailable">Bluetooth-Einstellungen ließen sich nicht öffnen.</string>
@@ -74,12 +69,9 @@
     <string name="background_setup_declined">Nicht erlaubt. Die Uhr funktioniert nur, solange die App geöffnet ist.</string>
     <string name="background_setup_unavailable">Braucht eine gespeicherte Uhr und ein Handy, das die Hintergrundverbindung unterstützt.</string>
     <string name="background_setup_failed">Einrichtung der Hintergrundverbindung fehlgeschlagen. In den Einstellungen erneut versuchen.</string>
-    <string name="saved_watch_auto">Deine Uhr ist gespeichert. Beim erneuten Öffnen der App verbindet sie sich automatisch.</string>
-    <string name="saved_watch_paused">Nach „Trennen“ pausiert. Zum Fortsetzen verbinden.</string>
     <string name="saved_watch_connect_failed">Verbindung zur gespeicherten Uhr fehlgeschlagen. Erneut versuchen.</string>
     <string name="saved_watch_enable_bluetooth">Bluetooth einschalten, dann mit der gespeicherten Uhr verbinden.</string>
     <string name="forget_watch">Gespeicherte Uhr vergessen</string>
-    <string name="navigate_back">Zurück</string>
     <string name="button_unassigned">Nicht belegt</string>
     <string name="assignment_conflict">Diese Geste ist schon belegt. Bearbeiten oder eine andere wählen.</string>
     <string name="assignment_free">Frei</string>
@@ -99,7 +91,6 @@
     <string name="design_original">Original (folgt hell/dunkel des Systems)</string>
     <string name="design_white">Weiß</string>
     <string name="button_test">Knöpfe testen</string>
-    <string name="connection_tools">Verbindung &amp; Diagnose</string>
     <string name="action_counter">Zähler</string>
     <string name="tally_active">Zählermodus aktiv</string>
     <string name="tally_idle">Zählermodus inaktiv</string>
@@ -114,7 +105,6 @@
     <string name="action_webhook">Webhook</string>
     <string name="action_planned">Geplant · noch nicht verfügbar</string>
     <string name="official_app_conflict">Die offizielle App kann auch auf den ultralangen Kronendruck reagieren (Handy finden).</string>
-    <string name="firmware_official_app">Für Firmware-Updates die offizielle Kronaby-App verwenden.</string>
     <string name="app_version">Version %1$s</string>
     <string name="app_name">Kronaby Unofficial</string>
     <string name="menu_alarms">Wecker</string>
@@ -139,8 +129,6 @@
     <string name="device_paired">Gekoppelt</string>
     <string name="device_phone_connected">Mit Handy verbunden</string>
     <string name="device_signal">%1$d dBm</string>
-    <string name="intro">Verbinde deine Uhr, sieh dir ihre Befehle an und probiere eine kurze Vibration.</string>
-    <string name="foreground_notice">Funktioniert nur bei geöffneter App. In den Einstellungen änderbar.</string>
     <string name="scan">Nach Uhren in der Nähe suchen</string>
     <string name="scanning">Suche läuft …</string>
     <string name="stop_scan">Suche beenden</string>
@@ -179,7 +167,6 @@
     <string name="profile_capabilities_unread">Fähigkeiten noch nicht gelesen; Aufbau unbekannt.</string>
     <string name="profile_unknown">Kein bekannter Aufbau für diese Uhr.</string>
     <string name="button_events">Knopfereignisse</string>
-    <string name="explorer_title">Knopf-Explorer</string>
     <string name="explorer_help">Drücke die Uhrknöpfe, um ihre Gesten zu sehen. Belegte Aktionen laufen trotzdem.</string>
     <string name="explorer_unavailable">Eine Uhr mit Knopfereignissen verbinden, um Gesten zu beobachten.</string>
     <string name="explorer_gesture">Geste</string>
@@ -255,7 +242,6 @@
     <string name="notification_no_apps">Keine passenden Apps</string>
     <string name="notification_other">Weitere Quellen</string>
     <string name="notification_calls">Eingehende Anrufe</string>
-    <string name="notification_messages">Filter nach Nachrichtentext</string>
     <string name="notification_contacts">VIP-Kontakte</string>
     <string name="notification_remove">%1$s entfernen</string>
     <string name="notification_pulse_label">Impulse</string>
@@ -289,7 +275,6 @@
     <string name="dial_sun">Nächster Sonnenauf-/-untergang</string>
     <string name="dial_rain">Regenwahrscheinlichkeit</string>
     <string name="dial_main">Hauptzifferblatt</string>
-    <string name="dial_sub">Hilfszifferblatt %1$d</string>
     <string name="dial_content">Auf diesem Zifferblatt zeigen</string>
     <string name="dial_follow_phone">Zeitzone des Handys folgen</string>
     <string name="dial_follow_description">Inklusive Reisen und Sommerzeit.</string>
@@ -337,9 +322,7 @@
     <string name="action_temporary_dial_description">Kurz etwas anderes auf einem Zifferblatt zeigen.</string>
     <string name="dial_target">Ziel-Zifferblatt</string>
     <string name="dial_duration">Anzeigedauer (Sekunden)</string>
-    <string name="dial_duration_range">1–300 Sekunden</string>
     <string name="profile_capabilities_dials_read">Zifferblatt-Fähigkeiten gelesen; andere Fähigkeitsfelder werden nicht ausgewertet.</string>
-    <string name="dial_seconds">%1$d Sekunden</string>
     <string name="dial_temporary_prerequisite">Braucht eingeschaltete Zifferblatt-Steuerung und ein erlaubtes Zifferblatt.</string>
     <string name="dial_end_temporary">Gespeichertes Zifferblatt wiederherstellen</string>
     <string name="action_previous_track">Vorheriger Titel</string>
@@ -378,7 +361,6 @@
     <string name="transit_attribution">Daten von SL über Trafiklab.se</string>
     <string name="transit_stations_failed">Stationen ließen sich nicht aktualisieren.</string>
     <string name="transit_loading_stations">Haltestellenverzeichnis wird geladen …</string>
-    <string name="transit_refresh_stations">Haltestellendaten aktualisieren</string>
     <string name="transit_multiple_dials">Folgende Abfahrten auf den Hilfszifferblättern zeigen</string>
     <string name="transit_warn_delay">Bei Verspätung vibrieren</string>
     <string name="transit_warn_delay_description">Eine kurze Vibration, wenn eine Abfahrt verspätet ist.</string>
@@ -541,7 +523,6 @@
     <string name="dial_sub_two">Hilfszifferblatt 2 (bei Apex links)</string>
     <string name="dial_return_to_limit">Temperatur, Wetter, Handy-Akku und eine zweite Zeitzone brauchen „Von dieser App verwaltet“.</string>
     <string name="module_title">Titel (optional)</string>
-    <string name="module_unassign">Vom Drücker entfernen</string>
     <string name="vibration_heading">Vibration</string>
     <string name="vibration_stronger">Stärkere Vibration</string>
     <string name="vibration_stronger_description">Ändert auch die eigenen Hinweismuster der Uhr.</string>
@@ -572,8 +553,6 @@
     <string name="alerts_chime_exact">Pünktlichen Gong erlauben</string>
     <string name="alerts_chime_exact_description">Ohne diese Berechtigung entfällt der Gong, während das Handy schläft.</string>
     <string name="alerts_chime_exact_unavailable">Android bietet diese Einstellung auf diesem Handy nicht an.</string>
-    <string name="alerts_chime_from">Ab Stunde</string>
-    <string name="alerts_chime_to">Bis Stunde</string>
     <string name="action_dice">Würfel</string>
     <string name="action_dice_description">Die Zeiger zeigen das Ergebnis ein paar Sekunden lang.</string>
     <string name="dice_sides">Würfel</string>
@@ -650,7 +629,6 @@
     <string name="multi_watch_slot">Uhr %1$d</string>
     <string name="multi_watch_in_use">Diese Uhr ist schon in einem anderen Uhren-Platz verbunden.</string>
     <string name="activity_goal_type">Oder Ziel eintippen</string>
-    <string name="alerts_chime_window">Von %1$d:00 bis %2$d:00. Ist „von“ später als „bis“, läuft er über Nacht.</string>
     <string name="alerts_low_battery_explained">Die Uhr pulsiert dreimal, wenn das Handy ohne Laden auf %1$d %% fällt.</string>
     <string name="alarm_mirror">Nächsten Handy-Wecker auf die Uhr übernehmen</string>
     <string name="alarm_mirror_description">Überschreibt Wecker 8 der Uhr. Mit Benachrichtigungszugriff stoppt auch die Uhr, wenn der Handy-Wecker gestoppt wird.</string>

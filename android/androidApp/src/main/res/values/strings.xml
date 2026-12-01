@@ -16,17 +16,13 @@
     <string name="quiet_call_release">Restore call sounds</string>
     <string name="quiet_call_release_failed">Could not restore call sounds. Try again, or turn off notification access.</string>
     <string name="modules_unassigned">Not on a pusher</string>
-    <string name="modules_copied">Copied actions</string>
     <string name="module_invalid_settings">Check the action settings before saving.</string>
-    <string name="module_duplicate">Duplicate action</string>
     <string name="module_remove">Remove action</string>
-    <string name="module_copy_name">%1$s %2$d</string>
     <string name="module_change_failed">Could not update actions. Please try again.</string>
     <string name="number_decrease">Decrease %1$s</string>
     <string name="number_increase">Increase %1$s</string>
     <string name="webhook_headers_placeholder">ExampleHeader: example-value</string>
     <string name="find_phone_max_volume">Maximum alarm volume</string>
-    <string name="find_phone_policy_access">Allow sound access</string>
     <string name="find_phone_dnd_blocked">Allow alarms in Do Not Disturb to hear Find phone.</string>
     <string name="find_phone_volume_unavailable">This phone does not allow changing the alarm volume.</string>
 
@@ -64,7 +60,6 @@
     <string name="background_description">Watch buttons and notifications keep working when the app is closed.</string>
     <string name="background_unsupported">Background buttons require Android 12 and companion-device support.</string>
     <string name="background_connect_first">Connect a watch to enable background buttons.</string>
-    <string name="background_ready">Watch buttons keep working when you leave the app.</string>
     <string name="background_starts_on_reconnect">Starts when the watch next connects. To start now, turn Bluetooth off and on.</string>
     <string name="bluetooth_settings">Bluetooth settings</string>
     <string name="bluetooth_settings_unavailable">Bluetooth settings could not be opened.</string>
@@ -74,12 +69,9 @@
     <string name="background_setup_declined">Not allowed. The watch only works while the app is open.</string>
     <string name="background_setup_unavailable">Needs a saved watch and a phone that supports background connection.</string>
     <string name="background_setup_failed">Background setup failed. Try again in Settings.</string>
-    <string name="saved_watch_auto">Your watch is saved. Reopening the app reconnects automatically.</string>
-    <string name="saved_watch_paused">Paused after Disconnect. Connect to resume.</string>
     <string name="saved_watch_connect_failed">Couldn’t connect to the saved watch. Try again.</string>
     <string name="saved_watch_enable_bluetooth">Turn on Bluetooth, then connect to your saved watch.</string>
     <string name="forget_watch">Forget saved watch</string>
-    <string name="navigate_back">Back</string>
     <string name="button_unassigned">Unassigned</string>
     <string name="assignment_conflict">This gesture is already used. Edit it or pick another.</string>
     <string name="assignment_free">Free</string>
@@ -99,7 +91,6 @@
     <string name="design_original">Original (follows system light/dark)</string>
     <string name="design_white">White</string>
     <string name="button_test">Test buttons</string>
-    <string name="connection_tools">Connection &amp; diagnostics</string>
     <string name="action_counter">Tally counter</string>
     <string name="tally_active">Counter mode active</string>
     <string name="tally_idle">Counter mode inactive</string>
@@ -114,7 +105,6 @@
     <string name="action_webhook">Webhook</string>
     <string name="action_planned">Planned · not available yet</string>
     <string name="official_app_conflict">The official app may also react to the crown’s ultra-long press (Find Phone).</string>
-    <string name="firmware_official_app">Use the official Kronaby app for firmware updates.</string>
     <string name="app_version">Version %1$s</string>
     <string name="app_name">Kronaby Unofficial</string>
     <string name="menu_alarms">Alarms</string>
@@ -139,8 +129,6 @@
     <string name="device_paired">Paired</string>
     <string name="device_phone_connected">Connected to phone</string>
     <string name="device_signal">%1$d dBm</string>
-    <string name="intro">Connect your watch, inspect its commands and try a short vibration.</string>
-    <string name="foreground_notice">Only works while the app is open. Change this in Settings.</string>
     <string name="scan">Search for nearby watches</string>
     <string name="scanning">Scanning…</string>
     <string name="stop_scan">Stop scan</string>
@@ -179,7 +167,6 @@
     <string name="profile_capabilities_unread">Capabilities not read yet; layout unknown.</string>
     <string name="profile_unknown">No known layout for this watch.</string>
     <string name="button_events">Button events</string>
-    <string name="explorer_title">Button explorer</string>
     <string name="explorer_help">Press the watch buttons to see their gestures. Assigned actions still run.</string>
     <string name="explorer_unavailable">Connect a watch that advertises button events to observe gestures.</string>
     <string name="explorer_gesture">Gesture</string>
@@ -255,7 +242,6 @@
     <string name="notification_no_apps">No matching apps</string>
     <string name="notification_other">Other sources</string>
     <string name="notification_calls">Incoming calls</string>
-    <string name="notification_messages">Message text filters</string>
     <string name="notification_contacts">VIP contacts</string>
     <string name="notification_remove">Remove %1$s</string>
     <string name="notification_pulse_label">Pulses</string>
@@ -289,7 +275,6 @@
     <string name="dial_sun">Next sunrise / sunset</string>
     <string name="dial_rain">Chance of rain</string>
     <string name="dial_main">Main dial</string>
-    <string name="dial_sub">Small dial %1$d</string>
     <string name="dial_content">Show on this dial</string>
     <string name="dial_follow_phone">Follow phone time zone</string>
     <string name="dial_follow_description">Includes travel and daylight saving.</string>
@@ -337,9 +322,7 @@
     <string name="action_temporary_dial_description">Briefly show something else on a dial.</string>
     <string name="dial_target">Target dial</string>
     <string name="dial_duration">Display duration (seconds)</string>
-    <string name="dial_duration_range">1–300 seconds</string>
     <string name="profile_capabilities_dials_read">Dial capabilities read; other capability fields are not interpreted.</string>
-    <string name="dial_seconds">%1$d seconds</string>
     <string name="dial_temporary_prerequisite">Needs Watch face control on and the dial allowed.</string>
     <string name="dial_end_temporary">Restore saved watch face</string>
     <string name="action_previous_track">Previous track</string>
@@ -378,7 +361,6 @@
     <string name="transit_attribution">Data from SL via Trafiklab.se</string>
     <string name="transit_stations_failed">Couldn’t refresh stations.</string>
     <string name="transit_loading_stations">Loading station catalogue…</string>
-    <string name="transit_refresh_stations">Refresh station data</string>
     <string name="transit_multiple_dials">Show following departures on small dials</string>
     <string name="transit_warn_delay">Vibrate for delays</string>
     <string name="transit_warn_delay_description">One short vibration if a departure is late.</string>
@@ -541,7 +523,6 @@
     <string name="dial_sub_two">Small dial 2 (left on Apex)</string>
     <string name="dial_return_to_limit">Temperature, weather, phone battery and a second time zone need “Managed by this app”.</string>
     <string name="module_title">Title (optional)</string>
-    <string name="module_unassign">Remove from pusher</string>
     <string name="vibration_heading">Vibration</string>
     <string name="vibration_stronger">Stronger vibrations</string>
     <string name="vibration_stronger_description">Also changes the watch’s own alert patterns.</string>
@@ -572,8 +553,6 @@
     <string name="alerts_chime_exact">Allow a punctual chime</string>
     <string name="alerts_chime_exact_description">Without it, the chime is skipped while the phone sleeps.</string>
     <string name="alerts_chime_exact_unavailable">Android offers no such setting on this phone.</string>
-    <string name="alerts_chime_from">From hour</string>
-    <string name="alerts_chime_to">To hour</string>
     <string name="action_dice">Dice</string>
     <string name="action_dice_description">The hands show the result for a few seconds.</string>
     <string name="dice_sides">Die</string>
@@ -650,7 +629,6 @@
     <string name="multi_watch_slot">Watch %1$d</string>
     <string name="multi_watch_in_use">This watch is already connected in another watch slot.</string>
     <string name="activity_goal_type">Or type a goal</string>
-    <string name="alerts_chime_window">From %1$d:00 to %2$d:00. If “from” is later than “to”, it runs overnight.</string>
     <string name="alerts_low_battery_explained">The watch pulses three times when the phone drops to %1$d %% while not charging.</string>
     <string name="alarm_mirror">Copy the phone’s next alarm to the watch</string>
     <string name="alarm_mirror_description">Overwrites watch alarm 8. With notification access, the watch also stops when the phone’s alarm is stopped.</string>

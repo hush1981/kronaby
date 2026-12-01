@@ -346,6 +346,7 @@ private fun PresentationSection() {
 @Composable
 private fun PhoneAlertsSection(model: WatchRuntime) {
     val alerts by model.phoneAlerts.settings.collectAsStateWithLifecycle()
+    val state by model.state.collectAsStateWithLifecycle()
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     CompanionSection(stringResource(R.string.alerts_heading)) {
         CompanionSwitchRow(
@@ -358,10 +359,19 @@ private fun PhoneAlertsSection(model: WatchRuntime) {
             }
             model.phoneAlerts.configure(alerts.copy(leftBehind = it))
         }
+        // Known only while a watch is ready; a switch left on stays editable so it can be turned off.
+        val outOfRangeUnsupported = state.phoneOutOfRangeSupported == false
         CompanionSwitchRow(
             stringResource(R.string.alerts_phone_out_of_range),
-            stringResource(R.string.alerts_phone_out_of_range_description),
+            stringResource(
+                if (outOfRangeUnsupported) {
+                    R.string.alerts_phone_out_of_range_unsupported
+                } else {
+                    R.string.alerts_phone_out_of_range_description
+                },
+            ),
             alerts.phoneOutOfRange,
+            enabled = !outOfRangeUnsupported || alerts.phoneOutOfRange,
         ) { model.phoneAlerts.configure(alerts.copy(phoneOutOfRange = it)) }
         CompanionSwitchRow(
             stringResource(R.string.alerts_chime),

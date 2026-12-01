@@ -94,7 +94,7 @@ Unassigned instances are removed when the Pushers page opens, unless a profile o
 ## Phone alerts (shared by all watches)
 
 - Watch left behind: alarm notification when Bluetooth reports a link loss and the watch is still away after 2 minutes (never after app-side disconnects). The phone is kept awake for those 2 minutes so the alarm is not late.
-- Phone out of range: the watch itself vibrates twice when it loses the phone (`alert_assign` bit `0x10`, only with `cap` field 27). It cannot tell range loss from any other end of the connection.
+- Phone out of range: the watch itself vibrates twice when it loses the phone (`alert_assign` bit `0x10`, only with `cap` field 27). It cannot tell range loss from any other end of the connection. The switch is disabled while a ready watch lacks support (still switchable off); unknown while disconnected.
 - The watch's own alerts get their vibration slots on every connection (`alert_assign`: get moving one buzz, step goal two, alarm three). Without a slot they stay silent, and nothing else sets them on a watch that never met the official app.
 - Low phone battery: three pulses at the threshold while not charging. Android's battery reports are followed only while this alert is on.
 - Hourly chime: one pulse every full hour; silent in watch quiet hours and phone DND. With Android's "Alarms & reminders" consent (`SCHEDULE_EXACT_ALARM`, offered under the switch) an exact alarm wakes the phone on the hour (`ChimeAlarm`, re-armed after a restart or update). Without it an in-app timer is used, which stands still while the phone sleeps; a chime more than 2 minutes late is skipped. Logged: chime sent, or why not.

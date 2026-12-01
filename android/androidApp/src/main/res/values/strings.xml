@@ -562,6 +562,7 @@
     <string name="alerts_left_behind_text">Did you leave your watch or your phone behind?</string>
     <string name="alerts_phone_out_of_range">Phone out of range</string>
     <string name="alerts_phone_out_of_range_description">The watch vibrates twice when the Bluetooth connection disconnects.</string>
+    <string name="alerts_phone_out_of_range_unsupported">This watch doesn’t support it.</string>
     <string name="alerts_low_battery">Low phone battery on the watch</string>
     <string name="alerts_low_battery_threshold">Threshold (%)</string>
     <string name="alerts_chime">Hourly chime</string>

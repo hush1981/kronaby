@@ -562,6 +562,7 @@
     <string name="alerts_left_behind_text">Hast du deine Uhr oder dein Handy liegen lassen?</string>
     <string name="alerts_phone_out_of_range">Handy außer Reichweite</string>
     <string name="alerts_phone_out_of_range_description">Die Uhr vibriert zweimal, wenn die Bluetooth-Verbindung getrennt wird.</string>
+    <string name="alerts_phone_out_of_range_unsupported">Diese Uhr unterstützt das nicht.</string>
     <string name="alerts_low_battery">Handy-Akku niedrig an der Uhr melden</string>
     <string name="alerts_low_battery_threshold">Schwelle (%)</string>
     <string name="alerts_chime">Stündlicher Gong</string>

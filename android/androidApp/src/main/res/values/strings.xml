@@ -397,7 +397,9 @@
     <string name="habit_record">Record a completion</string>
     <string name="habit_save_failed">Could not save the habit completion.</string>
     <string name="bookmark_title">Remember this place</string>
-    <string name="bookmark_description">Save where your phone is and open it in a map app later. The app must be open when saving.</string>
+    <string name="bookmark_description">Save where your phone is and open it in a map app later.</string>
+    <string name="bookmark_background">Also save with the app closed</string>
+    <string name="bookmark_background_on">Also saves with the app closed.</string>
     <string name="bookmark_clear">Clear saved place</string>
     <string name="bookmark_access">Open the app and allow location access to save a place.</string>
     <string name="bookmark_failed">Couldn’t save the place. Check location access.</string>

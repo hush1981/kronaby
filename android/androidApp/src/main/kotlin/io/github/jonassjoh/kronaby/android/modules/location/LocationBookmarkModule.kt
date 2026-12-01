@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -49,9 +50,12 @@ class LocationBookmarkModule(
     private var trigger: PhoneActionFeature? = null
     override val feature: WatchFeature? get() = trigger
     private val location = AndroidBookmarkLocation(context)
+
+    // With location allowed "all the time" a press can save the place while the app is closed, like lost-watch.
+    private val canCapture = { environment.foreground() || location.backgroundPermitted() }
     private val capture = BookmarkCapture(
         environment.scope,
-        environment.foreground,
+        canCapture,
         location::fetch,
         { effect ->
             if (environment.busy() ||
@@ -79,7 +83,7 @@ class LocationBookmarkModule(
 
     private fun request() {
         if (environment.busy() || environment.disconnecting() || working) return
-        if (!environment.foreground() || !location.permitted()) {
+        if (!canCapture() || !location.permitted()) {
             environment.report(context.getString(R.string.bookmark_access))
             return
         }
@@ -100,6 +104,10 @@ class LocationBookmarkModule(
     override fun rememberEditor(): ModuleEditor {
         val activity = LocalActivity.current
         var granted by remember { mutableStateOf(location.permitted()) }
+        var background by remember { mutableStateOf(location.backgroundPermitted()) }
+        val backgroundPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            background = location.backgroundPermitted()
+        }
         var blocked by rememberSaveable { mutableStateOf(false) }
         val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             granted = location.permitted()
@@ -109,6 +117,7 @@ class LocationBookmarkModule(
         }
         LifecycleResumeEffect(Unit) {
             granted = location.permitted()
+            background = location.backgroundPermitted()
             onPauseOrDispose { }
         }
         return object : ModuleEditor {
@@ -129,6 +138,15 @@ class LocationBookmarkModule(
                             ),
                         )
                     }, trailing = { CompanionIcon(CompanionSymbol.CHEVRON) })
+                }
+                if (granted && background) {
+                    Text(stringResource(R.string.bookmark_background_on))
+                } else if (granted && Build.VERSION.SDK_INT >= 29) {
+                    CompanionRow(
+                        stringResource(R.string.bookmark_background),
+                        subtitle = stringResource(R.string.lost_watch_background_description),
+                        onClick = { backgroundPermission.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION) },
+                    )
                 }
                 CompanionRow(stringResource(R.string.bookmark_capture), enabled = !busy, onClick = ::request)
                 place?.let { saved ->

@@ -397,7 +397,9 @@
     <string name="habit_record">Erledigung zählen</string>
     <string name="habit_save_failed">Erledigung konnte nicht gespeichert werden.</string>
     <string name="bookmark_title">Diesen Ort merken</string>
-    <string name="bookmark_description">Speichern, wo das Handy ist, und später in einer Karten-App öffnen. Die App muss beim Speichern geöffnet sein.</string>
+    <string name="bookmark_description">Speichern, wo das Handy ist, und später in einer Karten-App öffnen.</string>
+    <string name="bookmark_background">Auch bei geschlossener App speichern</string>
+    <string name="bookmark_background_on">Speichert auch bei geschlossener App.</string>
     <string name="bookmark_clear">Gespeicherten Ort löschen</string>
     <string name="bookmark_access">App öffnen und Standortzugriff erlauben, um einen Ort zu speichern.</string>
     <string name="bookmark_failed">Ort ließ sich nicht speichern. Standortzugriff prüfen.</string>

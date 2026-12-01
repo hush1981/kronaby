@@ -23,7 +23,7 @@ All permissions except Bluetooth are optional and requested only when you turn o
 |---|---|
 | Bluetooth (nearby devices) | Finding and connecting to your watch |
 | Location | Scanning for watches on Android 11 and older; *Remember this place*, *Location after connection loss*, place-based button profiles, the position in an emergency SMS |
-| Location all the time (background) | If you allow it: *Location after connection loss*, place-based button profiles and the emergency SMS position while the app is closed |
+| Location all the time (background) | If you allow it: *Remember this place*, *Location after connection loss*, place-based button profiles and the emergency SMS position while the app is closed |
 | Notification access | Vibrating the watch for notifications from apps you choose; quieting a ringing call; stopping the phone's alarm. Notification content is not stored or sent anywhere. |
 | Phone state | Detecting incoming calls for call alerts. Phone numbers and contacts are not read. |
 | SMS, phone calls | The emergency action only |

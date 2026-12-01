@@ -89,9 +89,11 @@ class ModuleEnvironment(
     val runAction: (WatchAction) -> Boolean = { false },
     val macroChoices: () -> List<WatchAction> = { emptyList() },
     val describeAction: (WatchAction) -> String = { it.name },
+    // Stop alarm: the watch's own copy of the phone alarm ends with the phone's alarm.
+    val phoneAlarmEnded: () -> Unit = {},
 ) {
     fun withScope(scope: CoroutineScope): ModuleEnvironment = ModuleEnvironment(
         state, scope, busy, disconnecting, execute, changed, report, reportResource, log, failConnection, foreground,
-        runAction, macroChoices, describeAction,
+        runAction, macroChoices, describeAction, phoneAlarmEnded,
     )
 }

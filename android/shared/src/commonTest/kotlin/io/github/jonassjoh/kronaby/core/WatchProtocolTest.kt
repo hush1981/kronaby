@@ -24,6 +24,10 @@ class WatchProtocolTest {
     fun alertSlotsCarryAlarmStillnessStepGoalAndOptionallyThePhoneOutOfRange() {
         assertEquals(mapOf(51L to listOf(2L, 4L, 1L)), MessagePack.decode(WatchProtocol.alertAssign(51, false)))
         assertEquals(mapOf(51L to listOf(2L, 20L, 1L)), MessagePack.decode(WatchProtocol.alertAssign(51, true)))
+        assertEquals(
+            mapOf(51L to listOf(2L, 20L, 0L)),
+            MessagePack.decode(WatchProtocol.alertAssign(51, true, alarm = false)),
+        )
     }
 
     @Test

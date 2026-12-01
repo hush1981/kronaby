@@ -36,9 +36,32 @@ class KronabyApplication : Application() {
             return slots.firstOrNull { it.slot == selected } ?: slots.first()
         }
 
-    private fun createRuntime(slot: Int) = WatchRuntime(this, slot) { address ->
-        slots.any { it.slot != slot && it.currentAddress.equals(address, ignoreCase = true) }
+    private val wornWatch by lazy {
+        WornWatch(
+            load = { slotPreferences.getLong(MOVED + it, 0) },
+            save = { slot, at -> slotPreferences.edit().putLong(MOVED + slot, at).apply() },
+        )
     }
+
+    /**
+     * With several watches connected, the copy of the phone's alarm rings only on the worn one. Shared by all
+     * watches.
+     */
+    var alarmOnWornWatchOnly: Boolean
+        get() = slotPreferences.getBoolean(ALARM_WORN_ONLY, true)
+        set(value) = slotPreferences.edit().putBoolean(ALARM_WORN_ONLY, value).apply()
+
+    private fun createRuntime(slot: Int) = WatchRuntime(
+        this,
+        slot,
+        addressInUseElsewhere = { address ->
+            slots.any { it.slot != slot && it.currentAddress.equals(address, ignoreCase = true) }
+        },
+        moved = { wornWatch.moved(slot) },
+        alarmWanted = {
+            !alarmOnWornWatchOnly || wornWatch.worn(slot, slots.filter { it.connected }.map { it.slot })
+        },
+    )
 
     fun selectSlot(slot: Int) {
         slotPreferences.edit().putInt(SELECTED, slot).apply()
@@ -60,6 +83,8 @@ class KronabyApplication : Application() {
         runtime.disconnect()
         slots.remove(runtime)
         persist()
+        wornWatch.forget(slot)
+        slotPreferences.edit().remove(MOVED + slot).apply()
         selectSlot(slots.first().slot)
         listOf("remembered-watch", "module-titles", "calibration").forEach { base ->
             deleteSharedPreferences(if (slot == 0) base else "$base-$slot")
@@ -88,6 +113,8 @@ class KronabyApplication : Application() {
         private const val MAX_CRASH_CHARS = 8_000
         private const val IDS = "ids"
         private const val SELECTED = "selected"
+        private const val MOVED = "moved-"
+        private const val ALARM_WORN_ONLY = "alarm_worn_only"
 
         fun crashFile(application: Application): File = application.filesDir.resolve("last-crash.txt")
     }

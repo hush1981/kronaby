@@ -89,10 +89,11 @@ class ProgressDialTest {
     @Test
     fun airQualityBelongsToItsHourAndExpiresWithTheForecast() {
         val hours = forecastHours(listOf(0, 3600), listOf(null, null), listOf(null, null), listOf(null, null))
-        val snapshot = WeatherSnapshot(0, hours, emptyList(), airQuality = mapOf(0L to 30.0, 3600L to 55.0))
-        assertEquals(30.0, snapshot.airQuality(1800))
+        val snapshot = WeatherSnapshot(3500, hours, emptyList(), airQuality = mapOf(0L to 30.0, 3600L to 55.0))
+        assertEquals(30.0, snapshot.airQuality(3550))
         assertEquals(55.0, snapshot.airQuality(3600))
-        assertNull(snapshot.airQuality(7200))
-        assertNull(snapshot.airQuality(WeatherSnapshot.MAX_AGE_SECONDS))
+        // An hour without a value, and a forecast that is too old.
+        assertNull(WeatherSnapshot(3500, hours, emptyList(), airQuality = mapOf(0L to 30.0)).airQuality(3700))
+        assertNull(snapshot.airQuality(3500 + WeatherSnapshot.MAX_AGE_SECONDS))
     }
 }

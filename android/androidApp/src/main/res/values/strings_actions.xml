@@ -4,5 +4,5 @@
     <string name="transit_modes_all">All</string>
     <string name="transit_modes_none">None</string>
     <string name="webhook_vibrate">Vibrate</string>
-    <string name="find_phone_max_volume_description">Turn the alarm volume up fully while the sound plays, then set it back.</string>
+    <string name="find_phone_max_volume_description">The volume is restored afterwards.</string>
 </resources>

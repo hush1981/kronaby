@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="action_mqtt">MQTT</string>
-    <string name="mqtt_description">Eine MQTT-Nachricht per Uhrknopf oder Geste senden.</string>
+    <string name="mqtt_description">Veröffentlicht eine MQTT-Nachricht.</string>
     <string name="mqtt_host">Broker-Host</string>
     <string name="mqtt_port">Port</string>
     <string name="mqtt_tls">TLS</string>
-    <string name="mqtt_tls_description">Verbindung verschlüsseln und das Zertifikat des Brokers prüfen.</string>
     <string name="mqtt_username">Benutzername (optional)</string>
     <string name="mqtt_password">Passwort (optional)</string>
     <string name="mqtt_client_id">Client-ID</string>
@@ -18,7 +17,7 @@
     <string name="mqtt_retain_description">Der Broker behält die Nachricht für neue Abonnenten.</string>
     <string name="mqtt_test">Gespeicherte Nachricht jetzt senden</string>
     <string name="mqtt_cancel">MQTT-Nachricht abbrechen</string>
-    <string name="mqtt_guide">Home Assistant: Adresse des Mosquitto-Brokers und einen Home-Assistant-Benutzer eintragen, dann eine Automation mit MQTT-Auslöser auf demselben Topic anlegen.</string>
+    <string name="mqtt_guide">Home Assistant: den Mosquitto-Broker und einen MQTT-Auslöser auf demselben Topic verwenden.</string>
     <string name="mqtt_not_configured">Erst eine gültige MQTT-Nachricht speichern.</string>
     <string name="mqtt_invalid_host">Hostnamen oder IP-Adresse des Brokers eingeben.</string>
     <string name="mqtt_invalid_port">Einen Port von 1 bis 65535 eingeben.</string>

@@ -63,12 +63,14 @@ internal fun ModuleScreen(
     val pushers: List<WatchButton?> = listOf(null) + WatchButton.entries
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PageTitle(stringResource(module.title))
-        Text(
-            stringResource(module.description),
-            modifier = Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-        )
+        module.description?.let { description ->
+            Text(
+                stringResource(description),
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
     val savedTitle = LocalModuleTitles.current[action.name].orEmpty()
     var title by rememberSaveable(action.name) { mutableStateOf(savedTitle) }
@@ -138,7 +140,6 @@ internal fun ModuleScreen(
     if (previous != null && onTest != null) {
         CompanionRow(
             stringResource(R.string.module_test),
-            subtitle = stringResource(R.string.module_test_description),
             enabled = enabled && !needsSave && state.connection == SessionState.READY,
             onClick = onTest,
         )

@@ -18,7 +18,10 @@ import kotlinx.coroutines.flow.StateFlow
 interface WatchModule {
     val action: WatchAction
     val title: Int
-    val description: Int
+
+    /** Shown under the title only when the title alone is not enough. */
+    val description: Int? get() = null
+
     val feature: WatchFeature?
     val active: Boolean get() = false
 

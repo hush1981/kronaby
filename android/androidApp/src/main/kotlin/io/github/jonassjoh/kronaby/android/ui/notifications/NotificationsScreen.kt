@@ -209,7 +209,7 @@ internal fun NotificationsScreen(
             }
             CompanionSwitchRow(
                 stringResource(R.string.notification_include_silent),
-                stringResource(R.string.notification_include_silent_description),
+                "",
                 settings.includeSilent,
             ) {
                 relay.configure(settings.copy(includeSilent = it))

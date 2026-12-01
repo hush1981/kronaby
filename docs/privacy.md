@@ -1,18 +1,19 @@
 # Privacy policy
 
-_Last updated: 2026-11-28_
+_Last updated: 2026-12-01_
 
-Kronaby Unofficial ("the app") is an independent, open-source companion app for Kronaby hybrid watches. It has no user accounts, no analytics, no advertising and no server of its own. The developer does not receive any data from the app.
+Kronaby Unofficial ("the app") is an independent, open-source companion app for Kronaby hybrid watches. No user accounts, analytics, advertising or server of its own. The developer receives no data from the app.
 
 ## Data stored on your phone
 
-The app stores the following in its private storage on your phone. It is excluded from Android cloud backups and from phone-to-phone transfers.
+In the app's private storage, excluded from Android cloud backups and phone-to-phone transfers:
 
-- Saved watches: names, Bluetooth addresses and reported model, firmware and capabilities
-- Your settings: button assignments, watch-face choices, alarms, quiet hours and selected notification apps
+- Saved watches: names, Bluetooth addresses, reported model, firmware and capabilities
+- Settings: button assignments and profiles, watch-face choices, alarms, quiet hours, selected notification apps
 - Activity: step counts read from the watch, habit and tally counts
-- Location, only if you use these features: places saved with *Remember this place*, and the phone's location recorded when the watch connection is lost unexpectedly (*Lost watch location*)
-- Webhook, IFTTT and MQTT settings you enter, including URLs, headers, keys, broker addresses, usernames and passwords. These are stored in plain app storage, not encrypted separately.
+- Location, only if you use these features: places saved with *Remember this place*, the phone's location when the watch connection is lost unexpectedly (*Location after connection loss*), and places set for button profiles
+- Emergency action: the phone number and message you enter
+- Webhook, IFTTT, MQTT and Home Assistant settings you enter, including URLs, headers, keys, tokens, broker addresses, usernames and passwords. Stored as entered in plain app storage, not separately encrypted.
 
 ## Permissions
 
@@ -21,26 +22,33 @@ All permissions except Bluetooth are optional and requested only when you turn o
 | Permission | Used for |
 |---|---|
 | Bluetooth (nearby devices) | Finding and connecting to your watch |
-| Location | Scanning for watches on Android 11 and older; *Remember this place* and *Lost watch location* |
-| Notification access | Vibrating the watch for notifications from apps you choose; quieting a ringing call. Notification content is not stored or sent anywhere. |
+| Location | Scanning for watches on Android 11 and older; *Remember this place*, *Location after connection loss*, place-based button profiles, the position in an emergency SMS |
+| Location all the time (background) | If you allow it: *Location after connection loss*, place-based button profiles and the emergency SMS position while the app is closed |
+| Notification access | Vibrating the watch for notifications from apps you choose; quieting a ringing call; stopping the phone's alarm. Notification content is not stored or sent anywhere. |
 | Phone state | Detecting incoming calls for call alerts. Phone numbers and contacts are not read. |
+| SMS, phone calls | The emergency action only |
+| Notifications | The *Watch left behind* alert |
 | Do Not Disturb access, audio settings | Find phone, mute/unmute phone |
 | Health Connect (write steps) | Exporting step counts to Health Connect when you ask for it |
 | Companion device, background, start at boot, wake lock | Keeping the watch connected in the background, if you enable it |
 | Alarms & reminders (exact alarms) | Waking the phone on the full hour for the hourly chime, if you allow it |
-| Internet | The network features listed below |
+| Internet | The network features below |
 
 ## When data leaves your phone
 
 Only when you use these features:
 
-- **Weather, UV and sunrise/sunset:** your city search and the selected city's coordinates are sent to [Open-Meteo](https://open-meteo.com/en/terms).
-- **Next departure:** stop searches and journey queries are sent to SL (Storstockholms Lokaltrafik).
-- **Webhooks and IFTTT:** the requests you configure, including any credentials, are sent to the addresses you choose. Plain HTTP addresses are sent unencrypted.
-- **MQTT:** the messages you configure, including the username and password, are sent to the broker you enter. Without TLS they are sent unencrypted.
+- **Weather, UV and sunrise/sunset:** your city search and the selected city's coordinates go to [Open-Meteo](https://open-meteo.com/en/terms).
+- **Next departure:** stop searches and journey queries go to SL (Storstockholms Lokaltrafik).
+- **Webhooks and IFTTT:** the requests you configure, including any credentials, go to the addresses you choose. Plain HTTP is unencrypted.
+- **MQTT:** the messages you configure, including username and password, go to the broker you enter. Without TLS they are unencrypted.
+- **Home Assistant:** requests, including your access token, go to the address you enter.
+- **Emergency action:** an SMS with your message and a map link to your position, or a call, to the number you enter.
+- **Automation:** apps holding your automation token can send commands; the *Tasker / intent* action shows button presses to all apps on the phone.
 - **Opening a saved place** passes its coordinates to the map app you choose.
 - **Health Connect:** step counts you export are written to Health Connect on your phone and governed by its settings.
-- **Diagnostics:** nothing is sent automatically. If you save or share a diagnostic export, you choose the recipient.
+- **Diagnostics:** nothing is sent automatically. If you save or share an export, you choose the recipient.
+- **Settings backup:** the export file includes your credentials and the automation token; you choose where it is saved.
 
 These services receive normal connection information such as your IP address and handle it under their own privacy policies.
 
@@ -54,4 +62,4 @@ The app is not directed at children.
 
 ## Changes and contact
 
-Changes to this policy are published in this file in the project repository, with the update date above. Questions: open an issue at <https://github.com/jonassjoh/kronaby/issues>.
+Changes are published in this file in the project repository, with the update date above. Questions: open an issue at <https://github.com/jonassjoh/kronaby/issues>.

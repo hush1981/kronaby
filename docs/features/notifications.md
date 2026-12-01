@@ -1,12 +1,10 @@
 # Notifications
 
-Phone notifications and incoming calls as watch vibrations; phone-side and watch-side quiet hours.
-
 ## App notifications
 
 - Phone-wide: selected launcher apps, 1–9 pulses (one `vibrator_start` pattern holds at most 17 entries). Closed-app forwarding needs [background operation](../architecture/connection.md#background-operation).
 - App list hides apps Android blocks from notifying (Android 13+, target 33+, no `POST_NOTIFICATIONS`); selected apps stay listed.
-- Needs notification access. Turning the switch on without it opens Android's access settings; the switch is on only with access, rechecked on resume.
+- Needs notification access: switching on without it opens Android's access settings; the switch is on only with access, rechecked on resume.
 - Forwarded: importance Default+ (option to include low). Never ongoing, group summaries, local-only, suspended apps, other profiles, own notifications.
 - Follow phone DND (default on): suppress when interruption filter ≠ "all".
 - Dedup: 128-key in-memory history; repeats, older updates and only-alert-once updates ignored.
@@ -52,7 +50,9 @@ Unverified on hardware: delivery, pulse feel, listener lifecycle, SIM setups, `d
 
 ## Hand positions per app and per person
 
-Per selected app: hour and minute hand numbers 1–12 (0 = off). After the pulses the main hands point there for
-*Show hands for* seconds (3–60, default 8), then the saved face returns. Per-person rules: a name is matched against
-the notification title and conversation title (exact first, then "contains"); a match overrides the app's hands.
-Titles are read only for apps that have person rules, held in memory, never logged. Unverified on hardware.
+- Per selected app: hour and minute hand 1–12 (0 = off). After the pulses the main hands point there for *Show hands
+  for* seconds (3–60, default 8), then the saved face returns.
+- Per person: a name is matched against the notification title and conversation title (exact first, then
+  "contains"); a match overrides the app's hands.
+- Titles are read only for apps with person rules, held in memory, never logged.
+- Unverified on hardware.

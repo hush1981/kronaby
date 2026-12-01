@@ -10,7 +10,7 @@ A trigger is `(button, gesture)` ([gestures](../protocol.md#button-events)); an 
 - Disabled modules keep assignments but can't be started.
 - Copies have their own triggers ([overview](overview.md#identities-and-copies)).
 - Bindings, Enabled and settings save in one edit. The old single-trigger format migrates on load; an explicitly empty new collection wins, so removed triggers don't come back.
-- Picking crown ultra long press shows a warning: the official app, if connected, runs its Find Phone on it.
+- Crown ultra long press shows a warning: the official app, if connected, runs Find Phone on it.
 
 ## Code and tests
 

@@ -1,18 +1,18 @@
 # Watch face
 
-Per-dial content, saved per watch. Temporary dial shows other content briefly, then restores the saved face. The official Kronaby app also writes dials and time, so each watch chooses how much this app does.
+Per-dial content, saved per watch. The official Kronaby app also writes dials and time, so each watch chooses how much this app does.
 
 ## Setup
 
 - **Watch face control** (per watch, selector with descriptions; modes can't be read back, so this app either owns the face or stays away from it):
   - **Managed by this app**: writes the saved face and clock on save, connect, after every action, on Android time/zone/date changes, hourly and in the 30 s loop. Choosing it shows the official-app warning.
   - **Only after temporary displays** (default; also for any watch without a saved face, with every dial returning to normal time): no writes on connect, save, actions, broadcasts, hourly or in the loop; never `timezone`, and `datetime` only on a restore (below). Temporary dial and Next departure work; when they end, the chosen **Return to** face is written once. Return-to choices are watch-owned only (Time, Date, Day of week, Step progress, as supported per dial); remote content needs continuous writes. Other saved choices fall back to Time but are kept for Managed. Native world time (needs `timezone`) is unavailable here; world time on a temporary dial needs remote hands.
-    - **Set the time when returning** (default on, `dial.restore_time`): the restore also writes `datetime` for the phone zone (or the chosen zone), so the watch is correct after travel or a DST change even if the official app has not synced yet. Never `timezone`, never in the background.
+    - **Set the time when returning** (default on, `dial.restore_time`): the restore also writes `datetime` for the phone zone (or the chosen zone), so the watch is correct after travel or a DST change even if the official app has not synced yet. Never in the background.
   - **Off**: no dial or clock writes; Temporary dial and Next departure unavailable. Tally still shows its count and returns the main dial to time (5).
   - Migration from the old **Control time and dials** switch (`dial.controlled`): on → Managed, off → Off; no saved face → Only after temporary displays. The new value is stored as `dial.mode`.
 - **Dials this app may change** (per watch, every mode): All / Main dial only / None; a one-face watch offers All / None. `comp_def` and `remote_data` are positional, so this is a prefix length (`writableFaces` 3/2/1/0, clamped to the face count). `DialWriter` truncates every mode list and hand-pair list to it and writes nothing at 0, reporting not-written. `datetime` is not a dial and follows the mode only. Stored as `dial.access`.
-  - Locked main dial: Temporary dial, Next departure and the tally's start are unavailable (explained in their settings or prerequisite toast). Locked small dials are hidden in the Managed editor, the Return-to rows, Temporary dial's target list and Next departure's "following departures" switch. A recovery restore never fails because of the lock; it simply writes nothing there.
-  - A shorter `comp_def` is assumed to leave later faces untouched, as the tally's main-only `[3]`/`[5]` already relies on. **Needs hardware verification** for 2- and 3-face lists on each model; a watch that resets omitted faces would defeat the lock.
+  - Locked main dial: Temporary dial, Next departure and the tally's start are unavailable (explained in their settings or prerequisite toast). Locked small dials are hidden in the Managed editor, the Return-to rows, Temporary dial's target list and Next departure's "following departures" switch. A recovery restore never fails because of the lock; it writes nothing there.
+  - A shorter `comp_def` is assumed to leave later faces untouched, as the tally's main-only `[3]`/`[5]` already relies on; a watch that resets omitted faces would defeat the lock (see Limits).
 
 ## Content
 
@@ -46,7 +46,7 @@ Button module: dial, content, duration (1–300 s, default 10). Needs Managed wi
 - `comp_def` modes: time 5, world 1, date 0, steps 4, weekday 28, remote 3 (main) / 10 (subdial 1) / 36 (subdial 2). Unchanged native modes not rewritten.
 - `remote_data`: angle pairs up to the last visible remote dial, preserving slot 4 (crown double-press complication).
 - `datetime`: local time, plus UTC offset if `cap` field 37. `timezone`: native world-time offset.
-- Managed only: clock sync on save, connect, Android time/zone change, hourly. 30 s loop refreshes remote data and catches DST; DST changes while disconnected apply on reconnect.
+- Managed only: the 30 s loop also catches DST; DST changes while disconnected apply on reconnect.
 - Only legacy `complications` command → clock sync only (Managed). Unknown layouts → no dial writes.
 - `DialController`: zones, forecasts, serialized writes, per-watch reconciliation; asks `syncPlan(trigger)` (`WatchFaceMode.kt`) before every write. `DialWriter`: encoding and the dial lock; the only code that sends `comp_def` or `remote_data` (`DialWriteBoundaryTest` fails otherwise). Each content is a `DialFeature`.
 
@@ -57,7 +57,7 @@ Button module: dial, content, duration (1–300 s, default 10). Needs Managed wi
 
 ## Limits
 
-Remote hands and return to time seen on the Sekel (via tally, Next departure). Content types, subdial scales, world/home time and DST unchecked. Unverified: the three modes alongside the official app, and that a shorter `comp_def` leaves later faces untouched (the lock depends on it); see [hardware testing](../hardware-testing.md).
+Remote hands and return to time seen on the Sekel (via tally, Next departure). Content types, subdial scales, world/home time and DST unchecked. Unverified: the three modes alongside the official app, and that a shorter `comp_def` leaves later faces untouched for 2- and 3-face lists on each model (the lock depends on it); see [hardware testing](../hardware-testing.md).
 
 ## Code
 

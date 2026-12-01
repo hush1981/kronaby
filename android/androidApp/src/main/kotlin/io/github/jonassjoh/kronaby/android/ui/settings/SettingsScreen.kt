@@ -371,7 +371,7 @@ private fun PhoneAlertsSection(model: WatchRuntime) {
         ChimeConsentRow(model, alerts.hourlyChime)
         CompanionSwitchRow(
             stringResource(R.string.alerts_low_battery),
-            stringResource(R.string.alerts_low_battery_description),
+            "",
             alerts.lowBattery,
         ) { model.phoneAlerts.configure(alerts.copy(lowBattery = it)) }
         if (alerts.lowBattery) {
@@ -479,7 +479,6 @@ private fun SourceCodeRow() {
     val context = LocalContext.current
     CompanionRow(
         stringResource(R.string.source_code_title),
-        subtitle = stringResource(R.string.source_code_description),
         onClick = {
             try {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE_CODE_URL)))

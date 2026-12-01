@@ -20,11 +20,11 @@ Confirmed on the Sekel:
 
 ## How to test
 
-1. Install a debug build ([README](../README.md#build-from-source)). Stop the official Kronaby app or revoke its Nearby devices permission; it reacts to the same buttons (crown ultra long = its Find Phone).
-2. Note watch model, firmware (Settings → Tools → Diagnostics), phone and Android version.
-3. Connect in the foreground, wait for "Connected and ready".
+1. Install a debug build ([README](../README.md#build)). Stop the official Kronaby app or revoke its Nearby devices permission; it reacts to the same buttons (crown ultra long = Find Phone).
+2. Note watch model, firmware (Settings → Tools → Diagnostics), phone, Android version.
+3. Connect in the foreground; wait for "Connected and ready".
 4. Watch connection: **Vibrate to test**, then Settings → Tools → **Button test** for each gesture/button. A dash = not observed, not unsupported.
-5. Reconnect: log should say the map came from cache. **Clear cached watch data** (disconnected) forces discovery.
+5. Reconnect: log should report the map from cache. **Clear cached watch data** (disconnected) forces discovery.
 6. Test with the app open, then screen off with background on.
 7. Record expected vs observed; "GATT write completed" is not "the watch did it".
 
@@ -32,7 +32,7 @@ Diagnostics log: last 1000 entries, memory only. Export includes command map, se
 
 ## Reporting
 
-Open a [hardware report](https://github.com/jonassjoh/kronaby/issues/new/choose) or see [Contributing](../.github/CONTRIBUTING.md#issues). Include model, firmware, phone, Android version and results. No addresses or serials.
+[Hardware report](https://github.com/jonassjoh/kronaby/issues/new/choose) or [Contributing](../.github/CONTRIBUTING.md#issues): model, firmware, phone, Android version, results. No addresses or serials.
 
 ## Needs physical verification
 

@@ -33,12 +33,10 @@ class MediaPreviousTrackModule(
     { feature, event, assignment, player -> feature.onEvent(event, assignment, player) },
 ) {
     override val title = R.string.action_previous_track
-    override val description = R.string.action_previous_track_description
 }
 
 abstract class VolumeModule(private val context: Context, private val environment: ModuleEnvironment) : WatchModule {
     protected abstract val increase: Boolean
-    override val description = R.string.action_volume_description
     private val playback = AndroidMediaPlaybackControl(context)
     private var volume: VolumeFeature? = null
     private var repeatJob: Job? = null

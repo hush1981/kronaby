@@ -97,7 +97,6 @@ private fun ConnectedWatch(state: LabState, model: WatchRuntime) {
         }
         CompanionRow(
             stringResource(R.string.sync_time),
-            subtitle = stringResource(R.string.sync_time_description),
             onClick = model::syncTime,
             enabled = !state.busy,
         )

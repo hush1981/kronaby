@@ -63,7 +63,7 @@ Gestures: 1 press, 2 long, 3/4/5 double/triple/quadruple press, 6/7/8 double/tri
 
 Events:
 
-- `button`: `[buttonId, gestureId]`.
+- `button`: see [Button events](#button-events).
 - `bat`: `[0, percent]` or `[1, charging 0/1]`.
 - `error`: battery level `22` normal, `6` low, `5` critical.
 
@@ -89,6 +89,9 @@ Writes (`{id: value}`):
 | `recalibrate` | `true` enter / `false` leave |
 | `recalibrate_hand` | `[face, hand, signedSteps]` (preferred) |
 | `recalibrate_move` | `[face * 2 + hand, signedSteps]` (fallback) |
+| `triggers` | `[top, bottom]` pusher modes: 0 button events, 1 camera shutter, 2 HID media. Not readable back; Camera action only |
+
+`alert_assign` and `onboarding_done`: see [more features](features/more-features.md).
 
 `show_view` is never sent; its presence marks a display watch and hides hybrid features.
 
@@ -96,11 +99,11 @@ Writes (`{id: value}`):
 
 `remote_data` pairs: main, subdial 1, subdial 2, then a 4th slot (mode 37, crown double-press complication) the app never writes. Any non-empty even-length prefix is accepted; one pair updates only main.
 
-A `comp_def` list shorter than the face count is assumed to change only the listed faces (prefix), based on the tally's single-entry `[3]`/`[5]` on the Sekel. Not yet verified for 2-entry lists or on other models. The user's dial lock (`DialWriter`) depends on it.
+A `comp_def` list shorter than the face count is assumed to change only the listed faces (prefix), based on the tally's single-entry `[3]`/`[5]` on the Sekel. Unverified for 2-entry lists and other models. The dial lock (`DialWriter`) depends on it.
 
 ## Never sent
 
-Reset, unbond, firmware, onboarding, `alert_assign`, `triggers` (camera/HID button mode). Watches with only the combined `complications` command get clock sync but no dial config (it also carries crown settings).
+Reset, unbond, firmware. Watches with only the combined `complications` command get clock sync but no dial config (it also carries crown settings).
 
 ## Code
 

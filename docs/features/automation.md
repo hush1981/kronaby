@@ -10,9 +10,9 @@ Tasker: Event → System → Intent Received, action `io.github.jonassjoh.kronab
 
 ## Other apps → watch
 
-Send a broadcast with **Package `io.github.jonassjoh.kronaby`** (needed: Android only delivers manifest broadcasts to a named package)
-and the extra `token` from the settings page. Extras may be text. Wrong token, Automation off or invalid extras: nothing
-happens and Diagnostics logs why. The watch must be connected.
+Broadcast with **Package `io.github.jonassjoh.kronaby`** (Android only delivers manifest broadcasts to a named package)
+and the extra `token` from the settings page. Extras may be text. Watch must be connected. Wrong token, Automation off or
+invalid extras: nothing happens; Diagnostics logs why.
 
 | Action | Extras |
 |---|---|

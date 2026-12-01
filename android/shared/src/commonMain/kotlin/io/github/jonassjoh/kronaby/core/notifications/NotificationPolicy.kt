@@ -92,8 +92,13 @@ data class NotificationSettings(
     val textFilters: Map<String, TextFilter> = emptyMap(),
     // Per-app vibration pattern (preset name or "on,off,on" ms); replaces the plain pulses when set.
     val patterns: Map<String, String> = emptyMap(),
+    // A forwarded notification that stays unread on the phone vibrates again every so many minutes; 0 = never.
+    val remindMinutes: Int = 0,
+    val remindTimes: Int = DEFAULT_REMIND_TIMES,
 ) {
     init {
+        require(remindMinutes == 0 || remindMinutes in REMIND_MINUTES_RANGE)
+        require(remindTimes in REMIND_TIMES_RANGE)
         require(apps.all { (name, pulses) -> name.isNotBlank() && pulses in PULSE_RANGE })
         require(callPulses in PULSE_RANGE)
         require(handSeconds in HAND_SECONDS_RANGE)
@@ -132,6 +137,10 @@ data class NotificationSettings(
         val PULSE_RANGE = 1..WatchProtocol.MAX_VIBRATION_PULSES
         val HAND_SECONDS_RANGE = 3..60
         const val DEFAULT_HAND_SECONDS = 8
+        val REMIND_MINUTES_RANGE = 1..30
+        val REMIND_TIMES_RANGE = 1..10
+        const val DEFAULT_REMIND_MINUTES = 5
+        const val DEFAULT_REMIND_TIMES = 3
     }
 }
 

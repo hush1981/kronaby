@@ -26,6 +26,9 @@ data class ProfilePlace(val latitude: Double, val longitude: Double, val radiusM
     }
 }
 
+/** What reaches the watch while a profile applies. */
+enum class ProfileNotifications { ALL, CALLS_ONLY, NONE }
+
 /**
  * A named set of button assignments for one watch. With a time window and/or a place it switches in
  * automatically; without either it is only applied by hand.
@@ -38,6 +41,7 @@ data class ButtonProfile(
     val startMinute: Int = 8 * 60,
     val endMinute: Int = 17 * 60,
     val place: ProfilePlace? = null,
+    val notifications: ProfileNotifications = ProfileNotifications.ALL,
 ) {
     val automatic: Boolean get() = days != 0 || place != null
 

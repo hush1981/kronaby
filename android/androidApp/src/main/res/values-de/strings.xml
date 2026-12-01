@@ -668,6 +668,7 @@
     <string name="save_blocked_busy">Die Uhr ist gerade mit etwas anderem beschäftigt. In ein paar Sekunden erneut versuchen.</string>
     <string name="alarm_worn_only">Nur an der getragenen Uhr</string>
     <string name="alarm_worn_only_description">Sind mehrere Uhren verbunden, weckt der Handy-Wecker nur an der Uhr, die sich zuletzt bewegt hat (Drücker oder gezählte Schritte); die anderen werden beim Start gestoppt. Gilt für alle Uhren.</string>
+    <string name="alarm_mirror_current">Wecker 8 der Uhr enthält den Handy-Wecker um %1$s. Er wird von der Uhr-App des Handys gestellt und lässt sich hier nicht bearbeiten.</string>
     <string name="action_stop_alarm">Wecker stoppen</string>
     <string name="action_stop_alarm_description">Stoppt den klingelnden Handy-Wecker in der Uhr-App, die gerade klingelt (braucht den Benachrichtigungszugriff), und den Wecker der Uhr.</string>
     <string name="stop_alarm_failed">Die Uhr-App hat den Stopp nicht angenommen.</string>

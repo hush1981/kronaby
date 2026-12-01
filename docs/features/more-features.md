@@ -84,6 +84,7 @@ place, checked every 5 minutes), and a home-screen **cheat-sheet widget**.
   or a rising `steps_now` count, remembered across restarts). The others are muted as described above when the
   phone's alarm starts (its notification, or the watch's own `alarm` event 0). Without any sign of movement every
   watch rings.
+- The copy of the phone's alarm (watch alarm 8) is not listed among the alarms of the Alarms page while it is mirrored: it belongs to the phone's clock app, a removed copy came back with the next change of the phone's alarm. The page names its time under the switch, saving keeps it, and seven alarms remain for the page.
 - Step goal 500–30,000 in steps of 500.
 
 ## Phone alerts (shared by all watches)

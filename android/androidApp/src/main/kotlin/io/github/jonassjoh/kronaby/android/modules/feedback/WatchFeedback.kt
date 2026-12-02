@@ -1,48 +1,70 @@
 package io.github.jonassjoh.kronaby.android.modules.feedback
 
 import io.github.jonassjoh.kronaby.core.connection.WatchCommandClient
+import io.github.jonassjoh.kronaby.core.protocol.VibrationPattern
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.coroutineContext
 
-/** Optional feedback shared by network modules. A BLE failure is separate from the HTTP result. */
-suspend fun sendWatchFeedback(watch: WatchCommandClient, count: Int, eligible: () -> Boolean, failed: () -> Unit) {
+/**
+ * Optional feedback shared by network modules. A BLE failure is separate from the HTTP result. Returns false only
+ * when the write failed.
+ */
+suspend fun sendWatchFeedback(
+    watch: WatchCommandClient,
+    count: Int,
+    eligible: () -> Boolean,
+    failed: () -> Unit,
+): Boolean {
     val pulses = count.coerceIn(0, WatchProtocol.MAX_VIBRATION_PULSES)
-    if (pulses == 0 || !watch.hasCommand(WatchCommand.VIBRATOR_START)) return
-    coroutineContext.ensureActive()
-    if (!eligible()) return
-    try {
+    if (pulses == 0 || !watch.hasCommand(WatchCommand.VIBRATOR_START)) return true
+    return vibrate(eligible, failed, WatchProtocol.feedbackDurationMillis(pulses)) {
         watch.send(WatchCommand.VIBRATOR_START) { WatchProtocol.feedbackVibrations(it, pulses) }
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        failed()
-        return
     }
-    // Keep successive feedback stages from replacing a pattern that is still playing.
-    delay(WatchProtocol.feedbackDurationMillis(pulses))
 }
 
-/** Plays a custom on/off pattern instead of plain pulses. */
+/** Plays a custom on/off pattern instead of plain pulses. Returns false only when the write failed. */
 suspend fun sendWatchPattern(
     watch: WatchCommandClient,
     pattern: List<Int>,
     eligible: () -> Boolean,
     failed: () -> Unit,
-) {
-    if (!watch.hasCommand(WatchCommand.VIBRATOR_START)) return
-    coroutineContext.ensureActive()
-    if (!eligible()) return
-    try {
+): Boolean {
+    if (!watch.hasCommand(WatchCommand.VIBRATOR_START)) return true
+    return vibrate(eligible, failed, VibrationPattern.durationMillis(pattern)) {
         watch.send(WatchCommand.VIBRATOR_START) { WatchProtocol.customVibration(it, pattern) }
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        failed()
-        return
     }
-    delay(io.github.jonassjoh.kronaby.core.protocol.VibrationPattern.durationMillis(pattern))
+}
+
+private suspend fun vibrate(
+    eligible: () -> Boolean,
+    failed: () -> Unit,
+    durationMillis: Long,
+    write: suspend () -> Unit,
+): Boolean {
+    coroutineContext.ensureActive()
+    if (!eligible()) return true
+    // Cancelling a GATT write half way closes the link, so a stop only takes effect after the write.
+    val written = withContext(NonCancellable) {
+        try {
+            write()
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            false
+        }
+    }
+    if (!written) {
+        failed()
+        return false
+    }
+    // Keep successive feedback stages from replacing a pattern that is still playing.
+    delay(durationMillis)
+    return true
 }

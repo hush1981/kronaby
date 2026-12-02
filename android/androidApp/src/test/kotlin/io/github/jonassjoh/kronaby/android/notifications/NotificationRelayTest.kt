@@ -87,13 +87,14 @@ class NotificationRelayTest {
         f.relay.listenerDisconnected()
         f.first.gate?.complete(Unit)
         advanceUntilIdle()
-        assertTrue(f.first.packets.isEmpty())
+        // A write already under way finishes (cancelling it half way closes the GATT link); nothing is replayed.
+        assertEquals(1, f.first.packets.size)
         assertEquals(0, f.failures)
         f.relay.listenerConnected(listOf(event()))
         f.relay.posted(event("new"))
         f.relay.configure(selected.copy(enabled = false))
         advanceUntilIdle()
-        assertTrue(f.first.packets.isEmpty())
+        assertEquals(1, f.first.packets.size)
     }
 
     @Test

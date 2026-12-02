@@ -13,8 +13,10 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -34,11 +36,13 @@ import io.github.jonassjoh.kronaby.android.BuildConfig
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.alerts.ChimeAlarm
 import io.github.jonassjoh.kronaby.android.alerts.PhoneAlerts
+import io.github.jonassjoh.kronaby.android.alerts.ReminderKind
 import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
 import io.github.jonassjoh.kronaby.android.automation.AutomationPreferences
 import io.github.jonassjoh.kronaby.android.persistence.SettingsBackup
+import io.github.jonassjoh.kronaby.android.persistence.WatchActionStore
 import io.github.jonassjoh.kronaby.android.presentation.PresentationRemote
 import io.github.jonassjoh.kronaby.android.ui.designsystem.AppDesign
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
@@ -51,6 +55,7 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.NumberStepper
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.protocol.BatteryLevel
+import io.github.jonassjoh.kronaby.core.schedules.TimedReminder
 import kotlinx.coroutines.launch
 
 @Composable
@@ -143,10 +148,12 @@ internal fun SettingsScreen(
     LanguageSection()
     VibrationSection(model)
     PhoneAlertsSection(model)
+    RemindersSection(model)
     PresentationSection()
     HomeAssistantSection()
     AutomationSection()
     BackupSection()
+    CopySettingsSection(model)
     CompanionSection(stringResource(R.string.settings_tools)) {
         CompanionRow(
             stringResource(R.string.diagnostics),
@@ -400,6 +407,101 @@ private fun PhoneAlertsSection(model: WatchRuntime) {
             )
         }
     }
+}
+
+@Composable
+private fun RemindersSection(model: WatchRuntime) {
+    val all by model.reminders.settings.collectAsStateWithLifecycle()
+    CompanionSection(stringResource(R.string.reminders_heading)) {
+        ReminderKind.entries.forEach { kind ->
+            val reminder = all.getValue(kind)
+            fun save(value: TimedReminder) = model.reminders.configure(kind, value)
+            CompanionSwitchRow(
+                stringResource(if (kind == ReminderKind.DRINK) R.string.reminders_drink else R.string.reminders_move),
+                stringResource(
+                    if (kind == ReminderKind.DRINK) {
+                        R.string.reminders_drink_description
+                    } else {
+                        R.string.reminders_move_description
+                    },
+                ),
+                reminder.enabled,
+            ) { save(reminder.copy(enabled = it)) }
+            if (reminder.enabled) {
+                NumberStepper(
+                    stringResource(R.string.reminders_interval),
+                    reminder.intervalMinutes,
+                    TimedReminder.INTERVAL_MINUTES,
+                    step = TimedReminder.INTERVAL_STEP,
+                ) { save(reminder.copy(intervalMinutes = it)) }
+                NumberStepper(stringResource(R.string.reminders_from), reminder.fromHour, 0..23) {
+                    save(reminder.copy(fromHour = it.coerceAtMost(reminder.toHour - 1)))
+                }
+                NumberStepper(stringResource(R.string.reminders_to), reminder.toHour, 1..24) {
+                    save(reminder.copy(toHour = it.coerceAtLeast(reminder.fromHour + 1)))
+                }
+                NumberStepper(stringResource(R.string.reminders_pulses), reminder.pulses, TimedReminder.PULSES) {
+                    save(reminder.copy(pulses = it))
+                }
+                NumberStepper(stringResource(R.string.notification_hour_hand), reminder.hourHand, TimedReminder.HAND) {
+                    save(reminder.copy(hourHand = it))
+                }
+                NumberStepper(
+                    stringResource(R.string.notification_minute_hand),
+                    reminder.minuteHand,
+                    TimedReminder.HAND,
+                ) { save(reminder.copy(minuteHand = it)) }
+            }
+        }
+        Text(stringResource(R.string.reminders_guide), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** Takes over the settings of another saved watch for the watch shown, after a confirmation; then restarts. */
+@Composable
+private fun CopySettingsSection(model: WatchRuntime) {
+    val context = LocalContext.current
+    val app = context.applicationContext as KronabyApplication
+    val target = model.currentAddress ?: return
+    val others = app.runtimes.flatMap { it.state.collectAsStateWithLifecycle().value.savedWatches }
+        .filterNot { it.address.equals(target, ignoreCase = true) }
+    if (others.isEmpty()) return
+    var source by remember { mutableStateOf<String?>(null) }
+    CompanionSection(stringResource(R.string.copy_settings_heading)) {
+        others.forEach { watch ->
+            CompanionRow(
+                stringResource(R.string.copy_settings_from, savedWatchName(watch)),
+                onClick = { source = watch.address },
+            )
+        }
+        Text(stringResource(R.string.copy_settings_guide), style = MaterialTheme.typography.bodySmall)
+    }
+    val from = source ?: return
+    AlertDialog(
+        onDismissRequest = { source = null },
+        title = { Text(stringResource(R.string.copy_settings_heading)) },
+        text = { Text(stringResource(R.string.copy_settings_confirm)) },
+        dismissButton = {
+            TextButton(onClick = { source = null }) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                source = null
+                if (!WatchActionStore.copy(context, from, target)) {
+                    Toast.makeText(context, R.string.copy_settings_failed, Toast.LENGTH_LONG).show()
+                    return@TextButton
+                }
+                Toast.makeText(context, R.string.copy_settings_done, Toast.LENGTH_LONG).show()
+                // Every controller loaded its settings at start-up; restart the app so they read the copied ones.
+                context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
+                    context.startActivity(Intent.makeRestartActivityTask(launch.component))
+                }
+                Runtime.getRuntime().exit(0)
+            }) { Text(stringResource(R.string.copy_settings_action)) }
+        },
+    )
 }
 
 @Composable

@@ -27,6 +27,8 @@ import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.activity.ActivityController
 import io.github.jonassjoh.kronaby.android.alarm.PhoneAlarm
 import io.github.jonassjoh.kronaby.android.alerts.PhoneAlerts
+import io.github.jonassjoh.kronaby.android.alerts.ReminderKind
+import io.github.jonassjoh.kronaby.android.alerts.Reminders
 import io.github.jonassjoh.kronaby.android.bluetooth.AndroidWatchTransport
 import io.github.jonassjoh.kronaby.android.bluetooth.BackgroundPreferences
 import io.github.jonassjoh.kronaby.android.bluetooth.BackgroundReconnectController
@@ -48,6 +50,7 @@ import io.github.jonassjoh.kronaby.android.location.LostWatchController
 import io.github.jonassjoh.kronaby.android.modules.ModuleEnvironment
 import io.github.jonassjoh.kronaby.android.modules.WatchModule
 import io.github.jonassjoh.kronaby.android.modules.createModule
+import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchFeedback
 import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchPattern
 import io.github.jonassjoh.kronaby.android.modules.installedModules
 import io.github.jonassjoh.kronaby.android.modules.location.AndroidBookmarkLocation
@@ -90,6 +93,7 @@ import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
 import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
+import io.github.jonassjoh.kronaby.core.schedules.TimedReminder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -178,6 +182,7 @@ class WatchRuntime(
     private val devices = mutableMapOf<String, BluetoothDevice>()
     private var session: WatchSession? = null
     private var lastSteps: Long? = null
+    private var lastStepRiseAt = 0L
     private var alarmMuteJob: Job? = null
     private var features: FeatureRegistry? = null
     private var actionJob: Job? = null
@@ -258,20 +263,7 @@ class WatchRuntime(
             context.getSystemService(NotificationManager::class.java).currentInterruptionFilter !=
                 NotificationManager.INTERRUPTION_FILTER_ALL
         },
-        watchQuiet = {
-            val schedule = schedules.state.value
-            val quiet = schedule.quietHours
-            if (!quiet.enabled || !schedule.manages(ManagedSchedule.QUIET_HOURS)) {
-                false
-            } else {
-                val now = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
-                if (quiet.startMinute < quiet.endMinute) {
-                    now in quiet.startMinute until quiet.endMinute
-                } else {
-                    now >= quiet.startMinute || now < quiet.endMinute
-                }
-            }
-        },
+        watchQuiet = { watchQuietActive() },
     ) { pulses ->
         val target = session ?: return@PhoneAlerts
         if (state.value.connection == SessionState.READY && target.hasCommand(WatchCommand.VIBRATOR_START)) {
@@ -299,7 +291,7 @@ class WatchRuntime(
         eligible = {
             state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
                 actionJob?.isActive != true && state.value.activeAction == null &&
-                !watchFace.working && !notifications.working && !schedules.working && !activity.working &&
+                !watchFace.working && !alertsWorking && !schedules.working && !activity.working &&
                 modules.none { it.working }
         },
         failed = { target ->
@@ -315,7 +307,7 @@ class WatchRuntime(
         scope = runtimeScope,
         eligible = {
             state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
-                state.value.activeAction == null && !watchFace.working && !notifications.working &&
+                state.value.activeAction == null && !watchFace.working && !alertsWorking &&
                 !schedules.working && !calibration.working && modules.none { it.working }
         },
         failed = { target ->
@@ -325,6 +317,66 @@ class WatchRuntime(
             }
         },
     )
+    val reminders = Reminders(context, runtimeScope, ::log, ::remind)
+
+    /** A drink or move reminder is due: pulses, then the chosen hand position as long as notification hands show. */
+    private fun remind(kind: ReminderKind, reminder: TimedReminder) {
+        val target = session
+        val sinceSteps = SystemClock.elapsedRealtime() - lastStepRiseAt
+        val reason = when {
+            target == null || !connected -> "watch not connected"
+            !alarmWanted() -> "another watch is the worn one"
+            phoneDndActive() -> "phone is in Do Not Disturb"
+            watchQuietActive() -> "watch quiet hours"
+            // The watch counted steps since the last move reminder was due: nothing to remind of.
+            kind == ReminderKind.MOVE && lastStepRiseAt != 0L && sinceSteps < reminder.intervalMinutes * 60_000L ->
+                "steps were counted meanwhile"
+            else -> null
+        }
+        if (target == null || reason != null) {
+            log("${kind.key} reminder skipped: $reason")
+            return
+        }
+        // Counted as working (alertsWorking) until the hands are restored, so no module or background write can
+        // take the display meanwhile and leave the reminder's hands stuck.
+        if (alertsWorking || state.value.activeAction != null || state.value.busy) {
+            log("${kind.key} reminder skipped: watch busy")
+            return
+        }
+        log("${kind.key} reminder sent")
+        reminderJob = runtimeScope.launch {
+            var shown = false
+            try {
+                var written = true
+                sendWatchFeedback(target, reminder.pulses, { session === target }) { written = false }
+                if (!written) {
+                    if (session === target) failConnectionFromReminder()
+                    return@launch
+                }
+                val hands = reminder.hands ?: return@launch
+                shown = watchFace.showMainHands(hands.angles(), WatchAction.REMINDER)
+                if (shown) delay(notifications.settings.value.handSeconds * 1000L)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                log("${kind.key} reminder failed: ${error::class.simpleName}")
+                if (session === target) failConnectionFromReminder()
+            } finally {
+                if (shown) withContext(NonCancellable) { runCatching { watchFace.restore(WatchAction.REMINDER) } }
+            }
+        }
+    }
+
+    private var reminderJob: Job? = null
+
+    /** Notification work or a reminder's pulses and hands are under way. */
+    private val alertsWorking: Boolean get() = notifications.working || reminderJob?.isActive == true
+
+    private fun failConnectionFromReminder() {
+        session?.disconnect()
+        modulesDisconnected()
+    }
+
     val schedules: ScheduleController = ScheduleController(
         phoneDnd = ::phoneDndActive,
         nextPhoneAlarm = {
@@ -335,7 +387,7 @@ class WatchRuntime(
         scope = runtimeScope,
         eligible = {
             state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
-                state.value.activeAction == null && !watchFace.working && !notifications.working && !activity.working &&
+                state.value.activeAction == null && !watchFace.working && !alertsWorking && !activity.working &&
                 !calibration.working && modules.none { it.working }
         },
         failed = { target ->
@@ -432,7 +484,7 @@ class WatchRuntime(
         state = state,
         scope = runtimeScope,
         busy = {
-            state.value.busy || watchFace.working || notifications.working || schedules.working || activity.working ||
+            state.value.busy || watchFace.working || alertsWorking || schedules.working || activity.working ||
                 calibration.working
         },
         disconnecting = { disconnecting },
@@ -716,6 +768,7 @@ class WatchRuntime(
         schedules.disconnected()
         activity.disconnected()
         notifications.cancelPending()
+        reminderJob?.cancel()
         watchFace.disconnected()
         modules.forEach { it.onDisconnected() }
     }
@@ -728,7 +781,7 @@ class WatchRuntime(
     }
 
     private fun executeModule(action: WatchAction, block: () -> Unit): Boolean {
-        if (disconnecting || notifications.working || schedules.working || activity.working || calibration.working ||
+        if (disconnecting || alertsWorking || schedules.working || activity.working || calibration.working ||
             state.value.connection != SessionState.READY
         ) {
             return false
@@ -921,7 +974,7 @@ class WatchRuntime(
 
     private fun canBeginConnection(): Boolean = !state.value.busy && !disconnecting && modules.none { it.working } &&
         !watchFace.working && !schedules.working && !activity.working && actionJob?.isActive != true &&
-        !calibration.working && !notifications.working && state.value.activeAction == null &&
+        !calibration.working && !alertsWorking && state.value.activeAction == null &&
         state.value.connection == SessionState.DISCONNECTED
 
     fun onForeground() {
@@ -1084,7 +1137,10 @@ class WatchRuntime(
         }
         newSession.onStepsEvent = { steps ->
             // Only counted steps show that the watch is on a wrist; the same count again does not.
-            if (session === newSession && steps > (lastSteps ?: steps)) moved()
+            if (session === newSession && steps > (lastSteps ?: steps)) {
+                moved()
+                lastStepRiseAt = SystemClock.elapsedRealtime()
+            }
             lastSteps = steps
         }
         newSession.onBatteryChanged = { battery ->
@@ -1391,6 +1447,19 @@ class WatchRuntime(
             val utcOffset = target.dialCapabilities.utcOffset
             val fields = DialClock.fields(java.time.Instant.now(), java.time.ZoneId.systemDefault(), utcOffset)
             target.send(WatchCommand.DATETIME) { WatchProtocol.clockTime(it, fields, utcOffset) }
+        }
+    }
+
+    /** The app-managed quiet hours of this watch are on now. */
+    private fun watchQuietActive(): Boolean {
+        val schedule = schedules.state.value
+        val quiet = schedule.quietHours
+        if (!quiet.enabled || !schedule.manages(ManagedSchedule.QUIET_HOURS)) return false
+        val now = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+        return if (quiet.startMinute < quiet.endMinute) {
+            now in quiet.startMinute until quiet.endMinute
+        } else {
+            now >= quiet.startMinute || now < quiet.endMinute
         }
     }
 

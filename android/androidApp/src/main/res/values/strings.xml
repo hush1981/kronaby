@@ -650,7 +650,7 @@
     <string name="reminders_guide">Shared by all watches. Silent in quiet hours and Do Not Disturb; with several watches only the worn one. Can be missed while the phone sleeps.</string>
     <string name="copy_settings_heading">Copy settings from another watch</string>
     <string name="copy_settings_from">From %1$s</string>
-    <string name="copy_settings_guide">Replaces buttons, profiles, actions, dials and schedules. Steps, habit history and counters stay. Send to the watch afterwards.</string>
+    <string name="copy_settings_guide">Replaces buttons, profiles, actions and dials. Schedules, step goal, steps, habit history and counters stay.</string>
     <string name="copy_settings_confirm">The settings of the watch shown here are replaced. The app restarts afterwards.</string>
     <string name="copy_settings_action">Copy</string>
     <string name="copy_settings_done">Settings copied. Restarting…</string>

@@ -650,7 +650,7 @@
     <string name="reminders_guide">Gilt für alle Uhren. Still in Ruhezeiten und bei „Nicht stören“; bei mehreren Uhren nur die getragene. Kann ausfallen, wenn das Handy ruht.</string>
     <string name="copy_settings_heading">Einstellungen einer anderen Uhr übernehmen</string>
     <string name="copy_settings_from">Von %1$s</string>
-    <string name="copy_settings_guide">Ersetzt Drücker, Profile, Aktionen, Zifferblätter und Zeitpläne. Schritte, Gewohnheits-Verlauf und Zähler bleiben. Danach an die Uhr senden.</string>
+    <string name="copy_settings_guide">Ersetzt Drücker, Profile, Aktionen und Zifferblätter. Zeitpläne, Schrittziel, Schritte, Gewohnheits-Verlauf und Zähler bleiben.</string>
     <string name="copy_settings_confirm">Die Einstellungen der hier angezeigten Uhr werden ersetzt. Danach startet die App neu.</string>
     <string name="copy_settings_action">Übernehmen</string>
     <string name="copy_settings_done">Einstellungen übernommen. Neustart…</string>

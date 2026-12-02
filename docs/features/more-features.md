@@ -111,9 +111,11 @@ Unassigned instances are removed when the Pushers page opens, unless a profile o
 - English, German and Swedish. Android 13+: language choice under Settings (also Android's App languages); older versions follow the phone.
 - Quick Settings tile "Watch notifications": forwarding on/off for every watch, with the number of connected watches.
 - Settings export/import (all preferences as JSON; contains webhook URLs, MQTT logins, the automation token).
-- Copy settings from another saved watch (Settings): replaces the shown watch's buttons, profiles, action settings,
-  dials and schedules with the other watch's; step readings, habit history, tally count, the last shown face and the
-  lost-watch place stay. Nothing is written to the watch by the copy itself. The app restarts afterwards.
+- Copy settings from another saved watch (Settings): replaces the shown watch's buttons, profiles, action settings
+  and dials with the other watch's. What describes the shown watch stays: schedules (stored as what the watch was
+  last sent), step goal and readings, habit history, tally count, the camera pusher mode, the last shown face, the
+  lost-watch place and bookmarks. Nothing is written to the watch by the copy itself; Managed dials are written on
+  the next connection. The app restarts afterwards.
 - Activity: a bar chart of the last 14 days of step readings with the goal as a line, and the average of the last
   seven readings.
 - Scroll position kept per page; location after connection loss also in the background ("allow all the time").

@@ -289,7 +289,7 @@ class WatchRuntime(
         eligible = {
             state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
                 actionJob?.isActive != true && state.value.activeAction == null &&
-                !watchFace.working && !notifications.working && !schedules.working && !activity.working &&
+                !watchFace.working && !alertsWorking && !schedules.working && !activity.working &&
                 modules.none { it.working }
         },
         failed = { target ->
@@ -305,7 +305,7 @@ class WatchRuntime(
         scope = runtimeScope,
         eligible = {
             state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
-                state.value.activeAction == null && !watchFace.working && !notifications.working &&
+                state.value.activeAction == null && !watchFace.working && !alertsWorking &&
                 !schedules.working && !calibration.working && modules.none { it.working }
         },
         failed = { target ->
@@ -335,18 +335,44 @@ class WatchRuntime(
             log("${kind.key} reminder skipped: $reason")
             return
         }
+        // Counted as working (alertsWorking) until the hands are restored, so no module or background write can
+        // take the display meanwhile and leave the reminder's hands stuck.
+        if (alertsWorking || state.value.activeAction != null || state.value.busy) {
+            log("${kind.key} reminder skipped: watch busy")
+            return
+        }
         log("${kind.key} reminder sent")
-        runtimeScope.launch {
-            sendWatchFeedback(target, reminder.pulses, eligible = { session === target }, failed = {})
-            val hands = reminder.hands ?: return@launch
+        reminderJob = runtimeScope.launch {
             var shown = false
             try {
+                var written = true
+                sendWatchFeedback(target, reminder.pulses, { session === target }) { written = false }
+                if (!written) {
+                    if (session === target) failConnectionFromReminder()
+                    return@launch
+                }
+                val hands = reminder.hands ?: return@launch
                 shown = watchFace.showMainHands(hands.angles(), WatchAction.REMINDER)
                 if (shown) delay(notifications.settings.value.handSeconds * 1000L)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                log("${kind.key} reminder failed: ${error::class.simpleName}")
+                if (session === target) failConnectionFromReminder()
             } finally {
-                if (shown) withContext(NonCancellable) { watchFace.restore(WatchAction.REMINDER) }
+                if (shown) withContext(NonCancellable) { runCatching { watchFace.restore(WatchAction.REMINDER) } }
             }
         }
+    }
+
+    private var reminderJob: Job? = null
+
+    /** Notification work or a reminder's pulses and hands are under way. */
+    private val alertsWorking: Boolean get() = notifications.working || reminderJob?.isActive == true
+
+    private fun failConnectionFromReminder() {
+        session?.disconnect()
+        modulesDisconnected()
     }
 
     val schedules: ScheduleController = ScheduleController(
@@ -359,7 +385,7 @@ class WatchRuntime(
         scope = runtimeScope,
         eligible = {
             state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
-                state.value.activeAction == null && !watchFace.working && !notifications.working && !activity.working &&
+                state.value.activeAction == null && !watchFace.working && !alertsWorking && !activity.working &&
                 !calibration.working && modules.none { it.working }
         },
         failed = { target ->
@@ -456,7 +482,7 @@ class WatchRuntime(
         state = state,
         scope = runtimeScope,
         busy = {
-            state.value.busy || watchFace.working || notifications.working || schedules.working || activity.working ||
+            state.value.busy || watchFace.working || alertsWorking || schedules.working || activity.working ||
                 calibration.working
         },
         disconnecting = { disconnecting },
@@ -738,6 +764,7 @@ class WatchRuntime(
         schedules.disconnected()
         activity.disconnected()
         notifications.cancelPending()
+        reminderJob?.cancel()
         watchFace.disconnected()
         modules.forEach { it.onDisconnected() }
     }
@@ -750,7 +777,7 @@ class WatchRuntime(
     }
 
     private fun executeModule(action: WatchAction, block: () -> Unit): Boolean {
-        if (disconnecting || notifications.working || schedules.working || activity.working || calibration.working ||
+        if (disconnecting || alertsWorking || schedules.working || activity.working || calibration.working ||
             state.value.connection != SessionState.READY
         ) {
             return false
@@ -943,7 +970,7 @@ class WatchRuntime(
 
     private fun canBeginConnection(): Boolean = !state.value.busy && !disconnecting && modules.none { it.working } &&
         !watchFace.working && !schedules.working && !activity.working && actionJob?.isActive != true &&
-        !calibration.working && !notifications.working && state.value.activeAction == null &&
+        !calibration.working && !alertsWorking && state.value.activeAction == null &&
         state.value.connection == SessionState.DISCONNECTED
 
     fun onForeground() {

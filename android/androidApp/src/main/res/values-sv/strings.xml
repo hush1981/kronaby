@@ -728,7 +728,7 @@
     <string name="reminders_guide">Delas av alla klockor. Tyst under tysta timmar och Stör ej; med flera klockor bara den som bärs. Kan utebli när telefonen sover.</string>
     <string name="copy_settings_heading">Kopiera inställningar från en annan klocka</string>
     <string name="copy_settings_from">Från %1$s</string>
-    <string name="copy_settings_guide">Ersätter knappar, profiler, åtgärder, urtavlor och scheman. Steg, vanehistorik och räknare behålls. Skicka till klockan efteråt.</string>
+    <string name="copy_settings_guide">Ersätter knappar, profiler, åtgärder och urtavlor. Scheman, stegmål, steg, vanehistorik och räknare behålls.</string>
     <string name="copy_settings_confirm">Inställningarna för klockan som visas här ersätts. Appen startar sedan om.</string>
     <string name="copy_settings_action">Kopiera</string>
     <string name="copy_settings_done">Inställningarna kopierade. Startar om…</string>

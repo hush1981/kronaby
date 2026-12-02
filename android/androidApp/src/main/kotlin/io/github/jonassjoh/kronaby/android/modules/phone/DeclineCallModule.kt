@@ -33,6 +33,7 @@ import io.github.jonassjoh.kronaby.android.modules.ModuleEditor
 import io.github.jonassjoh.kronaby.android.modules.ModuleEnvironment
 import io.github.jonassjoh.kronaby.android.modules.WatchModule
 import io.github.jonassjoh.kronaby.android.notifications.IncomingCall
+import io.github.jonassjoh.kronaby.android.notifications.phoneInCall
 import io.github.jonassjoh.kronaby.android.notifications.phoneIsRinging
 import io.github.jonassjoh.kronaby.android.persistence.ModuleConfiguration
 import io.github.jonassjoh.kronaby.android.persistence.WatchActionStore
@@ -87,14 +88,19 @@ class DeclineCallModule(
             environment.report(context.getString(R.string.decline_call_none))
             return
         }
-        environment.execute(action) {
-            // Read before the call ends: the number is forgotten as soon as the phone stops ringing.
-            val caller = IncomingCall.number
-            if (!endCall()) {
-                environment.report(context.getString(R.string.decline_call_none))
-            } else if (reply && !sendReply(caller)) {
-                environment.report(context.getString(R.string.decline_call_no_reply))
-            }
+        // With a call waiting, endCall would hang up the call in progress instead.
+        if (phoneInCall(context)) {
+            environment.report(context.getString(R.string.decline_call_busy))
+            return
+        }
+        // Not through environment.execute: this only acts on the phone, so a watch busy with the call's own
+        // vibration must not swallow the press. The dispatch already checked that the action is enabled.
+        // Read before the call ends: the number is forgotten as soon as the phone stops ringing.
+        val caller = IncomingCall.number
+        if (!endCall()) {
+            environment.report(context.getString(R.string.decline_call_none))
+        } else if (reply && !sendReply(caller)) {
+            environment.report(context.getString(R.string.decline_call_no_reply))
         }
     }
 

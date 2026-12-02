@@ -25,7 +25,7 @@ All permissions except Bluetooth are optional and requested only when you turn o
 | Location | Scanning for watches on Android 11 and older; *Remember this place*, *Location after connection loss*, place-based button profiles, the position in an emergency SMS |
 | Location all the time (background) | If you allow it: *Remember this place*, *Location after connection loss*, place-based button profiles and the emergency SMS position while the app is closed |
 | Notification access | Vibrating the watch for notifications from apps you choose; quieting a ringing call; stopping the phone's alarm. Notification content is not stored or sent anywhere. |
-| Phone state | Detecting incoming calls for call alerts. Contacts are not read. |
+| Phone state | Detecting incoming calls for call alerts and the Decline call action. Contacts are not read. |
 | Ending calls, call log | Only for the Decline call action. The call log permission is what lets Android report the number of the ringing call; it is used for the optional SMS reply, held in memory while the phone rings and never stored. The call log itself is not read. |
 | SMS, phone calls | The emergency action; the optional SMS reply of the Decline call action |
 | Notifications | The *Watch left behind* alert |

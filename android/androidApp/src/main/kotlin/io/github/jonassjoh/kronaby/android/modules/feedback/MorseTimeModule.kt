@@ -85,7 +85,8 @@ class MorseTimeModule(
             try {
                 for (pattern in MorseTime.patterns(time.hour, time.minute, dot)) {
                     // A skipped digit would read as a different time.
-                    if (!sendWatchPattern(session, pattern, eligible = { target === session }, failed = {})) break
+                    val failed = { if (target === session) environment.failConnection() }
+                    if (!sendWatchPattern(session, pattern, { target === session }, failed)) break
                     delay(MorseTime.digitGapMillis(dot))
                 }
             } catch (stopped: CancellationException) {

@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
 import io.github.jonassjoh.kronaby.android.app.KronabyApplication
@@ -52,6 +53,15 @@ internal fun phoneStateAccess(context: Context): Boolean =
 
 @Suppress("DEPRECATION")
 @SuppressLint("MissingPermission") // Runtime READ_PHONE_STATE guard immediately precedes the platform call.
+/**
+ * A call is in progress (also a VoIP call). A call waiting rings while another call is active, and Android's
+ * endCall then ends the active one; needs no permission.
+ */
+internal fun phoneInCall(context: Context): Boolean =
+    context.getSystemService(AudioManager::class.java)?.mode.let {
+        it == AudioManager.MODE_IN_CALL || it == AudioManager.MODE_IN_COMMUNICATION
+    }
+
 internal fun phoneIsRinging(context: Context): Boolean {
     if (!phoneStateAccess(context)) return false
     return try {

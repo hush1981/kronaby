@@ -651,11 +651,12 @@
     <string name="decline_call_reply_description">A hidden number gets no reply.</string>
     <string name="decline_call_message">Message (optional)</string>
     <string name="decline_call_default_message">I can’t talk right now. I’ll call you back.</string>
-    <string name="decline_call_allow">Allow ending calls (and SMS)</string>
-    <string name="decline_call_app_settings">Allow phone access in Android settings</string>
+    <string name="decline_call_allow">Allow phone access</string>
+    <string name="decline_call_app_settings">Allow in Android settings</string>
     <string name="decline_call_guide">Needs Android 9 or newer.</string>
     <string name="decline_call_permission">Allow this app to end calls in the Decline call settings.</string>
     <string name="decline_call_none">No call was ringing.</string>
+    <string name="decline_call_busy">Not declined: another call is in progress.</string>
     <string name="decline_call_no_reply">Call declined, but the SMS could not be sent.</string>
     <string name="find_watch">Find watch</string>
     <string name="find_watch_stop">Stop finding the watch</string>

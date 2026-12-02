@@ -70,9 +70,6 @@ value class WatchAction private constructor(val name: String) {
         // Owner identity for the hand position of drink and move reminders; not a button module either.
         val REMINDER = WatchAction("REMINDER")
 
-        // Retired preset switch of this fork's 0.7.29, retained for safe upgrade cleanup; not in the catalogue.
-        val SWITCH_PRESET = WatchAction("SWITCH_PRESET")
-
         // Retired in-app camera identity, retained for safe upgrade cleanup; not installed in the catalogue.
         val CAMERA = WatchAction("CAMERA")
         val entries: List<WatchAction> = listOf(
@@ -81,7 +78,7 @@ value class WatchAction private constructor(val name: String) {
             CAMERA, MUTE_PHONE, LOCATION_BOOKMARK, HABIT_TRACKER, QUIET_CALL, MQTT, PHONE_DND, INTENT_BROADCAST,
             STOPWATCH, TIMER, CYCLE_DIAL, FLASHLIGHT, DICE, EMERGENCY, MACRO,
             OPEN_CAMERA, SLIDE_NEXT, SLIDE_PREVIOUS, STOP_ALARM, HOME_ASSISTANT,
-            SNOOZE_ALARM, MORSE_TIME, DECLINE_CALL, SWITCH_PROFILE, SWITCH_PRESET,
+            SNOOZE_ALARM, MORSE_TIME, DECLINE_CALL, SWITCH_PROFILE,
             AUTOMATION, NOTIFICATION, REMINDER,
         )
 

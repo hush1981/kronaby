@@ -623,7 +623,6 @@ class WatchRuntime(
     // Button profiles per watch, switched by hand or automatically by time and place.
 
     private fun loadProfiles(store: WatchActionStore) {
-        store.migratePresets { context.getString(buttonLabelRes(it)) }
         val saved = store.profiles()
         val active = store.activeProfiles()
         mutableProfiles.value = saved

@@ -8,7 +8,6 @@ import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.actions.ModuleEnablement
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.actions.nextModuleCopy
-import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import java.security.MessageDigest
 
 /** Local per-watch preferences; no raw Bluetooth address or assumed active connection is persisted. */
@@ -58,21 +57,6 @@ class WatchActionStore internal constructor(
         preferences.getString(ACTIVE_PROFILE, null),
         ProfileCodec.decodeActiveButtons(preferences.getString(ACTIVE_BUTTON_PROFILES, "").orEmpty()),
     )
-
-    /** Moves the numbered presets of this fork's 0.7.29 into profiles, once ([PresetMigration]). */
-    fun migratePresets(label: (WatchButton) -> String) {
-        if (!preferences.contains(NUMBERED_PROFILES) && !preferences.contains(PRESETS)) return
-        val (profiles, active) = PresetMigration.migrate(
-            preferences.getString(NUMBERED_PROFILES, null),
-            profiles(),
-            preferences.getString(PRESETS, "").orEmpty(),
-            preferences.getString(ACTIVE_PRESETS, "").orEmpty(),
-            preferences.getString(ACTIVE_PROFILE, null),
-            label,
-        )
-        saveProfiles(profiles, active)
-        preferences.edit().remove(NUMBERED_PROFILES).remove(PRESETS).remove(ACTIVE_PRESETS).apply()
-    }
 
     fun moduleEnablement(): ModuleEnablement {
         val disabled = preferences.getStringSet(DISABLED_MODULES, emptySet()).orEmpty()
@@ -224,11 +208,6 @@ class WatchActionStore internal constructor(
         private const val PROFILES = "profiles.v1"
         private const val ACTIVE_PROFILE = "profiles.active"
         private const val ACTIVE_BUTTON_PROFILES = "profiles.active.buttons"
-
-        // Written by 0.7.29 of this fork only; read once by [migratePresets].
-        private const val NUMBERED_PROFILES = "profiles.v2"
-        private const val PRESETS = "presets.v1"
-        private const val ACTIVE_PRESETS = "presets.active"
 
         /**
          * Replaces one watch's settings with another's: buttons, profiles, modules, dials. What describes the

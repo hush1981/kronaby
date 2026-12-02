@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="lost_watch_title">Location after connection loss</string>
-    <string name="lost_watch_explanation">Saves where your phone was when the watch disconnects unexpectedly, to help you find it.</string>
+    <string name="lost_watch_explanation">Saves where your phone was when the watch disconnects unexpectedly.</string>
     <string name="lost_watch_enable">Save location after connection loss</string>
-    <string name="lost_watch_foreground">Only while the app is open. Allow location “all the time” to also record it in the background.</string>
+    <string name="lost_watch_foreground">Only while the app is open.</string>
     <string name="lost_watch_always">Also while the app is closed (location allowed all the time).</string>
     <string name="lost_watch_background">Also record in the background</string>
-    <string name="lost_watch_background_description">Android asks for location “Allow all the time”. Needs location access first and Keep connected in the background.</string>
+    <string name="lost_watch_background_description">Needs location “Allow all the time” and Keep connected in the background.</string>
     <string name="lost_watch_permission">Allow location access first, then enable this option.</string>
     <string name="lost_watch_failed">Could not save a location. Any previous saved location is kept.</string>
     <string name="lost_watch_waiting">Waiting for a phone location…</string>

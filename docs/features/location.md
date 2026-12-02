@@ -1,21 +1,22 @@
 # Location
 
-Foreground-only use of the phone's location:
+Uses of the phone's location:
 
-- **Remember this place**: button module; one saved place per module copy, with Open in maps and Clear.
+- **Remember this place**: button module; one saved place per module copy, with Open in maps and Clear. "Also save with the app closed" requests background location (Android 10+).
 - **Location after connection loss**: per-watch setting; records the phone's position 10 s after a ready watch drops unexpectedly.
+- **Button profiles**: switching by place uses the last known position.
 
 ## How it works
 
 - Each capture is one request via AndroidX `LocationManagerCompat` (network, or GPS with fine permission); no Play Services. 15 s timeout.
 - Valid fix: reported accuracy, valid coordinates, age ≤ 2 min. Otherwise previous place kept.
-- Results bound to the requesting copy/watch; disconnect, disable, remove, switch or clear cancels. Results after the app is hidden are discarded.
+- Results bound to the requesting copy/watch; disconnect, disable, remove, switch or clear cancels. Results after the app is hidden are discarded, unless location is allowed all the time.
 - Connection loss: reconnect during the wait cancels. Manual disconnect, app close, failed first connection, switching or forgetting never record. No retries. Disabling keeps the stored place.
 - Durable save before UI update.
 
 ## Permissions and data
 
-- Foreground `ACCESS_COARSE_LOCATION` or `ACCESS_FINE_LOCATION`. Granting doesn't enable the lost-watch setting. No background location or upload.
+- `ACCESS_COARSE_LOCATION` or `ACCESS_FINE_LOCATION`. Optional `ACCESS_BACKGROUND_LOCATION`: Remember this place, lost-watch, place profiles and the emergency SMS position also work while the app is closed. Granting doesn't enable the setting. No upload.
 - Per-watch private prefs (lost-watch: `lost-watch.place.v1`). Never logged; leaves the app only via Open in maps.
 
 ## Limits

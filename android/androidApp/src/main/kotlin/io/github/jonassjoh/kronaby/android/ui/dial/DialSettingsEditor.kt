@@ -176,7 +176,7 @@ internal fun DialSettingsEditor(
         DialContent.TEMPERATURE -> {
             CompanionSwitchRow(
                 stringResource(R.string.dial_feels_like),
-                stringResource(R.string.dial_feels_like_description),
+                "",
                 checked = settings.feelsLike,
                 enabled = editable,
                 onChange = {

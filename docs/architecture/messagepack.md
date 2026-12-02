@@ -7,7 +7,7 @@ Standard MessagePack; Kronaby semantics live in protocol code ([protocol](../pro
 
 ## Why not the library for decoding
 
-- `kotlinx-serialization-msgpack` 0.6.1 silently keeps the last duplicate map key and ignores trailing data, undetectably. Fixint and int32 keys decode to different types.
+- `kotlinx-serialization-msgpack` 0.6.1 silently keeps the last duplicate map key and ignores trailing data. Fixint and int32 keys decode to different types.
 - `msgpack-java` is JVM-only.
 
 The decoder rejects floats, bin/ext, ints beyond signed 64-bit, unsupported or duplicate keys, invalid UTF-8, trailing data, and oversize/overdeep values. Rejected events keep raw bytes in diagnostics. Don't grow it into a general codec; any replacement must keep the duplicate-key and trailing-data checks. Library behaviour pinned by `MessagePackLibraryEvaluationTest` (`android/shared/src/jvmTest`).

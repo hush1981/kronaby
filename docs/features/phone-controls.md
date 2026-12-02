@@ -1,12 +1,12 @@
 # Phone controls
 
-Three button modules acting on the phone only.
+Button modules acting on the phone only.
 
 ## Find my phone
 
 - Chosen sound (default: current alarm sound) on the alarm stream, ≤ 30 s. Same gesture, Stop, disable or disconnect stops it. Loops on Android 9+ only.
 - Optional Maximum alarm volume: raised while ringing, restored unless changed meanwhile.
-- DND untouched; toast if volume can't be set or DND blocks alarms. Can still be inaudible (DND, fixed-volume devices, vendor policy, missing URI).
+- DND untouched; toast if volume can't be set or DND blocks alarms. May still be inaudible (DND, fixed-volume devices, vendor policy, missing URI).
 
 ## Mute / unmute phone
 
@@ -18,7 +18,7 @@ Three button modules acting on the phone only.
 - If the watch is ready and the phone ringing, the notification listener requests `HINT_HOST_DISABLE_CALL_EFFECTS`. Reported as *requested*: Android or the dialer may ignore it. Doesn't answer, reject or change volume/DND.
 - Lease ≤ 90 s, not extended by repeat presses. Released on ringing end, lost phone-state/listener access (polled every 250 ms), disable, remove, rebind or disconnect.
 - Only this app's hint is touched; one lease token per module copy. Never persisted. If clearing fails, the app points to Restore call sounds or revoking notification access.
-- `TelecomManager.silenceRinger` needs privileged permission or dialer role, so isn't used.
+- `TelecomManager.silenceRinger` not used: needs privileged permission or dialer role.
 
 ## Permissions
 

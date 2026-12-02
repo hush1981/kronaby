@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transit_modes">Färdmedel</string>
+    <string name="transit_modes_all">Alla</string>
+    <string name="transit_modes_none">Inga</string>
+    <string name="webhook_vibrate">Vibrera</string>
+    <string name="find_phone_max_volume_description">Volymen återställs efteråt.</string>
+</resources>

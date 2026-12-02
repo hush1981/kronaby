@@ -26,6 +26,6 @@
     <string name="schedule_release_failed">Could not save the setting on the phone.</string>
     <string name="unsaved_back">Unsaved changes. Press back again to discard.</string>
     <string name="official_app_conflict_title">Use this app for this?</string>
-    <string name="official_app_conflict_body">The official Kronaby app can change this too. If both apps manage it, they overwrite each other.</string>
+    <string name="official_app_conflict_body">If the official Kronaby app manages this too, they overwrite each other.</string>
     <string name="official_app_conflict_confirm">Turn on</string>
 </resources>

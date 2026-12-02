@@ -1,11 +1,9 @@
 # Habit tracker
 
-Button module that counts completions per day against a phone-side goal.
-
-## How it works
+Button module counting completions per day against a phone-side goal.
 
 - Settings per module copy: name (≤60 chars), daily goal (1–1,000, default 8). Each copy has its own triggers and history.
-- Each matching button event = +1, whatever the gesture. App's "Record a completion" needs a ready watch and enabled module.
+- Each matching button event = +1, any gesture. In-app "Record a completion" needs a ready watch and enabled module.
 - Days follow the phone's local calendar; dates with zero completions aren't stored. Page shows up to 31 dates.
 - Count may exceed goal; capped at 100,000.
 - Durable commit before UI update; on failure previous counts kept. Corrupt history is ignored and restarted.

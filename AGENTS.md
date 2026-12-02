@@ -63,6 +63,16 @@ See [architecture overview](docs/architecture/overview.md) for module boundaries
 - Reuse existing UI components. Use the shared NumberStepper for bounded numeric inputs; do not use dropdowns for entering numbers. Use selectors for finite choices such as HTTP methods.
 - Validate user input when Save is pressed and show a concise toast for invalid data. Keep Save actionable so the user can discover the error. Avoid permanent validation paragraphs and redundant lifecycle or implementation explanations. Retain only information needed to configure or use the feature.
 
+## Writing
+
+Keep all texts concise: UI strings, docs, code comments, commit messages and PR descriptions.
+
+- UI: a description is optional. Write one only if the user needs it to decide or to avoid a surprise. Don't state what the title already implies. Avoid timings, intervals, protocol and how it works. Good: "Uses more watch battery.", "Overwrites watch alarm 8."
+- Docs: facts, limits and evidence in short bullets. No introductions, summaries or selling.
+- Comments: explain why, not what the code does.
+- Commits and PRs: what changed and what was verified, in a few lines.
+- If something needs a lot of explaining, simplify the feature or ask instead of adding text.
+
 ## User control and diagnostics
 
 - Normal connection must not factory-reset, unbond, recalibrate or overwrite alarms. Use explicit user actions for configuration changes.

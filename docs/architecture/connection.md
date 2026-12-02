@@ -33,9 +33,10 @@ Reconnect replays nothing (tally stays off, with Return to time if cleanup faile
 
 ## Background operation
 
-- Settings → Keep connected in the background: on by default, unless the user chose otherwise earlier. Background needs a one-time companion consent; the app shows Android's dialog automatically the first time each watch connects (once per watch), with a Settings row as fallback.
-- Only `onStop` counts as leaving the app; system dialogs (permissions, companion consent) pause the activity but do not drop the connection.
-- Off requires Android 12+ (API 31), a saved watch, Bluetooth permission and a companion-device association. Android 8–11: foreground only.
+- Settings → Keep connected in the background: on by default unless the user chose otherwise earlier.
+- Needs one-time companion consent per watch: Android's dialog opens on that watch's first connect; Settings row as fallback.
+- Only `onStop` counts as leaving the app; system dialogs (permissions, companion consent) don't drop the connection.
+- Background requires Android 12+ (API 31), a saved watch, Bluetooth permission and a companion-device association. Android 8–11: foreground only.
 - `CompanionDeviceService` presence binding only: no foreground service, alarms, WorkManager or scan.
 - A live connection is kept on focus loss even before presence is reported (watches stop advertising while connected).
 - `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED` receiver restores presence observation within 8 s; doesn't connect.
@@ -52,7 +53,9 @@ Reconnect replays nothing (tally stays off, with Return to time if cleanup faile
 
 ### Temporary displays and CPU sleep
 
-Screen off, Android suspends timers (an 8 s Next departure result stayed ~30 s). Temporary dial and Next departure hold a partial wake lock from result write to restore; timeout = duration + 120 s; released on restore, disconnect or switch; owner-only. Not for loading frames, faces or tally.
+- Screen off, Android suspends timers (an 8 s Next departure result stayed ~30 s).
+- Temporary dial and Next departure hold a partial wake lock from result write to restore. Timeout = duration + 120 s; released on restore, disconnect or switch; owner-only.
+- Not for loading frames, faces or tally.
 
 ## Code and tests
 
@@ -63,7 +66,10 @@ Screen off, Android suspends timers (an 8 s Next departure result stayed ~30 s).
 ## Sharing the link with other apps
 
 - The official app usually stays connected; all apps share one BLE link and one command characteristic.
-- Long responses (command-map pages) need several partial reads at the default MTU. Another client can change the value in between, and Android fails the read with status 7.
-- The transport requests MTU 517 (the Sekel stays at 23). Read-only queries (command map, build info, `cap`) retry up to 3 times on a GATT error status; writes are never retried.
-- A GATT error status no longer closes the link (`GattStatusException`); timeouts and rejected operations still do.
-- Android binds `WatchCompanionService` only on a presence event (BT connected or BLE appeared). Until then the process is an ordinary cached app: Motorola's freezer can freeze it and Android ignores its wake locks, so temporary displays overrun and button events wait. Approving the association while the official app already holds the link produces no event. The app therefore stops and restarts presence observation while connected and unbound (at most once a minute, on approval, connect and foreground); Android then reports "Device is already present" and binds. If that still fails, Settings says background starts on the next reconnect and links to Bluetooth settings. Once bound, the package is exempted and runs at perceptible priority (verified on a Moto Edge 70, Android 16).
+- Long responses (command-map pages) need several partial reads at the default MTU. Another client can change the value in between; Android then fails the read with status 7.
+- Transport requests MTU 517 (the Sekel stays at 23). Read-only queries (command map, build info, `cap`) retry up to 3 times on a GATT error status; writes never.
+- A GATT error status doesn't close the link (`GattStatusException`); timeouts and rejected operations do.
+- Android binds `WatchCompanionService` only on a presence event (BT connected or BLE appeared). Until then the process is an ordinary cached app: Motorola's freezer can freeze it and Android ignores its wake locks, so temporary displays overrun and button events wait.
+- Approving the association while the official app holds the link produces no event. So while connected and unbound, the app stops and restarts presence observation (at most once a minute; on approval, connect and foreground); Android then reports "Device is already present" and binds.
+- Still unbound: Settings says background starts on the next reconnect and links to Bluetooth settings.
+- Once bound, the package is exempted and runs at perceptible priority (verified on a Moto Edge 70, Android 16).

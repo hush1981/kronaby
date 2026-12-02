@@ -12,7 +12,8 @@ import kotlinx.coroutines.launch
 /** One-shot, module-scoped capture. Old/cancelled results cannot replace another watch's saved place. */
 internal class BookmarkCapture(
     private val scope: CoroutineScope,
-    private val foreground: () -> Boolean,
+    /** App on screen, or location allowed in the background. */
+    private val allowed: () -> Boolean,
     private val fetch: suspend () -> SavedPlace,
     private val execute: (() -> Unit) -> Boolean,
     private val failed: () -> Unit,
@@ -53,15 +54,15 @@ internal class BookmarkCapture(
 
     fun capture(): Boolean {
         val preferences = store ?: return false
-        if (working || !foreground()) return false
+        if (working || !allowed()) return false
         val token = generation
         mutableBusy.value = true
         job = scope.launch {
             try {
                 val value = fetch()
-                if (token != generation || store !== preferences || !foreground()) return@launch
+                if (token != generation || store !== preferences || !allowed()) return@launch
                 execute {
-                    if (token == generation && store === preferences && foreground()) {
+                    if (token == generation && store === preferences && allowed()) {
                         preferences.edit(durable = true) { it.string(KEY, value.encode()) }
                         mutablePlace.value = value
                     }

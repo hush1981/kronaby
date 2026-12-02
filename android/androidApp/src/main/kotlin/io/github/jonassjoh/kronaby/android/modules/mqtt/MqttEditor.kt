@@ -154,7 +154,7 @@ private fun MqttFields(request: MqttRequest, update: (MqttRequest) -> Unit, edit
     )
     CompanionSwitchRow(
         stringResource(R.string.mqtt_tls),
-        stringResource(R.string.mqtt_tls_description),
+        "",
         request.tls,
         enabled = editable,
     ) { update(request.withTls(it)) }

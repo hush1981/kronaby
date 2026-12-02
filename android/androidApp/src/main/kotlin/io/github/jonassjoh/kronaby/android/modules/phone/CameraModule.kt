@@ -40,7 +40,6 @@ class CameraModule(
     override val action: WatchAction = WatchAction.OPEN_CAMERA,
 ) : WatchModule {
     override val title = R.string.action_camera
-    override val description = R.string.action_camera_description
     private var trigger: ButtonActionFeature? = null
     override val feature: WatchFeature? get() = trigger
     private var target: WatchSession? = null

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_mqtt">MQTT</string>
+    <string name="mqtt_description">Publicerar ett MQTT-meddelande.</string>
+    <string name="mqtt_host">Broker-värd</string>
+    <string name="mqtt_port">Port</string>
+    <string name="mqtt_tls">TLS</string>
+    <string name="mqtt_username">Användarnamn (valfritt)</string>
+    <string name="mqtt_password">Lösenord (valfritt)</string>
+    <string name="mqtt_client_id">Klient-ID</string>
+    <string name="mqtt_topic">Ämne (topic)</string>
+    <string name="mqtt_payload">Innehåll (UTF-8-text)</string>
+    <string name="mqtt_qos">QoS</string>
+    <string name="mqtt_qos_0">0 · Högst en gång</string>
+    <string name="mqtt_qos_1">1 · Minst en gång</string>
+    <string name="mqtt_retain">Retain</string>
+    <string name="mqtt_retain_description">Brokern behåller meddelandet för nya prenumeranter.</string>
+    <string name="mqtt_test">Skicka sparat meddelande nu</string>
+    <string name="mqtt_cancel">Avbryt MQTT-meddelande</string>
+    <string name="mqtt_guide">Home Assistant: använd Mosquitto-brokern och en MQTT-utlösare med samma ämne.</string>
+    <string name="mqtt_not_configured">Spara ett giltigt MQTT-meddelande först.</string>
+    <string name="mqtt_invalid_host">Ange brokerns värdnamn eller IP-adress.</string>
+    <string name="mqtt_invalid_port">Ange en port från 1 till 65535.</string>
+    <string name="mqtt_invalid_topic">Ange ett ämne utan + eller #.</string>
+    <string name="mqtt_invalid_payload">Innehållet är för långt.</string>
+    <string name="mqtt_invalid_client_id">Klient-ID:t är för långt.</string>
+    <string name="mqtt_invalid_username">Användarnamnet är för långt.</string>
+    <string name="mqtt_invalid_password">Ett lösenord kräver ett användarnamn.</string>
+    <string name="mqtt_sent">Meddelandet har skickats.</string>
+    <string name="mqtt_confirmed">Brokern bekräftade meddelandet.</string>
+    <string name="mqtt_connection_failed">Anslutningen till brokern misslyckades.</string>
+    <string name="mqtt_tls_failed">Säker anslutning misslyckades. Kontrollera värdnamnet och certifikatet.</string>
+    <string name="mqtt_timeout">Brokern svarade inte i tid.</string>
+    <string name="mqtt_bad_credentials">Brokern nekade: fel användarnamn eller lösenord.</string>
+    <string name="mqtt_not_authorized">Brokern nekade: ingen behörighet.</string>
+    <string name="mqtt_identifier_rejected">Brokern nekade: klient-ID:t avvisades.</string>
+    <string name="mqtt_unavailable">Brokern nekade: inte tillgänglig.</string>
+    <string name="mqtt_protocol_error">Oväntat svar från brokern.</string>
+</resources>

@@ -35,7 +35,7 @@ What's available depends on what your watch reports.
 - **Phone alerts:** watch left behind, low phone battery, hourly chime on the watch
 - **Home Assistant** directly: service calls from a button and a sensor on a dial
 - **Automation** from Tasker & co. (vibrate, hands, quiet hours, alarms) with a token
-- **Designs:** Original (follows system light/dark), AMOLED black, White; English and German
+- **Designs:** Original (follows system light/dark), AMOLED black, White; English, German and Swedish
 - Custom vibration patterns per app, Quick Settings tile
 - Settings export/import, crash capture in the diagnostics log
 
@@ -50,6 +50,12 @@ Details: [docs/features/more-features.md](docs/features/more-features.md).
 Firmware and phones tested: [docs/hardware-testing.md](docs/hardware-testing.md).
 
 Other models using the same protocol should work, at least partly. [Hardware reports](https://github.com/jonassjoh/kronaby/issues/new/choose) welcome.
+
+Hybrid watches from these brands work at least partially, or may work:
+
+- Festina Connected
+- Lotus Connected
+- Jaguar Connected
 
 ## Build
 

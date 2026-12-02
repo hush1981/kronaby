@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="saved_watches_title">Sparade klockor</string>
+    <string name="saved_watches_unnamed">Sparad klocka</string>
+    <string name="saved_watches_rename">Byt namn på klockan</string>
+    <string name="saved_watches_name">Namn (valfritt)</string>
+    <string name="saved_watches_invalid_name">Högst 60 tecken, utan kontrolltecken.</string>
+    <string name="saved_watches_save">Spara</string>
+    <string name="saved_watches_cancel">Avbryt</string>
+    <string name="saved_watches_forget_body">Ta bort klockan från listan? Inställningarna finns kvar på telefonen.</string>
+    <string name="saved_watches_save_failed">Det gick inte att spara klocklistan. Försök igen.</string>
+    <string name="saved_watches_load_failed">Det gick inte att öppna klockans inställningar. Välj den igen.</string>
+    <string name="saved_watches_manage">Hantera</string>
+    <string name="add_watch">Lägg till klocka</string>
+    <string name="connect_watch">Anslut</string>
+</resources>

@@ -578,7 +578,7 @@
     <string name="profiles_radius">Radius (m)</string>
     <string name="profiles_use_here">Use the current place</string>
     <string name="profiles_delete">Delete profile</string>
-    <string name="profiles_guide">The first profile whose time and place match is used. Editing buttons updates the active profile. Place switching with the app closed needs location “all the time”.</string>
+    <string name="profiles_guide">The first profile whose time and place match is used. Editing buttons updates the active profile. Place switching with the app closed needs location “all the time”. A profile can also limit what reaches the watch (everything, calls only, nothing); with a time or place rule only while the rule holds.</string>
     <string name="widget_title">Kronaby gestures</string>
     <string name="widget_description">Cheat sheet of your watch buttons</string>
     <string name="widget_empty">No gestures assigned yet.</string>
@@ -638,6 +638,16 @@
     <string name="alarm_worn_only">Only on the watch being worn</string>
     <string name="alarm_worn_only_description">With several watches, only the one that moved last rings (a pusher press or counted steps).</string>
     <string name="alarm_mirror_current">Watch alarm 8: the phone’s alarm at %1$s.</string>
+    <string name="notification_remind">Remind until read</string>
+    <string name="notification_remind_description">A forwarded notification vibrates again while it stays unread on the phone. Reminders can be late while the phone sleeps.</string>
+    <string name="notification_remind_minutes">Remind every (minutes)</string>
+    <string name="notification_remind_times">Number of reminders</string>
+    <string name="notification_worn_only">Only on the watch being worn</string>
+    <string name="notification_worn_only_description">With several watches connected, notifications and calls vibrate only on the watch that moved last (a pusher press or counted steps). Applies to all watches.</string>
+    <string name="profiles_notifications">Notifications in this profile</string>
+    <string name="profiles_notifications_all">Everything</string>
+    <string name="profiles_notifications_calls">Calls only</string>
+    <string name="profiles_notifications_none">Nothing</string>
     <string name="dial_day_progress">Day progress</string>
     <string name="dial_day_progress_preview">Day: %1$d%%</string>
     <string name="dial_year_progress">Year progress</string>

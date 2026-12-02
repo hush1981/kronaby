@@ -66,6 +66,14 @@ Unassigned instances are removed when the Pushers page opens, unless a profile o
   instead of being dropped; only the newest one waits, and one removed on the phone meanwhile is not sent.
 - The Notifications page says when the watch is connected only while the app is open, with a shortcut to Android's
   background permission.
+- Remind until read (off by default): a forwarded notification vibrates again every 1–30 minutes, up to 1–10 times,
+  while it is still on the phone (its removal ends the reminders). A round is left out when forwarding would not
+  happen at that moment. Timed in the app's process, so reminders can be late while the phone sleeps. At most
+  eight notifications are followed at once.
+- Several watches: notifications and calls vibrate only on the worn watch (**Only on the watch being worn**, on by
+  default, shared by all watches; the same guess as for the alarm).
+- A button profile can limit what reaches the watch: everything, calls only, or nothing. For a profile with a time
+  or place rule this applies only while the rule holds; the buttons stay until another profile takes over.
 - Stronger vibrations: 400/300 ms pulses and the official "Stronger" `vibrator_config` patterns for the watch's own
   alert slots, written only after the switch was changed.
 

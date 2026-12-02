@@ -82,6 +82,7 @@ import io.github.jonassjoh.kronaby.core.connection.WatchSession
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.dial.clockHands
 import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
+import io.github.jonassjoh.kronaby.core.profiles.ProfileNotifications
 import io.github.jonassjoh.kronaby.core.profiles.ProfileSelection
 import io.github.jonassjoh.kronaby.core.protocol.WatchBattery
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
@@ -159,6 +160,7 @@ class WatchRuntime(
     private val addressInUseElsewhere: (String) -> Boolean = { false },
     private val moved: () -> Unit = {},
     private val alarmWanted: () -> Boolean = { true },
+    private val notificationsWanted: () -> Boolean = { true },
 ) {
     private val context = application
     private val runtimeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -360,6 +362,8 @@ class WatchRuntime(
         restoreHands = { watchFace.restore(WatchAction.NOTIFICATION) },
         ringingWithPermission = { phoneIsRinging(context) },
         log = ::log,
+        worn = { notificationsWanted() },
+        profile = ::profileNotifications,
         phoneDnd = {
             context.getSystemService(NotificationManager::class.java).currentInterruptionFilter !=
                 NotificationManager.INTERRUPTION_FILTER_ALL
@@ -581,6 +585,19 @@ class WatchRuntime(
         val current = profiles.value.firstOrNull { it.name == name } ?: return
         if (current.assignments == assignments) return
         updateProfile(current.copy(assignments = assignments))
+    }
+
+    /**
+     * What the active profile lets through to the watch. A profile with a time or place rule only counts while
+     * that rule holds (the buttons stay until another profile takes over, the notification rule does not).
+     */
+    private fun profileNotifications(): ProfileNotifications {
+        val active = profiles.value.firstOrNull { it.name == activeProfile.value } ?: return ProfileNotifications.ALL
+        if (active.notifications == ProfileNotifications.ALL || !active.automatic) return active.notifications
+        val now = LocalDateTime.now()
+        val here = if (active.place != null) phoneLocation.lastKnown() else null
+        val holds = active.matches(now.hour * 60 + now.minute, now.dayOfWeek.value, here)
+        return if (holds) active.notifications else ProfileNotifications.ALL
     }
 
     private fun autoSwitchProfile() {

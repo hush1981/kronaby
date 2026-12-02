@@ -578,7 +578,7 @@
     <string name="profiles_radius">Radius (m)</string>
     <string name="profiles_use_here">Aktuellen Ort verwenden</string>
     <string name="profiles_delete">Profil löschen</string>
-    <string name="profiles_guide">Das erste Profil, dessen Zeit und Ort passen, wird verwendet. Änderungen an den Knöpfen aktualisieren das aktive Profil. Ortswechsel bei geschlossener App braucht Standort „Immer“.</string>
+    <string name="profiles_guide">Das erste Profil, dessen Zeit und Ort passen, wird verwendet. Änderungen an den Knöpfen aktualisieren das aktive Profil. Ortswechsel bei geschlossener App braucht Standort „Immer“. Ein Profil kann außerdem begrenzen, was an die Uhr geht (alles, nur Anrufe, nichts); mit Zeit- oder Ortsregel nur, solange die Regel zutrifft.</string>
     <string name="widget_title">Kronaby-Gesten</string>
     <string name="widget_description">Spickzettel deiner Uhrknöpfe</string>
     <string name="widget_empty">Noch keine Gesten belegt.</string>
@@ -638,6 +638,16 @@
     <string name="alarm_worn_only">Nur an der getragenen Uhr</string>
     <string name="alarm_worn_only_description">Bei mehreren Uhren klingelt nur die, die sich zuletzt bewegt hat (Knopfdruck oder gezählte Schritte).</string>
     <string name="alarm_mirror_current">Wecker 8 der Uhr: Handy-Wecker um %1$s.</string>
+    <string name="notification_remind">Erinnern, bis gelesen</string>
+    <string name="notification_remind_description">Eine weitergeleitete Benachrichtigung vibriert erneut, solange sie auf dem Handy ungelesen bleibt. Im Ruhezustand des Handys können Erinnerungen später kommen.</string>
+    <string name="notification_remind_minutes">Erinnern alle (Minuten)</string>
+    <string name="notification_remind_times">Anzahl der Erinnerungen</string>
+    <string name="notification_worn_only">Nur an der getragenen Uhr</string>
+    <string name="notification_worn_only_description">Sind mehrere Uhren verbunden, vibrieren Benachrichtigungen und Anrufe nur an der Uhr, die sich zuletzt bewegt hat (Drücker oder gezählte Schritte). Gilt für alle Uhren.</string>
+    <string name="profiles_notifications">Benachrichtigungen in diesem Profil</string>
+    <string name="profiles_notifications_all">Alles</string>
+    <string name="profiles_notifications_calls">Nur Anrufe</string>
+    <string name="profiles_notifications_none">Nichts</string>
     <string name="dial_day_progress">Tagesfortschritt</string>
     <string name="dial_day_progress_preview">Tag: %1$d %%</string>
     <string name="dial_year_progress">Jahresfortschritt</string>

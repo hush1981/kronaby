@@ -43,7 +43,7 @@ class OpenMeteoWeather {
         }
     }
 
-    suspend fun fetch(location: WeatherLocation): WeatherSnapshot = withContext(Dispatchers.IO) {
+    suspend fun fetch(location: WeatherLocation, includeAir: Boolean): WeatherSnapshot = withContext(Dispatchers.IO) {
         val zone = URLEncoder.encode(location.zone, "UTF-8")
         val response = get(
             "https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}" +
@@ -90,8 +90,8 @@ class OpenMeteoWeather {
                 }?.let { SunEvent(it, rise) }
             }
         }
-        // A separate service; without it the air quality content shows no data and the rest still works.
-        val air = runCatching { airQuality(location) }.getOrDefault(emptyMap())
+        // A separate service, asked only for an air quality dial; if it fails the rest still works.
+        val air = if (includeAir) runCatching { airQuality(location) }.getOrDefault(emptyMap()) else emptyMap()
         WeatherSnapshot(Instant.now().epochSecond, hours, events, days, air)
     }
 

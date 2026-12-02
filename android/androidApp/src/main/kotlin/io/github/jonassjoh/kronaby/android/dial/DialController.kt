@@ -447,16 +447,12 @@ class DialController(
         // Restore only and Off make no background writes at all: no face, clock or time zone.
         if (!state.value.configuration.syncPlan(trigger).face) return false
         val savedDials = state.value.configuration.writtenDials().take(state.value.writableFaces)
-        if (!cleanup &&
-            (
-                savedDials.any { dialFeature(it.content).usesWeather } ||
-                    override?.second?.let { dialFeature(it.content).usesWeather } == true
-                )
-        ) {
+        val wantedDials = savedDials + listOfNotNull(override?.second)
+        if (!cleanup && wantedDials.any { dialFeature(it.content).usesWeather }) {
             // Network requests do not hold the display lock or block unrelated phone actions.
-            refreshWeather(target)
+            refreshWeather(target, withAirQuality = wantedDials.any { it.content == DialContent.AIR_QUALITY })
         }
-        val haEntities = (savedDials + listOfNotNull(override?.second))
+        val haEntities = wantedDials
             .filter {
                 dialFeature(it.content).usesHomeAssistant && it.haEntity.isNotBlank()
             }.map { it.haEntity }.toSet()
@@ -525,6 +521,9 @@ class DialController(
                 } else {
                     null
                 }
+                val shownContent = selected.map { it.content }.toSet()
+                val alarmSeconds = if (DialContent.NEXT_ALARM in shownContent) nextAlarmSeconds() else null
+                val eventSeconds = calendar.takeIf { DialContent.NEXT_EVENT in shownContent }?.next(now.epochSecond)
                 val modes = selected.mapIndexed { index, dial ->
                     val feature = dialFeature(dial.content)
                     val fixedHands = temporaryHands[index].takeIf { temporary != null }
@@ -549,6 +548,8 @@ class DialController(
                             dial,
                             now,
                             batteryPercent,
+                            alarmSeconds,
+                            eventSeconds,
                         ).copy(uvScale = uvDialScale(state.value.capabilities, index))
                         // A face that only offers 0–24 always shows world time 24-hour.
                         val effective = if (index in state.value.capabilities.twentyFourHourDials) {
@@ -620,13 +621,16 @@ class DialController(
         }
     }
 
-    private suspend fun refreshWeather(target: WatchSession) {
+    private suspend fun refreshWeather(target: WatchSession, withAirQuality: Boolean) {
         val location = state.value.location ?: return
         val now = Instant.now().epochSecond
-        if (state.value.weather?.fresh(now) == true || now - lastWeatherAttempt in 0..299) return
+        val current = state.value.weather
+        // A snapshot fetched before an air quality dial was chosen has no air data yet.
+        val usable = current?.fresh(now) == true && (!withAirQuality || current.airQuality.isNotEmpty())
+        if (usable || now - lastWeatherAttempt in 0..299) return
         lastWeatherAttempt = now
         try {
-            val weather = weatherService.fetch(location)
+            val weather = weatherService.fetch(location, withAirQuality)
             if (target === session && location == state.value.location) {
                 mutableState.value = state.value.copy(weather = weather)
             }
@@ -655,7 +659,13 @@ class DialController(
 
     private fun worldZone(settings: DialSettings): ZoneId = DialClock.worldZone(settings)
 
-    private fun input(settings: DialSettings, now: Instant, batteryPercent: Double?): DialInput {
+    private fun input(
+        settings: DialSettings,
+        now: Instant,
+        batteryPercent: Double?,
+        alarmSeconds: Long?,
+        eventSeconds: Long?,
+    ): DialInput {
         val world = now.atZone(worldZone(settings))
         val local = now.atZone(ZoneId.systemDefault())
         val weather = state.value.weather?.takeIf { it.fresh(now.epochSecond) }
@@ -684,8 +694,8 @@ class DialController(
             humidityPercent = hour?.humidity,
             windKmh = hour?.windKmh,
             airQualityIndex = weather?.airQuality(now.epochSecond),
-            alarmMinuteOfDay = minuteOfDayWithinADay(nextAlarmSeconds(), now),
-            eventMinuteOfDay = minuteOfDayWithinADay(calendar.next(now.epochSecond), now),
+            alarmMinuteOfDay = minuteOfDayWithinADay(alarmSeconds, now),
+            eventMinuteOfDay = minuteOfDayWithinADay(eventSeconds, now),
         )
     }
 

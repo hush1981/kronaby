@@ -1,5 +1,7 @@
 package io.github.jonassjoh.kronaby.android.ui.dial
 
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -22,8 +24,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
@@ -320,10 +324,21 @@ internal fun DialSettingsEditor(
             style = MaterialTheme.typography.bodySmall,
         )
         DialContent.NEXT_EVENT -> {
-            val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-            CompanionRow(stringResource(R.string.dial_next_event_allow), onClick = {
-                permission.launch(android.Manifest.permission.READ_CALENDAR)
-            })
+            val context = LocalContext.current
+            var allowed by remember {
+                mutableStateOf(
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
+                        PackageManager.PERMISSION_GRANTED,
+                )
+            }
+            val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+                allowed = it
+            }
+            if (!allowed) {
+                CompanionRow(stringResource(R.string.dial_next_event_allow), onClick = {
+                    permission.launch(Manifest.permission.READ_CALENDAR)
+                })
+            }
             Text(stringResource(R.string.dial_next_event_description), style = MaterialTheme.typography.bodySmall)
         }
         DialContent.DAY_OF_WEEK, DialContent.TIME -> Unit

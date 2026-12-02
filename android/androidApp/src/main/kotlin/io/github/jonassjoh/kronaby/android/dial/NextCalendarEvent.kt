@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.CalendarContract
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Start of the next calendar event that is not an all-day entry, within the next 24 hours. Only the start time
@@ -19,11 +21,12 @@ class NextCalendarEvent(private val context: Context) {
         PackageManager.PERMISSION_GRANTED
 
     /** Epoch seconds of the next start after [nowSeconds], or null without one or without the permission. */
-    fun next(nowSeconds: Long): Long? {
+    suspend fun next(nowSeconds: Long): Long? {
         if (!permitted()) return null
         if (nowSeconds - cachedAt in 0 until CACHE_SECONDS) return cached?.takeIf { it > nowSeconds }
         cachedAt = nowSeconds
-        cached = runCatching { query(nowSeconds) }.getOrNull()
+        // The calendar provider is another process with its own database; keep it off the main thread.
+        cached = withContext(Dispatchers.IO) { runCatching { query(nowSeconds) }.getOrNull() }
         return cached
     }
 

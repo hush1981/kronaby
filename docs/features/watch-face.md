@@ -57,7 +57,7 @@ Button module: dial, content, duration (1–300 s, default 10). Needs Managed wi
 
 ## Weather data
 
-- Humidity and wind come with the forecast request; air quality from the separate [Open-Meteo air quality API](https://open-meteo.com/en/docs/air-quality-api) (`european_aqi`). If that request fails, only the air quality content shows no data.
+- Humidity and wind come with the forecast request; air quality from the separate [Open-Meteo air quality API](https://open-meteo.com/en/docs/air-quality-api) (`european_aqi`), asked only while an air quality dial is shown. If that request fails, only the air quality content shows no data.
 - [Open-Meteo](https://open-meteo.com/en/docs) forecast and [geocoding](https://open-meteo.com/en/docs/geocoding-api); credits Open-Meteo (CC BY 4.0) and GeoNames. Public endpoint is non-commercial.
 - Sends search text and city coordinates; phone location never used. City saved; forecasts in memory, reused 1 h (also across reconnections of a watch with the same city), failures retried ≥ 5 min apart. Not logged; failures never disconnect Bluetooth.
 

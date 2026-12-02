@@ -640,19 +640,19 @@
     <string name="alarm_mirror_current">Wecker 8 der Uhr: Handy-Wecker um %1$s.</string>
     <string name="dial_humidity">Luftfeuchtigkeit</string>
     <string name="dial_humidity_preview">Luftfeuchtigkeit: %1$d %%</string>
-    <string name="dial_humidity_description" formatted="false">Relative Luftfeuchtigkeit in der gewählten Stadt. Jeder Minutenstrich sind 2 %: Minute 50 bedeutet 100 %.</string>
+    <string name="dial_humidity_description" formatted="false">Der Zeiger auf Minute 50 bedeutet 100 %.</string>
     <string name="dial_wind">Wind</string>
     <string name="dial_wind_preview">Wind: %1$d km/h</string>
-    <string name="dial_wind_description">Windgeschwindigkeit in der gewählten Stadt in km/h auf der Skala 0–100. Alles über 100 km/h bleibt bei 100.</string>
+    <string name="dial_wind_description">In km/h. Der Zeiger auf Minute 50 bedeutet 100 km/h oder mehr.</string>
     <string name="dial_air_quality">Luftqualität</string>
     <string name="dial_air_quality_preview">Luftqualitätsindex: %1$d</string>
-    <string name="dial_air_quality_description">Europäischer Luftqualitätsindex für die gewählte Stadt auf der Skala 0–100: bis 20 gut, 40 ordentlich, 60 mäßig, 80 schlecht, 100 sehr schlecht. Höhere Werte bleiben bei 100.</string>
+    <string name="dial_air_quality_description">Europäischer Index, von 0 gut bis 100 sehr schlecht. Der Zeiger auf Minute 50 bedeutet 100 oder mehr.</string>
     <string name="dial_next_alarm">Nächster Wecker</string>
     <string name="dial_next_alarm_preview">Wecker um %1$s</string>
-    <string name="dial_next_alarm_description">Die Uhrzeit des nächsten Handy-Weckers, wenn er innerhalb von 24 Stunden klingelt: als Stunden- und Minutenzeiger oder auf einem 24-Stunden-Zifferblatt als eine Umdrehung pro Tag. Ohne solchen Wecker zeigt das Zifferblatt die Uhrzeit.</string>
+    <string name="dial_next_alarm_description">Der nächste Handy-Wecker innerhalb von 24 Stunden. Ohne Wecker zeigt das Zifferblatt die Uhrzeit.</string>
     <string name="dial_next_event">Nächster Kalendertermin</string>
     <string name="dial_next_event_preview">Termin um %1$s</string>
-    <string name="dial_next_event_description">Der Beginn des nächsten Kalendertermins innerhalb von 24 Stunden (ganztägige Einträge werden übersprungen), angezeigt wie der nächste Wecker. Gelesen werden nur die Startzeiten. Ohne Termin zeigt das Zifferblatt die Uhrzeit.</string>
+    <string name="dial_next_event_description">Der nächste Termin innerhalb von 24 Stunden, ohne ganztägige. Nur Startzeiten werden gelesen. Ohne Termin zeigt das Zifferblatt die Uhrzeit.</string>
     <string name="dial_next_event_allow">Kalender lesen erlauben</string>
     <string name="dial_day_progress">Tagesfortschritt</string>
     <string name="dial_day_progress_preview">Tag: %1$d %%</string>

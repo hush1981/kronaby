@@ -718,18 +718,18 @@
     <string name="fast_response_description">Använder mer av klockans batteri.</string>
     <string name="dial_humidity">Luftfuktighet</string>
     <string name="dial_humidity_preview">Luftfuktighet: %1$d%%</string>
-    <string name="dial_humidity_description" formatted="false">Relativ luftfuktighet i den valda staden. Visaren på minut 50 betyder 100 %.</string>
+    <string name="dial_humidity_description" formatted="false">Visaren på minut 50 betyder 100 %.</string>
     <string name="dial_wind">Vind</string>
     <string name="dial_wind_preview">Vind: %1$d km/h</string>
-    <string name="dial_wind_description">Vindhastighet i den valda staden i km/h på skalan 0–100. Allt över 100 km/h stannar på 100.</string>
+    <string name="dial_wind_description">I km/h. Visaren på minut 50 betyder 100 km/h eller mer.</string>
     <string name="dial_air_quality">Luftkvalitet</string>
     <string name="dial_air_quality_preview">Luftkvalitetsindex: %1$d</string>
-    <string name="dial_air_quality_description">Europeiskt luftkvalitetsindex för den valda staden på skalan 0–100: upp till 20 bra, 40 ganska bra, 60 måttlig, 80 dålig, 100 mycket dålig. Högre värden stannar på 100.</string>
+    <string name="dial_air_quality_description">Europeiskt index, från 0 bra till 100 mycket dålig. Visaren på minut 50 betyder 100 eller mer.</string>
     <string name="dial_next_alarm">Nästa larm</string>
     <string name="dial_next_alarm_preview">Larm kl. %1$s</string>
-    <string name="dial_next_alarm_description">Tiden för telefonens nästa larm, om det ringer inom 24 timmar: som tim- och minutvisare, eller på en 24-timmarsurtavla som ett varv per dygn. Utan ett sådant larm visar urtavlan tiden.</string>
+    <string name="dial_next_alarm_description">Telefonens nästa larm inom 24 timmar. Utan larm visar urtavlan tiden.</string>
     <string name="dial_next_event">Nästa kalenderhändelse</string>
     <string name="dial_next_event_preview">Händelse kl. %1$s</string>
-    <string name="dial_next_event_description">Starten för nästa kalenderhändelse inom 24 timmar (heldagshändelser hoppas över), visad som nästa larm. Bara starttider läses. Utan händelse visar urtavlan tiden.</string>
+    <string name="dial_next_event_description">Nästa händelse inom 24 timmar, utom heldagshändelser. Bara starttider läses. Utan händelse visar urtavlan tiden.</string>
     <string name="dial_next_event_allow">Tillåt läsning av kalendern</string>
 </resources>

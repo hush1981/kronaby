@@ -51,6 +51,16 @@ class WatchActionStore internal constructor(
 
     fun activeProfile(): String? = preferences.getString(ACTIVE_PROFILE, null)
 
+    // Presets per button and the active one of each, per watch.
+    fun presets(): io.github.jonassjoh.kronaby.core.profiles.ButtonPresets = PresetCodec.decode(
+        preferences.getString(PRESETS, "").orEmpty(),
+        preferences.getString(ACTIVE_PRESETS, "").orEmpty(),
+    )
+
+    fun savePresets(presets: io.github.jonassjoh.kronaby.core.profiles.ButtonPresets) = preferences.edit()
+        .putString(PRESETS, PresetCodec.encode(presets))
+        .putString(ACTIVE_PRESETS, PresetCodec.encodeActive(presets)).apply()
+
     fun moduleEnablement(): ModuleEnablement {
         val disabled = preferences.getStringSet(DISABLED_MODULES, emptySet()).orEmpty()
         return ModuleEnablement(disabled.mapNotNull { runCatching { WatchAction.valueOf(it) }.getOrNull() }.toSet())
@@ -200,6 +210,8 @@ class WatchActionStore internal constructor(
     internal companion object {
         private const val PROFILES = "profiles.v1"
         private const val ACTIVE_PROFILE = "profiles.active"
+        private const val PRESETS = "presets.v1"
+        private const val ACTIVE_PRESETS = "presets.active"
 
         /**
          * Replaces one watch's settings with another's: buttons, profiles, modules, dials, schedules. What only

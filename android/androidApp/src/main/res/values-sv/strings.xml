@@ -790,4 +790,12 @@
     <string name="switch_profile_target">Byt till</string>
     <string name="switch_profile_next">Nästa profil</string>
     <string name="switch_profile_guide">Om den här gesten är ledig i den nya profilen ligger åtgärden kvar på den, så att du kan byta tillbaka. En automatisk profil tar över igen först när en annan tids- eller platsregel gäller.</string>
+    <string name="action_switch_preset">Byt förval för en knapp</string>
+    <string name="action_switch_preset_description">Visarna visar knappen och förvalet.</string>
+    <string name="switch_preset_button">Knapp</string>
+    <string name="switch_preset_number">Förval (0 = nästa)</string>
+    <string name="switch_preset_count">Antal förval att växla mellan</string>
+    <string name="switch_preset_guide">Timvisaren: 2 övre, 3 krona, 4 nedre. Minutvisaren: förvalet, 1–12. Ändringar av en knapp sparas i knappens aktiva förval; ett oanvänt förval är tomt.</string>
+    <string name="presets_heading">Förval per knapp</string>
+    <string name="presets_guide">Varje knapp har 12 förval. Ändringar av en knapp sparas i det aktiva.</string>
 </resources>

@@ -790,4 +790,12 @@
     <string name="switch_profile_target">Wechseln zu</string>
     <string name="switch_profile_next">Nächstes Profil</string>
     <string name="switch_profile_guide">Ist diese Geste im neuen Profil frei, bleibt die Aktion darauf, damit du zurückwechseln kannst. Ein automatisches Profil übernimmt erst wieder, wenn eine andere Zeit- oder Ortsregel gilt.</string>
+    <string name="action_switch_preset">Preset eines Knopfs wechseln</string>
+    <string name="action_switch_preset_description">Die Zeiger zeigen Knopf und Preset.</string>
+    <string name="switch_preset_button">Knopf</string>
+    <string name="switch_preset_number">Preset (0 = nächstes)</string>
+    <string name="switch_preset_count">Anzahl Presets zum Durchschalten</string>
+    <string name="switch_preset_guide">Stundenzeiger: 2 oben, 3 Krone, 4 unten. Minutenzeiger: das Preset, 1–12. Änderungen an einem Knopf werden in seinem aktiven Preset gespeichert; ein unbenutztes Preset ist leer.</string>
+    <string name="presets_heading">Presets je Knopf</string>
+    <string name="presets_guide">Jeder Knopf hat 12 Presets. Änderungen an einem Knopf werden im aktiven gespeichert.</string>
 </resources>

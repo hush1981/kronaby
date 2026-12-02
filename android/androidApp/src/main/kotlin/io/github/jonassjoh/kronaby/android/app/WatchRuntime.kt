@@ -85,6 +85,7 @@ import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.connection.WatchSession
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.dial.clockHands
+import io.github.jonassjoh.kronaby.core.profiles.ButtonPresets
 import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
 import io.github.jonassjoh.kronaby.core.profiles.ProfileNotifications
 import io.github.jonassjoh.kronaby.core.profiles.ProfileSelection
@@ -257,6 +258,12 @@ class WatchRuntime(
     private val mutableActiveProfile = MutableStateFlow<String?>(null)
     val activeProfile = mutableActiveProfile.asStateFlow()
     private var profileJob: Job? = null
+
+    // Presets per button. They belong to the store they were read from, so one watch's buttons are never
+    // mirrored into another watch's presets while a different watch is being loaded.
+    private val mutablePresets = MutableStateFlow(ButtonPresets())
+    val presets = mutablePresets.asStateFlow()
+    private var presetStore: WatchActionStore? = null
     private var profileSyncJob: Job? = null
 
     // The automatic profile a button switch replaced. It stays replaced until another rule result comes up.
@@ -502,6 +509,7 @@ class WatchRuntime(
         describeAction = { describeAction(it) },
         phoneAlarmEnded = ::phoneAlarmEnded,
         switchProfile = ::switchProfileFromButton,
+        switchPreset = ::switchPresetFromButton,
         profileNames = { profiles.value.map { it.name } },
     )
     var modules by mutableStateOf(installedModules(context, moduleEnvironment, watchFace))
@@ -561,10 +569,16 @@ class WatchRuntime(
     private fun loadProfiles(store: WatchActionStore) {
         mutableProfiles.value = store.profiles()
         mutableActiveProfile.value = store.activeProfile()?.takeIf { name -> profiles.value.any { it.name == name } }
+        mutablePresets.value = store.presets()
+        presetStore = store
+        syncPresets(state.value.assignments)
         if (profileSyncJob == null) {
             // Started here, not in init: init runs before these properties are initialised.
             profileSyncJob = runtimeScope.launch {
-                state.map { it.assignments }.distinctUntilChanged().collect { syncActiveProfile(it) }
+                state.map { it.assignments }.distinctUntilChanged().collect {
+                    syncActiveProfile(it)
+                    syncPresets(it)
+                }
             }
             runtimeScope.launch {
                 phoneAlerts.settings.map { it.phoneOutOfRange }.distinctUntilChanged().drop(1).collect {
@@ -664,6 +678,47 @@ class WatchRuntime(
         return names.indexOf(name) + 1
     }
 
+    /** Keeps each button's active preset in step with button edits, so switching back restores them. */
+    private fun syncPresets(assignments: List<ActionAssignment>) {
+        val store = actionStore?.takeIf { it === presetStore } ?: return
+        val mirrored = presets.value.mirror(assignments)
+        if (mirrored == presets.value) return
+        mutablePresets.value = mirrored
+        store.savePresets(mirrored)
+    }
+
+    /** Makes preset [number] of [button] active. The other buttons keep their gestures. */
+    fun switchPreset(button: WatchButton, number: Int, switcher: ActionAssignment? = null): Boolean {
+        val store = actionStore?.takeIf { it === presetStore } ?: return false
+        if (number !in ButtonPresets.NUMBERS || state.value.activeAction != null || state.value.busy || disconnecting) {
+            return false
+        }
+        val available = modules.map { it.action }.toSet()
+        val (switched, layout) = presets.value.switch(button, number, state.value.assignments, switcher)
+        val assignments = layout.filter { it.action in available }
+        store.saveAssignments(assignments)
+        store.savePresets(switched)
+        mutablePresets.value = switched
+        mutableState.update { it.copy(assignments = assignments) }
+        log("Button preset applied: ${button.name} $number")
+        return true
+    }
+
+    /**
+     * Switch preset action: [target], or the next of the first [count] presets when null. Returns the preset now
+     * active, or null when nothing was switched.
+     */
+    private fun switchPresetFromButton(
+        button: WatchButton,
+        target: Int?,
+        count: Int,
+        switcher: ActionAssignment?,
+    ): Int? {
+        val number = target ?: ButtonPresets.next(presets.value.active(button), count)
+        // A macro runs the action without a gesture of its own; only a real assignment is carried over.
+        return number.takeIf { switchPreset(button, it, switcher?.takeIf { used -> used in state.value.assignments }) }
+    }
+
     private fun automaticProfile(): ButtonProfile? {
         val automatic = profiles.value.filter { it.automatic }
         if (automatic.isEmpty()) return null
@@ -759,7 +814,9 @@ class WatchRuntime(
     /** Drops catalogue instances that were opened but never saved and have no pusher. */
     fun removeUnassignedCopies() {
         // Actions used by any profile stay, even when the active buttons do not use them.
-        val assigned = (state.value.assignments + profiles.value.flatMap { it.assignments }).map { it.action }.toSet() +
+        val saved = profiles.value.flatMap { it.assignments } +
+            presets.value.saved.values.flatMap { it.values.flatten() }
+        val assigned = (state.value.assignments + saved).map { it.action }.toSet() +
             modules.flatMap { it.references }
         modules.filter { it.action.number > 1 && it.action !in assigned && it.action in unsavedInstances }.forEach {
             if (removeModule(it.action)) {

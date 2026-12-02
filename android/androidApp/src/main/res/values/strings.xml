@@ -790,4 +790,12 @@
     <string name="switch_profile_target">Switch to</string>
     <string name="switch_profile_next">Next profile</string>
     <string name="switch_profile_guide">If this gesture is free in the new profile, the action stays on it, so you can switch back. An automatic profile takes over again only when a different time or place rule applies.</string>
+    <string name="action_switch_preset">Switch a button’s preset</string>
+    <string name="action_switch_preset_description">The hands show the button and the preset.</string>
+    <string name="switch_preset_button">Button</string>
+    <string name="switch_preset_number">Preset (0 = next)</string>
+    <string name="switch_preset_count">Presets to cycle through</string>
+    <string name="switch_preset_guide">Hour hand: 2 top, 3 crown, 4 bottom. Minute hand: the preset, 1–12. Button changes are saved in the button’s active preset; an unused preset is empty.</string>
+    <string name="presets_heading">Presets per button</string>
+    <string name="presets_guide">Each button has 12 presets. Button changes are saved in the active one.</string>
 </resources>

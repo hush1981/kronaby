@@ -785,4 +785,9 @@
     <string name="sync_time_done">Watch time set.</string>
     <string name="fast_response">Fast response</string>
     <string name="fast_response_description">Uses more watch battery.</string>
+    <string name="action_switch_profile">Switch button profile</string>
+    <string name="action_switch_profile_description">The watch pulses the new profile’s place in the list.</string>
+    <string name="switch_profile_target">Switch to</string>
+    <string name="switch_profile_next">Next profile</string>
+    <string name="switch_profile_guide">If this gesture is free in the new profile, the action stays on it, so you can switch back. An automatic profile takes over again only when a different time or place rule applies.</string>
 </resources>

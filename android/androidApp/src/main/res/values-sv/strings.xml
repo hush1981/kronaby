@@ -785,4 +785,9 @@
     <string name="copy_settings_failed">Den andra klockan har inga sparade inställningar att kopiera.</string>
     <string name="activity_chart">Senaste 14 dagarna</string>
     <string name="activity_average">I snitt %1$d steg per dag under de senaste %2$d avläsningarna</string>
+    <string name="action_switch_profile">Byt knapprofil</string>
+    <string name="action_switch_profile_description">Klockan pulserar den nya profilens plats i listan.</string>
+    <string name="switch_profile_target">Byt till</string>
+    <string name="switch_profile_next">Nästa profil</string>
+    <string name="switch_profile_guide">Om den här gesten är ledig i den nya profilen ligger åtgärden kvar på den, så att du kan byta tillbaka. En automatisk profil tar över igen först när en annan tids- eller platsregel gäller.</string>
 </resources>

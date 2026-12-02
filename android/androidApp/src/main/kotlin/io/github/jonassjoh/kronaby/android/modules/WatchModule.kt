@@ -94,9 +94,12 @@ class ModuleEnvironment(
     val describeAction: (WatchAction) -> String = { it.name },
     // Stop alarm: the watch's own copy of the phone alarm ends with the phone's alarm.
     val phoneAlarmEnded: () -> Unit = {},
+    // Switch profile: applies the named profile (null = the next one) and returns its place in the list.
+    val switchProfile: (String?, ActionAssignment?) -> Int? = { _, _ -> null },
+    val profileNames: () -> List<String> = { emptyList() },
 ) {
     fun withScope(scope: CoroutineScope): ModuleEnvironment = ModuleEnvironment(
         state, scope, busy, disconnecting, execute, changed, report, reportResource, log, failConnection, foreground,
-        runAction, macroChoices, describeAction, phoneAlarmEnded,
+        runAction, macroChoices, describeAction, phoneAlarmEnded, switchProfile, profileNames,
     )
 }

@@ -785,4 +785,9 @@
     <string name="sync_time_done">Uhrzeit gestellt.</string>
     <string name="fast_response">Schnelle Reaktion</string>
     <string name="fast_response_description">Verbraucht mehr Akku der Uhr.</string>
+    <string name="action_switch_profile">Knopf-Profil wechseln</string>
+    <string name="action_switch_profile_description">Die Uhr pulst die Position des neuen Profils in der Liste.</string>
+    <string name="switch_profile_target">Wechseln zu</string>
+    <string name="switch_profile_next">Nächstes Profil</string>
+    <string name="switch_profile_guide">Ist diese Geste im neuen Profil frei, bleibt die Aktion darauf, damit du zurückwechseln kannst. Ein automatisches Profil übernimmt erst wieder, wenn eine andere Zeit- oder Ortsregel gilt.</string>
 </resources>

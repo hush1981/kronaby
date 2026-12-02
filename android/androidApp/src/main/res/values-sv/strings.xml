@@ -19,6 +19,7 @@
     <string name="module_invalid_settings">Kontrollera åtgärdens inställningar innan du sparar.</string>
     <string name="module_remove">Ta bort åtgärd</string>
     <string name="module_change_failed">Kunde inte uppdatera åtgärderna. Försök igen.</string>
+    <string name="module_kept_for_profiles">Används fortfarande av en annan profil: bara borttagen från knapparna.</string>
     <string name="number_decrease">Minska %1$s</string>
     <string name="number_increase">Öka %1$s</string>
     <string name="webhook_headers_placeholder">ExampleHeader: example-value</string>
@@ -564,7 +565,7 @@
     <string name="gesture_grid">Visa alla gester som rutnät</string>
     <string name="module_test">Testa nu</string>
     <string name="profiles_title">Knapprofiler</string>
-    <string name="profiles_description">Byt knapplayout manuellt eller efter tid och plats.</string>
+    <string name="profiles_description">Knapplayouter för alla knappar eller för en knapp. Byt manuellt, med en knapp eller efter tid och plats.</string>
     <string name="profiles_save_heading">Spara nuvarande knappar</string>
     <string name="profiles_name">Profilnamn, t.ex. Jobb</string>
     <string name="profiles_save_current">Spara som profil (samma namn ersätter den)</string>
@@ -578,7 +579,10 @@
     <string name="profiles_radius">Radie (m)</string>
     <string name="profiles_use_here">Använd aktuell plats</string>
     <string name="profiles_delete">Ta bort profil</string>
-    <string name="profiles_guide">Den första profilen vars tid och plats matchar används. Ändringar av knapparna uppdaterar den aktiva profilen. Platsbyte med stängd app kräver platsbehörigheten ”Tillåt alltid”. En profil kan också begränsa vad som når klockan (allt, bara samtal, inget); med en tids- eller platsregel bara medan regeln gäller.</string>
+    <string name="profiles_none">Ingen</string>
+    <string name="profiles_scope_all">Alla knappar</string>
+    <string name="profiles_scope">Gäller för</string>
+    <string name="profiles_guide">En profil för en knapp ersätter bara den knappen; en profil för alla knappar ersätter allt, även en sådan knapp. Ändringar av knapparna uppdaterar de profiler som används. Den första profilen vars tid och plats matchar används. Platsbyte med stängd app kräver platsbehörigheten ”Tillåt alltid”. En profil för alla knappar kan också begränsa vad som når klockan (allt, bara samtal, inget); med en tids- eller platsregel bara medan regeln gäller.</string>
     <string name="widget_title">Kronaby-gester</string>
     <string name="widget_description">Fusklapp för klockans knappar</string>
     <string name="widget_empty">Inga gester tilldelade än.</string>
@@ -785,4 +789,10 @@
     <string name="profiles_notifications_all">Allt</string>
     <string name="profiles_notifications_calls">Bara samtal</string>
     <string name="profiles_notifications_none">Inget</string>
+    <string name="action_switch_profile">Byt knapprofil</string>
+    <string name="action_switch_profile_description">Byter till en vald profil eller till nästa. Klockan visar dess plats i listan.</string>
+    <string name="switch_profile_target">Byt till</string>
+    <string name="switch_profile_next">Nästa profil</string>
+    <string name="switch_profile_next_button">Nästa profil för: %1$s</string>
+    <string name="switch_profile_guide">En profil för alla knappar bekräftas med pulser. En profil för en knapp bekräftas på visarna: timvisaren 2 övre, 3 krona, 4 nedre; minutvisaren dess plats bland knappens profiler. Om den här gesten är ledig i den nya profilen ligger åtgärden kvar på den, så att du kan byta tillbaka. En automatisk profil tar över igen först när en annan tids- eller platsregel gäller.</string>
 </resources>

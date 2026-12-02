@@ -1,6 +1,7 @@
 package io.github.jonassjoh.kronaby.android.ui.actions
 
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,7 +38,10 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.GestureMark
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.buttonLabel
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.gestureLabel
+import io.github.jonassjoh.kronaby.android.ui.dial.DialChoice
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
+import io.github.jonassjoh.kronaby.core.profiles.ActiveProfiles
+import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
 import kotlinx.coroutines.launch
@@ -53,10 +57,17 @@ internal fun PushersScreen(
     onAssignment: (WatchButton, WatchGesture) -> Unit,
     onModule: (WatchAction) -> Unit,
     onCopy: (WatchAction) -> Unit = {},
+    profiles: List<ButtonProfile> = emptyList(),
+    activeProfiles: ActiveProfiles = ActiveProfiles(),
+    onProfile: (String) -> Boolean = { false },
 ) {
     val catalogue = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
     PageTitle(stringResource(R.string.menu_pushers))
+    val context = LocalContext.current
+    ProfilePicker(profiles, activeProfiles) {
+        if (!onProfile(it)) Toast.makeText(context, R.string.profiles_apply_failed, Toast.LENGTH_SHORT).show()
+    }
     // The list is the standard view; switching to the grid is remembered.
     val preferences = LocalContext.current.let { context ->
         remember(context) { context.getSharedPreferences(VIEW_PREFERENCES, Context.MODE_PRIVATE) }
@@ -120,6 +131,34 @@ internal fun PushersScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/**
+ * Which profile the buttons show: one for all buttons and, for each button that has profiles of its own, one of
+ * those. Choosing one applies it; edits below are saved into the profiles chosen here.
+ */
+@Composable
+private fun ProfilePicker(profiles: List<ButtonProfile>, active: ActiveProfiles, onProfile: (String) -> Unit) {
+    if (profiles.isEmpty()) return
+    CompanionSection(stringResource(R.string.profiles_title)) {
+        (listOf<WatchButton?>(null) + WatchButton.entries).forEach { button ->
+            val names = profiles.filter { it.button == button }.map { it.name }
+            if (names.isNotEmpty()) {
+                DialChoice(
+                    if (button == null) {
+                        stringResource(R.string.profiles_scope_all)
+                    } else {
+                        stringResource(R.string.pusher_name, buttonLabel(button))
+                    },
+                    active.of(button)?.takeIf { it in names },
+                    names,
+                    { it ?: stringResource(R.string.profiles_none) },
+                    true,
+                    { name -> name?.let(onProfile) },
+                )
+            }
+        }
     }
 }
 

@@ -38,13 +38,14 @@ Unassigned instances are removed when the Pushers page opens, unless a profile o
 | Next / previous slide | Phone acts as a Bluetooth HID keyboard (Android 9+) for a laptop; sends arrow keys. |
 | Emergency | SMS with a map link to the position, or a direct call (`TelecomManager.placeCall`). |
 | Macro | Runs several instances in a row with a pause; macros cannot contain macros. |
+| Switch button profile | Applies a chosen button profile, or the next one in list order (wraps around): the next profile for all buttons, or the next one-button profile of a chosen button. A profile for all buttons is confirmed with pulses (its place in the list); a one-button profile on the main hands for 1–300 s (default 3): hour hand on 2 (top), 3 (crown) or 4 (bottom), minute hand on the hour mark of its place among that button's profiles; a further press within that time shows its profile directly. If the gesture that switched is free in the new profile (for a one-button profile: on that button), the action stays on it and is saved into that profile, so the same gesture switches back; a profile that uses the gesture otherwise wins. After a switch to a profile for all buttons the automatic profile whose rule holds does not take over again until a different rule result comes up (kept in memory only, so an app restart ends it). Not switched while the watch is busy or a mode is active. **Not yet verified on hardware.** |
 | Tasker / intent | See [automation](automation.md). |
 | Home Assistant | Calls a service (`domain.service`, entity, optional JSON) with the long-lived token from Settings → Home Assistant; entities can be searched. |
 
 - Pusher and gesture lists of an action show the free gestures per pusher, and per gesture "Free" or the action that has it.
 - **Test now** per action.
 - Grid of all gestures: the standard view of the Pushers page; switching to the list is remembered.
-- **Button profiles**: saved layouts, switched by hand or automatically by weekday/time and place (checked every 5 minutes).
+- **Button profiles**: saved layouts for all buttons or for one button (`ButtonProfile.button`). A one-button profile replaces only that button's gestures and stays until another profile for that button or any profile for all buttons is applied; with it one press can give a single pusher another set of actions. Edits are saved into the profiles in use (`ProfileSwitch.follow`): a button with its own profile saves there, the profile for all buttons keeps what it held for that button. Switched on the Pushers page (one picker for all buttons, one per button that has profiles), on the Button profiles page, by the Switch button profile action or, for profiles for all buttons, automatically by weekday/time and place (checked every 5 minutes). Removing a copied action that another profile still uses only takes it off the current buttons; the copy and its settings stay until no profile uses it.
 - Home-screen **cheat-sheet widget**.
 
 ## Watch face

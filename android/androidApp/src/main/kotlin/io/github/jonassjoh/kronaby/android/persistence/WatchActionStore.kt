@@ -43,13 +43,20 @@ class WatchActionStore internal constructor(
     fun profiles(): List<io.github.jonassjoh.kronaby.core.profiles.ButtonProfile> =
         ProfileCodec.decode(preferences.getString(PROFILES, "").orEmpty())
 
-    fun saveProfiles(profiles: List<io.github.jonassjoh.kronaby.core.profiles.ButtonProfile>, active: String?) {
-        preferences.edit().putString(PROFILES, ProfileCodec.encode(profiles)).apply {
-            if (active == null) remove(ACTIVE_PROFILE) else putString(ACTIVE_PROFILE, active)
-        }.apply()
+    fun saveProfiles(
+        profiles: List<io.github.jonassjoh.kronaby.core.profiles.ButtonProfile>,
+        active: io.github.jonassjoh.kronaby.core.profiles.ActiveProfiles,
+    ) {
+        preferences.edit().putString(PROFILES, ProfileCodec.encode(profiles))
+            .putString(ACTIVE_BUTTON_PROFILES, ProfileCodec.encodeActiveButtons(active)).apply {
+                if (active.all == null) remove(ACTIVE_PROFILE) else putString(ACTIVE_PROFILE, active.all)
+            }.apply()
     }
 
-    fun activeProfile(): String? = preferences.getString(ACTIVE_PROFILE, null)
+    fun activeProfiles() = io.github.jonassjoh.kronaby.core.profiles.ActiveProfiles(
+        preferences.getString(ACTIVE_PROFILE, null),
+        ProfileCodec.decodeActiveButtons(preferences.getString(ACTIVE_BUTTON_PROFILES, "").orEmpty()),
+    )
 
     fun moduleEnablement(): ModuleEnablement {
         val disabled = preferences.getStringSet(DISABLED_MODULES, emptySet()).orEmpty()
@@ -200,6 +207,7 @@ class WatchActionStore internal constructor(
     internal companion object {
         private const val PROFILES = "profiles.v1"
         private const val ACTIVE_PROFILE = "profiles.active"
+        private const val ACTIVE_BUTTON_PROFILES = "profiles.active.buttons"
 
         /**
          * Replaces one watch's settings with another's: buttons, profiles, modules, dials. What describes the

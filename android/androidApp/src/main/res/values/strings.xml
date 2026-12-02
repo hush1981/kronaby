@@ -19,6 +19,7 @@
     <string name="module_invalid_settings">Check the action settings before saving.</string>
     <string name="module_remove">Remove action</string>
     <string name="module_change_failed">Could not update actions. Please try again.</string>
+    <string name="module_kept_for_profiles">Still used by another profile: only taken off the buttons.</string>
     <string name="number_decrease">Decrease %1$s</string>
     <string name="number_increase">Increase %1$s</string>
     <string name="webhook_headers_placeholder">ExampleHeader: example-value</string>
@@ -564,7 +565,7 @@
     <string name="gesture_grid">Show all gestures as a grid</string>
     <string name="module_test">Test now</string>
     <string name="profiles_title">Button profiles</string>
-    <string name="profiles_description">Switch button layouts by hand or by time and place.</string>
+    <string name="profiles_description">Button layouts for all buttons or for one button. Switch by hand, by button, or by time and place.</string>
     <string name="profiles_save_heading">Save current buttons</string>
     <string name="profiles_name">Profile name, e.g. Work</string>
     <string name="profiles_save_current">Save as profile (same name replaces it)</string>
@@ -578,7 +579,10 @@
     <string name="profiles_radius">Radius (m)</string>
     <string name="profiles_use_here">Use the current place</string>
     <string name="profiles_delete">Delete profile</string>
-    <string name="profiles_guide">The first profile whose time and place match is used. Editing buttons updates the active profile. Place switching with the app closed needs location “all the time”. A profile can also limit what reaches the watch (everything, calls only, nothing); with a time or place rule only while the rule holds.</string>
+    <string name="profiles_none">None</string>
+    <string name="profiles_scope_all">All buttons</string>
+    <string name="profiles_scope">Applies to</string>
+    <string name="profiles_guide">A profile for one button replaces only that button; a profile for all buttons replaces everything, including such a button. Editing buttons updates the profiles in use. The first profile whose time and place match is used. Place switching with the app closed needs location “all the time”. A profile for all buttons can also limit what reaches the watch (everything, calls only, nothing); with a time or place rule only while the rule holds.</string>
     <string name="widget_title">Kronaby gestures</string>
     <string name="widget_description">Cheat sheet of your watch buttons</string>
     <string name="widget_empty">No gestures assigned yet.</string>
@@ -785,4 +789,10 @@
     <string name="sync_time_done">Watch time set.</string>
     <string name="fast_response">Fast response</string>
     <string name="fast_response_description">Uses more watch battery.</string>
+    <string name="action_switch_profile">Switch button profile</string>
+    <string name="action_switch_profile_description">Switches to a chosen profile or to the next one. The watch shows its place in the list.</string>
+    <string name="switch_profile_target">Switch to</string>
+    <string name="switch_profile_next">Next profile</string>
+    <string name="switch_profile_next_button">Next profile for: %1$s</string>
+    <string name="switch_profile_guide">A profile for all buttons is confirmed with pulses. A one-button profile is confirmed on the hands: hour hand 2 top, 3 crown, 4 bottom; minute hand its place among that button’s profiles. If this gesture is free in the new profile, the action stays on it, so you can switch back. An automatic profile takes over again only when a different time or place rule applies.</string>
 </resources>

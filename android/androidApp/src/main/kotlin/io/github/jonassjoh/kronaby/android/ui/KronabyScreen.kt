@@ -351,6 +351,8 @@ fun KronabyScreen(
                                 -> pageEditor?.Content()
                                 Destination.PUSHERS -> {
                                     LaunchedEffect(Unit) { model.removeUnassignedCopies() }
+                                    val profiles by model.profiles.collectAsStateWithLifecycle()
+                                    val activeProfiles by model.activeProfiles.collectAsStateWithLifecycle()
                                     PushersScreen(
                                         state,
                                         model.modules,
@@ -365,6 +367,9 @@ fun KronabyScreen(
                                             model.newModuleInstance(action)?.let { openModule(it, null) }
                                         },
                                         onCopy = { action -> openModule(action, null) },
+                                        profiles = profiles,
+                                        activeProfiles = activeProfiles,
+                                        onProfile = { model.applyProfile(it) },
                                     )
                                 }
                                 Destination.MODULE -> ModuleScreen(
@@ -393,7 +398,12 @@ fun KronabyScreen(
                                             model.removeModule(selectedAction)
                                         }
                                         if (removed) {
-                                            model.setModuleTitle(selectedAction, "")
+                                            // A copy another profile still uses stays, and so does its title.
+                                            if (model.modules.none { it.action == selectedAction } ||
+                                                selectedAction.number == 1
+                                            ) {
+                                                model.setModuleTitle(selectedAction, "")
+                                            }
                                             selectedActionName = selectedAction.base.name
                                             editorGeneration++
                                             destination = Destination.PUSHERS

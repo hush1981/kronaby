@@ -3,6 +3,7 @@ package io.github.jonassjoh.kronaby.core
 import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
 import io.github.jonassjoh.kronaby.core.profiles.ProfilePlace
 import io.github.jonassjoh.kronaby.core.profiles.ProfileSelection
+import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -31,6 +32,8 @@ class ButtonProfileTest {
         assertFalse(home.matches(0, 3, 49.70 to 8.36))
         assertFalse(home.matches(0, 3, null))
         assertFalse(ButtonProfile("Manual", emptyList()).matches(0, 1, null))
+        // A one-button profile never switches in by itself.
+        assertFalse(work.copy(button = WatchButton.TOP).matches(9 * 60, 1, null))
     }
 
     @Test

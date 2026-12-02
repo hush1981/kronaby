@@ -67,6 +67,7 @@ Einzelheiten zu jedem Punkt stehen in [features/more-features.md](features/more-
 - [ ] Profil-Auswahl oben auf der Drücker-Seite (alle Knöpfe und je Knopf mit eigenen Profilen)
 - [ ] Drücker-Profile: per Aktion „Knopf-Profil wechseln“ (festes oder nächstes Profil, für alle Knöpfe oder einen Knopf; Pulse bzw. Zeiger: Stunde 2/3/4 = Knopf, Minute = Position; Geste bleibt erhalten)
 - [ ] Einmalige Umrechnung der Presets aus 0.7.29 in Profile
+- [ ] „Entfernen“ einer kopierten Aktion, die ein anderes Profil noch verwendet, nimmt sie nur von den Knöpfen; Kopie und Einstellungen bleiben
 - [ ] Spickzettel-Widget auf dem Startbildschirm
 
 ## Zifferblatt

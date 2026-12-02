@@ -883,6 +883,16 @@ class WatchRuntime(
         val store = actionStore ?: return false
         return try {
             val module = modules.singleOrNull { it.action == action } ?: return false
+            // Another profile still uses this copy: it only leaves the current buttons and keeps its settings.
+            val remaining = state.value.assignments.filterNot { it.action == action }
+            val kept = ProfileSwitch.follow(profiles.value, activeProfiles.value, remaining)
+                .any { profile -> profile.assignments.any { it.action == action } }
+            if (kept) {
+                store.saveAssignments(remaining)
+                mutableState.update { it.copy(assignments = remaining) }
+                report(context.getString(R.string.module_kept_for_profiles))
+                return true
+            }
             module.deactivate()
             store.removeCopy(action)
             copiedScopes.remove(action)?.cancel()

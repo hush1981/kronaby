@@ -105,7 +105,7 @@ Unassigned instances are removed when the Pushers page opens, unless a profile o
   watches only the worn one is reminded (the alarm's **Only on the watch being worn** switch). The move reminder is left out when the watch reported a rising step count
   (`steps_now`) within the last interval. Timed in the app's process: a reminder more than 5 minutes late (the phone
   slept) is left out. Drink and move due together come one after the other; a busy watch is waited for up to 10 s,
-  then the reminder is left out. Watches without remote hands (`remote_data`, `comp_def`) get only the pulses.
+  then the reminder is left out. Notifications wait only for a reminder's pulses, not its hands. Watches without remote hands (`remote_data`, `comp_def`) get only the pulses.
 - The watch's own alerts get their vibration slots on every connection (`alert_assign`: get moving one buzz, step goal two, alarm three). Without a slot they stay silent, and nothing else sets them on a watch that never met the official app.
 - Low phone battery: three pulses at the threshold while not charging. Android's battery reports are followed only while this alert is on.
 - Hourly chime: one pulse every full hour; silent in watch quiet hours and phone DND. With Android's "Alarms & reminders" consent (`SCHEDULE_EXACT_ALARM`, offered under the switch) an exact alarm wakes the phone on the hour (`ChimeAlarm`, re-armed after a restart or update). Without it an in-app timer is used, which stands still while the phone sleeps; a chime more than 2 minutes late is skipped. Logged: chime sent, or why not.

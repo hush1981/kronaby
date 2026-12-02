@@ -657,6 +657,23 @@
     <string name="copy_settings_failed">The other watch has no saved settings to copy.</string>
     <string name="activity_chart">Last 14 days</string>
     <string name="activity_average">Average %1$d steps a day over the last %2$d readings</string>
+    <string name="dial_humidity">Humidity</string>
+    <string name="dial_humidity_preview">Humidity: %1$d%%</string>
+    <string name="dial_humidity_description" formatted="false">The hand at minute 50 means 100%.</string>
+    <string name="dial_wind">Wind</string>
+    <string name="dial_wind_preview">Wind: %1$d km/h</string>
+    <string name="dial_wind_description">In km/h. The hand at minute 50 means 100 km/h or more.</string>
+    <string name="dial_air_quality">Air quality</string>
+    <string name="dial_air_quality_preview">Air quality index: %1$d</string>
+    <string name="dial_air_quality_description">European index, from 0 good to 100 very poor. The hand at minute 50 means 100 or more.</string>
+    <string name="dial_next_alarm">Next alarm</string>
+    <string name="dial_next_alarm_preview">Alarm at %1$s</string>
+    <string name="dial_next_alarm_description">The phone’s next alarm within 24 hours. Without one, the dial shows the time.</string>
+    <string name="dial_next_event">Next calendar event</string>
+    <string name="dial_next_event_preview">Event at %1$s</string>
+    <string name="dial_next_event_description">The next event within 24 hours, not all-day ones. Only start times are read. Without one, the dial shows the time.</string>
+    <string name="dial_next_event_allow">Allow reading the calendar</string>
+    <string name="dial_next_event_app_settings">Allow calendar access in Android settings</string>
     <string name="dial_day_progress">Day progress</string>
     <string name="dial_day_progress_preview">Day: %1$d%%</string>
     <string name="dial_year_progress">Year progress</string>

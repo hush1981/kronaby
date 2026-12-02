@@ -32,7 +32,9 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.NumberStepper
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.android.ui.designsystem.TimeSetting
 import io.github.jonassjoh.kronaby.android.ui.designsystem.WeekdaySetting
+import io.github.jonassjoh.kronaby.android.ui.dial.DialChoice
 import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
+import io.github.jonassjoh.kronaby.core.profiles.ProfileNotifications
 import io.github.jonassjoh.kronaby.core.profiles.ProfilePlace
 
 /** Button profiles per watch, applied by hand or automatically by time and place. */
@@ -80,6 +82,22 @@ internal fun ProfilesScreen(model: WatchRuntime) {
                     Toast.makeText(context, R.string.profiles_apply_failed, Toast.LENGTH_SHORT).show()
                 }
             })
+            DialChoice(
+                stringResource(R.string.profiles_notifications),
+                profile.notifications,
+                ProfileNotifications.entries,
+                {
+                    stringResource(
+                        when (it) {
+                            ProfileNotifications.ALL -> R.string.profiles_notifications_all
+                            ProfileNotifications.CALLS_ONLY -> R.string.profiles_notifications_calls
+                            ProfileNotifications.NONE -> R.string.profiles_notifications_none
+                        },
+                    )
+                },
+                true,
+                { model.updateProfile(profile.copy(notifications = it)) },
+            )
             CompanionSwitchRow(
                 stringResource(R.string.profiles_by_time),
                 "",

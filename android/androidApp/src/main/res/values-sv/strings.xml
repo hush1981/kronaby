@@ -578,7 +578,7 @@
     <string name="profiles_radius">Radie (m)</string>
     <string name="profiles_use_here">Använd aktuell plats</string>
     <string name="profiles_delete">Ta bort profil</string>
-    <string name="profiles_guide">Den första profilen vars tid och plats matchar används. Ändringar av knapparna uppdaterar den aktiva profilen. Platsbyte med stängd app kräver platsbehörigheten ”Tillåt alltid”.</string>
+    <string name="profiles_guide">Den första profilen vars tid och plats matchar används. Ändringar av knapparna uppdaterar den aktiva profilen. Platsbyte med stängd app kräver platsbehörigheten ”Tillåt alltid”. En profil kan också begränsa vad som når klockan (allt, bara samtal, inget); med en tids- eller platsregel bara medan regeln gäller.</string>
     <string name="widget_title">Kronaby-gester</string>
     <string name="widget_description">Fusklapp för klockans knappar</string>
     <string name="widget_empty">Inga gester tilldelade än.</string>
@@ -775,4 +775,14 @@
     <string name="dial_next_event_description">Nästa händelse inom 24 timmar, utom heldagshändelser. Bara starttider läses. Utan händelse visar urtavlan tiden.</string>
     <string name="dial_next_event_allow">Tillåt läsning av kalendern</string>
     <string name="dial_next_event_app_settings">Tillåt kalenderåtkomst i Androids inställningar</string>
+    <string name="notification_remind">Påminn tills den är läst</string>
+    <string name="notification_remind_description">En vidarebefordrad notis vibrerar igen så länge den är oläst på telefonen. Påminnelser kan bli sena när telefonen sover.</string>
+    <string name="notification_remind_minutes">Påminn var (minuter)</string>
+    <string name="notification_remind_times">Antal påminnelser</string>
+    <string name="notification_worn_only">Bara på klockan som bärs</string>
+    <string name="notification_worn_only_description">Med flera klockor vibrerar notiser och samtal bara på den som rörde sig senast (knapptryck eller räknade steg). Gäller alla klockor.</string>
+    <string name="profiles_notifications">Notiser i den här profilen</string>
+    <string name="profiles_notifications_all">Allt</string>
+    <string name="profiles_notifications_calls">Bara samtal</string>
+    <string name="profiles_notifications_none">Inget</string>
 </resources>

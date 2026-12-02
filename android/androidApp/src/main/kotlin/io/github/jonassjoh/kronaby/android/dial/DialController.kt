@@ -361,7 +361,10 @@ class DialController(
     /** Fixed main-hand display also works before the user has configured a saved watch face. */
     override suspend fun showMainHands(hands: HandAngles, owner: WatchAction): Boolean {
         val target = session ?: return false
-        if (!mainDialWritable) return false
+        // Without these commands the hands cannot be moved (DialWriter.showMain would fail after claiming).
+        val commands = target.hasCommand(WatchCommand.DEFAULT_COMPLICATIONS) &&
+            target.hasCommand(WatchCommand.REMOTE_DATA)
+        if (!mainDialWritable || !commands) return false
         return mutex.withLock {
             if (!eligible(target, owner, false) || !ownership.claim(owner)) return@withLock false
             lastFrame = null

@@ -337,40 +337,69 @@ class WatchRuntime(
             log("${kind.key} reminder skipped: $reason")
             return
         }
-        // Counted as working (alertsWorking) until the hands are restored, so no module or background write can
-        // take the display meanwhile and leave the reminder's hands stuck.
-        if (alertsWorking || state.value.activeAction != null || state.value.busy) {
-            log("${kind.key} reminder skipped: watch busy")
-            return
-        }
-        log("${kind.key} reminder sent")
+        // Queued behind a reminder still under way (drink and move often fall due together), then held briefly
+        // while the watch is busy, like a notification.
+        val previous = reminderJob
         reminderJob = runtimeScope.launch {
-            var shown = false
-            try {
-                var written = true
-                sendWatchFeedback(target, reminder.pulses, { session === target }) { written = false }
-                if (!written) {
-                    if (session === target) failConnectionFromReminder()
+            previous?.join()
+            val heldSince = SystemClock.elapsedRealtime()
+            while (!alertEligible() || notifications.working) {
+                if (session !== target || SystemClock.elapsedRealtime() - heldSince > REMINDER_HOLD_MILLIS) {
+                    log("${kind.key} reminder skipped: watch busy")
                     return@launch
                 }
-                val hands = reminder.hands ?: return@launch
-                shown = watchFace.showMainHands(hands.angles(), WatchAction.REMINDER)
-                if (shown) delay(notifications.settings.value.handSeconds * 1000L)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                log("${kind.key} reminder failed: ${error::class.simpleName}")
-                if (session === target) failConnectionFromReminder()
-            } finally {
-                if (shown) withContext(NonCancellable) { runCatching { watchFace.restore(WatchAction.REMINDER) } }
+                delay(REMINDER_POLL_MILLIS)
             }
+            log("${kind.key} reminder sent")
+            showReminder(kind, reminder, target)
+        }
+    }
+
+    /**
+     * Pulses, then the hand position. Counted as working (alertsWorking) until the hands are restored, so no module
+     * or background write can take the display meanwhile; a failed write or restore ends the connection.
+     */
+    private suspend fun showReminder(kind: ReminderKind, reminder: TimedReminder, target: WatchSession) {
+        var shown = false
+        reminderShowing = true
+        try {
+            if (!sendWatchFeedback(target, reminder.pulses, { session === target }, {})) {
+                if (session === target) failConnectionFromReminder()
+                return
+            }
+            val hands = reminder.hands ?: return
+            shown = watchFace.showMainHands(hands.angles(), WatchAction.REMINDER)
+            if (shown) delay(notifications.settings.value.handSeconds * 1000L)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            log("${kind.key} reminder failed: ${error::class.simpleName}")
+            if (session === target) failConnectionFromReminder()
+        } finally {
+            if (shown) {
+                withContext(NonCancellable) {
+                    val restored = runCatching { watchFace.restore(WatchAction.REMINDER) }.getOrDefault(false)
+                    if (!restored && session === target && target.state.value == SessionState.READY) {
+                        log("${kind.key} reminder: hands not restored")
+                        failConnectionFromReminder()
+                    }
+                }
+            }
+            reminderShowing = false
         }
     }
 
     private var reminderJob: Job? = null
+    private var reminderShowing = false
 
     /** Notification work or a reminder's pulses and hands are under way. */
-    private val alertsWorking: Boolean get() = notifications.working || reminderJob?.isActive == true
+    private val alertsWorking: Boolean get() = notifications.working || reminderShowing
+
+    /** The watch is free for a notification or reminder: nothing else is writing to it or owns the display. */
+    private fun alertEligible(): Boolean =
+        state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
+            state.value.activeAction == null && !watchFace.working && !schedules.working && !activity.working &&
+            !calibration.working && modules.none { it.working }
 
     private fun failConnectionFromReminder() {
         session?.disconnect()
@@ -402,11 +431,7 @@ class WatchRuntime(
         ownPackage = context.packageName,
         scope = runtimeScope,
         watch = { session },
-        eligible = {
-            state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
-                state.value.activeAction == null && !watchFace.working && !schedules.working && !activity.working &&
-                !calibration.working && modules.none { it.working }
-        },
+        eligible = { alertEligible() && !reminderShowing },
         accessGranted = { NotificationAccess.granted(context) },
         elapsedMillis = SystemClock::elapsedRealtime,
         localTime = LocalDateTime::now,
@@ -2025,3 +2050,6 @@ class WatchRuntime(
         const val BINDING_NUDGE_INTERVAL_MILLIS = 60_000L
     }
 }
+
+private const val REMINDER_HOLD_MILLIS = 10_000L
+private const val REMINDER_POLL_MILLIS = 500L

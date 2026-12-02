@@ -79,3 +79,17 @@ object ProfileSelection {
     fun select(profiles: List<ButtonProfile>, minuteOfDay: Int, isoDayOfWeek: Int, here: Pair<Double, Double>?) =
         profiles.firstOrNull { it.matches(minuteOfDay, isoDayOfWeek, here) }
 }
+
+/** Switching profiles from a watch button. */
+object ProfileSwitch {
+    /** The profile after [active] in list order, wrapping around; null when there is no other profile. */
+    fun next(names: List<String>, active: String?): String? =
+        names.getOrNull((names.indexOf(active) + 1) % names.size.coerceAtLeast(1))?.takeIf { it != active }
+
+    /**
+     * The layout to apply: [target], plus the gesture that switched when the target leaves it free, so the same
+     * gesture can switch back.
+     */
+    fun layout(target: List<ActionAssignment>, switcher: ActionAssignment?): List<ActionAssignment> =
+        if (switcher == null || target.any { it.trigger == switcher.trigger }) target else target + switcher
+}

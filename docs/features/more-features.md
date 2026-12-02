@@ -40,13 +40,14 @@ are dropped.
 | Next / previous slide | Phone acts as a Bluetooth HID keyboard (Android 9+) for a laptop; sends arrow keys. |
 | Emergency | SMS with a map link to the position, or a direct call (`TelecomManager.placeCall`). |
 | Macro | Runs several instances in a row with a pause; macros cannot contain macros. |
+| Switch button profile | Applies a chosen button profile, or the next one in list order (wraps around). The watch pulses the profile's place in the list. If the gesture that switched is free in the new profile, the action stays on it and is saved into that profile, so the same gesture switches back; a profile that uses the gesture otherwise wins. After a switch by button the automatic profile whose rule holds does not take over again until a different rule result comes up (kept in memory only, so an app restart ends it). Not switched while the watch is busy or a mode is active. **Not yet verified on hardware.** |
 | Tasker / intent | See [automation](automation.md). |
 | Home Assistant | Calls a service (`domain.service`, entity, optional JSON) with the long-lived token from Settings → Home Assistant; entities can be searched. |
 
 - Pusher and gesture lists of an action show the free gestures per pusher, and per gesture "Free" or the action that has it.
 - **Test now** per action.
 - Grid of all gestures: the standard view of the Pushers page; the list per button is chosen under Settings → Design.
-- **Button profiles**: saved layouts, switched by hand or automatically by weekday/time and place (checked every 5 minutes).
+- **Button profiles**: saved layouts, switched by hand, by the Switch button profile action or automatically by weekday/time and place (checked every 5 minutes).
 - Home-screen **cheat-sheet widget**.
 
 ## Watch face

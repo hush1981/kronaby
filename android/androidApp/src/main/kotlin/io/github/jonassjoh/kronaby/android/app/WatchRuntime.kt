@@ -88,6 +88,7 @@ import io.github.jonassjoh.kronaby.core.dial.clockHands
 import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
 import io.github.jonassjoh.kronaby.core.profiles.ProfileNotifications
 import io.github.jonassjoh.kronaby.core.profiles.ProfileSelection
+import io.github.jonassjoh.kronaby.core.profiles.ProfileSwitch
 import io.github.jonassjoh.kronaby.core.protocol.WatchBattery
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
@@ -257,6 +258,9 @@ class WatchRuntime(
     val activeProfile = mutableActiveProfile.asStateFlow()
     private var profileJob: Job? = null
     private var profileSyncJob: Job? = null
+
+    // The automatic profile a button switch replaced. It stays replaced until another rule result comes up.
+    private var overriddenAutomaticProfile: String? = null
     val phoneAlerts = PhoneAlerts(
         context,
         runtimeScope,
@@ -497,6 +501,8 @@ class WatchRuntime(
         macroChoices = { macroChoices() },
         describeAction = { describeAction(it) },
         phoneAlarmEnded = ::phoneAlarmEnded,
+        switchProfile = ::switchProfileFromButton,
+        profileNames = { profiles.value.map { it.name } },
     )
     var modules by mutableStateOf(installedModules(context, moduleEnvironment, watchFace))
         private set
@@ -610,12 +616,12 @@ class WatchRuntime(
         persistProfiles()
     }
 
-    fun applyProfile(name: String): Boolean {
+    fun applyProfile(name: String, switcher: ActionAssignment? = null): Boolean {
         val profile = profiles.value.firstOrNull { it.name == name } ?: return false
         val store = actionStore ?: return false
         if (state.value.activeAction != null || state.value.busy || disconnecting) return false
         val available = modules.map { it.action }.toSet()
-        val assignments = profile.assignments.filter { it.action in available }
+        val assignments = ProfileSwitch.layout(profile.assignments.filter { it.action in available }, switcher)
         store.saveAssignments(assignments)
         mutableState.update { it.copy(assignments = assignments) }
         mutableActiveProfile.value = name
@@ -645,13 +651,32 @@ class WatchRuntime(
         return if (holds) active.notifications else ProfileNotifications.ALL
     }
 
-    private fun autoSwitchProfile() {
+    /**
+     * Switch profile action: applies [target], or the next profile in list order when null. [switcher] is the
+     * gesture that asked. Returns the profile's place in the list (from 1), or null when nothing was switched.
+     */
+    private fun switchProfileFromButton(target: String?, switcher: ActionAssignment?): Int? {
+        val names = profiles.value.map { it.name }
+        val name = target ?: ProfileSwitch.next(names, activeProfile.value) ?: return null
+        // A macro runs the action without a gesture of its own; only a real assignment is carried over.
+        if (!applyProfile(name, switcher?.takeIf { it in state.value.assignments })) return null
+        overriddenAutomaticProfile = automaticProfile()?.name?.takeIf { it != name }
+        return names.indexOf(name) + 1
+    }
+
+    private fun automaticProfile(): ButtonProfile? {
         val automatic = profiles.value.filter { it.automatic }
-        if (automatic.isEmpty()) return
+        if (automatic.isEmpty()) return null
         val now = LocalDateTime.now()
         val here = if (automatic.any { it.place != null }) phoneLocation.lastKnown() else null
-        val match = ProfileSelection.select(automatic, now.hour * 60 + now.minute, now.dayOfWeek.value, here) ?: return
-        if (match.name != activeProfile.value) applyProfile(match.name)
+        return ProfileSelection.select(automatic, now.hour * 60 + now.minute, now.dayOfWeek.value, here)
+    }
+
+    private fun autoSwitchProfile() {
+        val match = automaticProfile()
+        if (match?.name == overriddenAutomaticProfile) return
+        overriddenAutomaticProfile = null
+        if (match != null && match.name != activeProfile.value) applyProfile(match.name)
     }
 
     fun currentPlace(): Pair<Double, Double>? = phoneLocation.lastKnown()

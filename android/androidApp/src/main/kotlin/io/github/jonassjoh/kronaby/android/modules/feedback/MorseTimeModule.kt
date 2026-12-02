@@ -3,6 +3,7 @@ package io.github.jonassjoh.kronaby.android.modules.feedback
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
@@ -41,6 +42,10 @@ class MorseTimeModule(
     private var target: WatchSession? = null
     private var job: Job? = null
     private var dotMillis by mutableIntStateOf(MorseTime.DEFAULT_DOT_MILLIS)
+    private var playing by mutableStateOf(false)
+
+    // Active while playing, so notifications and other actions don't vibrate between the digits.
+    override val active get() = playing
 
     override fun load(store: WatchActionStore?) {
         dotMillis = (store?.integer(DOT, MorseTime.DEFAULT_DOT_MILLIS) ?: MorseTime.DEFAULT_DOT_MILLIS)
@@ -74,10 +79,17 @@ class MorseTimeModule(
         if (!accepted) return
         val time = now()
         val dot = dotMillis
+        playing = true
+        environment.changed()
         job = environment.scope.launch {
-            for (pattern in MorseTime.patterns(time.hour, time.minute, dot)) {
-                sendWatchPattern(session, pattern, eligible = { target === session }, failed = {})
-                delay(MorseTime.digitGapMillis(dot))
+            try {
+                for (pattern in MorseTime.patterns(time.hour, time.minute, dot)) {
+                    sendWatchPattern(session, pattern, eligible = { target === session }, failed = {})
+                    delay(MorseTime.digitGapMillis(dot))
+                }
+            } finally {
+                playing = false
+                environment.changed()
             }
         }
     }

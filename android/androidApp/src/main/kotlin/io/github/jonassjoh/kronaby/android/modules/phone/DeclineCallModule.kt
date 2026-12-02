@@ -3,10 +3,14 @@ package io.github.jonassjoh.kronaby.android.modules.phone
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.telecom.TelecomManager
 import android.telephony.SmsManager
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,12 +18,16 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.modules.ModuleEditor
 import io.github.jonassjoh.kronaby.android.modules.ModuleEnvironment
@@ -104,7 +112,21 @@ class DeclineCallModule(
     override fun rememberEditor(): ModuleEditor {
         var replyDraft by rememberSaveable { mutableStateOf(reply) }
         var messageDraft by rememberSaveable { mutableStateOf(message) }
-        val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+        val activity = LocalActivity.current
+        // Bumped to re-read the permissions after the request and when returning from Android settings.
+        var checks by remember { mutableIntStateOf(0) }
+        var blocked by rememberSaveable { mutableStateOf(false) }
+        val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            checks++
+            // Without a rationale after a refusal, Android no longer shows its dialog: open app settings instead.
+            val refused = it.filterValues { granted -> !granted }.keys
+            blocked = activity != null && refused.isNotEmpty() &&
+                refused.none { permission -> ActivityCompat.shouldShowRequestPermissionRationale(activity, permission) }
+        }
+        LifecycleResumeEffect(Unit) {
+            checks++
+            onPauseOrDispose { }
+        }
         return object : ModuleEditor {
             override val dirty = replyDraft != reply || messageDraft != message
             override val configuration = ModuleConfiguration {
@@ -135,23 +157,37 @@ class DeclineCallModule(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                CompanionRow(stringResource(R.string.decline_call_allow), onClick = {
-                    permissions.launch(
-                        if (replyDraft) {
-                            arrayOf(
-                                Manifest.permission.ANSWER_PHONE_CALLS,
-                                Manifest.permission.READ_PHONE_STATE,
-                                Manifest.permission.READ_CALL_LOG,
-                                Manifest.permission.SEND_SMS,
-                            )
-                        } else {
-                            arrayOf(Manifest.permission.ANSWER_PHONE_CALLS)
-                        },
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+                    Text(stringResource(R.string.decline_call_guide))
+                    return
+                }
+                val needed = if (replyDraft) {
+                    listOf(
+                        Manifest.permission.ANSWER_PHONE_CALLS,
+                        Manifest.permission.READ_PHONE_STATE,
+                        Manifest.permission.READ_CALL_LOG,
+                        Manifest.permission.SEND_SMS,
                     )
-                })
-                Text(stringResource(R.string.decline_call_guide))
+                } else {
+                    listOf(Manifest.permission.ANSWER_PHONE_CALLS)
+                }
+                val missing = remember(checks, replyDraft) { needed.filterNot(::granted) }
+                if (missing.isNotEmpty()) {
+                    CompanionRow(stringResource(R.string.decline_call_allow), onClick = {
+                        if (blocked) {
+                            openAppSettings(context)
+                        } else {
+                            permissions.launch(missing.toTypedArray())
+                        }
+                    })
+                }
             }
         }
+    }
+
+    private fun openAppSettings(context: Context) {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+        runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
     private companion object {

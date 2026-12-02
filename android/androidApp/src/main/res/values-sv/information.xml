@@ -13,11 +13,12 @@
         <item>Bluetooth: ansluter till din klocka.</item>
         <item>Anslutning i bakgrunden: klockans knappar fungerar när appen är stängd. Ingen permanent notis.</item>
         <item>Notisåtkomst: låter appen se vilken app som skickade en notis och stänga av telefonens larm. Titel och text läses bara för personregler och textfilter och sparas eller loggas aldrig.</item>
-        <item>Telefonstatus: känner av inkommande samtal. Nummer och kontakter läses inte.</item>
+        <item>Telefonstatus: känner av inkommande samtal. Kontakter läses inte.</item>
+        <item>Samtalslogg: bara så att Android anger numret som ringer för sms-svaret i Avvisa samtal. Samtalsloggen läses inte och numret sparas inte.</item>
         <item>Åtkomst till Stör ej: för ”Telefonens ljud av / på”, åtgärden Stör ej och ”Hitta telefonen”.</item>
         <item>Plats: spara en plats, plats vid tappad anslutning, platsbaserade profiler och nöd-sms:et. I bakgrunden bara om du väljer ”Tillåt alltid”. Äldre Android-versioner kräver platsåtkomst även för att hitta klockor.</item>
         <item>Notiser: varningen ”Klockan kvarglömd”.</item>
-        <item>Sms och telefon: bara för åtgärden Nödläge.</item>
+        <item>Sms och telefon: åtgärderna Nödläge och Avvisa samtal.</item>
         <item>Health Connect: skriver steg när du skickar dem. Inget läses.</item>
         <item>Alarm och påminnelser: timsignalen.</item>
     </string-array>
@@ -27,6 +28,7 @@
         <item>Nästa avgång: hållplatssökningar och din resa skickas till SL.</item>
         <item>Webhooks, IFTTT, MQTT och Home Assistant: bara till adresserna du anger.</item>
         <item>Åtgärden Nödläge: ett sms med din position, eller ett samtal, till numret du anger.</item>
+        <item>Avvisa samtal: ditt svar som sms till den som ringer.</item>
         <item>Automatisering: appar med din token kan skicka kommandon. Åtgärden Tasker / intent visar knapptryck för alla appar.</item>
         <item>När du öppnar en sparad plats skickas dess position till din kartapp.</item>
     </string-array>

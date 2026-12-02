@@ -13,11 +13,12 @@
         <item>Bluetooth: verbindet sich mit deiner Uhr.</item>
         <item>Hintergrundverbindung: Uhrknöpfe funktionieren auch bei geschlossener App. Keine Dauerbenachrichtigung.</item>
         <item>Benachrichtigungszugriff: zeigt der App, welche App eine Benachrichtigung gesendet hat, und stoppt den Wecker des Handys. Titel und Text werden nur für Personenregeln und Textfilter gelesen und nie gespeichert oder protokolliert.</item>
-        <item>Telefonstatus: erkennt einen eingehenden Anruf. Nummern und Kontakte werden nicht gelesen.</item>
+        <item>Telefonstatus: erkennt einen eingehenden Anruf. Kontakte werden nicht gelesen.</item>
+        <item>Anrufliste: nur damit Android die Nummer des Anrufers für die SMS-Antwort von „Anruf ablehnen“ meldet. Die Anrufliste wird nicht gelesen, die Nummer nicht gespeichert.</item>
         <item>Zugriff auf „Bitte nicht stören“: für „Handy stumm / laut“, die „Bitte nicht stören“-Aktion und „Handy finden“.</item>
         <item>Standort: Ort speichern, Standort nach Verbindungsabbruch, ortsabhängige Profile und die Notfall-SMS. Im Hintergrund nur, wenn du „Immer“ erlaubst. Ältere Android-Versionen brauchen ihn auch für die Uhrensuche.</item>
         <item>Benachrichtigungen: der Alarm „Uhr zurückgelassen“.</item>
-        <item>SMS und Telefon: nur für die Notfall-Aktion.</item>
+        <item>SMS und Telefon: die Notfall-Aktion und „Anruf ablehnen“.</item>
         <item>Health Connect: schreibt Schritte, wenn du sie sendest. Es wird nichts gelesen.</item>
         <item>Wecker &amp; Erinnerungen: der stündliche Gong.</item>
     </string-array>
@@ -27,6 +28,7 @@
         <item>Nächste Abfahrt: Haltestellensuche und deine Verbindung gehen an SL.</item>
         <item>Webhooks, IFTTT, MQTT und Home Assistant: nur an die eingegebenen Adressen.</item>
         <item>Notfall-Aktion: eine SMS mit deiner Position oder ein Anruf an die eingegebene Nummer.</item>
+        <item>Anruf ablehnen: deine Antwort per SMS an den Anrufer.</item>
         <item>Automation: Apps mit deinem Token können Befehle senden; die Aktion „Tasker / Intent“ zeigt Knopfdrücke allen Apps.</item>
         <item>Beim Öffnen eines gespeicherten Orts geht seine Position an deine Karten-App.</item>
     </string-array>

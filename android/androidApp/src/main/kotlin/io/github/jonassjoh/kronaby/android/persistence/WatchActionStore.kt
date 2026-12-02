@@ -8,6 +8,7 @@ import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.actions.ModuleEnablement
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.actions.nextModuleCopy
+import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import java.security.MessageDigest
 
 /** Local per-watch preferences; no raw Bluetooth address or assumed active connection is persisted. */
@@ -40,29 +41,38 @@ class WatchActionStore internal constructor(
         .remove(TRIGGER_BUTTON).remove(TRIGGER_GESTURE).remove(ACTION).apply()
 
     // Button profiles and the active one, per watch.
-    // Null until profiles were saved as preset numbers; then [legacyProfiles] still has to be moved.
-    fun profiles(): List<io.github.jonassjoh.kronaby.core.profiles.ButtonProfile>? =
-        preferences.getString(PROFILES, null)?.let(ProfileCodec::decode)
+    fun profiles(): List<io.github.jonassjoh.kronaby.core.profiles.ButtonProfile> =
+        ProfileCodec.decode(preferences.getString(PROFILES, "").orEmpty())
 
-    fun legacyProfiles() = ProfileCodec.decodeLegacy(preferences.getString(LEGACY_PROFILES, "").orEmpty())
-
-    fun saveProfiles(profiles: List<io.github.jonassjoh.kronaby.core.profiles.ButtonProfile>, active: String?) {
-        preferences.edit().putString(PROFILES, ProfileCodec.encode(profiles)).apply {
-            if (active == null) remove(ACTIVE_PROFILE) else putString(ACTIVE_PROFILE, active)
-        }.apply()
+    fun saveProfiles(
+        profiles: List<io.github.jonassjoh.kronaby.core.profiles.ButtonProfile>,
+        active: io.github.jonassjoh.kronaby.core.profiles.ActiveProfiles,
+    ) {
+        preferences.edit().putString(PROFILES, ProfileCodec.encode(profiles))
+            .putString(ACTIVE_BUTTON_PROFILES, ProfileCodec.encodeActiveButtons(active)).apply {
+                if (active.all == null) remove(ACTIVE_PROFILE) else putString(ACTIVE_PROFILE, active.all)
+            }.apply()
     }
 
-    fun activeProfile(): String? = preferences.getString(ACTIVE_PROFILE, null)
-
-    // Presets per button and the active one of each, per watch.
-    fun presets(): io.github.jonassjoh.kronaby.core.profiles.ButtonPresets = PresetCodec.decode(
-        preferences.getString(PRESETS, "").orEmpty(),
-        preferences.getString(ACTIVE_PRESETS, "").orEmpty(),
+    fun activeProfiles() = io.github.jonassjoh.kronaby.core.profiles.ActiveProfiles(
+        preferences.getString(ACTIVE_PROFILE, null),
+        ProfileCodec.decodeActiveButtons(preferences.getString(ACTIVE_BUTTON_PROFILES, "").orEmpty()),
     )
 
-    fun savePresets(presets: io.github.jonassjoh.kronaby.core.profiles.ButtonPresets) = preferences.edit()
-        .putString(PRESETS, PresetCodec.encode(presets))
-        .putString(ACTIVE_PRESETS, PresetCodec.encodeActive(presets)).apply()
+    /** Moves the numbered presets of this fork's 0.7.29 into profiles, once ([PresetMigration]). */
+    fun migratePresets(label: (WatchButton) -> String) {
+        if (!preferences.contains(NUMBERED_PROFILES) && !preferences.contains(PRESETS)) return
+        val (profiles, active) = PresetMigration.migrate(
+            preferences.getString(NUMBERED_PROFILES, null),
+            profiles(),
+            preferences.getString(PRESETS, "").orEmpty(),
+            preferences.getString(ACTIVE_PRESETS, "").orEmpty(),
+            preferences.getString(ACTIVE_PROFILE, null),
+            label,
+        )
+        saveProfiles(profiles, active)
+        preferences.edit().remove(NUMBERED_PROFILES).remove(PRESETS).remove(ACTIVE_PRESETS).apply()
+    }
 
     fun moduleEnablement(): ModuleEnablement {
         val disabled = preferences.getStringSet(DISABLED_MODULES, emptySet()).orEmpty()
@@ -211,11 +221,12 @@ class WatchActionStore internal constructor(
     }
 
     internal companion object {
-        private const val PROFILES = "profiles.v2"
-
-        // Profiles with their own assignments. Left in place after the move, for a downgrade.
-        private const val LEGACY_PROFILES = "profiles.v1"
+        private const val PROFILES = "profiles.v1"
         private const val ACTIVE_PROFILE = "profiles.active"
+        private const val ACTIVE_BUTTON_PROFILES = "profiles.active.buttons"
+
+        // Written by 0.7.29 of this fork only; read once by [migratePresets].
+        private const val NUMBERED_PROFILES = "profiles.v2"
         private const val PRESETS = "presets.v1"
         private const val ACTIVE_PRESETS = "presets.active"
 

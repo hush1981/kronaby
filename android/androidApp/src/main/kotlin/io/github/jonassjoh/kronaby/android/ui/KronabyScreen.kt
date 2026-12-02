@@ -372,6 +372,8 @@ fun KronabyScreen(
 
                                 Destination.PUSHERS -> {
                                     LaunchedEffect(Unit) { model.removeUnassignedCopies() }
+                                    val profiles by model.profiles.collectAsStateWithLifecycle()
+                                    val activeProfiles by model.activeProfiles.collectAsStateWithLifecycle()
                                     PushersScreen(
                                         state,
                                         model.modules,
@@ -386,6 +388,9 @@ fun KronabyScreen(
                                             model.newModuleInstance(action)?.let { openModule(it, null) }
                                         },
                                         onCopy = { action -> openModule(action, null) },
+                                        profiles = profiles,
+                                        activeProfiles = activeProfiles,
+                                        onProfile = { model.applyProfile(it) },
                                     )
                                 }
 

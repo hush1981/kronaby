@@ -63,9 +63,10 @@ Einzelheiten zu jedem Punkt stehen in [features/more-features.md](features/more-
 - [ ] Raster aller Gesten als Standardansicht; Schalter für die Liste unter Einstellungen → Design
 - [ ] Drücker-Profile: von Hand wechseln
 - [ ] Drücker-Profile: automatisch nach Wochentag/Uhrzeit und Ort
-- [ ] Presets je Knopf (12 pro Knopf): per Aktion wechseln, Zeiger bestätigen (Stunde 2/3/4 = Knopf, Minute = Preset), Wechsel auf der Profil-Seite
-- [ ] Drücker-Profile als Auswahl von drei Preset-Nummern (keine eigene Belegung mehr), einmalige Umrechnung alter Profile
-- [ ] Drücker-Profile: per Aktion „Knopf-Profil wechseln“ (festes oder nächstes Profil, Pulse = Position, Geste bleibt erhalten)
+- [ ] Drücker-Profile für einen einzelnen Knopf: ersetzen nur diesen Knopf, ein Profil für alle Knöpfe ersetzt alles
+- [ ] Profil-Auswahl oben auf der Drücker-Seite (alle Knöpfe und je Knopf mit eigenen Profilen)
+- [ ] Drücker-Profile: per Aktion „Knopf-Profil wechseln“ (festes oder nächstes Profil, für alle Knöpfe oder einen Knopf; Pulse bzw. Zeiger: Stunde 2/3/4 = Knopf, Minute = Position; Geste bleibt erhalten)
+- [ ] Einmalige Umrechnung der Presets aus 0.7.29 in Profile
 - [ ] Spickzettel-Widget auf dem Startbildschirm
 
 ## Zifferblatt

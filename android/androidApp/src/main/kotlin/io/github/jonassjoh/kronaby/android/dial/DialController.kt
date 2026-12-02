@@ -484,7 +484,6 @@ class DialController(
             try {
                 val count = configuration.access.writableFaces(state.value.capabilities.faceCount)
                 val selected = configuration.dials.take(count)
-                val usesWeather = selected.any { dialFeature(it.content).usesWeather }
                 if (!eligible(target, owner, cleanup)) return@withLock false
                 val now = Instant.now()
                 val baseZone = if (configuration.followPhone) {

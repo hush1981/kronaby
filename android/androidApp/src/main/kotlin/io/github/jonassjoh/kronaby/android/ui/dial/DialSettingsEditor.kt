@@ -165,6 +165,7 @@ internal fun DialSettingsEditor(
                 onChange = { onChange(settings.copy(twentyFourHour = it)) },
             )
         }
+
         DialContent.TEMPERATURE -> {
             CompanionSwitchRow(
                 stringResource(R.string.dial_feels_like),
@@ -214,6 +215,7 @@ internal fun DialSettingsEditor(
                 style = MaterialTheme.typography.bodySmall,
             )
         }
+
         DialContent.RAIN -> {
             DialChoice(
                 stringResource(R.string.dial_rain_period),
@@ -235,6 +237,7 @@ internal fun DialSettingsEditor(
             )
             Text(stringResource(R.string.dial_rain_scale_description), style = MaterialTheme.typography.bodySmall)
         }
+
         DialContent.UV_INDEX -> {
             DialChoice(
                 stringResource(R.string.dial_rain_period),
@@ -250,18 +253,22 @@ internal fun DialSettingsEditor(
             )
             Text(stringResource(R.string.dial_uv_description), style = MaterialTheme.typography.bodySmall)
         }
+
         DialContent.SUN -> Text(
             stringResource(R.string.dial_sun_description),
             style = MaterialTheme.typography.bodySmall,
         )
+
         DialContent.DATE -> Text(
             stringResource(R.string.dial_date_description),
             style = MaterialTheme.typography.bodySmall,
         )
+
         DialContent.STEPS -> Text(
             stringResource(R.string.dial_steps_description),
             style = MaterialTheme.typography.bodySmall,
         )
+
         DialContent.HOME_ASSISTANT -> {
             androidx.compose.material3.OutlinedTextField(
                 value = settings.haEntity,
@@ -286,18 +293,22 @@ internal fun DialSettingsEditor(
             ) { onChange(settings.copy(haMax = it)) }
             Text(stringResource(R.string.dial_ha_description), style = MaterialTheme.typography.bodySmall)
         }
+
         DialContent.PHONE_BATTERY -> Text(
             stringResource(R.string.dial_phone_battery_description),
             style = MaterialTheme.typography.bodySmall,
         )
+
         DialContent.DAY_PROGRESS, DialContent.YEAR_PROGRESS -> Text(
             stringResource(R.string.dial_progress_description),
             style = MaterialTheme.typography.bodySmall,
         )
+
         DialContent.MOON_PHASE -> Text(
             stringResource(R.string.dial_moon_description),
             style = MaterialTheme.typography.bodySmall,
         )
+
         DialContent.DAY_OF_WEEK, DialContent.TIME -> Unit
     }
 }

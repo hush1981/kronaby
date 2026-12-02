@@ -111,11 +111,16 @@ class NotificationRelay(
 
     private fun describe(skip: NotificationSkip, target: WatchCommandClient?): String = when (skip) {
         NotificationSkip.PHONE_DND -> "phone is in Do Not Disturb"
+
         NotificationSkip.QUIET_HOURS -> "quiet hours"
+
         NotificationSkip.SILENT -> "silent notification"
+
         NotificationSkip.TEXT_FILTER -> "text filter"
+
         NotificationSkip.TOO_SOON ->
             "less than ${NotificationPolicy.MIN_INTERVAL_MILLIS / MILLIS_PER_SECOND} s after the last one"
+
         NotificationSkip.NOT_READY -> when {
             target == null -> "watch not connected"
             !target.hasCommand(WatchCommand.VIBRATOR_START) -> "watch has no vibration command"

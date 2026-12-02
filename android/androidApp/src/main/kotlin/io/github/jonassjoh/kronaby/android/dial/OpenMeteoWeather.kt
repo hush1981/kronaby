@@ -48,6 +48,7 @@ class OpenMeteoWeather {
         val response = get(
             "https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}" +
                 "&hourly=temperature_2m,apparent_temperature,precipitation_probability,uv_index" +
+                ",relative_humidity_2m,wind_speed_10m&wind_speed_unit=kmh" +
                 "&daily=sunrise,sunset,uv_index_max&forecast_days=3&timeformat=unixtime&timezone=$zone&temperature_unit=celsius",
         )
         val hourly = response.getJSONObject("hourly")
@@ -64,6 +65,11 @@ class OpenMeteoWeather {
             numbers(apparent, -150.0..150.0),
             numbers(rain, 0.0..100.0),
             hourly.optJSONArray("uv_index")?.takeIf { it.length() == times.length() }
+                ?.let { numbers(it, 0.0..Double.MAX_VALUE) } ?: List(times.length()) { null },
+            // Optional like UV: a missing array must not disable the other weather content.
+            hourly.optJSONArray("relative_humidity_2m")?.takeIf { it.length() == times.length() }
+                ?.let { numbers(it, 0.0..100.0) } ?: List(times.length()) { null },
+            hourly.optJSONArray("wind_speed_10m")?.takeIf { it.length() == times.length() }
                 ?.let { numbers(it, 0.0..Double.MAX_VALUE) } ?: List(times.length()) { null },
         )
         val daily = response.getJSONObject("daily")
@@ -84,7 +90,23 @@ class OpenMeteoWeather {
                 }?.let { SunEvent(it, rise) }
             }
         }
-        WeatherSnapshot(Instant.now().epochSecond, hours, events, days)
+        // A separate service; without it the air quality content shows no data and the rest still works.
+        val air = runCatching { airQuality(location) }.getOrDefault(emptyMap())
+        WeatherSnapshot(Instant.now().epochSecond, hours, events, days, air)
+    }
+
+    private fun airQuality(location: WeatherLocation): Map<Long, Double> {
+        val zone = URLEncoder.encode(location.zone, "UTF-8")
+        val hourly = get(
+            "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${location.latitude}" +
+                "&longitude=${location.longitude}&hourly=european_aqi&forecast_days=2&timeformat=unixtime&timezone=$zone",
+        ).getJSONObject("hourly")
+        val times = hourly.getJSONArray("time")
+        val values = hourly.getJSONArray("european_aqi")
+        require(times.length() in 1..100 && values.length() == times.length())
+        return (0 until times.length()).mapNotNull { index ->
+            values.optDouble(index).takeIf { it.isFinite() && it >= 0 }?.let { times.getLong(index) to it }
+        }.toMap()
     }
 
     private fun get(url: String): JSONObject {

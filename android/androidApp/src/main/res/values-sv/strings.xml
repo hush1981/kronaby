@@ -19,6 +19,7 @@
     <string name="module_invalid_settings">Kontrollera åtgärdens inställningar innan du sparar.</string>
     <string name="module_remove">Ta bort åtgärd</string>
     <string name="module_change_failed">Kunde inte uppdatera åtgärderna. Försök igen.</string>
+    <string name="module_kept_for_profiles">Används fortfarande av en annan profil: bara borttagen från knapparna.</string>
     <string name="number_decrease">Minska %1$s</string>
     <string name="number_increase">Öka %1$s</string>
     <string name="webhook_headers_placeholder">ExampleHeader: example-value</string>

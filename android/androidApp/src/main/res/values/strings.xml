@@ -19,6 +19,7 @@
     <string name="module_invalid_settings">Check the action settings before saving.</string>
     <string name="module_remove">Remove action</string>
     <string name="module_change_failed">Could not update actions. Please try again.</string>
+    <string name="module_kept_for_profiles">Still used by another profile: only taken off the buttons.</string>
     <string name="number_decrease">Decrease %1$s</string>
     <string name="number_increase">Increase %1$s</string>
     <string name="webhook_headers_placeholder">ExampleHeader: example-value</string>

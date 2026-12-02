@@ -29,8 +29,8 @@ android {
         applicationId = "de.paul42.kronaby"
         minSdk = 26
         targetSdk = 36
-        versionCode = 60
-        versionName = "0.7.31"
+        versionCode = 61
+        versionName = "0.7.32"
     }
 
     signingConfigs {

@@ -33,10 +33,13 @@ import io.github.jonassjoh.kronaby.android.modules.ModuleEditor
 import io.github.jonassjoh.kronaby.android.modules.ModuleEnvironment
 import io.github.jonassjoh.kronaby.android.modules.WatchModule
 import io.github.jonassjoh.kronaby.android.notifications.IncomingCall
+import io.github.jonassjoh.kronaby.android.notifications.phoneIsRinging
 import io.github.jonassjoh.kronaby.android.persistence.ModuleConfiguration
 import io.github.jonassjoh.kronaby.android.persistence.WatchActionStore
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
 import io.github.jonassjoh.kronaby.core.actions.ButtonActionFeature
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
@@ -74,8 +77,14 @@ class DeclineCallModule(
 
     override fun onEvent(event: WatchButtonEvent, assignment: ActionAssignment?) {
         if (environment.disconnecting() || trigger?.requested(event, assignment) != true) return
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || !granted(Manifest.permission.ANSWER_PHONE_CALLS)) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+        if (!granted(Manifest.permission.ANSWER_PHONE_CALLS) || !granted(Manifest.permission.READ_PHONE_STATE)) {
             environment.report(context.getString(R.string.decline_call_permission))
+            return
+        }
+        // endCall also hangs up a call in progress; only a ringing one is declined.
+        if (!phoneIsRinging(context)) {
+            environment.report(context.getString(R.string.decline_call_none))
             return
         }
         environment.execute(action) {
@@ -115,13 +124,20 @@ class DeclineCallModule(
         val activity = LocalActivity.current
         // Bumped to re-read the permissions after the request and when returning from Android settings.
         var checks by remember { mutableIntStateOf(0) }
-        var blocked by rememberSaveable { mutableStateOf(false) }
+        var asked by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        var blocked by rememberSaveable { mutableStateOf(emptyList<String>()) }
         val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             checks++
-            // Without a rationale after a refusal, Android no longer shows its dialog: open app settings instead.
+            // Refused again without a rationale: Android no longer shows its dialog for it. A dismissed first
+            // dialog also has no rationale, so only a repeated request counts.
             val refused = it.filterValues { granted -> !granted }.keys
-            blocked = activity != null && refused.isNotEmpty() &&
-                refused.none { permission -> ActivityCompat.shouldShowRequestPermissionRationale(activity, permission) }
+            blocked = (
+                blocked + refused.filter { permission ->
+                    permission in asked && activity != null &&
+                        !ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
+                }
+                ).distinct()
+            asked = (asked + it.keys).distinct()
         }
         LifecycleResumeEffect(Unit) {
             checks++
@@ -169,17 +185,20 @@ class DeclineCallModule(
                         Manifest.permission.SEND_SMS,
                     )
                 } else {
-                    listOf(Manifest.permission.ANSWER_PHONE_CALLS)
+                    listOf(Manifest.permission.ANSWER_PHONE_CALLS, Manifest.permission.READ_PHONE_STATE)
                 }
                 val missing = remember(checks, replyDraft) { needed.filterNot(::granted) }
-                if (missing.isNotEmpty()) {
+                val askable = missing.filterNot { it in blocked }
+                if (askable.isNotEmpty()) {
                     CompanionRow(stringResource(R.string.decline_call_allow), onClick = {
-                        if (blocked) {
-                            openAppSettings(context)
-                        } else {
-                            permissions.launch(missing.toTypedArray())
-                        }
+                        permissions.launch(askable.toTypedArray())
                     })
+                } else if (missing.isNotEmpty()) {
+                    CompanionRow(
+                        stringResource(R.string.decline_call_app_settings),
+                        onClick = { openAppSettings(context) },
+                        trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
+                    )
                 }
             }
         }

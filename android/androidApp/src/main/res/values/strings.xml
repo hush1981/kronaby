@@ -652,6 +652,7 @@
     <string name="decline_call_message">Message (optional)</string>
     <string name="decline_call_default_message">I can’t talk right now. I’ll call you back.</string>
     <string name="decline_call_allow">Allow ending calls (and SMS)</string>
+    <string name="decline_call_app_settings">Allow phone access in Android settings</string>
     <string name="decline_call_guide">Needs Android 9 or newer.</string>
     <string name="decline_call_permission">Allow this app to end calls in the Decline call settings.</string>
     <string name="decline_call_none">No call was ringing.</string>

@@ -730,6 +730,7 @@
     <string name="decline_call_message">Meddelande (valfritt)</string>
     <string name="decline_call_default_message">Jag kan inte prata just nu. Jag ringer tillbaka.</string>
     <string name="decline_call_allow">Tillåt att avsluta samtal (och sms)</string>
+    <string name="decline_call_app_settings">Tillåt telefonåtkomst i Androids inställningar</string>
     <string name="decline_call_guide">Kräver Android 9 eller senare.</string>
     <string name="decline_call_permission">Tillåt appen att avsluta samtal i inställningarna för Avvisa samtal.</string>
     <string name="decline_call_none">Inget samtal ringde.</string>

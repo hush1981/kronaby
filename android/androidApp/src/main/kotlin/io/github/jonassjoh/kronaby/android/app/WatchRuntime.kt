@@ -1104,8 +1104,13 @@ class WatchRuntime(
             if (session === newSession && findJob?.isActive == true) {
                 // Found: this press only ends the search and runs no action.
                 moved()
+                findHeldButton = event.buttonId.takeIf { event.gesture in HOLD_GESTURES }
                 stopFindWatch()
+            } else if (session === newSession && findHeldButton == event.buttonId && event.gesture in HOLD_ENDINGS) {
+                // The rest of the hold that ended the search: ultra long and release.
+                if (event.gesture == WatchGesture.LONG_PRESS_RELEASE) findHeldButton = null
             } else if (session === newSession) {
+                findHeldButton = null
                 moved()
                 val timestamp = Instant.now().toEpochMilli()
                 mutableState.update { it.copy(buttonExploration = it.buttonExploration.record(event, timestamp)) }
@@ -1314,6 +1319,9 @@ class WatchRuntime(
     fun vibrate() = perform { checkNotNull(session).vibrate() }
 
     private var findJob: Job? = null
+
+    // A pusher held to end Find watch goes on to send ultra long and release; those run no action either.
+    private var findHeldButton: Int? = null
     private val mutableFindingWatch = MutableStateFlow(false)
 
     /** Find watch is running: the watch vibrates until a pusher is pressed, it is stopped here or time is up. */
@@ -1328,7 +1336,15 @@ class WatchRuntime(
             try {
                 withTimeoutOrNull(FIND_WATCH_MILLIS) {
                     while (session === target && connected) {
-                        sendWatchPattern(target, FIND_WATCH_PATTERN, eligible = { session === target }, failed = {})
+                        val sent = sendWatchPattern(target, FIND_WATCH_PATTERN, { session === target }, failed = {})
+                        if (!sent) {
+                            log("Find watch: the watch did not accept the vibration")
+                            if (session === target) {
+                                session?.disconnect()
+                                modulesDisconnected()
+                            }
+                            break
+                        }
                         delay(FIND_WATCH_PAUSE_MILLIS)
                     }
                 }
@@ -1916,6 +1932,14 @@ class WatchRuntime(
         const val FIND_WATCH_MILLIS = 120_000L
         const val FIND_WATCH_PAUSE_MILLIS = 600L
         val FIND_WATCH_PATTERN = listOf(500, 200, 500, 200, 500)
+        val HOLD_GESTURES = setOf(
+            WatchGesture.LONG_PRESS,
+            WatchGesture.DOUBLE_LONG_PRESS,
+            WatchGesture.TRIPLE_LONG_PRESS,
+            WatchGesture.QUADRUPLE_LONG_PRESS,
+            WatchGesture.ULTRA_LONG_PRESS,
+        )
+        val HOLD_ENDINGS = setOf(WatchGesture.ULTRA_LONG_PRESS, WatchGesture.LONG_PRESS_RELEASE)
         const val WATCH_ALARM_RINGING = 0
         const val WATCH_ALARM_FINISHED = 5
         const val WATCH_ALARM_SNOOZED = 3

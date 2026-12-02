@@ -4,7 +4,7 @@ Offline information screens; no watch or permission needed.
 
 ## Privacy and data
 
-Settings → Privacy and data must describe the build: private storage, backup disabled, unencrypted webhook and MQTT credentials; each permission's use; network (Open-Meteo, SL, user webhooks/IFTTT, MQTT broker); map hand-off only on tap; diagnostics in memory, shared on request; forgetting a watch ≠ clearing storage, and neither resets the watch or deletes external data. No account or analytics.
+Settings → Privacy and data must describe the build: private storage, backup disabled, unencrypted webhook and MQTT credentials; each permission's use; network (Open-Meteo, SL, user webhooks/IFTTT, MQTT broker, Home Assistant, emergency SMS/call); map hand-off only on tap; diagnostics in memory, shared on request; forgetting a watch ≠ clearing storage, and neither resets the watch or deletes external data. No account or analytics.
 
 Text: `android/androidApp/src/main/res/values/information.xml`. **Update it when permissions, stored data, exports or network use change**; keep [privacy.md](../privacy.md) consistent.
 
@@ -12,7 +12,7 @@ Text: `android/androidApp/src/main/res/values/information.xml`. **Update it when
 
 - Nine notice documents cover all debug/release runtime components (75 at time of writing), OkHttp's Public Suffix List and two OFL-1.1 fonts (Hanken Grotesk, Newsreader).
 - `android/androidApp/src/main/assets/notices/inventory.json`: coordinate → document, plus SHA-256 of every document and font.
-- `:androidApp:verifyThirdPartyNotices` checks runtime configurations, fonts and hashes; runs in `preBuild` and `check`. Proves completeness, not legal correctness.
+- `:androidApp:verifyThirdPartyNotices` checks runtime configurations, fonts and hashes in `preBuild` and `check`. Proves completeness, not legal correctness.
 
 ### Updating notices
 

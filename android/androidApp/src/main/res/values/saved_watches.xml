@@ -7,9 +7,9 @@
     <string name="saved_watches_invalid_name">Use up to 60 characters without control characters.</string>
     <string name="saved_watches_save">Save</string>
     <string name="saved_watches_cancel">Cancel</string>
-    <string name="saved_watches_forget_body">Remove this watch from the saved list? Its settings and history stay on this phone. Android pairing, companion association and watch settings are kept. No other watch is selected automatically.</string>
+    <string name="saved_watches_forget_body">Remove this watch from the list? Its settings stay on this phone.</string>
     <string name="saved_watches_save_failed">Could not save the watch list. Try again.</string>
-    <string name="saved_watches_load_failed">Watch selected, but its settings could not be opened. Select it again to retry.</string>
+    <string name="saved_watches_load_failed">Couldn’t open this watch’s settings. Select it again.</string>
     <string name="saved_watches_manage">Manage</string>
     <string name="add_watch">Add watch</string>
     <string name="connect_watch">Connect</string>

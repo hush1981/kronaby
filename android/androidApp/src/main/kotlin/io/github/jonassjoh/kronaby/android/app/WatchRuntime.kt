@@ -133,6 +133,8 @@ data class LabState(
     val commandCount: Int = 0,
     val compatibility: CompatibilityReport? = null,
     val usedCachedCommands: Boolean = false,
+    /** Whether the ready watch can vibrate by itself on connection loss; null while not ready. */
+    val phoneOutOfRangeSupported: Boolean? = null,
     val exporting: Boolean = false,
     val exportMessage: String? = null,
     val message: String? = null,
@@ -1191,6 +1193,11 @@ class WatchRuntime(
                             DiagnosticFeature.STOP_VIBRATION in newSession.compatibility?.availableCommands.orEmpty(),
                         compatibility = newSession.compatibility,
                         usedCachedCommands = newSession.usedCachedCommands,
+                        phoneOutOfRangeSupported = if (connection == SessionState.READY) {
+                            newSession.hasCommand(WatchCommand.ALERT_ASSIGN) && newSession.disconnectAlertSupported
+                        } else {
+                            null
+                        },
                     )
                 }
                 backgroundRecovery.refresh()
@@ -1289,6 +1296,7 @@ class WatchRuntime(
             it.copy(
                 battery = WatchBattery(), reportsBatteryPercent = false, commandCount = 0,
                 compatibility = null, canVibrate = false, canStop = false, usedCachedCommands = false,
+                phoneOutOfRangeSupported = null,
                 buttonExploration = ButtonExploration(), message = null,
             )
         }
@@ -1358,6 +1366,7 @@ class WatchRuntime(
                 selectedWatchAddress = null,
                 battery = WatchBattery(), reportsBatteryPercent = false, commandCount = 0,
                 compatibility = null, canVibrate = false, canStop = false, usedCachedCommands = false,
+                phoneOutOfRangeSupported = null,
                 buttonExploration = ButtonExploration(),
                 assignments = emptyList(),
                 moduleEnablement = ModuleEnablement(),

@@ -56,7 +56,6 @@ class MediaPlayPauseModule(
     feature.onEvent(event, assignment, player)
 }) {
     override val title = R.string.action_media
-    override val description = R.string.action_media_description
 }
 
 class MediaNextTrackModule(
@@ -72,7 +71,6 @@ class MediaNextTrackModule(
     feature.onEvent(event, assignment, player)
 }) {
     override val title = R.string.action_next_track
-    override val description = R.string.action_next_track_description
 }
 
 class MediaPlayModule(

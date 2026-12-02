@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="health_title">Steg till Health Connect</string>
+    <string name="health_description">Skicka dagens antal steg från klockan till Health Connect.</string>
+    <string name="health_unavailable">Kräver Android 14 eller senare med Health Connect.</string>
+    <string name="health_allow">Tillåt att steg skrivs</string>
+    <string name="health_manage">Hantera åtkomst och data i Health Connect</string>
+    <string name="health_export">Skicka senaste värdet från i dag</string>
+    <string name="health_sending">Skickar till Health Connect…</string>
+    <string name="health_reading">%1$s · %2$d steg</string>
+    <string name="health_fresh_reading">Läs in dagens steg igen under Aktivitet innan du skickar.</string>
+    <string name="health_permission_needed">Tillåt först att steg skrivs till Health Connect.</string>
+    <string name="health_failed">Det gick inte att skicka till Health Connect. Kontrollera åtkomsten och försök igen.</string>
+    <string name="health_sent">Skickat till Health Connect.</string>
+    <string name="health_grant_manually">Tillåt att den här appen skriver ”Steg” på Health Connect-sidan.</string>
+</resources>

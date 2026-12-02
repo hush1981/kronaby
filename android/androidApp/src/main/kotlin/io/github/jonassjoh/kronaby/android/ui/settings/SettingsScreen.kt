@@ -1,11 +1,13 @@
 package io.github.jonassjoh.kronaby.android.ui.settings
 
+import android.app.LocaleManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.LocaleList
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -150,6 +152,7 @@ internal fun SettingsScreen(
         if (explanation == R.string.background_starts_on_reconnect) BluetoothSettingsRow()
     }
     DesignSection()
+    LanguageSection()
     VibrationSection(model)
     PhoneAlertsSection(model)
     RemindersSection(model)
@@ -360,6 +363,7 @@ private fun PresentationSection() {
 @Composable
 private fun PhoneAlertsSection(model: WatchRuntime) {
     val alerts by model.phoneAlerts.settings.collectAsStateWithLifecycle()
+    val state by model.state.collectAsStateWithLifecycle()
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     CompanionSection(stringResource(R.string.alerts_heading)) {
         CompanionSwitchRow(
@@ -372,10 +376,19 @@ private fun PhoneAlertsSection(model: WatchRuntime) {
             }
             model.phoneAlerts.configure(alerts.copy(leftBehind = it))
         }
+        // Known only while a watch is ready; a switch left on stays editable so it can be turned off.
+        val outOfRangeUnsupported = state.phoneOutOfRangeSupported == false
         CompanionSwitchRow(
             stringResource(R.string.alerts_phone_out_of_range),
-            stringResource(R.string.alerts_phone_out_of_range_description),
+            stringResource(
+                if (outOfRangeUnsupported) {
+                    R.string.alerts_phone_out_of_range_unsupported
+                } else {
+                    R.string.alerts_phone_out_of_range_description
+                },
+            ),
             alerts.phoneOutOfRange,
+            enabled = !outOfRangeUnsupported || alerts.phoneOutOfRange,
         ) { model.phoneAlerts.configure(alerts.copy(phoneOutOfRange = it)) }
         CompanionSwitchRow(
             stringResource(R.string.alerts_chime),
@@ -385,7 +398,7 @@ private fun PhoneAlertsSection(model: WatchRuntime) {
         ChimeConsentRow(model, alerts.hourlyChime)
         CompanionSwitchRow(
             stringResource(R.string.alerts_low_battery),
-            stringResource(R.string.alerts_low_battery_description),
+            "",
             alerts.lowBattery,
         ) { model.phoneAlerts.configure(alerts.copy(lowBattery = it)) }
         if (alerts.lowBattery) {
@@ -590,12 +603,33 @@ private fun DesignSection() {
     }
 }
 
+/** Endonyms, so each language is recognisable whatever the current one is. Empty tag = follow the phone. */
+private val APP_LANGUAGES = listOf("" to null, "en" to "English", "de" to "Deutsch", "sv" to "Svenska")
+
+/** Per-app language through Android 13+'s LocaleManager; older Android versions follow the phone's language. */
+@Composable
+private fun LanguageSection() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val context = LocalContext.current
+    val manager = context.getSystemService(LocaleManager::class.java) ?: return
+    val current = manager.applicationLocales.get(0)?.language.orEmpty()
+    CompanionSection(stringResource(R.string.language_heading)) {
+        APP_LANGUAGES.forEach { (tag, name) ->
+            CompanionRow(
+                name ?: stringResource(R.string.language_phone),
+                modifier = Modifier.semantics { selected = tag == current },
+                onClick = { manager.applicationLocales = LocaleList.forLanguageTags(tag) },
+                trailing = { if (tag == current) CompanionIcon(CompanionSymbol.CHECK) },
+            )
+        }
+    }
+}
+
 @Composable
 private fun SourceCodeRow() {
     val context = LocalContext.current
     CompanionRow(
         stringResource(R.string.source_code_title),
-        subtitle = stringResource(R.string.source_code_description),
         onClick = {
             try {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE_CODE_URL)))

@@ -1,6 +1,6 @@
 # Media control
 
-Button modules sending media keys or volume steps on the phone. Need only the `button` command; nothing sent to the watch.
+Button modules for phone media keys and volume steps. Need only the `button` command; nothing sent to the watch.
 
 | Module | Effect |
 |---|---|

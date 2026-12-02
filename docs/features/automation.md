@@ -10,9 +10,9 @@ Tasker: Event → System → Intent Received, action `de.paul42.kronaby.BUTTON`.
 
 ## Other apps → watch
 
-Send a broadcast with **Package `de.paul42.kronaby`** (needed: Android only delivers manifest broadcasts to a named package)
-and the extra `token` from the settings page. Extras may be text. Wrong token, Automation off or invalid extras: nothing
-happens and Diagnostics logs why. The watch must be connected.
+Broadcast with **Package `de.paul42.kronaby`** (Android only delivers manifest broadcasts to a named package)
+and the extra `token` from the settings page. Extras may be text. Watch must be connected. Wrong token, Automation off or
+invalid extras: nothing happens; Diagnostics logs why.
 
 | Action | Extras |
 |---|---|

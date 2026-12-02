@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="schedule_send">Skicka till klockan</string>
+    <string name="saved">Sparat</string>
+    <string name="dial_dials">Urtavlor</string>
+    <string name="weekday_mon">Mån</string>
+    <string name="weekday_tue">Tis</string>
+    <string name="weekday_wed">Ons</string>
+    <string name="weekday_thu">Tors</string>
+    <string name="weekday_fri">Fre</string>
+    <string name="weekday_sat">Lör</string>
+    <string name="weekday_sun">Sön</string>
+    <string name="weekday_monday">Måndag</string>
+    <string name="weekday_tuesday">Tisdag</string>
+    <string name="weekday_wednesday">Onsdag</string>
+    <string name="weekday_thursday">Torsdag</string>
+    <string name="weekday_friday">Fredag</string>
+    <string name="weekday_saturday">Lördag</string>
+    <string name="weekday_sunday">Söndag</string>
+    <string name="activity_manual">Manuellt</string>
+    <string name="managed_description">Låt vara av om den officiella Kronaby-appen sköter detta.</string>
+    <string name="alarm_managed">Hantera larm i den här appen</string>
+    <string name="moving_managed">Hantera ”Rör på dig” i den här appen</string>
+    <string name="watch_quiet_managed">Hantera tysta timmar i den här appen</string>
+    <string name="activity_managed">Hantera stegmål och aktivitet</string>
+    <string name="schedule_release_failed">Det gick inte att spara inställningen på telefonen.</string>
+    <string name="unsaved_back">Osparade ändringar. Tryck bakåt igen för att slänga dem.</string>
+    <string name="official_app_conflict_title">Använda den här appen för detta?</string>
+    <string name="official_app_conflict_body">Om den officiella Kronaby-appen också hanterar detta skriver apparna över varandra.</string>
+    <string name="official_app_conflict_confirm">Slå på</string>
+</resources>

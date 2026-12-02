@@ -4,10 +4,10 @@ Button module publishing one MQTT message per gesture (duplicate for more). Conn
 
 ## Settings
 
-- Host and port (1–65535; 1883 by default, 8883 when TLS is switched on). Port is a text field validated on Save.
+- Host and port (1–65535; default 1883, 8883 with TLS). Port validated on Save.
 - TLS: system trust store, host name checked like HTTPS. No self-signed certificates, no client certificates.
 - Username and password: optional; a password needs a username (MQTT 3.1.1).
-- Client ID: random `kronaby-` plus 12 hex digits, kept once saved. Empty asks the broker to assign one.
+- Client ID: random `kronaby-` plus 12 hex digits, kept once saved; empty asks the broker to assign one.
 - Topic: required, no `+` or `#`, ≤ 65,535 bytes UTF-8. Payload: UTF-8 text, may be empty, ≤ 65,536 chars.
 - QoS 0 or 1, Retain.
 - Feedback: 0–5 pulses each for start, success, error (shared with webhooks).
@@ -26,7 +26,7 @@ Mosquitto broker add-on, port 1883 (or 8883 with TLS set up), a Home Assistant u
 
 ## Why no library
 
-Evaluated: HiveMQ MQTT Client (maintained, but pulls in Netty and RxJava), Eclipse Paho Java (no meaningful maintenance in years). Publishing one message needs five packet types, so the codec is hand-written: `core/mqtt/MqttPackets.kt`, pure Kotlin, tested byte for byte. Revisit if subscribe, persistent sessions or MQTT 5 are needed.
+Evaluated: HiveMQ MQTT Client (maintained, but pulls in Netty and RxJava), Eclipse Paho Java (no meaningful maintenance in years). One publish needs five packet types, so the codec is hand-written: `core/mqtt/MqttPackets.kt`, pure Kotlin, tested byte for byte. Revisit if subscribe, persistent sessions or MQTT 5 are needed.
 
 ## Data
 

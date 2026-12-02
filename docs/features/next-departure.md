@@ -14,7 +14,7 @@ Origin and destination stops; allowed modes (commuter train, metro, tram/local t
 4. First → main dial (12-hour, Stockholm time); 2nd/3rd → subdials if enabled. Other dials keep saved content.
 5. Countdown starts after the write, then the saved face (Managed) or the Return-to face (Only after temporary displays) is restored.
 
-- Cancelled excluded (`isCancelled`, or `CANCELLED`/`DELETED` on journey, leg or stop); may be incomplete since SL's schema doesn't list all realtime fields.
+- Cancelled excluded (`isCancelled`, or `CANCELLED`/`DELETED` on journey, leg or stop); may miss some, as SL's schema doesn't list all realtime fields.
 - Delay ≥ 60 s on any shown departure: one 150 ms pulse.
 - No result / network error: configured pulses (150 ms on, 100 ms off, one `vibrator_start` pattern), face restored. Cancel never pulses. No retry.
 
@@ -33,7 +33,7 @@ Origin and destination stops; allowed modes (commuter train, metro, tram/local t
 
 ## Limits
 
-- Results are what SL returns; not guaranteed complete.
+- Only as complete as SL's data.
 - Seen on the Sekel: display, loading, restore. Unconfirmed: loading/result and screen-off fixes, pulses, mode filter, cancellations, subdials.
 
 ## Code

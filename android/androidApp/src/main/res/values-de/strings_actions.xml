@@ -4,5 +4,5 @@
     <string name="transit_modes_all">Alle</string>
     <string name="transit_modes_none">Keine</string>
     <string name="webhook_vibrate">Vibrieren</string>
-    <string name="find_phone_max_volume_description">Die Weckerlautstärke voll aufdrehen, solange der Ton läuft, danach zurückstellen.</string>
+    <string name="find_phone_max_volume_description">Die Lautstärke wird danach zurückgesetzt.</string>
 </resources>

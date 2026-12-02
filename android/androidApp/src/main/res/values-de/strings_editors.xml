@@ -26,6 +26,6 @@
     <string name="schedule_release_failed">Einstellung konnte auf dem Handy nicht gespeichert werden.</string>
     <string name="unsaved_back">Ungespeicherte Änderungen. Zum Verwerfen noch einmal zurück drücken.</string>
     <string name="official_app_conflict_title">Diese App dafür verwenden?</string>
-    <string name="official_app_conflict_body">Die offizielle Kronaby-App kann das auch ändern. Wenn beide Apps es verwalten, überschreiben sie sich gegenseitig.</string>
+    <string name="official_app_conflict_body">Wenn die offizielle Kronaby-App das auch verwaltet, überschreiben sie sich gegenseitig.</string>
     <string name="official_app_conflict_confirm">Einschalten</string>
 </resources>

@@ -28,7 +28,6 @@ Build info can contain serials: decoded in memory only; diagnostics log sizes, f
 
 - Model/firmware comparisons only via a known mapping table (legacy types above); model string is display-only.
 - "Available" = commands exist, not verified.
-- Identity cleared on disconnect.
 
 ## Metadata cache
 

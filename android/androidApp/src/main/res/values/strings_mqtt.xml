@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="action_mqtt">MQTT</string>
-    <string name="mqtt_description">Publish an MQTT message using a watch button or gesture.</string>
+    <string name="mqtt_description">Publishes an MQTT message.</string>
     <string name="mqtt_host">Broker host</string>
     <string name="mqtt_port">Port</string>
     <string name="mqtt_tls">TLS</string>
-    <string name="mqtt_tls_description">Encrypt the connection and check the broker’s certificate.</string>
     <string name="mqtt_username">Username (optional)</string>
     <string name="mqtt_password">Password (optional)</string>
     <string name="mqtt_client_id">Client ID</string>
@@ -18,7 +17,7 @@
     <string name="mqtt_retain_description">The broker keeps the message for new subscribers.</string>
     <string name="mqtt_test">Send saved message now</string>
     <string name="mqtt_cancel">Cancel MQTT message</string>
-    <string name="mqtt_guide">Home Assistant: use the Mosquitto broker’s address and a Home Assistant user, then start an automation with an MQTT trigger on the same topic.</string>
+    <string name="mqtt_guide">Home Assistant: use the Mosquitto broker and an MQTT trigger on the same topic.</string>
     <string name="mqtt_not_configured">Save a valid MQTT message first.</string>
     <string name="mqtt_invalid_host">Enter the broker’s host name or IP address.</string>
     <string name="mqtt_invalid_port">Enter a port from 1 to 65535.</string>

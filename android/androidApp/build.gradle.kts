@@ -29,8 +29,8 @@ android {
         applicationId = "de.paul42.kronaby"
         minSdk = 26
         targetSdk = 36
-        versionCode = 55
-        versionName = "0.7.26"
+        versionCode = 56
+        versionName = "0.7.27"
     }
 
     signingConfigs {
@@ -60,6 +60,11 @@ android {
     buildFeatures {
         buildConfig = true
         compose = true
+    }
+
+    // Lists the app's languages in Android 13+ "App languages"; the default locale is in res/resources.properties.
+    androidResources {
+        generateLocaleConfig = true
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21

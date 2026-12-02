@@ -22,7 +22,6 @@ class FlashlightModule(
     override val action: WatchAction = WatchAction.FLASHLIGHT,
 ) : WatchModule {
     override val title = R.string.action_flashlight
-    override val description = R.string.action_flashlight_description
     private var trigger: ButtonActionFeature? = null
     override val feature: WatchFeature? get() = trigger
     private val cameras = context.getSystemService(CameraManager::class.java)

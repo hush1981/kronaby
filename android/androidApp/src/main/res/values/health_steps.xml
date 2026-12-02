@@ -2,7 +2,7 @@
 <resources>
     <string name="health_title">Health Connect steps</string>
     <string name="health_description">Send today’s step count from the watch to Health Connect.</string>
-    <string name="health_unavailable">This feature requires Android 14 or later with Health Connect available.</string>
+    <string name="health_unavailable">Needs Android 14 or later with Health Connect.</string>
     <string name="health_allow">Allow writing steps</string>
     <string name="health_manage">Manage Health Connect access and data</string>
     <string name="health_export">Send latest reading from today</string>
@@ -12,5 +12,5 @@
     <string name="health_permission_needed">Allow Health Connect step writing first.</string>
     <string name="health_failed">Couldn’t send to Health Connect. Check access and try again.</string>
     <string name="health_sent">Sent to Health Connect.</string>
-    <string name="health_grant_manually">Grant “Write steps” for this app on the Health Connect page that opens.</string>
+    <string name="health_grant_manually">Allow “Write steps” for this app on the Health Connect page.</string>
 </resources>

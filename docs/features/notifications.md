@@ -35,7 +35,7 @@ Start days + start/end time. A period belongs to its start day and crosses midni
 | App notifications | `BIND_NOTIFICATION_LISTENER_SERVICE` |
 | Incoming calls | `READ_PHONE_STATE` |
 
-Listener reads only package, key, post time, flags, ranking; never content or contacts. No numbers or call logs read. Keys in memory only, not logged.
+Listener reads only package, key, post time, flags, ranking; never content or contacts. No call logs read; numbers only for the Decline call SMS reply (see more-features). Keys in memory only, not logged.
 
 ## Limits
 

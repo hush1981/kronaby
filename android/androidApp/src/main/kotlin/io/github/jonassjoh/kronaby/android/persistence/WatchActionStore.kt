@@ -231,8 +231,8 @@ class WatchActionStore internal constructor(
         private const val ACTIVE_PRESETS = "presets.active"
 
         /**
-         * Replaces one watch's settings with another's: buttons, profiles, modules, dials, schedules. What only
-         * describes the target watch itself stays as it is ([KEPT]).
+         * Replaces one watch's settings with another's: buttons, profiles, modules, dials. What describes the
+         * target watch itself stays as it is ([KEPT]).
          */
         fun copy(context: Context, fromKey: String, toKey: String): Boolean {
             val source = context.getSharedPreferences("actions-${digest(fromKey)}", Context.MODE_PRIVATE).all
@@ -254,8 +254,14 @@ class WatchActionStore internal constructor(
             return edit.commit()
         }
 
-        // The face last shown, step readings, the place the watch was lost, habit history and the tally count.
-        private val KEPT = listOf("dial.shown", "activity.obs", "lost-watch.place", "habit.history", "tally.value")
+        // What describes the target watch itself: the face last shown, its activity (step readings, goal and how
+        // they are collected), the place the watch was lost or a bookmark captured, habit history, the tally count
+        // and its display marker, the pusher mode last written for the camera, and the schedules, which are stored
+        // as what the watch was last sent.
+        private val KEPT = listOf(
+            "dial.shown", "activity.", "lost-watch.place", "location.bookmark", "habit.history", "tally.value",
+            "display.restore_time", "camera.", "schedule.",
+        )
 
         fun digest(deviceKey: String): String = MessageDigest.getInstance("SHA-256").digest(deviceKey.toByteArray())
             .joinToString("") { "%02x".format(it.toInt() and 0xff) }

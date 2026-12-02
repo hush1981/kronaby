@@ -13,13 +13,15 @@
         <item>Bluetooth: connects to your watch.</item>
         <item>Background connection: watch buttons work when the app is closed. No permanent notification.</item>
         <item>Notification access: lets the app see which app posted a notification, and stop the phone’s alarm. Title and text are read only for person rules and text filters, and never stored or logged.</item>
-        <item>Phone state: detects a ringing call. Numbers and contacts are not read.</item>
+        <item>Phone state: detects a ringing call. Contacts are not read.</item>
+        <item>Call log: only so Android reports the caller’s number for the Decline call SMS reply. The call log isn’t read and the number isn’t stored.</item>
         <item>Do Not Disturb access: for Mute / unmute phone, the Do Not Disturb action and Find phone.</item>
         <item>Location: saving a place, location after connection loss, place-based profiles and the emergency SMS. In the background only if you allow “all the time”. Older Android versions also need it to find watches.</item>
         <item>Notifications: the Watch left behind alert.</item>
-        <item>SMS and phone: only for the emergency action.</item>
+        <item>SMS and phone: the emergency action and Decline call.</item>
         <item>Health Connect: writes steps when you send them. Nothing is read.</item>
         <item>Alarms &amp; reminders: the hourly chime.</item>
+        <item>Calendar: the Next calendar event dial. Only start times are read.</item>
     </string-array>
     <string name="privacy_network_title">When data leaves the phone</string>
     <string-array name="privacy_network_points">
@@ -27,6 +29,7 @@
         <item>Next departure: station searches and your journey go to SL.</item>
         <item>Webhooks, IFTTT, MQTT and Home Assistant: only to the addresses you enter.</item>
         <item>Emergency action: an SMS with your position, or a call, to the number you enter.</item>
+        <item>Decline call: your reply by SMS to the caller.</item>
         <item>Automation: apps with your token can send commands; the Tasker / intent action shows button presses to all apps.</item>
         <item>Opening a saved place passes its position to your map app.</item>
     </string-array>

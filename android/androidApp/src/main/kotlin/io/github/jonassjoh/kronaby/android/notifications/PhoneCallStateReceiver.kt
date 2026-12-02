@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
 import io.github.jonassjoh.kronaby.android.app.KronabyApplication
@@ -49,6 +50,20 @@ class PhoneCallStateReceiver : BroadcastReceiver() {
 internal fun phoneStateAccess(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) ==
         PackageManager.PERMISSION_GRANTED
+
+/**
+ * A call is in progress (also a VoIP call, or one streamed to another device). A call waiting rings while another
+ * call is active, and Android's endCall then ends the active one; needs no permission.
+ */
+internal fun phoneInCall(context: Context): Boolean =
+    context.getSystemService(AudioManager::class.java)?.mode in IN_CALL_MODES
+
+private val IN_CALL_MODES = setOf(
+    AudioManager.MODE_IN_CALL,
+    AudioManager.MODE_IN_COMMUNICATION,
+    AudioManager.MODE_CALL_REDIRECT,
+    AudioManager.MODE_COMMUNICATION_REDIRECT,
+)
 
 @Suppress("DEPRECATION")
 @SuppressLint("MissingPermission") // Runtime READ_PHONE_STATE guard immediately precedes the platform call.

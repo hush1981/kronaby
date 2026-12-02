@@ -106,6 +106,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -276,20 +277,7 @@ class WatchRuntime(
             context.getSystemService(NotificationManager::class.java).currentInterruptionFilter !=
                 NotificationManager.INTERRUPTION_FILTER_ALL
         },
-        watchQuiet = {
-            val schedule = schedules.state.value
-            val quiet = schedule.quietHours
-            if (!quiet.enabled || !schedule.manages(ManagedSchedule.QUIET_HOURS)) {
-                false
-            } else {
-                val now = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
-                if (quiet.startMinute < quiet.endMinute) {
-                    now in quiet.startMinute until quiet.endMinute
-                } else {
-                    now >= quiet.startMinute || now < quiet.endMinute
-                }
-            }
-        },
+        watchQuiet = { watchQuietActive() },
     ) { pulses ->
         val target = session ?: return@PhoneAlerts
         if (state.value.connection == SessionState.READY && target.hasCommand(WatchCommand.VIBRATOR_START)) {
@@ -317,7 +305,7 @@ class WatchRuntime(
         eligible = {
             state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
                 actionJob?.isActive != true && state.value.activeAction == null &&
-                !watchFace.working && !notifications.working && !schedules.working && !activity.working &&
+                !watchFace.working && !alertsWorking && !schedules.working && !activity.working &&
                 modules.none { it.working }
         },
         failed = { target ->
@@ -333,7 +321,7 @@ class WatchRuntime(
         scope = runtimeScope,
         eligible = {
             state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
-                state.value.activeAction == null && !watchFace.working && !notifications.working &&
+                state.value.activeAction == null && !watchFace.working && !alertsWorking &&
                 !schedules.working && !calibration.working && modules.none { it.working }
         },
         failed = { target ->
@@ -348,13 +336,45 @@ class WatchRuntime(
     /** A drink or move reminder is due: pulses, then the chosen hand position as long as notification hands show. */
     private fun remind(kind: ReminderKind, reminder: TimedReminder) {
         val target = session
+        reminderSkipReason(kind, reminder, target)?.let {
+            log("${kind.key} reminder skipped: $it")
+            return
+        }
+        // Queued behind a reminder still under way (drink and move often fall due together), then held briefly
+        // while the watch is busy, like a notification. All queued ones end on a disconnect.
+        val previous = reminderJob
+        reminderJob = runtimeScope.launch(reminderJobs) {
+            previous?.join()
+            val heldSince = SystemClock.elapsedRealtime()
+            while (!alertEligible() || notifications.working || reminderShowing) {
+                if (session !== target) return@launch
+                if (SystemClock.elapsedRealtime() - heldSince > REMINDER_HOLD_MILLIS) {
+                    log("${kind.key} reminder skipped: watch busy")
+                    return@launch
+                }
+                delay(REMINDER_POLL_MILLIS)
+            }
+            // The wait may have crossed into quiet hours, Do Not Disturb or a new session.
+            val reason = reminderSkipReason(kind, reminder, target)
+            if (reason != null || target == null) {
+                log("${kind.key} reminder skipped: $reason")
+                return@launch
+            }
+            log("${kind.key} reminder sent")
+            showReminder(kind, reminder, target)
+        }
+    }
+
+    private fun reminderSkipReason(kind: ReminderKind, reminder: TimedReminder, target: WatchSession?): String? {
         val sinceSteps = SystemClock.elapsedRealtime() - lastStepRiseAt
-        val reason = when {
-            target == null || !connected -> "watch not connected"
+        return when {
+            target == null || target !== session || !connected -> "watch not connected"
 
             !notificationsWanted() -> "another watch is the worn one"
 
             phoneDndActive() -> "phone is in Do Not Disturb"
+
+            watchQuietActive() -> "watch quiet hours"
 
             // The watch counted steps since the last move reminder was due: nothing to remind of.
             kind == ReminderKind.MOVE && lastStepRiseAt != 0L && sinceSteps < reminder.intervalMinutes * 60_000L ->
@@ -362,22 +382,64 @@ class WatchRuntime(
 
             else -> null
         }
-        if (target == null || reason != null) {
-            log("${kind.key} reminder skipped: $reason")
-            return
-        }
-        log("${kind.key} reminder sent")
-        runtimeScope.launch {
-            sendWatchFeedback(target, reminder.pulses, eligible = { session === target }, failed = {})
-            val hands = reminder.hands ?: return@launch
-            var shown = false
-            try {
-                shown = watchFace.showMainHands(hands.angles(), WatchAction.REMINDER)
-                if (shown) delay(notifications.settings.value.handSeconds * 1000L)
-            } finally {
-                if (shown) withContext(NonCancellable) { watchFace.restore(WatchAction.REMINDER) }
+    }
+
+    /**
+     * Pulses, then the hand position. Counted as working (alertsWorking) until the hands are restored, so no module
+     * or background write can take the display meanwhile; a failed write or restore ends the connection.
+     */
+    private suspend fun showReminder(kind: ReminderKind, reminder: TimedReminder, target: WatchSession) {
+        var shown = false
+        reminderShowing = true
+        reminderPulsing = true
+        try {
+            val written = sendWatchFeedback(target, reminder.pulses, { session === target }, {})
+            // Notifications wait only for the pulses; the hands are protected by owning the display.
+            reminderPulsing = false
+            if (!written) {
+                if (session === target) failConnectionFromReminder()
+                return
             }
+            val hands = reminder.hands ?: return
+            shown = watchFace.showMainHands(hands.angles(), WatchAction.REMINDER)
+            if (shown) delay(notifications.settings.value.handSeconds * 1000L)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            log("${kind.key} reminder failed: ${error::class.simpleName}")
+            if (session === target) failConnectionFromReminder()
+        } finally {
+            if (shown) {
+                withContext(NonCancellable) {
+                    val restored = runCatching { watchFace.restore(WatchAction.REMINDER) }.getOrDefault(false)
+                    if (!restored && session === target && !disconnecting && target.state.value == SessionState.READY) {
+                        log("${kind.key} reminder: hands not restored")
+                        failConnectionFromReminder()
+                    }
+                }
+            }
+            reminderPulsing = false
+            reminderShowing = false
         }
+    }
+
+    private val reminderJobs = SupervisorJob(runtimeScope.coroutineContext[Job])
+    private var reminderJob: Job? = null
+    private var reminderShowing = false
+    private var reminderPulsing = false
+
+    /** Notification work or a reminder's pulses and hands are under way. */
+    private val alertsWorking: Boolean get() = notifications.working || reminderShowing
+
+    /** The watch is free for a notification or reminder: nothing else is writing to it or owns the display. */
+    private fun alertEligible(): Boolean =
+        state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
+            state.value.activeAction == null && !watchFace.working && !schedules.working && !activity.working &&
+            !calibration.working && modules.none { it.working }
+
+    private fun failConnectionFromReminder() {
+        session?.disconnect()
+        modulesDisconnected()
     }
 
     val schedules: ScheduleController = ScheduleController(
@@ -390,7 +452,7 @@ class WatchRuntime(
         scope = runtimeScope,
         eligible = {
             state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
-                state.value.activeAction == null && !watchFace.working && !notifications.working && !activity.working &&
+                state.value.activeAction == null && !watchFace.working && !alertsWorking && !activity.working &&
                 !calibration.working && modules.none { it.working }
         },
         failed = { target ->
@@ -405,11 +467,7 @@ class WatchRuntime(
         ownPackage = context.packageName,
         scope = runtimeScope,
         watch = { session },
-        eligible = {
-            state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
-                state.value.activeAction == null && !watchFace.working && !schedules.working && !activity.working &&
-                !calibration.working && modules.none { it.working }
-        },
+        eligible = { alertEligible() && !reminderPulsing },
         accessGranted = { NotificationAccess.granted(context) },
         elapsedMillis = SystemClock::elapsedRealtime,
         localTime = LocalDateTime::now,
@@ -489,7 +547,7 @@ class WatchRuntime(
         state = state,
         scope = runtimeScope,
         busy = {
-            state.value.busy || watchFace.working || notifications.working || schedules.working || activity.working ||
+            state.value.busy || watchFace.working || alertsWorking || schedules.working || activity.working ||
                 calibration.working
         },
         disconnecting = { disconnecting },
@@ -759,11 +817,13 @@ class WatchRuntime(
         if (action.base == WatchAction.MACRO || state.value.connection != SessionState.READY) return false
         val module = modules.firstOrNull { it.action == action } ?: return false
         val trigger = ActionTrigger(WatchButton.TOP, WatchGesture.PRESS)
-        module.onEvent(
-            WatchButtonEvent(trigger.button.wireId, trigger.gesture.wireId),
-            ActionAssignment(trigger, action),
-        )
-        return true
+        // Through the registry, like a pusher press, so a disabled action does not run from a macro either.
+        return features?.execute(action) {
+            module.onEvent(
+                WatchButtonEvent(trigger.button.wireId, trigger.gesture.wireId),
+                ActionAssignment(trigger, action),
+            )
+        } ?: false
     }
 
     /** Actions without settings (their original instance) plus every instance that is on a button; never macros. */
@@ -844,6 +904,7 @@ class WatchRuntime(
         schedules.disconnected()
         activity.disconnected()
         notifications.cancelPending()
+        reminderJobs.cancelChildren()
         watchFace.disconnected()
         modules.forEach { it.onDisconnected() }
     }
@@ -856,7 +917,7 @@ class WatchRuntime(
     }
 
     private fun executeModule(action: WatchAction, block: () -> Unit): Boolean {
-        if (disconnecting || notifications.working || schedules.working || activity.working || calibration.working ||
+        if (disconnecting || alertsWorking || schedules.working || activity.working || calibration.working ||
             state.value.connection != SessionState.READY
         ) {
             return false
@@ -1049,7 +1110,7 @@ class WatchRuntime(
 
     private fun canBeginConnection(): Boolean = !state.value.busy && !disconnecting && modules.none { it.working } &&
         !watchFace.working && !schedules.working && !activity.working && actionJob?.isActive != true &&
-        !calibration.working && !notifications.working && state.value.activeAction == null &&
+        !calibration.working && !alertsWorking && state.value.activeAction == null &&
         state.value.connection == SessionState.DISCONNECTED
 
     fun onForeground() {
@@ -1237,8 +1298,13 @@ class WatchRuntime(
             if (session === newSession && findJob?.isActive == true) {
                 // Found: this press only ends the search and runs no action.
                 moved()
+                findHeldButton = event.buttonId.takeIf { event.gesture in HOLD_GESTURES }
                 stopFindWatch()
+            } else if (session === newSession && findHeldButton == event.buttonId && event.gesture in HOLD_ENDINGS) {
+                // The rest of the hold that ended the search: ultra long and release.
+                if (event.gesture == WatchGesture.LONG_PRESS_RELEASE) findHeldButton = null
             } else if (session === newSession) {
+                findHeldButton = null
                 moved()
                 val timestamp = Instant.now().toEpochMilli()
                 mutableState.update { it.copy(buttonExploration = it.buttonExploration.record(event, timestamp)) }
@@ -1447,6 +1513,9 @@ class WatchRuntime(
     fun vibrate() = perform { checkNotNull(session).vibrate() }
 
     private var findJob: Job? = null
+
+    // A pusher held to end Find watch goes on to send ultra long and release; those run no action either.
+    private var findHeldButton: Int? = null
     private val mutableFindingWatch = MutableStateFlow(false)
 
     /** Find watch is running: the watch vibrates until a pusher is pressed, it is stopped here or time is up. */
@@ -1461,7 +1530,15 @@ class WatchRuntime(
             try {
                 withTimeoutOrNull(FIND_WATCH_MILLIS) {
                     while (session === target && connected) {
-                        sendWatchPattern(target, FIND_WATCH_PATTERN, eligible = { session === target }, failed = {})
+                        val sent = sendWatchPattern(target, FIND_WATCH_PATTERN, { session === target }, failed = {})
+                        if (!sent) {
+                            log("Find watch: the watch did not accept the vibration")
+                            if (session === target) {
+                                session?.disconnect()
+                                modulesDisconnected()
+                            }
+                            break
+                        }
                         delay(FIND_WATCH_PAUSE_MILLIS)
                     }
                 }
@@ -1506,6 +1583,19 @@ class WatchRuntime(
             val utcOffset = target.dialCapabilities.utcOffset
             val fields = DialClock.fields(java.time.Instant.now(), java.time.ZoneId.systemDefault(), utcOffset)
             target.send(WatchCommand.DATETIME) { WatchProtocol.clockTime(it, fields, utcOffset) }
+        }
+    }
+
+    /** The app-managed quiet hours of this watch are on now. */
+    private fun watchQuietActive(): Boolean {
+        val schedule = schedules.state.value
+        val quiet = schedule.quietHours
+        if (!quiet.enabled || !schedule.manages(ManagedSchedule.QUIET_HOURS)) return false
+        val now = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+        return if (quiet.startMinute < quiet.endMinute) {
+            now in quiet.startMinute until quiet.endMinute
+        } else {
+            now >= quiet.startMinute || now < quiet.endMinute
         }
     }
 
@@ -2057,7 +2147,17 @@ class WatchRuntime(
         const val VIBRATOR_SLOTS = 3
         const val FIND_WATCH_MILLIS = 120_000L
         const val FIND_WATCH_PAUSE_MILLIS = 600L
+        const val REMINDER_HOLD_MILLIS = 10_000L
+        const val REMINDER_POLL_MILLIS = 500L
         val FIND_WATCH_PATTERN = listOf(500, 200, 500, 200, 500)
+        val HOLD_GESTURES = setOf(
+            WatchGesture.LONG_PRESS,
+            WatchGesture.DOUBLE_LONG_PRESS,
+            WatchGesture.TRIPLE_LONG_PRESS,
+            WatchGesture.QUADRUPLE_LONG_PRESS,
+            WatchGesture.ULTRA_LONG_PRESS,
+        )
+        val HOLD_ENDINGS = setOf(WatchGesture.ULTRA_LONG_PRESS, WatchGesture.LONG_PRESS_RELEASE)
         const val WATCH_ALARM_RINGING = 0
         const val WATCH_ALARM_FINISHED = 5
         const val WATCH_ALARM_SNOOZED = 3

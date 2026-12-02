@@ -15,7 +15,7 @@ button events and basic writes are. Settings are per watch unless noted.
 | First setup | Finishes in the background when the app is left (about a minute on the Apex), then disconnects. |
 | Pairing | An unpaired watch (bond state none) is paired through Android before connecting; GATT status 133 is retried up to three times. |
 | Several watches | One runtime per watch slot (`KronabyApplication.runtimes`, stable slot IDs). Notifications, calls, Tasker commands and phone alerts go to every connected watch; the mirrored phone alarm rings only on the worn one (see Watch schedules); buttons, dials, profiles and titles are per watch. Any slot can be removed. |
-| Find watch | Watch connection → Find watch: the watch vibrates (three long buzzes, repeated) for up to two minutes, until a pusher is pressed (that press runs no action) or it is stopped in the app. |
+| Find watch | Watch connection → Find watch: the watch vibrates (three long buzzes, repeated) for up to two minutes, until a pusher is pressed (that press, including the rest of a hold, runs no action) or it is stopped in the app. |
 | Diagnostics | Logged: connection steps, GATT status codes, the decoded `cap`, the previous crash's stack trace, why a connection was closed, why Android's background setup failed, why a notification from a selected app was not forwarded (reason only, no notification details). 1000 lines; a cached command map is not logged again on every connection. |
 
 ## Actions
@@ -34,8 +34,8 @@ are dropped.
 | Switch dial | Cycles one dial through a list of contents per press; pulses show the position. |
 | Stop alarm | Dismisses the phone's ringing alarm and ends the watch's copy. With notification access: finds the alarm by its notification (category alarm, full-screen intent) and uses that notification's own Dismiss button, so the ringing clock app handles it and no app is opened; nothing ringing → nothing done. Without access: sends `AlarmClock.ACTION_DISMISS_ALARM`, which Android may hand to another clock app (Fossify Clock only accepts it for a named alarm). |
 | Snooze alarm | Snoozes the phone's ringing alarm through its notification's Snooze button (the first of several buttons) and mutes the watch's copy like Stop alarm. |
-| Decline call | Ends the ringing call (`TelecomManager.endCall`, Android 9+, `ANSWER_PHONE_CALLS`). Optionally sends the caller a stored SMS; the number comes from the phone-state broadcast (needs `READ_CALL_LOG`), is held in memory while the phone rings and never stored or logged. A hidden number gets no reply. |
-| Time in Morse code | Vibrates the phone's time as four Morse digits (24-hour), one `vibrator_start` pattern per digit; dot length 60–300 ms (default 120). A second press stops it. |
+| Decline call | Ends the ringing call (`TelecomManager.endCall`, Android 9+, `ANSWER_PHONE_CALLS`); nothing is done unless the phone is ringing (`READ_PHONE_STATE`), and not while another call is in progress (a call waiting), since `endCall` would hang up that call. A press while the watch vibrates for the call still counts. Optionally sends the caller a stored SMS; the number comes from the phone-state broadcast (needs `READ_CALL_LOG`), is held in memory while the phone rings and never stored or logged. A hidden number gets no reply. |
+| Time in Morse code | Vibrates the phone's time as four Morse digits (24-hour), one `vibrator_start` pattern per digit; dot length 60–300 ms (default 120). A second press stops it. While it plays, notifications and background writes wait; a failed write ends it. |
 | Camera | Opens the camera app. Experimental: writes `triggers` so the side pushers act as camera shutter (1); they then stop sending gestures. |
 | Next / previous slide | Phone acts as a Bluetooth HID keyboard (Android 9+) for a laptop; sends arrow keys. |
 | Emergency | SMS with a map link to the position, or a direct call (`TelecomManager.placeCall`). |
@@ -113,10 +113,11 @@ are dropped.
 - The watch's own alerts get their vibration slots on every connection while this app manages alarms (or mirrors the phone's next alarm), get moving or the step goal, or the phone-out-of-range alert is on (`alert_assign`: get moving one buzz, step goal two, alarm three). Without a slot they stay silent, and nothing else sets them on a watch that never met the official app.
 - Drink and move reminders (Settings → Reminders): pulses every 15–240 minutes inside a chosen part of the day, the
   first one an interval after its start. Optionally the main hands point to chosen dial numbers for as long as
-  notification hands are shown (display owner `REMINDER`). Silent in the phone's Do Not Disturb; with several
-  watches only the worn one is reminded. The move reminder is left out when the watch reported a rising step count
+  notification hands are shown (display owner `REMINDER`). Silent in the watch's quiet hours and the phone's Do Not Disturb; with several
+  watches only the worn one is reminded (the alarm's **Only on the watch being worn** switch). The move reminder is left out when the watch reported a rising step count
   (`steps_now`) within the last interval. Timed in the app's process: a reminder more than 5 minutes late (the phone
-  slept) is left out.
+  slept) is left out. Drink and move due together come one after the other; a busy watch is waited for up to 10 s,
+  then the reminder is left out. Notifications wait only for a reminder's pulses, not its hands. Watches without remote hands (`remote_data`, `comp_def`) get only the pulses.
 - Low phone battery: three pulses at the threshold while not charging. Android's battery reports are followed only while this alert is on.
 - Hourly chime: one pulse every full hour; silent in watch quiet hours and phone DND. With Android's "Alarms & reminders" consent (`SCHEDULE_EXACT_ALARM`, offered under the switch) an exact alarm wakes the phone on the hour (`ChimeAlarm`, re-armed after a restart or update). Without it an in-app timer is used, which stands still while the phone sleeps; a chime more than 2 minutes late is skipped. Logged: chime sent, or why not.
 
@@ -126,9 +127,11 @@ are dropped.
 - English, German and Swedish. Android 13+: language choice under Settings (also Android's App languages); older versions follow the phone.
 - Quick Settings tile "Watch notifications": forwarding on/off for every watch, with the number of connected watches.
 - Settings export/import (all preferences as JSON; contains webhook URLs, MQTT logins, the automation token).
-- Copy settings from another saved watch (Settings): replaces the shown watch's buttons, profiles, action settings,
-  dials and schedules with the other watch's; step readings, habit history, tally count, the last shown face and the
-  lost-watch place stay. Nothing is written to the watch by the copy itself. The app restarts afterwards.
+- Copy settings from another saved watch (Settings): replaces the shown watch's buttons, profiles, action settings
+  and dials with the other watch's. What describes the shown watch stays: schedules (stored as what the watch was
+  last sent), activity settings and step readings, habit history, tally count, the camera pusher mode, the last shown face, the
+  lost-watch place and bookmarks. Nothing is written to the watch by the copy itself; Managed dials are written on
+  the next connection. The app restarts afterwards.
 - Activity: a bar chart of the last 14 days of step readings with the goal as a line, and the average of the last
   seven readings.
 - Scroll position kept per page; location after connection loss also in the background ("allow all the time").

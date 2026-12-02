@@ -69,7 +69,8 @@ data class DialSettings(
     val scale: TemperatureScale = TemperatureScale.MINUTES,
     val rainPeriod: RainPeriod = RainPeriod.NEXT_HOUR,
     val uvPeriod: UvPeriod = UvPeriod.CURRENT_HOUR,
-    // World time on a 24-hour subdial (one turn per day), e.g. the Apex 43 mm left subdial.
+    // World time, next alarm and next calendar event on a 24-hour subdial (one turn per day), e.g. the Apex 43 mm
+    // left subdial.
     val twentyFourHour: Boolean = false,
     // A Home Assistant sensor, mapped from [haMin, haMax] onto the 0–100 scale (100 at minute 50).
     val haEntity: String = "",

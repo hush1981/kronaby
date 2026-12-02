@@ -142,3 +142,15 @@ Beschreibung); Jonas zeigt ihn auf der Drücker-Seite ohne Beschreibung.
 
 - [ ] Schalter ohne Beschreibung zeigt keine leere Unterzeile (`CompanionSwitchRow`)
 - [x] README nennt die getesteten Modelle (Sekel A1000-1600, Apex A1003, Jaguar J929/A); Tabelle der getesteten Hardware in `hardware-testing.md`
+
+## Von Jonas übernommen (0.7.31)
+
+Stand: Upstream 0.7.0. Seine Nachbesserungen an den übernommenen PRs 15, 16 und 18.
+
+- [ ] Erinnerungen: still in den Ruhezeiten der Uhr; gleichzeitig fällige nacheinander; warten bis 10 s auf eine beschäftigte Uhr
+- [ ] Anruf ablehnen: nicht während eines laufenden Gesprächs; funktioniert auch, während die Uhr für den Anruf vibriert
+- [ ] Uhrzeit als Morsecode: Benachrichtigungen warten, solange sie läuft
+- [ ] Uhr suchen: der Rest eines gehaltenen Drückers löst keine Aktion aus
+- [ ] Zifferblätter: Luftqualität wird nur geladen, wenn sie gezeigt wird; Kalenderzugriff mit Weg in die Android-Einstellungen
+- [ ] Einstellungen kopieren: Zeitpläne, Schrittziel und Kamera-Modus der Ziel-Uhr bleiben
+- [ ] Makros beachten den Schalter „Aktiviert“ einer Aktion

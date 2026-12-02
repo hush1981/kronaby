@@ -1,9 +1,11 @@
 package io.github.jonassjoh.kronaby.android.ui.activity
 
 import android.widget.Toast
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -11,6 +13,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -32,6 +37,7 @@ import io.github.jonassjoh.kronaby.core.connection.SessionState
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.time.temporal.ChronoUnit
 
 @Composable
 internal fun rememberActivityEditor(controller: ActivityController, host: LabState): PageEditor {
@@ -186,30 +192,30 @@ internal fun rememberActivityEditor(controller: ActivityController, host: LabSta
 @Composable
 private fun StepChart(readings: List<StepSnapshot>, goal: Int?) {
     val newest = readings.maxOf { it.date }
-    val days = readings.filter { java.time.temporal.ChronoUnit.DAYS.between(it.date, newest) < CHART_DAYS }
+    val days = readings.filter { ChronoUnit.DAYS.between(it.date, newest) < CHART_DAYS }
     val top = maxOf(days.maxOf { it.count }, goal ?: 0, 1)
-    val bar = androidx.compose.material3.MaterialTheme.colorScheme.primary
-    val reached = androidx.compose.material3.MaterialTheme.colorScheme.tertiary
-    val line = androidx.compose.material3.MaterialTheme.colorScheme.outline
-    androidx.compose.foundation.Canvas(
-        androidx.compose.ui.Modifier.fillMaxWidth().height(ChartHeight),
+    val bar = MaterialTheme.colorScheme.primary
+    val reached = MaterialTheme.colorScheme.tertiary
+    val line = MaterialTheme.colorScheme.outline
+    Canvas(
+        Modifier.fillMaxWidth().height(ChartHeight),
     ) {
         val slot = size.width / CHART_DAYS
         days.forEach { day ->
-            val index = CHART_DAYS - 1 - java.time.temporal.ChronoUnit.DAYS.between(day.date, newest).toInt()
+            val index = CHART_DAYS - 1 - ChronoUnit.DAYS.between(day.date, newest).toInt()
             val height = size.height * day.count / top
             drawRect(
                 color = if (goal != null && day.count >= goal) reached else bar,
-                topLeft = androidx.compose.ui.geometry.Offset(index * slot + slot * BAR_INSET, size.height - height),
-                size = androidx.compose.ui.geometry.Size(slot * (1 - 2 * BAR_INSET), height),
+                topLeft = Offset(index * slot + slot * BAR_INSET, size.height - height),
+                size = Size(slot * (1 - 2 * BAR_INSET), height),
             )
         }
         if (goal != null) {
             val y = size.height * (1 - goal.toFloat() / top)
             drawLine(
                 line,
-                androidx.compose.ui.geometry.Offset(0f, y),
-                androidx.compose.ui.geometry.Offset(size.width, y),
+                Offset(0f, y),
+                Offset(size.width, y),
                 strokeWidth = GOAL_LINE_WIDTH,
             )
         }

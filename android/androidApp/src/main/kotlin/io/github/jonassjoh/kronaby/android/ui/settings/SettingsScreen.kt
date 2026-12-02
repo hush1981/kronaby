@@ -13,8 +13,10 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -450,12 +452,14 @@ private fun RemindersSection(model: WatchRuntime) {
                 NumberStepper(stringResource(R.string.reminders_pulses), reminder.pulses, TimedReminder.PULSES) {
                     save(reminder.copy(pulses = it))
                 }
-                NumberStepper(stringResource(R.string.reminders_hour_hand), reminder.hourHand, TimedReminder.HAND) {
+                NumberStepper(stringResource(R.string.notification_hour_hand), reminder.hourHand, TimedReminder.HAND) {
                     save(reminder.copy(hourHand = it))
                 }
-                NumberStepper(stringResource(R.string.reminders_minute_hand), reminder.minuteHand, TimedReminder.HAND) {
-                    save(reminder.copy(minuteHand = it))
-                }
+                NumberStepper(
+                    stringResource(R.string.notification_minute_hand),
+                    reminder.minuteHand,
+                    TimedReminder.HAND,
+                ) { save(reminder.copy(minuteHand = it)) }
             }
         }
         Text(stringResource(R.string.reminders_guide), style = MaterialTheme.typography.bodySmall)
@@ -482,17 +486,17 @@ private fun CopySettingsSection(model: WatchRuntime) {
         Text(stringResource(R.string.copy_settings_guide), style = MaterialTheme.typography.bodySmall)
     }
     val from = source ?: return
-    androidx.compose.material3.AlertDialog(
+    AlertDialog(
         onDismissRequest = { source = null },
         title = { Text(stringResource(R.string.copy_settings_heading)) },
         text = { Text(stringResource(R.string.copy_settings_confirm)) },
         dismissButton = {
-            androidx.compose.material3.TextButton(onClick = { source = null }) {
+            TextButton(onClick = { source = null }) {
                 Text(stringResource(android.R.string.cancel))
             }
         },
         confirmButton = {
-            androidx.compose.material3.TextButton(onClick = {
+            TextButton(onClick = {
                 source = null
                 if (!WatchActionStore.copy(context, from, target)) {
                     Toast.makeText(context, R.string.copy_settings_failed, Toast.LENGTH_LONG).show()

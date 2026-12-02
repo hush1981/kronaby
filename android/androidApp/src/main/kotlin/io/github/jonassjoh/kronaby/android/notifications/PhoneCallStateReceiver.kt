@@ -51,17 +51,22 @@ internal fun phoneStateAccess(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) ==
         PackageManager.PERMISSION_GRANTED
 
-@Suppress("DEPRECATION")
-@SuppressLint("MissingPermission") // Runtime READ_PHONE_STATE guard immediately precedes the platform call.
 /**
- * A call is in progress (also a VoIP call). A call waiting rings while another call is active, and Android's
- * endCall then ends the active one; needs no permission.
+ * A call is in progress (also a VoIP call, or one streamed to another device). A call waiting rings while another
+ * call is active, and Android's endCall then ends the active one; needs no permission.
  */
 internal fun phoneInCall(context: Context): Boolean =
-    context.getSystemService(AudioManager::class.java)?.mode.let {
-        it == AudioManager.MODE_IN_CALL || it == AudioManager.MODE_IN_COMMUNICATION
-    }
+    context.getSystemService(AudioManager::class.java)?.mode in IN_CALL_MODES
 
+private val IN_CALL_MODES = setOf(
+    AudioManager.MODE_IN_CALL,
+    AudioManager.MODE_IN_COMMUNICATION,
+    AudioManager.MODE_CALL_REDIRECT,
+    AudioManager.MODE_COMMUNICATION_REDIRECT,
+)
+
+@Suppress("DEPRECATION")
+@SuppressLint("MissingPermission") // Runtime READ_PHONE_STATE guard immediately precedes the platform call.
 internal fun phoneIsRinging(context: Context): Boolean {
     if (!phoneStateAccess(context)) return false
     return try {

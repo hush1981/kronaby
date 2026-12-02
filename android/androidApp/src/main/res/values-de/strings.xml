@@ -651,7 +651,7 @@
     <string name="decline_call_reply_description">Eine unterdrückte Nummer bekommt keine Antwort.</string>
     <string name="decline_call_message">Nachricht (optional)</string>
     <string name="decline_call_default_message">Ich kann gerade nicht sprechen. Ich rufe zurück.</string>
-    <string name="decline_call_allow">Telefonzugriff erlauben</string>
+    <string name="decline_call_allow">Zugriff erlauben</string>
     <string name="decline_call_app_settings">In den Android-Einstellungen erlauben</string>
     <string name="decline_call_guide">Braucht Android 9 oder neuer.</string>
     <string name="decline_call_permission">Erlaube der App in den Einstellungen von „Anruf ablehnen“, Anrufe zu beenden.</string>

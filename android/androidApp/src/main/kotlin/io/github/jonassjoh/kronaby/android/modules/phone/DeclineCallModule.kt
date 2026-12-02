@@ -94,7 +94,7 @@ class DeclineCallModule(
             return
         }
         // Not through environment.execute: this only acts on the phone, so a watch busy with the call's own
-        // vibration must not swallow the press. The dispatch already checked that the action is enabled.
+        // vibration must not swallow the press. Pushers, Test now and macros check that the action is enabled.
         // Read before the call ends: the number is forgotten as soon as the phone stops ringing.
         val caller = IncomingCall.number
         if (!endCall()) {
@@ -105,7 +105,7 @@ class DeclineCallModule(
     }
 
     @Suppress("DEPRECATION") // endCall has no replacement for apps that are not the default dialer.
-    @SuppressLint("MissingPermission", "NewApi") // Both are checked before execute.
+    @SuppressLint("MissingPermission", "NewApi") // Both are checked in onEvent before this runs.
     private fun endCall(): Boolean =
         runCatching { context.getSystemService(TelecomManager::class.java).endCall() }.getOrDefault(false)
 

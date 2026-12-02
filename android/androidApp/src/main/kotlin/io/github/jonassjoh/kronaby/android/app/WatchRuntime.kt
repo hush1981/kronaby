@@ -630,11 +630,13 @@ class WatchRuntime(
         if (action.base == WatchAction.MACRO || state.value.connection != SessionState.READY) return false
         val module = modules.firstOrNull { it.action == action } ?: return false
         val trigger = ActionTrigger(WatchButton.TOP, WatchGesture.PRESS)
-        module.onEvent(
-            WatchButtonEvent(trigger.button.wireId, trigger.gesture.wireId),
-            ActionAssignment(trigger, action),
-        )
-        return true
+        // Through the registry, like a pusher press, so a disabled action does not run from a macro either.
+        return features?.execute(action) {
+            module.onEvent(
+                WatchButtonEvent(trigger.button.wireId, trigger.gesture.wireId),
+                ActionAssignment(trigger, action),
+            )
+        } ?: false
     }
 
     /** Actions without settings (their original instance) plus every instance that is on a button; never macros. */

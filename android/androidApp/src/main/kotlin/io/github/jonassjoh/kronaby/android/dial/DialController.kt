@@ -100,6 +100,7 @@ class DialController(
     private val calendar = NextCalendarEvent(context)
     private val phoneBattery = PhoneBatterySource(context)
     private var lastWeatherAttempt = 0L
+    private var lastAirAttempt = 0L
     private var lastClockWrite = 0L
     private var clockSignature = ""
     private var lastFrame: DialFrame? = null
@@ -149,6 +150,7 @@ class DialController(
         temporaryHands = emptyMap()
         ownership.disconnected()
         lastWeatherAttempt = 0
+        lastAirAttempt = 0
         lastClockWrite = 0
         lastFrame = null
         val location = preferences?.location()
@@ -339,6 +341,7 @@ class DialController(
         if (preferences == null || state.value.busy || host.value.activeAction != null) return
         preferences?.saveLocation(location)
         lastWeatherAttempt = 0
+        lastAirAttempt = 0
         mutableState.value = state.value.copy(location = location, weather = null, results = emptyList())
         requestSync()
     }
@@ -452,6 +455,9 @@ class DialController(
             // Network requests do not hold the display lock or block unrelated phone actions.
             refreshWeather(target, withAirQuality = wantedDials.any { it.content == DialContent.AIR_QUALITY })
         }
+        if (!cleanup && wantedDials.any { it.content == DialContent.NEXT_EVENT }) {
+            calendar.refresh(Instant.now().epochSecond)
+        }
         val haEntities = wantedDials
             .filter {
                 dialFeature(it.content).usesHomeAssistant && it.haEntity.isNotBlank()
@@ -523,7 +529,7 @@ class DialController(
                 }
                 val shownContent = selected.map { it.content }.toSet()
                 val alarmSeconds = if (DialContent.NEXT_ALARM in shownContent) nextAlarmSeconds() else null
-                val eventSeconds = calendar.takeIf { DialContent.NEXT_EVENT in shownContent }?.next(now.epochSecond)
+                val eventSeconds = if (DialContent.NEXT_EVENT in shownContent) calendar.next(now.epochSecond) else null
                 val modes = selected.mapIndexed { index, dial ->
                     val feature = dialFeature(dial.content)
                     val fixedHands = temporaryHands[index].takeIf { temporary != null }
@@ -625,9 +631,18 @@ class DialController(
         val location = state.value.location ?: return
         val now = Instant.now().epochSecond
         val current = state.value.weather
-        // A snapshot fetched before an air quality dial was chosen has no air data yet.
-        val usable = current?.fresh(now) == true && (!withAirQuality || current.airQuality.isNotEmpty())
-        if (usable || now - lastWeatherAttempt in 0..299) return
+        if (current?.fresh(now) == true) {
+            // A forecast fetched before an air quality dial was chosen: add only the air quality to it.
+            if (withAirQuality && current.airQuality == null && now - lastAirAttempt !in 0..299) {
+                lastAirAttempt = now
+                val air = weatherService.airQuality(location)
+                if (target === session && location == state.value.location && state.value.weather === current) {
+                    mutableState.value = state.value.copy(weather = current.copy(airQuality = air))
+                }
+            }
+            return
+        }
+        if (now - lastWeatherAttempt in 0..299) return
         lastWeatherAttempt = now
         try {
             val weather = weatherService.fetch(location, withAirQuality)

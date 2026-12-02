@@ -69,6 +69,6 @@ Remote hands and return to time seen on the Sekel (via tally, Next departure). C
 
 - `core/dial/`: `DialConfiguration.kt` (incl. `DialAccess`), `WatchFaceMode.kt`, `DialCapabilities.kt`, `DialWriter.kt`, `DateDialSupport.kt`, `DayOfWeekDialSupport.kt`, `StepsDialSupport.kt`, `PercentageDialSupport.kt`, `UvDialScale.kt`, `WeatherSnapshot.kt`.
 - `core/actions/TemporaryDialFeature.kt`, `TemporaryDialDisplay.kt`.
-- `android/dial/`: `DialController.kt`, `DialClock.kt`, `DialPreferences.kt`, `DialPresentation.kt`, `OpenMeteoWeather.kt`, `PhoneBatterySource.kt`.
+- `android/dial/`: `DialController.kt`, `DialClock.kt`, `DialPreferences.kt`, `DialPresentation.kt`, `NextCalendarEvent.kt`, `OpenMeteoWeather.kt`, `PhoneBatterySource.kt`.
 - `android/modules/dial/TemporaryDialModule.kt`, `android/ui/dial/WatchFaceEditor.kt`, `WatchFaceControls.kt`, `DialSettingsEditor.kt`; `ui/designsystem/OfficialAppSwitch.kt` (`OfficialAppConfirmation`).
 - Tests: `DialFeatureTest`, `DialSessionTest`, `DialWriterTest`, `DateDialTest`, `DayOfWeekDialTest`, `StepsDialTest`, `UvDialTest`, `PhoneBatteryDialTest`, `TemporaryDialFeatureTest`, `WatchFaceModeTest` (shared); `DialClockTest`, `DialPreferencesTest`, `DialWriteBoundaryTest`, `TemporaryDisplayPowerTest`, `WatchFaceEditorTest` (Android).

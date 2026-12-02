@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-12-01_
+_Last updated: 2026-12-02_
 
 Kronaby Unofficial ("the app") is an independent, open-source companion app for Kronaby hybrid watches. No user accounts, analytics, advertising or server of its own. The developer receives no data from the app.
 

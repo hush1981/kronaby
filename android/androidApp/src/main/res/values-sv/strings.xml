@@ -717,7 +717,7 @@
     <string name="fast_response">Snabb respons</string>
     <string name="fast_response_description">Använder mer av klockans batteri.</string>
     <string name="dial_humidity">Luftfuktighet</string>
-    <string name="dial_humidity_preview">Luftfuktighet: %1$d%%</string>
+    <string name="dial_humidity_preview">Luftfuktighet: %1$d %%</string>
     <string name="dial_humidity_description" formatted="false">Visaren på minut 50 betyder 100 %.</string>
     <string name="dial_wind">Vind</string>
     <string name="dial_wind_preview">Vind: %1$d km/h</string>

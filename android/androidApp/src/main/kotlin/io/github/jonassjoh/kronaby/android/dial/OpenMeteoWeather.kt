@@ -4,6 +4,7 @@ import io.github.jonassjoh.kronaby.core.dial.SunEvent
 import io.github.jonassjoh.kronaby.core.dial.WeatherSnapshot
 import io.github.jonassjoh.kronaby.core.dial.forecastDays
 import io.github.jonassjoh.kronaby.core.dial.forecastHours
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -90,12 +91,21 @@ class OpenMeteoWeather {
                 }?.let { SunEvent(it, rise) }
             }
         }
-        // A separate service, asked only for an air quality dial; if it fails the rest still works.
-        val air = if (includeAir) runCatching { airQuality(location) }.getOrDefault(emptyMap()) else emptyMap()
-        WeatherSnapshot(Instant.now().epochSecond, hours, events, days, air)
+        WeatherSnapshot(Instant.now().epochSecond, hours, events, days, if (includeAir) airQuality(location) else null)
     }
 
-    private fun airQuality(location: WeatherLocation): Map<Long, Double> {
+    /** A separate service, asked only for an air quality dial. Empty if it fails; the forecast still works. */
+    suspend fun airQuality(location: WeatherLocation): Map<Long, Double> = withContext(Dispatchers.IO) {
+        try {
+            airQualityHours(location)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    private fun airQualityHours(location: WeatherLocation): Map<Long, Double> {
         val zone = URLEncoder.encode(location.zone, "UTF-8")
         val hourly = get(
             "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${location.latitude}" +

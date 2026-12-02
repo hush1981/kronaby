@@ -1,7 +1,11 @@
 package io.github.jonassjoh.kronaby.android.ui.dial
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -27,7 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
@@ -168,13 +174,7 @@ internal fun DialSettingsEditor(
                     onChange(settings.copy(homeZone = it))
                 }
             }
-            CompanionSwitchRow(
-                stringResource(R.string.dial_twenty_four),
-                stringResource(R.string.dial_twenty_four_description),
-                checked = settings.twentyFourHour,
-                enabled = editable,
-                onChange = { onChange(settings.copy(twentyFourHour = it)) },
-            )
+            TwentyFourHourSwitch(settings, editable, onChange)
         }
         DialContent.TEMPERATURE -> {
             CompanionSwitchRow(
@@ -319,28 +319,57 @@ internal fun DialSettingsEditor(
             ),
             style = MaterialTheme.typography.bodySmall,
         )
-        DialContent.NEXT_ALARM -> Text(
-            stringResource(R.string.dial_next_alarm_description),
-            style = MaterialTheme.typography.bodySmall,
-        )
+        DialContent.NEXT_ALARM -> {
+            Text(stringResource(R.string.dial_next_alarm_description), style = MaterialTheme.typography.bodySmall)
+            TwentyFourHourSwitch(settings, editable, onChange)
+        }
         DialContent.NEXT_EVENT -> {
-            val context = LocalContext.current
-            var allowed by remember {
-                mutableStateOf(
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
-                        PackageManager.PERMISSION_GRANTED,
-                )
-            }
-            val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-                allowed = it
-            }
-            if (!allowed) {
-                CompanionRow(stringResource(R.string.dial_next_event_allow), onClick = {
-                    permission.launch(Manifest.permission.READ_CALENDAR)
-                })
-            }
+            CalendarPermissionRow()
             Text(stringResource(R.string.dial_next_event_description), style = MaterialTheme.typography.bodySmall)
+            TwentyFourHourSwitch(settings, editable, onChange)
         }
         DialContent.DAY_OF_WEEK, DialContent.TIME -> Unit
     }
+}
+
+@Composable
+private fun TwentyFourHourSwitch(settings: DialSettings, editable: Boolean, onChange: (DialSettings) -> Unit) {
+    CompanionSwitchRow(
+        stringResource(R.string.dial_twenty_four),
+        stringResource(R.string.dial_twenty_four_description),
+        checked = settings.twentyFourHour,
+        enabled = editable,
+        onChange = { onChange(settings.copy(twentyFourHour = it)) },
+    )
+}
+
+/** Shown while the calendar can't be read; after repeated refusals it opens the app's Android settings. */
+@Composable
+private fun CalendarPermissionRow() {
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    fun granted() = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
+        PackageManager.PERMISSION_GRANTED
+    var allowed by remember { mutableStateOf(granted()) }
+    var blocked by rememberSaveable { mutableStateOf(false) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        allowed = it
+        // Without a rationale after a refusal, Android no longer shows its dialog.
+        blocked = !it && activity != null &&
+            !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.READ_CALENDAR)
+    }
+    LifecycleResumeEffect(Unit) {
+        allowed = granted()
+        onPauseOrDispose { }
+    }
+    if (allowed) return
+    CompanionRow(stringResource(R.string.dial_next_event_allow), onClick = {
+        if (blocked) {
+            val intent =
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+            runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        } else {
+            permission.launch(Manifest.permission.READ_CALENDAR)
+        }
+    })
 }

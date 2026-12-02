@@ -48,6 +48,7 @@ import io.github.jonassjoh.kronaby.android.location.LostWatchController
 import io.github.jonassjoh.kronaby.android.modules.ModuleEnvironment
 import io.github.jonassjoh.kronaby.android.modules.WatchModule
 import io.github.jonassjoh.kronaby.android.modules.createModule
+import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchPattern
 import io.github.jonassjoh.kronaby.android.modules.installedModules
 import io.github.jonassjoh.kronaby.android.modules.location.AndroidBookmarkLocation
 import io.github.jonassjoh.kronaby.android.notifications.NotificationAccess
@@ -110,6 +111,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -1099,7 +1101,11 @@ class WatchRuntime(
             )
         }
         newSession.onButtonEvent = { event ->
-            if (session === newSession) {
+            if (session === newSession && findJob?.isActive == true) {
+                // Found: this press only ends the search and runs no action.
+                moved()
+                stopFindWatch()
+            } else if (session === newSession) {
                 moved()
                 val timestamp = Instant.now().toEpochMilli()
                 mutableState.update { it.copy(buttonExploration = it.buttonExploration.record(event, timestamp)) }
@@ -1306,6 +1312,41 @@ class WatchRuntime(
     }
 
     fun vibrate() = perform { checkNotNull(session).vibrate() }
+
+    private var findJob: Job? = null
+    private val mutableFindingWatch = MutableStateFlow(false)
+
+    /** Find watch is running: the watch vibrates until a pusher is pressed, it is stopped here or time is up. */
+    val findingWatch = mutableFindingWatch.asStateFlow()
+
+    fun findWatch() {
+        val target = session ?: return
+        if (findJob?.isActive == true || !connected) return
+        log("Find watch started")
+        mutableFindingWatch.value = true
+        findJob = runtimeScope.launch {
+            try {
+                withTimeoutOrNull(FIND_WATCH_MILLIS) {
+                    while (session === target && connected) {
+                        sendWatchPattern(target, FIND_WATCH_PATTERN, eligible = { session === target }, failed = {})
+                        delay(FIND_WATCH_PAUSE_MILLIS)
+                    }
+                }
+            } finally {
+                mutableFindingWatch.value = false
+                withContext(NonCancellable) {
+                    if (session === target && connected && target.hasCommand(WatchCommand.VIBRATOR_END)) {
+                        runCatching { target.send(WatchCommand.VIBRATOR_END, WatchProtocol::stopVibration) }
+                    }
+                }
+                log("Find watch ended")
+            }
+        }
+    }
+
+    fun stopFindWatch() {
+        findJob?.cancel()
+    }
 
     /** Sets the watch clock to the phone's time now, in any watch face mode. */
     fun syncTime() = perform {
@@ -1872,6 +1913,9 @@ class WatchRuntime(
         const val LOG_LIMIT = 1000
         const val MAX_TITLE_LENGTH = 40
         const val VIBRATOR_SLOTS = 3
+        const val FIND_WATCH_MILLIS = 120_000L
+        const val FIND_WATCH_PAUSE_MILLIS = 600L
+        val FIND_WATCH_PATTERN = listOf(500, 200, 500, 200, 500)
         const val WATCH_ALARM_RINGING = 0
         const val WATCH_ALARM_FINISHED = 5
         const val WATCH_ALARM_SNOOZED = 3

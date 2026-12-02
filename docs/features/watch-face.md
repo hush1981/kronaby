@@ -35,7 +35,7 @@ Per-dial content, saved per watch. The official Kronaby app also writes dials an
 | Wind | Main, 0–100 subdial | Wind speed at 10 m in km/h, same scale, capped at 100 |
 | Air quality | Main, 0–100 subdial | European air quality index of the current hour, same scale, capped at 100 |
 | Next alarm | Any | Time of the phone's next alarm (`AlarmManager.getNextAlarmClock`) if within 24 h: clock hands, or one turn per day on a 24-hour dial. None → normal time |
-| Next calendar event | Any | Start of the next event that is not all-day within 24 h (`CalendarContract.Instances`, start times only, `READ_CALENDAR`, asked at most once a minute); shown like the next alarm |
+| Next calendar event | Any | Start of the next event within 24 h that is not all-day, declined or in a hidden calendar (`CalendarContract.Instances`, start times only, `READ_CALENDAR`, asked at most once a minute); shown like the next alarm |
 
 - Watch-owned modes run from the watch clock and work disconnected. Date/weekday follow the base clock.
 - Remote content needs `remote_data` and `cap` field 4; refreshed every 30 s. Missing, invalid or > 1 h old → normal time, never zero.

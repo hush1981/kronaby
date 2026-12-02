@@ -351,25 +351,29 @@ private fun CalendarPermissionRow() {
     fun granted() = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
         PackageManager.PERMISSION_GRANTED
     var allowed by remember { mutableStateOf(granted()) }
+    var asked by rememberSaveable { mutableStateOf(false) }
     var blocked by rememberSaveable { mutableStateOf(false) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         allowed = it
-        // Without a rationale after a refusal, Android no longer shows its dialog.
-        blocked = !it && activity != null &&
+        // Refused again without a rationale: Android no longer shows its dialog. A dismissed first dialog also
+        // has no rationale, so only a repeated request counts.
+        blocked = !it && asked && activity != null &&
             !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.READ_CALENDAR)
+        asked = true
     }
     LifecycleResumeEffect(Unit) {
         allowed = granted()
         onPauseOrDispose { }
     }
     if (allowed) return
-    CompanionRow(stringResource(R.string.dial_next_event_allow), onClick = {
-        if (blocked) {
-            val intent =
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
-            runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        } else {
+    if (!blocked) {
+        CompanionRow(stringResource(R.string.dial_next_event_allow), onClick = {
             permission.launch(Manifest.permission.READ_CALENDAR)
-        }
-    })
+        })
+        return
+    }
+    CompanionRow(stringResource(R.string.dial_next_event_app_settings), onClick = {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+        runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }, trailing = { CompanionIcon(CompanionSymbol.CHEVRON) })
 }

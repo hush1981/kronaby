@@ -606,7 +606,11 @@ class DialController(
                     ),
                     previews = previews,
                     message = when {
-                        usesWeather && previews.any { it == context.getString(R.string.dial_data_unavailable) } ->
+                        // Only weather dials: Next alarm or event without one also falls back to the time.
+                        selected.zip(previews).any { (dial, preview) ->
+                            dialFeature(dial.content).usesWeather &&
+                                preview == context.getString(R.string.dial_data_unavailable)
+                        } ->
                             R.string.dial_weather_missing
                         !state.value.canSetDials -> R.string.dial_clock_only
                         else -> R.string.dial_sent
@@ -632,8 +636,8 @@ class DialController(
         val now = Instant.now().epochSecond
         val current = state.value.weather
         if (current?.fresh(now) == true) {
-            // A forecast fetched before an air quality dial was chosen: add only the air quality to it.
-            if (withAirQuality && current.airQuality == null && now - lastAirAttempt !in 0..299) {
+            // Fetched before an air quality dial was chosen, or that service failed: add only the air quality.
+            if (withAirQuality && current.airQuality.isNullOrEmpty() && now - lastAirAttempt !in 0..299) {
                 lastAirAttempt = now
                 val air = weatherService.airQuality(location)
                 if (target === session && location == state.value.location && state.value.weather === current) {
@@ -644,6 +648,7 @@ class DialController(
         }
         if (now - lastWeatherAttempt in 0..299) return
         lastWeatherAttempt = now
+        if (withAirQuality) lastAirAttempt = now
         try {
             val weather = weatherService.fetch(location, withAirQuality)
             if (target === session && location == state.value.location) {

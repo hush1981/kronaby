@@ -654,6 +654,7 @@
     <string name="dial_next_event_preview">Event at %1$s</string>
     <string name="dial_next_event_description">The next event within 24 hours, not all-day ones. Only start times are read. Without one, the dial shows the time.</string>
     <string name="dial_next_event_allow">Allow reading the calendar</string>
+    <string name="dial_next_event_app_settings">Allow calendar access in Android settings</string>
     <string name="dial_day_progress">Day progress</string>
     <string name="dial_day_progress_preview">Day: %1$d%%</string>
     <string name="dial_year_progress">Year progress</string>

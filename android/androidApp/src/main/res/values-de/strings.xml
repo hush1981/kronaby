@@ -654,6 +654,7 @@
     <string name="dial_next_event_preview">Termin um %1$s</string>
     <string name="dial_next_event_description">Der nächste Termin innerhalb von 24 Stunden, ohne ganztägige. Nur Startzeiten werden gelesen. Ohne Termin zeigt das Zifferblatt die Uhrzeit.</string>
     <string name="dial_next_event_allow">Kalender lesen erlauben</string>
+    <string name="dial_next_event_app_settings">Kalenderzugriff in den Android-Einstellungen erlauben</string>
     <string name="dial_day_progress">Tagesfortschritt</string>
     <string name="dial_day_progress_preview">Tag: %1$d %%</string>
     <string name="dial_year_progress">Jahresfortschritt</string>

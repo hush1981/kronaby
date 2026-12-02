@@ -732,4 +732,5 @@
     <string name="dial_next_event_preview">Händelse kl. %1$s</string>
     <string name="dial_next_event_description">Nästa händelse inom 24 timmar, utom heldagshändelser. Bara starttider läses. Utan händelse visar urtavlan tiden.</string>
     <string name="dial_next_event_allow">Tillåt läsning av kalendern</string>
+    <string name="dial_next_event_app_settings">Tillåt kalenderåtkomst i Androids inställningar</string>
 </resources>

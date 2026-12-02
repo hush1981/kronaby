@@ -15,14 +15,18 @@ import io.github.jonassjoh.kronaby.android.persistence.WatchActionStore
 import io.github.jonassjoh.kronaby.android.ui.designsystem.NumberStepper
 import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
 import io.github.jonassjoh.kronaby.core.actions.ButtonActionFeature
+import io.github.jonassjoh.kronaby.core.actions.ModuleTask
 import io.github.jonassjoh.kronaby.core.actions.MorseTime
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.actions.WatchFeature
 import io.github.jonassjoh.kronaby.core.connection.WatchSession
 import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
-import kotlinx.coroutines.Job
+import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
+import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalTime
 
 /**
@@ -39,8 +43,11 @@ class MorseTimeModule(
     private var trigger: ButtonActionFeature? = null
     override val feature: WatchFeature? get() = trigger
     private var target: WatchSession? = null
-    private var job: Job? = null
     private var dotMillis by mutableIntStateOf(MorseTime.DEFAULT_DOT_MILLIS)
+    private val playback = ModuleTask(environment.scope, environment.changed)
+
+    // Working, not active: notifications and background writes wait, other pushers and macros still run.
+    override val working get() = playback.active
 
     override fun load(store: WatchActionStore?) {
         dotMillis = (store?.integer(DOT, MorseTime.DEFAULT_DOT_MILLIS) ?: MorseTime.DEFAULT_DOT_MILLIS)
@@ -48,25 +55,25 @@ class MorseTimeModule(
     }
 
     override fun bind(session: WatchSession) {
-        job?.cancel()
+        playback.cancel()
         target = session
         trigger = ButtonActionFeature(session, action)
     }
 
     override fun onDisconnected() {
-        job?.cancel()
+        playback.cancel()
         trigger?.onDisconnected()
     }
 
-    override fun deactivate() {
-        job?.cancel()
-    }
+    override fun deactivate() = playback.cancel()
+
+    override suspend fun cleanup() = playback.cleanup()
 
     override fun onEvent(event: WatchButtonEvent, assignment: ActionAssignment?) {
         if (environment.disconnecting() || trigger?.requested(event, assignment) != true) return
         val session = target ?: return
-        if (job?.isActive == true) {
-            job?.cancel()
+        if (playback.active) {
+            playback.cancel()
             return
         }
         var accepted = false
@@ -74,10 +81,22 @@ class MorseTimeModule(
         if (!accepted) return
         val time = now()
         val dot = dotMillis
-        job = environment.scope.launch {
-            for (pattern in MorseTime.patterns(time.hour, time.minute, dot)) {
-                sendWatchPattern(session, pattern, eligible = { target === session }, failed = {})
-                delay(MorseTime.digitGapMillis(dot))
+        playback.start {
+            try {
+                for (pattern in MorseTime.patterns(time.hour, time.minute, dot)) {
+                    // A skipped digit would read as a different time.
+                    val failed = { if (target === session) environment.failConnection() }
+                    if (!sendWatchPattern(session, pattern, { target === session }, failed)) break
+                    delay(MorseTime.digitGapMillis(dot))
+                }
+            } catch (stopped: CancellationException) {
+                // Stopped: end the digit that is still vibrating.
+                withContext(NonCancellable) {
+                    if (target === session && session.hasCommand(WatchCommand.VIBRATOR_END)) {
+                        runCatching { session.send(WatchCommand.VIBRATOR_END, WatchProtocol::stopVibration) }
+                    }
+                }
+                throw stopped
             }
         }
     }

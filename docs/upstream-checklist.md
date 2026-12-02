@@ -63,9 +63,10 @@ Einzelheiten zu jedem Punkt stehen in [features/more-features.md](features/more-
 - [ ] Raster aller Gesten als Standardansicht; Schalter für die Liste unter Einstellungen → Design
 - [ ] Drücker-Profile: von Hand wechseln
 - [ ] Drücker-Profile: automatisch nach Wochentag/Uhrzeit und Ort
-- [ ] Presets je Knopf (12 pro Knopf): per Aktion wechseln, Zeiger bestätigen (Stunde 2/3/4 = Knopf, Minute = Preset), Wechsel auf der Profil-Seite
-- [ ] Drücker-Profile als Auswahl von drei Preset-Nummern (keine eigene Belegung mehr), einmalige Umrechnung alter Profile
-- [ ] Drücker-Profile: per Aktion „Knopf-Profil wechseln“ (festes oder nächstes Profil, Pulse = Position, Geste bleibt erhalten)
+- [ ] Drücker-Profile für einen einzelnen Knopf: ersetzen nur diesen Knopf, ein Profil für alle Knöpfe ersetzt alles
+- [ ] Profil-Auswahl oben auf der Drücker-Seite (alle Knöpfe und je Knopf mit eigenen Profilen)
+- [ ] Drücker-Profile: per Aktion „Knopf-Profil wechseln“ (festes oder nächstes Profil, für alle Knöpfe oder einen Knopf; Pulse bzw. Zeiger: Stunde 2/3/4 = Knopf, Minute = Position; Geste bleibt erhalten)
+- [ ] Einmalige Umrechnung der Presets aus 0.7.29 in Profile
 - [ ] Spickzettel-Widget auf dem Startbildschirm
 
 ## Zifferblatt
@@ -141,3 +142,15 @@ Beschreibung); Jonas zeigt ihn auf der Drücker-Seite ohne Beschreibung.
 
 - [ ] Schalter ohne Beschreibung zeigt keine leere Unterzeile (`CompanionSwitchRow`)
 - [x] README nennt die getesteten Modelle (Sekel A1000-1600, Apex A1003, Jaguar J929/A); Tabelle der getesteten Hardware in `hardware-testing.md`
+
+## Von Jonas übernommen (0.7.31)
+
+Stand: Upstream 0.7.0. Seine Nachbesserungen an den übernommenen PRs 15, 16 und 18.
+
+- [ ] Erinnerungen: still in den Ruhezeiten der Uhr; gleichzeitig fällige nacheinander; warten bis 10 s auf eine beschäftigte Uhr
+- [ ] Anruf ablehnen: nicht während eines laufenden Gesprächs; funktioniert auch, während die Uhr für den Anruf vibriert
+- [ ] Uhrzeit als Morsecode: Benachrichtigungen warten, solange sie läuft
+- [ ] Uhr suchen: der Rest eines gehaltenen Drückers löst keine Aktion aus
+- [ ] Zifferblätter: Luftqualität wird nur geladen, wenn sie gezeigt wird; Kalenderzugriff mit Weg in die Android-Einstellungen
+- [ ] Einstellungen kopieren: Zeitpläne, Schrittziel und Kamera-Modus der Ziel-Uhr bleiben
+- [ ] Makros beachten den Schalter „Aktiviert“ einer Aktion

@@ -64,8 +64,9 @@ data class WeatherSnapshot(
     val hours: List<WeatherHour>,
     val sunEvents: List<SunEvent>,
     val days: List<WeatherDay> = emptyList(),
-    // European air quality index by the start of its hour (epoch seconds); empty when that service failed.
-    val airQuality: Map<Long, Double> = emptyMap(),
+    // European air quality index by the start of its hour (epoch seconds); null when not asked for, empty when
+    // that service failed.
+    val airQuality: Map<Long, Double>? = null,
 ) {
     fun fresh(now: Long): Boolean = now >= fetchedAt && now - fetchedAt < MAX_AGE_SECONDS
 
@@ -90,7 +91,7 @@ data class WeatherSnapshot(
 
     fun airQuality(now: Long): Double? {
         if (!fresh(now)) return null
-        return airQuality.entries.lastOrNull { it.key <= now && now < it.key + 3600 }?.value
+        return airQuality?.entries?.lastOrNull { it.key <= now && now < it.key + 3600 }?.value
             ?.takeIf { it.isFinite() && it >= 0 }
     }
 

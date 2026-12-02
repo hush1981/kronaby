@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-12-01_
+_Last updated: 2026-12-02_
 
 Kronaby Unofficial ("the app") is an independent, open-source companion app for Kronaby hybrid watches. No user accounts, analytics, advertising or server of its own. The developer receives no data from the app.
 
@@ -25,8 +25,8 @@ All permissions except Bluetooth are optional and requested only when you turn o
 | Location | Scanning for watches on Android 11 and older; *Remember this place*, *Location after connection loss*, place-based button profiles, the position in an emergency SMS |
 | Location all the time (background) | If you allow it: *Remember this place*, *Location after connection loss*, place-based button profiles and the emergency SMS position while the app is closed |
 | Notification access | Vibrating the watch for notifications from apps you choose; quieting a ringing call; stopping the phone's alarm. Notification content is not stored or sent anywhere. |
-| Phone state | Detecting incoming calls for call alerts. Contacts are not read. |
 | Calendar | Only for the dial content Next calendar event: the start time of the next event is read. Titles, places and guests are not read; nothing is stored or sent. |
+| Phone state | Detecting incoming calls for call alerts and the Decline call action. Contacts are not read. |
 | Ending calls, call log | Only for the Decline call action. The call log permission is what lets Android report the number of the ringing call; it is used for the optional SMS reply, held in memory while the phone rings and never stored. The call log itself is not read. |
 | SMS, phone calls | The emergency action; the optional SMS reply of the Decline call action |
 | Notifications | The *Watch left behind* alert |
@@ -46,6 +46,7 @@ Only when you use these features:
 - **MQTT:** the messages you configure, including username and password, go to the broker you enter. Without TLS they are unencrypted.
 - **Home Assistant:** requests, including your access token, go to the address you enter.
 - **Emergency action:** an SMS with your message and a map link to your position, or a call, to the number you enter.
+- **Decline call:** with the SMS reply on, your reply text goes by SMS to the caller's number.
 - **Automation:** apps holding your automation token can send commands; the *Tasker / intent* action shows button presses to all apps on the phone.
 - **Opening a saved place** passes its coordinates to the map app you choose.
 - **Health Connect:** step counts you export are written to Health Connect on your phone and governed by its settings.

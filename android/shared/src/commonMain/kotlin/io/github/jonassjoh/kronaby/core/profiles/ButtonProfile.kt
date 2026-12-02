@@ -1,6 +1,7 @@
 package io.github.jonassjoh.kronaby.core.profiles
 
 import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
+import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import kotlin.math.asin
 import kotlin.math.cos
@@ -31,25 +32,23 @@ data class ProfilePlace(val latitude: Double, val longitude: Double, val radiusM
 enum class ProfileNotifications { ALL, CALLS_ONLY, NONE }
 
 /**
- * A named choice of one preset per button for one watch; the gestures themselves live in [ButtonPresets]. With a
- * time window and/or a place it switches in automatically; without either it is only applied by hand.
+ * A named set of button assignments for one watch: for all three buttons, or for one [button] only, which then
+ * replaces just that button's gestures. A profile for all buttons can switch in automatically with a time window
+ * and/or a place; a one-button profile is only applied by hand or by the Switch button profile action.
  */
 data class ButtonProfile(
     val name: String,
-    val presets: Map<WatchButton, Int> = emptyMap(),
+    val assignments: List<ActionAssignment>,
     // ISO weekday bits 1–7 (Mon–Sun); 0 = no time rule.
     val days: Int = 0,
     val startMinute: Int = 8 * 60,
     val endMinute: Int = 17 * 60,
     val place: ProfilePlace? = null,
     val notifications: ProfileNotifications = ProfileNotifications.ALL,
+    // Null = all buttons.
+    val button: WatchButton? = null,
 ) {
-    val automatic: Boolean get() = days != 0 || place != null
-
-    fun preset(button: WatchButton): Int = presets[button]?.takeIf { it in ButtonPresets.NUMBERS } ?: 1
-
-    /** One preset number per button, in button order. */
-    fun numbers(): Map<WatchButton, Int> = WatchButton.entries.associateWith(::preset)
+    val automatic: Boolean get() = button == null && (days != 0 || place != null)
 
     /**
      * True when every rule that is set holds. An overnight window (end < start) belongs to the day it starts on.
@@ -86,7 +85,14 @@ object ProfileSelection {
         profiles.firstOrNull { it.matches(minuteOfDay, isoDayOfWeek, here) }
 }
 
-/** Switching profiles from a watch button. */
+/** The profiles in use: one for all buttons and, on top of it, one for each button that has its own. */
+data class ActiveProfiles(val all: String? = null, val buttons: Map<WatchButton, String> = emptyMap()) {
+    fun of(button: WatchButton?): String? = if (button == null) all else buttons[button]
+
+    fun uses(profile: ButtonProfile): Boolean = of(profile.button) == profile.name
+}
+
+/** Switching profiles, by hand or from a watch button. */
 object ProfileSwitch {
     /** The profile after [active] in list order, wrapping around; null when there is no other profile. */
     fun next(names: List<String>, active: String?): String? =
@@ -98,36 +104,68 @@ object ProfileSwitch {
      */
     fun layout(target: List<ActionAssignment>, switcher: ActionAssignment?): List<ActionAssignment> =
         if (switcher == null || target.any { it.trigger == switcher.trigger }) target else target + switcher
-}
 
-/** Profiles used to hold their own gestures. Each such layout becomes a preset of its button. */
-object ProfileMigration {
     /**
-     * [presets] must already mirror the current buttons. A layout that equals a preset in use shares it; any other
-     * takes the next unused number. With no number left the profile points to the button's active preset.
+     * The buttons after applying [profile]: a profile for all buttons replaces everything, a one-button profile
+     * only that button's gestures.
      */
-    fun migrate(
-        legacy: List<Pair<ButtonProfile, List<ActionAssignment>>>,
-        presets: ButtonPresets,
-    ): Pair<List<ButtonProfile>, ButtonPresets> {
-        var saved = presets.saved
-        val taken = WatchButton.entries.associateWith { button ->
-            (saved[button].orEmpty().filterValues { it.isNotEmpty() }.keys + presets.active(button)).toMutableSet()
-        }
-        val profiles = legacy.map { (profile, assignments) ->
-            profile.copy(
-                presets = WatchButton.entries.associateWith { button ->
-                    val layout = assignments.filter { it.trigger.button == button }
-                    val used = taken.getValue(button)
-                    val number = used.sorted()
-                        .firstOrNull { saved[button]?.get(it).orEmpty().toSet() == layout.toSet() }
-                        ?: ButtonPresets.NUMBERS.firstOrNull { it !in used }
-                        ?: presets.active(button)
-                    if (used.add(number)) saved = saved + (button to (saved[button].orEmpty() + (number to layout)))
-                    number
-                },
-            )
-        }
-        return profiles to presets.copy(saved = saved)
+    fun apply(
+        profile: ButtonProfile,
+        current: List<ActionAssignment>,
+        switcher: ActionAssignment? = null,
+    ): List<ActionAssignment> {
+        val button = profile.button ?: return layout(profile.assignments, switcher)
+        val own = layout(
+            profile.assignments.filter { it.trigger.button == button },
+            switcher?.takeIf { it.trigger.button == button },
+        )
+        return current.filter { it.trigger.button != button } + own
     }
+
+    /** A profile for all buttons ends every one-button profile; a one-button profile takes over its button. */
+    fun activate(active: ActiveProfiles, profile: ButtonProfile): ActiveProfiles =
+        profile.button?.let { active.copy(buttons = active.buttons + (it to profile.name)) }
+            ?: ActiveProfiles(profile.name)
+
+    /**
+     * Keeps the profiles in use in step with button edits, so switching back restores them. A button with its own
+     * profile saves into that one; the profile for all buttons keeps what it held for such a button.
+     */
+    fun follow(
+        profiles: List<ButtonProfile>,
+        active: ActiveProfiles,
+        current: List<ActionAssignment>,
+    ): List<ButtonProfile> {
+        val own = active.buttons.filter { (button, name) -> profiles.any { it.name == name && it.button == button } }
+        return profiles.map { profile ->
+            val button = profile.button
+            when {
+                button != null && own[button] == profile.name ->
+                    profile.copy(assignments = current.filter { it.trigger.button == button })
+
+                button == null && profile.name == active.all -> profile.copy(
+                    assignments = profile.assignments.filter { it.trigger.button in own } +
+                        current.filter { it.trigger.button !in own },
+                )
+
+                else -> profile
+            }
+        }
+    }
+
+    /**
+     * Confirmation of a one-button profile on the main hands: the hour hand points to the button (2 top, 3 crown,
+     * 4 bottom, where the pushers sit on the case), the minute hand to the hour mark of the profile's place among
+     * that button's profiles (12 for the twelfth).
+     */
+    fun hands(button: WatchButton, position: Int): HandAngles {
+        val hour = when (button) {
+            WatchButton.TOP -> 2
+            WatchButton.CROWN -> 3
+            WatchButton.BOTTOM -> 4
+        }
+        return HandAngles(hour * DEGREES_PER_HOUR, position.coerceAtLeast(1) % 12 * DEGREES_PER_HOUR)
+    }
+
+    private const val DEGREES_PER_HOUR = 30
 }

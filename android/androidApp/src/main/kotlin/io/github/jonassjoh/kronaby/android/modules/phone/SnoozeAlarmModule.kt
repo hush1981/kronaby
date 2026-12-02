@@ -11,6 +11,9 @@ import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.actions.WatchFeature
 import io.github.jonassjoh.kronaby.core.connection.WatchSession
 import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
+import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
+import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
+import kotlinx.coroutines.launch
 
 /** One gesture snoozes the ringing phone alarm; the watch's copy of it goes quiet with it. */
 class SnoozeAlarmModule(
@@ -22,16 +25,24 @@ class SnoozeAlarmModule(
     override val description = R.string.action_snooze_alarm_description
     private var trigger: ButtonActionFeature? = null
     override val feature: WatchFeature? get() = trigger
+    private var target: WatchSession? = null
 
     override fun bind(session: WatchSession) {
+        target = session
         trigger = ButtonActionFeature(session, action)
     }
 
     override fun onEvent(event: WatchButtonEvent, assignment: ActionAssignment?) {
         if (environment.disconnecting() || trigger?.requested(event, assignment) != true) return
+        val session = target
         environment.execute(action) {
             if (!PhoneAlarm.snooze(context)) environment.report(context.getString(R.string.snooze_alarm_failed))
         }
         environment.phoneAlarmEnded()
+        if (session != null && session.hasCommand(WatchCommand.VIBRATOR_END)) {
+            environment.scope.launch {
+                runCatching { session.send(WatchCommand.VIBRATOR_END, WatchProtocol::stopVibration) }
+            }
+        }
     }
 }

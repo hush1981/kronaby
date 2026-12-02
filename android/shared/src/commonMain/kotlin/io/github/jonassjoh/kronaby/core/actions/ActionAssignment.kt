@@ -60,7 +60,6 @@ value class WatchAction private constructor(val name: String) {
         val MORSE_TIME = WatchAction("MORSE_TIME")
         val DECLINE_CALL = WatchAction("DECLINE_CALL")
         val SWITCH_PROFILE = WatchAction("SWITCH_PROFILE")
-        val SWITCH_PRESET = WatchAction("SWITCH_PRESET")
 
         // Owner identity for automation requests from other apps; not a button module in the catalogue.
         val AUTOMATION = WatchAction("AUTOMATION")
@@ -70,6 +69,9 @@ value class WatchAction private constructor(val name: String) {
 
         // Owner identity for the hand position of drink and move reminders; not a button module either.
         val REMINDER = WatchAction("REMINDER")
+
+        // Retired preset switch of this fork's 0.7.29, retained for safe upgrade cleanup; not in the catalogue.
+        val SWITCH_PRESET = WatchAction("SWITCH_PRESET")
 
         // Retired in-app camera identity, retained for safe upgrade cleanup; not installed in the catalogue.
         val CAMERA = WatchAction("CAMERA")

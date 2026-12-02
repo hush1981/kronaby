@@ -3,6 +3,9 @@ package io.github.jonassjoh.kronaby.core
 import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
 import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
+import io.github.jonassjoh.kronaby.core.dial.HandAngles
+import io.github.jonassjoh.kronaby.core.profiles.ActiveProfiles
+import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
 import io.github.jonassjoh.kronaby.core.profiles.ProfileSwitch
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
@@ -38,5 +41,62 @@ class ProfileSwitchTest {
         val taken = ActionAssignment(switcher.trigger, WatchAction.FLASHLIGHT)
         assertEquals(listOf(taken), ProfileSwitch.layout(listOf(taken), switcher))
         assertEquals(listOf(light), ProfileSwitch.layout(listOf(light), null))
+    }
+
+    private val play =
+        ActionAssignment(ActionTrigger(WatchButton.TOP, WatchGesture.DOUBLE_PRESS), WatchAction.MEDIA_PLAY)
+    private val dice = ActionAssignment(ActionTrigger(WatchButton.BOTTOM, WatchGesture.PRESS), WatchAction.DICE)
+    private val work = ButtonProfile("Work", listOf(play, light))
+    private val shift = ButtonProfile("Shift", listOf(dice), button = WatchButton.BOTTOM)
+
+    @Test
+    fun aOneButtonProfileReplacesOnlyItsButton() {
+        assertEquals(listOf(play, dice), ProfileSwitch.apply(shift, listOf(play, light)))
+        // The switching gesture is only carried over on the profile's own button.
+        assertEquals(listOf(play, switcher, dice), ProfileSwitch.apply(shift, listOf(play, switcher, light), switcher))
+        val own =
+            ActionAssignment(ActionTrigger(WatchButton.BOTTOM, WatchGesture.LONG_PRESS), WatchAction.SWITCH_PROFILE)
+        assertEquals(listOf(play, dice, own), ProfileSwitch.apply(shift, listOf(play, light, own), own))
+        // A profile for all buttons replaces everything.
+        assertEquals(listOf(play, light), ProfileSwitch.apply(work, listOf(dice)))
+    }
+
+    @Test
+    fun aProfileForAllButtonsEndsTheOneButtonProfiles() {
+        val both = ProfileSwitch.activate(ActiveProfiles("Work"), shift)
+        assertEquals(ActiveProfiles("Work", mapOf(WatchButton.BOTTOM to "Shift")), both)
+        assertEquals("Shift", both.of(WatchButton.BOTTOM))
+        assertNull(both.of(WatchButton.TOP))
+        assertEquals(ActiveProfiles("Home"), ProfileSwitch.activate(both, ButtonProfile("Home", emptyList())))
+    }
+
+    @Test
+    fun editsAreSavedIntoTheProfileThatOwnsTheButton() {
+        val active = ActiveProfiles("Work", mapOf(WatchButton.BOTTOM to "Shift"))
+        val volume =
+            ActionAssignment(ActionTrigger(WatchButton.BOTTOM, WatchGesture.DOUBLE_PRESS), WatchAction.VOLUME_UP)
+        val next = ActionAssignment(ActionTrigger(WatchButton.TOP, WatchGesture.PRESS), WatchAction.MEDIA_NEXT_TRACK)
+        val followed = ProfileSwitch.follow(listOf(work, shift), active, listOf(play, next, dice, volume))
+        // Work keeps its own bottom gesture for when Shift is left again, and takes the top edit.
+        assertEquals(setOf(light, play, next), followed[0].assignments.toSet())
+        assertEquals(listOf(dice, volume), followed[1].assignments)
+        // Profiles that are not in use, and a one-button profile that no longer exists, change nothing.
+        val gone = ActiveProfiles("Work", mapOf(WatchButton.BOTTOM to "Gone"))
+        assertEquals(
+            listOf(work.copy(assignments = listOf(play, dice)), shift),
+            ProfileSwitch.follow(
+                listOf(work, shift),
+                gone,
+                listOf(play, dice),
+            ),
+        )
+    }
+
+    @Test
+    fun theHourHandNamesTheButtonAndTheMinuteHandThePlaceInTheList() {
+        assertEquals(HandAngles(60, 30), ProfileSwitch.hands(WatchButton.TOP, 1))
+        assertEquals(HandAngles(90, 180), ProfileSwitch.hands(WatchButton.CROWN, 6))
+        assertEquals(HandAngles(120, 0), ProfileSwitch.hands(WatchButton.BOTTOM, 12))
+        assertEquals(HandAngles(120, 30), ProfileSwitch.hands(WatchButton.BOTTOM, 13))
     }
 }

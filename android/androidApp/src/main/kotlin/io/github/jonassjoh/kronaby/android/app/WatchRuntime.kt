@@ -48,6 +48,7 @@ import io.github.jonassjoh.kronaby.android.health.AndroidHealthSteps
 import io.github.jonassjoh.kronaby.android.health.HealthStepsExport
 import io.github.jonassjoh.kronaby.android.location.LostWatchController
 import io.github.jonassjoh.kronaby.android.modules.ModuleEnvironment
+import io.github.jonassjoh.kronaby.android.modules.SwitchedProfile
 import io.github.jonassjoh.kronaby.android.modules.WatchModule
 import io.github.jonassjoh.kronaby.android.modules.createModule
 import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchFeedback
@@ -85,9 +86,8 @@ import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.connection.WatchSession
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.dial.clockHands
-import io.github.jonassjoh.kronaby.core.profiles.ButtonPresets
+import io.github.jonassjoh.kronaby.core.profiles.ActiveProfiles
 import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
-import io.github.jonassjoh.kronaby.core.profiles.ProfileMigration
 import io.github.jonassjoh.kronaby.core.profiles.ProfileNotifications
 import io.github.jonassjoh.kronaby.core.profiles.ProfileSelection
 import io.github.jonassjoh.kronaby.core.profiles.ProfileSwitch
@@ -106,6 +106,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -256,15 +257,13 @@ class WatchRuntime(
     // Button profiles. Declared before init, which already loads the saved watch's actions.
     private val mutableProfiles = MutableStateFlow<List<ButtonProfile>>(emptyList())
     val profiles = mutableProfiles.asStateFlow()
-    private val mutableActiveProfile = MutableStateFlow<String?>(null)
-    val activeProfile = mutableActiveProfile.asStateFlow()
+    private val mutableActiveProfiles = MutableStateFlow(ActiveProfiles())
+    val activeProfiles = mutableActiveProfiles.asStateFlow()
     private var profileJob: Job? = null
 
-    // Presets per button. They belong to the store they were read from, so one watch's buttons are never
-    // mirrored into another watch's presets while a different watch is being loaded.
-    private val mutablePresets = MutableStateFlow(ButtonPresets())
-    val presets = mutablePresets.asStateFlow()
-    private var presetStore: WatchActionStore? = null
+    // Profiles belong to the store they were read from, so one watch's buttons are never saved into another
+    // watch's profiles while a different watch is being loaded.
+    private var profileStore: WatchActionStore? = null
     private var profileSyncJob: Job? = null
 
     // The automatic profile a button switch replaced. It stays replaced until another rule result comes up.
@@ -278,20 +277,7 @@ class WatchRuntime(
             context.getSystemService(NotificationManager::class.java).currentInterruptionFilter !=
                 NotificationManager.INTERRUPTION_FILTER_ALL
         },
-        watchQuiet = {
-            val schedule = schedules.state.value
-            val quiet = schedule.quietHours
-            if (!quiet.enabled || !schedule.manages(ManagedSchedule.QUIET_HOURS)) {
-                false
-            } else {
-                val now = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
-                if (quiet.startMinute < quiet.endMinute) {
-                    now in quiet.startMinute until quiet.endMinute
-                } else {
-                    now >= quiet.startMinute || now < quiet.endMinute
-                }
-            }
-        },
+        watchQuiet = { watchQuietActive() },
     ) { pulses ->
         val target = session ?: return@PhoneAlerts
         if (state.value.connection == SessionState.READY && target.hasCommand(WatchCommand.VIBRATOR_START)) {
@@ -319,7 +305,7 @@ class WatchRuntime(
         eligible = {
             state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
                 actionJob?.isActive != true && state.value.activeAction == null &&
-                !watchFace.working && !notifications.working && !schedules.working && !activity.working &&
+                !watchFace.working && !alertsWorking && !schedules.working && !activity.working &&
                 modules.none { it.working }
         },
         failed = { target ->
@@ -335,7 +321,7 @@ class WatchRuntime(
         scope = runtimeScope,
         eligible = {
             state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
-                state.value.activeAction == null && !watchFace.working && !notifications.working &&
+                state.value.activeAction == null && !watchFace.working && !alertsWorking &&
                 !schedules.working && !calibration.working && modules.none { it.working }
         },
         failed = { target ->
@@ -350,13 +336,45 @@ class WatchRuntime(
     /** A drink or move reminder is due: pulses, then the chosen hand position as long as notification hands show. */
     private fun remind(kind: ReminderKind, reminder: TimedReminder) {
         val target = session
+        reminderSkipReason(kind, reminder, target)?.let {
+            log("${kind.key} reminder skipped: $it")
+            return
+        }
+        // Queued behind a reminder still under way (drink and move often fall due together), then held briefly
+        // while the watch is busy, like a notification. All queued ones end on a disconnect.
+        val previous = reminderJob
+        reminderJob = runtimeScope.launch(reminderJobs) {
+            previous?.join()
+            val heldSince = SystemClock.elapsedRealtime()
+            while (!alertEligible() || notifications.working || reminderShowing) {
+                if (session !== target) return@launch
+                if (SystemClock.elapsedRealtime() - heldSince > REMINDER_HOLD_MILLIS) {
+                    log("${kind.key} reminder skipped: watch busy")
+                    return@launch
+                }
+                delay(REMINDER_POLL_MILLIS)
+            }
+            // The wait may have crossed into quiet hours, Do Not Disturb or a new session.
+            val reason = reminderSkipReason(kind, reminder, target)
+            if (reason != null || target == null) {
+                log("${kind.key} reminder skipped: $reason")
+                return@launch
+            }
+            log("${kind.key} reminder sent")
+            showReminder(kind, reminder, target)
+        }
+    }
+
+    private fun reminderSkipReason(kind: ReminderKind, reminder: TimedReminder, target: WatchSession?): String? {
         val sinceSteps = SystemClock.elapsedRealtime() - lastStepRiseAt
-        val reason = when {
-            target == null || !connected -> "watch not connected"
+        return when {
+            target == null || target !== session || !connected -> "watch not connected"
 
             !notificationsWanted() -> "another watch is the worn one"
 
             phoneDndActive() -> "phone is in Do Not Disturb"
+
+            watchQuietActive() -> "watch quiet hours"
 
             // The watch counted steps since the last move reminder was due: nothing to remind of.
             kind == ReminderKind.MOVE && lastStepRiseAt != 0L && sinceSteps < reminder.intervalMinutes * 60_000L ->
@@ -364,22 +382,64 @@ class WatchRuntime(
 
             else -> null
         }
-        if (target == null || reason != null) {
-            log("${kind.key} reminder skipped: $reason")
-            return
-        }
-        log("${kind.key} reminder sent")
-        runtimeScope.launch {
-            sendWatchFeedback(target, reminder.pulses, eligible = { session === target }, failed = {})
-            val hands = reminder.hands ?: return@launch
-            var shown = false
-            try {
-                shown = watchFace.showMainHands(hands.angles(), WatchAction.REMINDER)
-                if (shown) delay(notifications.settings.value.handSeconds * 1000L)
-            } finally {
-                if (shown) withContext(NonCancellable) { watchFace.restore(WatchAction.REMINDER) }
+    }
+
+    /**
+     * Pulses, then the hand position. Counted as working (alertsWorking) until the hands are restored, so no module
+     * or background write can take the display meanwhile; a failed write or restore ends the connection.
+     */
+    private suspend fun showReminder(kind: ReminderKind, reminder: TimedReminder, target: WatchSession) {
+        var shown = false
+        reminderShowing = true
+        reminderPulsing = true
+        try {
+            val written = sendWatchFeedback(target, reminder.pulses, { session === target }, {})
+            // Notifications wait only for the pulses; the hands are protected by owning the display.
+            reminderPulsing = false
+            if (!written) {
+                if (session === target) failConnectionFromReminder()
+                return
             }
+            val hands = reminder.hands ?: return
+            shown = watchFace.showMainHands(hands.angles(), WatchAction.REMINDER)
+            if (shown) delay(notifications.settings.value.handSeconds * 1000L)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            log("${kind.key} reminder failed: ${error::class.simpleName}")
+            if (session === target) failConnectionFromReminder()
+        } finally {
+            if (shown) {
+                withContext(NonCancellable) {
+                    val restored = runCatching { watchFace.restore(WatchAction.REMINDER) }.getOrDefault(false)
+                    if (!restored && session === target && !disconnecting && target.state.value == SessionState.READY) {
+                        log("${kind.key} reminder: hands not restored")
+                        failConnectionFromReminder()
+                    }
+                }
+            }
+            reminderPulsing = false
+            reminderShowing = false
         }
+    }
+
+    private val reminderJobs = SupervisorJob(runtimeScope.coroutineContext[Job])
+    private var reminderJob: Job? = null
+    private var reminderShowing = false
+    private var reminderPulsing = false
+
+    /** Notification work or a reminder's pulses and hands are under way. */
+    private val alertsWorking: Boolean get() = notifications.working || reminderShowing
+
+    /** The watch is free for a notification or reminder: nothing else is writing to it or owns the display. */
+    private fun alertEligible(): Boolean =
+        state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
+            state.value.activeAction == null && !watchFace.working && !schedules.working && !activity.working &&
+            !calibration.working && modules.none { it.working }
+
+    private fun failConnectionFromReminder() {
+        session?.disconnect()
+        modulesDisconnected()
     }
 
     val schedules: ScheduleController = ScheduleController(
@@ -392,7 +452,7 @@ class WatchRuntime(
         scope = runtimeScope,
         eligible = {
             state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
-                state.value.activeAction == null && !watchFace.working && !notifications.working && !activity.working &&
+                state.value.activeAction == null && !watchFace.working && !alertsWorking && !activity.working &&
                 !calibration.working && modules.none { it.working }
         },
         failed = { target ->
@@ -407,11 +467,7 @@ class WatchRuntime(
         ownPackage = context.packageName,
         scope = runtimeScope,
         watch = { session },
-        eligible = {
-            state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
-                state.value.activeAction == null && !watchFace.working && !schedules.working && !activity.working &&
-                !calibration.working && modules.none { it.working }
-        },
+        eligible = { alertEligible() && !reminderPulsing },
         accessGranted = { NotificationAccess.granted(context) },
         elapsedMillis = SystemClock::elapsedRealtime,
         localTime = LocalDateTime::now,
@@ -491,7 +547,7 @@ class WatchRuntime(
         state = state,
         scope = runtimeScope,
         busy = {
-            state.value.busy || watchFace.working || notifications.working || schedules.working || activity.working ||
+            state.value.busy || watchFace.working || alertsWorking || schedules.working || activity.working ||
                 calibration.working
         },
         disconnecting = { disconnecting },
@@ -510,8 +566,7 @@ class WatchRuntime(
         describeAction = { describeAction(it) },
         phoneAlarmEnded = ::phoneAlarmEnded,
         switchProfile = ::switchProfileFromButton,
-        switchPreset = ::switchPresetFromButton,
-        profileNames = { profiles.value.map { it.name } },
+        profiles = { profiles.value.map { it.name to it.button } },
     )
     var modules by mutableStateOf(installedModules(context, moduleEnvironment, watchFace))
         private set
@@ -568,25 +623,20 @@ class WatchRuntime(
     // Button profiles per watch, switched by hand or automatically by time and place.
 
     private fun loadProfiles(store: WatchActionStore) {
-        mutablePresets.value = store.presets()
-        presetStore = store
-        syncPresets(state.value.assignments)
+        store.migratePresets { context.getString(buttonLabelRes(it)) }
         val saved = store.profiles()
-        if (saved == null) {
-            // Profiles used to hold their own gestures; each such layout becomes a preset of its button.
-            val (moved, filled) = ProfileMigration.migrate(store.legacyProfiles(), presets.value)
-            mutableProfiles.value = moved
-            mutablePresets.value = filled
-            store.savePresets(filled)
-        } else {
-            mutableProfiles.value = saved
-        }
-        mutableActiveProfile.value = store.activeProfile()?.takeIf { name -> profiles.value.any { it.name == name } }
-        if (saved == null) store.saveProfiles(profiles.value, activeProfile.value)
+        val active = store.activeProfiles()
+        mutableProfiles.value = saved
+        mutableActiveProfiles.value = ActiveProfiles(
+            active.all?.takeIf { name -> saved.any { it.name == name && it.button == null } },
+            active.buttons.filter { (button, name) -> saved.any { it.name == name && it.button == button } },
+        )
+        profileStore = store
+        syncActiveProfiles(state.value.assignments)
         if (profileSyncJob == null) {
             // Started here, not in init: init runs before these properties are initialised.
             profileSyncJob = runtimeScope.launch {
-                state.map { it.assignments }.distinctUntilChanged().collect { syncPresets(it) }
+                state.map { it.assignments }.distinctUntilChanged().collect { syncActiveProfiles(it) }
             }
             runtimeScope.launch {
                 phoneAlerts.settings.map { it.phoneOutOfRange }.distinctUntilChanged().drop(1).collect {
@@ -614,17 +664,22 @@ class WatchRuntime(
     }
 
     private fun persistProfiles() {
-        actionStore?.saveProfiles(profiles.value, activeProfile.value)
+        actionStore?.takeIf { it === profileStore }?.saveProfiles(profiles.value, activeProfiles.value)
     }
 
-    /** Saves the active presets under [name] (replacing a profile of that name) and makes it active. */
-    fun saveCurrentAsProfile(name: String) {
+    /**
+     * Saves the current buttons under [name] (replacing a profile of that name) and puts it in use. With [button]
+     * the profile holds only that button's gestures.
+     */
+    fun saveCurrentAsProfile(name: String, button: WatchButton? = null) {
         val clean = name.trim().take(MAX_TITLE_LENGTH).ifEmpty { return }
         val existing = profiles.value.firstOrNull { it.name == clean }
-        val numbers = WatchButton.entries.associateWith(presets.value::active)
-        val profile = (existing ?: ButtonProfile(clean)).copy(presets = numbers)
+        val profile = (existing ?: ButtonProfile(clean, emptyList())).copy(
+            assignments = state.value.assignments.filter { button == null || it.trigger.button == button },
+            button = button,
+        )
         mutableProfiles.value = profiles.value.filterNot { it.name == clean } + profile
-        mutableActiveProfile.value = clean
+        mutableActiveProfiles.value = ProfileSwitch.activate(dropActive(clean), profile)
         persistProfiles()
     }
 
@@ -635,30 +690,39 @@ class WatchRuntime(
 
     fun deleteProfile(name: String) {
         mutableProfiles.value = profiles.value.filterNot { it.name == name }
-        if (activeProfile.value == name) mutableActiveProfile.value = null
+        mutableActiveProfiles.value = dropActive(name)
         persistProfiles()
     }
 
-    /**
-     * Picks preset [number] of [button] for the profile [name]. The active profile switches the button at once and
-     * is left as it is when the watch cannot switch now.
-     */
-    fun setProfilePreset(name: String, button: WatchButton, number: Int): Boolean {
-        val profile = profiles.value.firstOrNull { it.name == name } ?: return false
-        if (number !in ButtonPresets.NUMBERS) return false
-        if (name == activeProfile.value && !switchPreset(button, number)) return false
-        updateProfile(profile.copy(presets = profile.numbers() + (button to number)))
-        return true
+    private fun dropActive(name: String): ActiveProfiles = activeProfiles.value.let { active ->
+        ActiveProfiles(active.all.takeIf { it != name }, active.buttons.filterValues { it != name })
     }
 
-    /** Makes the profile's preset of every button active. */
+    /** Applies a profile: all buttons, or only the button of a one-button profile. */
     fun applyProfile(name: String, switcher: ActionAssignment? = null): Boolean {
         val profile = profiles.value.firstOrNull { it.name == name } ?: return false
-        if (!selectPresets(profile.numbers(), switcher)) return false
-        mutableActiveProfile.value = name
+        val store = actionStore?.takeIf { it === profileStore } ?: return false
+        if (state.value.activeAction != null || state.value.busy || disconnecting) return false
+        val available = modules.map { it.action }.toSet()
+        val usable = profile.copy(assignments = profile.assignments.filter { it.action in available })
+        val assignments = ProfileSwitch.apply(usable, state.value.assignments, switcher)
+        store.saveAssignments(assignments)
+        // In use before the buttons change, so the change is saved into this profile and not the one before.
+        mutableActiveProfiles.value = ProfileSwitch.activate(activeProfiles.value, profile)
+        mutableState.update { it.copy(assignments = assignments) }
+        syncActiveProfiles(assignments)
         persistProfiles()
         log("Button profile applied: ${profile.name}")
         return true
+    }
+
+    /** Keeps the profiles in use in step with button edits, so switching back restores them. */
+    private fun syncActiveProfiles(assignments: List<ActionAssignment>) {
+        if (actionStore !== profileStore) return
+        val followed = ProfileSwitch.follow(profiles.value, activeProfiles.value, assignments)
+        if (followed == profiles.value) return
+        mutableProfiles.value = followed
+        persistProfiles()
     }
 
     /**
@@ -666,7 +730,8 @@ class WatchRuntime(
      * that rule holds (the buttons stay until another profile takes over, the notification rule does not).
      */
     private fun profileNotifications(): ProfileNotifications {
-        val active = profiles.value.firstOrNull { it.name == activeProfile.value } ?: return ProfileNotifications.ALL
+        val active = profiles.value.firstOrNull { it.name == activeProfiles.value.all }
+            ?: return ProfileNotifications.ALL
         if (active.notifications == ProfileNotifications.ALL || !active.automatic) return active.notifications
         val now = LocalDateTime.now()
         val here = if (active.place != null) phoneLocation.lastKnown() else null
@@ -675,63 +740,30 @@ class WatchRuntime(
     }
 
     /**
-     * Switch profile action: applies [target], or the next profile in list order when null. [switcher] is the
-     * gesture that asked. Returns the profile's place in the list (from 1), or null when nothing was switched.
+     * Switch profile action: applies [target], or when it is null the next profile for [button] (null = for all
+     * buttons) in list order. [switcher] is the gesture that asked. Returns the profile's place among the profiles
+     * for the same buttons (from 1), or null when nothing was switched.
      */
-    private fun switchProfileFromButton(target: String?, switcher: ActionAssignment?): Int? {
-        val names = profiles.value.map { it.name }
-        val name = target ?: ProfileSwitch.next(names, activeProfile.value) ?: return null
-        // A macro runs the action without a gesture of its own; only a real assignment is carried over.
-        if (!applyProfile(name, switcher?.takeIf { it in state.value.assignments })) return null
-        overriddenAutomaticProfile = automaticProfile()?.name?.takeIf { it != name }
-        return names.indexOf(name) + 1
-    }
-
-    /** Keeps each button's active preset in step with button edits, so switching back restores them. */
-    private fun syncPresets(assignments: List<ActionAssignment>) {
-        val store = actionStore?.takeIf { it === presetStore } ?: return
-        val mirrored = presets.value.mirror(assignments)
-        if (mirrored == presets.value) return
-        mutablePresets.value = mirrored
-        store.savePresets(mirrored)
-    }
-
-    /**
-     * Makes preset [number] of [button] active. The other buttons keep their gestures and the active profile keeps
-     * its own choice, which comes back the next time that profile is applied.
-     */
-    fun switchPreset(button: WatchButton, number: Int, switcher: ActionAssignment? = null): Boolean {
-        if (number !in ButtonPresets.NUMBERS || !selectPresets(mapOf(button to number), switcher)) return false
-        log("Button preset applied: ${button.name} $number")
-        return true
-    }
-
-    private fun selectPresets(numbers: Map<WatchButton, Int>, switcher: ActionAssignment?): Boolean {
-        val store = actionStore?.takeIf { it === presetStore } ?: return false
-        if (state.value.activeAction != null || state.value.busy || disconnecting) return false
-        val available = modules.map { it.action }.toSet()
-        val (switched, layout) = presets.value.select(numbers, state.value.assignments, switcher)
-        val assignments = layout.filter { it.action in available }
-        store.saveAssignments(assignments)
-        store.savePresets(switched)
-        mutablePresets.value = switched
-        mutableState.update { it.copy(assignments = assignments) }
-        return true
-    }
-
-    /**
-     * Switch preset action: [target], or the next of the first [count] presets when null. Returns the preset now
-     * active, or null when nothing was switched.
-     */
-    private fun switchPresetFromButton(
-        button: WatchButton,
-        target: Int?,
-        count: Int,
+    private fun switchProfileFromButton(
+        target: String?,
+        button: WatchButton?,
         switcher: ActionAssignment?,
-    ): Int? {
-        val number = target ?: ButtonPresets.next(presets.value.active(button), count)
+    ): SwitchedProfile? {
+        val profile = if (target != null) {
+            profiles.value.firstOrNull { it.name == target }
+        } else {
+            val names = profiles.value.filter { it.button == button }.map { it.name }
+            ProfileSwitch.next(names, activeProfiles.value.of(button))?.let { name ->
+                profiles.value.first { it.name == name }
+            }
+        } ?: return null
         // A macro runs the action without a gesture of its own; only a real assignment is carried over.
-        return number.takeIf { switchPreset(button, it, switcher?.takeIf { used -> used in state.value.assignments }) }
+        if (!applyProfile(profile.name, switcher?.takeIf { it in state.value.assignments })) return null
+        if (profile.button == null) {
+            overriddenAutomaticProfile = automaticProfile()?.name?.takeIf { it != profile.name }
+        }
+        val position = profiles.value.filter { it.button == profile.button }.indexOfFirst { it.name == profile.name }
+        return SwitchedProfile(position + 1, profile.button)
     }
 
     private fun automaticProfile(): ButtonProfile? {
@@ -746,7 +778,7 @@ class WatchRuntime(
         val match = automaticProfile()
         if (match?.name == overriddenAutomaticProfile) return
         overriddenAutomaticProfile = null
-        if (match != null && match.name != activeProfile.value) applyProfile(match.name)
+        if (match != null && match.name != activeProfiles.value.all) applyProfile(match.name)
     }
 
     fun currentPlace(): Pair<Double, Double>? = phoneLocation.lastKnown()
@@ -785,11 +817,13 @@ class WatchRuntime(
         if (action.base == WatchAction.MACRO || state.value.connection != SessionState.READY) return false
         val module = modules.firstOrNull { it.action == action } ?: return false
         val trigger = ActionTrigger(WatchButton.TOP, WatchGesture.PRESS)
-        module.onEvent(
-            WatchButtonEvent(trigger.button.wireId, trigger.gesture.wireId),
-            ActionAssignment(trigger, action),
-        )
-        return true
+        // Through the registry, like a pusher press, so a disabled action does not run from a macro either.
+        return features?.execute(action) {
+            module.onEvent(
+                WatchButtonEvent(trigger.button.wireId, trigger.gesture.wireId),
+                ActionAssignment(trigger, action),
+            )
+        } ?: false
     }
 
     /** Actions without settings (their original instance) plus every instance that is on a button; never macros. */
@@ -828,8 +862,8 @@ class WatchRuntime(
 
     /** Drops catalogue instances that were opened but never saved and have no pusher. */
     fun removeUnassignedCopies() {
-        // Actions used by any preset stay, even when the active buttons do not use them.
-        val saved = presets.value.saved.values.flatMap { it.values.flatten() }
+        // Actions used by any profile stay, even when the active buttons do not use them.
+        val saved = profiles.value.flatMap { it.assignments }
         val assigned = (state.value.assignments + saved).map { it.action }.toSet() +
             modules.flatMap { it.references }
         modules.filter { it.action.number > 1 && it.action !in assigned && it.action in unsavedInstances }.forEach {
@@ -870,6 +904,7 @@ class WatchRuntime(
         schedules.disconnected()
         activity.disconnected()
         notifications.cancelPending()
+        reminderJobs.cancelChildren()
         watchFace.disconnected()
         modules.forEach { it.onDisconnected() }
     }
@@ -882,7 +917,7 @@ class WatchRuntime(
     }
 
     private fun executeModule(action: WatchAction, block: () -> Unit): Boolean {
-        if (disconnecting || notifications.working || schedules.working || activity.working || calibration.working ||
+        if (disconnecting || alertsWorking || schedules.working || activity.working || calibration.working ||
             state.value.connection != SessionState.READY
         ) {
             return false
@@ -1075,7 +1110,7 @@ class WatchRuntime(
 
     private fun canBeginConnection(): Boolean = !state.value.busy && !disconnecting && modules.none { it.working } &&
         !watchFace.working && !schedules.working && !activity.working && actionJob?.isActive != true &&
-        !calibration.working && !notifications.working && state.value.activeAction == null &&
+        !calibration.working && !alertsWorking && state.value.activeAction == null &&
         state.value.connection == SessionState.DISCONNECTED
 
     fun onForeground() {
@@ -1263,8 +1298,13 @@ class WatchRuntime(
             if (session === newSession && findJob?.isActive == true) {
                 // Found: this press only ends the search and runs no action.
                 moved()
+                findHeldButton = event.buttonId.takeIf { event.gesture in HOLD_GESTURES }
                 stopFindWatch()
+            } else if (session === newSession && findHeldButton == event.buttonId && event.gesture in HOLD_ENDINGS) {
+                // The rest of the hold that ended the search: ultra long and release.
+                if (event.gesture == WatchGesture.LONG_PRESS_RELEASE) findHeldButton = null
             } else if (session === newSession) {
+                findHeldButton = null
                 moved()
                 val timestamp = Instant.now().toEpochMilli()
                 mutableState.update { it.copy(buttonExploration = it.buttonExploration.record(event, timestamp)) }
@@ -1473,6 +1513,9 @@ class WatchRuntime(
     fun vibrate() = perform { checkNotNull(session).vibrate() }
 
     private var findJob: Job? = null
+
+    // A pusher held to end Find watch goes on to send ultra long and release; those run no action either.
+    private var findHeldButton: Int? = null
     private val mutableFindingWatch = MutableStateFlow(false)
 
     /** Find watch is running: the watch vibrates until a pusher is pressed, it is stopped here or time is up. */
@@ -1487,7 +1530,15 @@ class WatchRuntime(
             try {
                 withTimeoutOrNull(FIND_WATCH_MILLIS) {
                     while (session === target && connected) {
-                        sendWatchPattern(target, FIND_WATCH_PATTERN, eligible = { session === target }, failed = {})
+                        val sent = sendWatchPattern(target, FIND_WATCH_PATTERN, { session === target }, failed = {})
+                        if (!sent) {
+                            log("Find watch: the watch did not accept the vibration")
+                            if (session === target) {
+                                session?.disconnect()
+                                modulesDisconnected()
+                            }
+                            break
+                        }
                         delay(FIND_WATCH_PAUSE_MILLIS)
                     }
                 }
@@ -1532,6 +1583,19 @@ class WatchRuntime(
             val utcOffset = target.dialCapabilities.utcOffset
             val fields = DialClock.fields(java.time.Instant.now(), java.time.ZoneId.systemDefault(), utcOffset)
             target.send(WatchCommand.DATETIME) { WatchProtocol.clockTime(it, fields, utcOffset) }
+        }
+    }
+
+    /** The app-managed quiet hours of this watch are on now. */
+    private fun watchQuietActive(): Boolean {
+        val schedule = schedules.state.value
+        val quiet = schedule.quietHours
+        if (!quiet.enabled || !schedule.manages(ManagedSchedule.QUIET_HOURS)) return false
+        val now = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+        return if (quiet.startMinute < quiet.endMinute) {
+            now in quiet.startMinute until quiet.endMinute
+        } else {
+            now >= quiet.startMinute || now < quiet.endMinute
         }
     }
 
@@ -2083,7 +2147,17 @@ class WatchRuntime(
         const val VIBRATOR_SLOTS = 3
         const val FIND_WATCH_MILLIS = 120_000L
         const val FIND_WATCH_PAUSE_MILLIS = 600L
+        const val REMINDER_HOLD_MILLIS = 10_000L
+        const val REMINDER_POLL_MILLIS = 500L
         val FIND_WATCH_PATTERN = listOf(500, 200, 500, 200, 500)
+        val HOLD_GESTURES = setOf(
+            WatchGesture.LONG_PRESS,
+            WatchGesture.DOUBLE_LONG_PRESS,
+            WatchGesture.TRIPLE_LONG_PRESS,
+            WatchGesture.QUADRUPLE_LONG_PRESS,
+            WatchGesture.ULTRA_LONG_PRESS,
+        )
+        val HOLD_ENDINGS = setOf(WatchGesture.ULTRA_LONG_PRESS, WatchGesture.LONG_PRESS_RELEASE)
         const val WATCH_ALARM_RINGING = 0
         const val WATCH_ALARM_FINISHED = 5
         const val WATCH_ALARM_SNOOZED = 3

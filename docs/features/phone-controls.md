@@ -28,7 +28,7 @@ Button modules acting on the phone only.
 | Mute / unmute phone | Notification-policy access |
 | Quiet ringing calls | Notification access, `READ_PHONE_STATE` |
 
-Only the sound URI is stored besides assignments. No numbers, contacts or call logs read.
+Only the sound URI is stored besides assignments. No contacts or call logs read; the ringing caller's number only for the Decline call SMS reply.
 
 ## Limits
 

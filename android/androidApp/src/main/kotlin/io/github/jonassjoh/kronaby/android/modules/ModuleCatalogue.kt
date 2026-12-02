@@ -8,6 +8,7 @@ import io.github.jonassjoh.kronaby.android.modules.automation.MacroModule
 import io.github.jonassjoh.kronaby.android.modules.automation.SlideModule
 import io.github.jonassjoh.kronaby.android.modules.dial.CycleDialModule
 import io.github.jonassjoh.kronaby.android.modules.dial.TemporaryDialModule
+import io.github.jonassjoh.kronaby.android.modules.feedback.MorseTimeModule
 import io.github.jonassjoh.kronaby.android.modules.habit.HabitTrackerModule
 import io.github.jonassjoh.kronaby.android.modules.location.LocationBookmarkModule
 import io.github.jonassjoh.kronaby.android.modules.media.MediaNextTrackModule
@@ -18,12 +19,14 @@ import io.github.jonassjoh.kronaby.android.modules.media.VolumeDownModule
 import io.github.jonassjoh.kronaby.android.modules.media.VolumeUpModule
 import io.github.jonassjoh.kronaby.android.modules.mqtt.MqttModule
 import io.github.jonassjoh.kronaby.android.modules.phone.CameraModule
+import io.github.jonassjoh.kronaby.android.modules.phone.DeclineCallModule
 import io.github.jonassjoh.kronaby.android.modules.phone.EmergencyModule
 import io.github.jonassjoh.kronaby.android.modules.phone.FindPhoneModule
 import io.github.jonassjoh.kronaby.android.modules.phone.FlashlightModule
 import io.github.jonassjoh.kronaby.android.modules.phone.MutePhoneModule
 import io.github.jonassjoh.kronaby.android.modules.phone.PhoneDndModule
 import io.github.jonassjoh.kronaby.android.modules.phone.QuietCallModule
+import io.github.jonassjoh.kronaby.android.modules.phone.SnoozeAlarmModule
 import io.github.jonassjoh.kronaby.android.modules.phone.StopAlarmModule
 import io.github.jonassjoh.kronaby.android.modules.tally.TallyCounterModule
 import io.github.jonassjoh.kronaby.android.modules.timing.DiceModule
@@ -68,6 +71,9 @@ private fun moduleFactories(
     WatchAction.EMERGENCY to { EmergencyModule(context, environment, it) },
     WatchAction.MACRO to { MacroModule(environment, it) },
     WatchAction.STOP_ALARM to { StopAlarmModule(context, environment, it) },
+    WatchAction.SNOOZE_ALARM to { SnoozeAlarmModule(context, environment, it) },
+    WatchAction.DECLINE_CALL to { DeclineCallModule(context, environment, it) },
+    WatchAction.MORSE_TIME to { MorseTimeModule(environment, it) },
     WatchAction.HOME_ASSISTANT to { HomeAssistantModule(context, environment, it) },
     WatchAction.OPEN_CAMERA to { CameraModule(context, environment, it) },
     WatchAction.SLIDE_NEXT to { SlideModule(context, environment, PresentationRemote.get(context), true, it) },

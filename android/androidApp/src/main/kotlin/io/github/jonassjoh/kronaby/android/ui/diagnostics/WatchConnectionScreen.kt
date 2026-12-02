@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
@@ -82,6 +83,13 @@ private fun ConnectedWatch(state: LabState, model: WatchRuntime) {
             stringResource(R.string.vibrate),
             onClick = model::vibrate,
             enabled = state.canVibrate && !state.busy,
+        )
+        val finding by model.findingWatch.collectAsStateWithLifecycle()
+        CompanionRow(
+            stringResource(if (finding) R.string.find_watch_stop else R.string.find_watch),
+            subtitle = stringResource(R.string.find_watch_description),
+            onClick = { if (finding) model.stopFindWatch() else model.findWatch() },
+            enabled = state.canVibrate,
         )
         val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
         var fast by rememberSaveable {

@@ -21,6 +21,7 @@
         <item>SMS und Telefon: die Notfall-Aktion und „Anruf ablehnen“.</item>
         <item>Health Connect: schreibt Schritte, wenn du sie sendest. Es wird nichts gelesen.</item>
         <item>Wecker &amp; Erinnerungen: der stündliche Gong.</item>
+        <item>Kalender: das Zifferblatt „Nächster Kalendertermin“. Nur Startzeiten werden gelesen.</item>
     </string-array>
     <string name="privacy_network_title">Wann Daten das Handy verlassen</string>
     <string-array name="privacy_network_points">

@@ -21,6 +21,7 @@
         <item>SMS and phone: the emergency action and Decline call.</item>
         <item>Health Connect: writes steps when you send them. Nothing is read.</item>
         <item>Alarms &amp; reminders: the hourly chime.</item>
+        <item>Calendar: the Next calendar event dial. Only start times are read.</item>
     </string-array>
     <string name="privacy_network_title">When data leaves the phone</string>
     <string-array name="privacy_network_points">

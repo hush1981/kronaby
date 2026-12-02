@@ -24,11 +24,13 @@ internal object ProfileCodec {
         runCatching {
             when (f.size) {
                 2 -> ButtonProfile(f[0], assignments(f[1]))
+
                 in 8..10 -> {
                     // An older one-pusher profile kept only gestures of its own pusher.
                     val button = legacyButton(f)
                     ButtonProfile(f[0], assignments(f[7]).filter { button == null || it.trigger.button == button })
                 }
+
                 else -> null
             }
         }.getOrNull()

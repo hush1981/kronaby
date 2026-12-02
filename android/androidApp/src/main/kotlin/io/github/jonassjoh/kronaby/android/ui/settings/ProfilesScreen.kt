@@ -76,15 +76,22 @@ internal fun ProfilesScreen(model: WatchRuntime) {
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
             )
-            Text(
-                stringResource(R.string.profiles_buttons, profile.assignments.size),
-                style = MaterialTheme.typography.bodySmall,
-            )
             CompanionRow(stringResource(R.string.profiles_apply), onClick = {
                 if (!model.applyProfile(profile.name)) {
                     Toast.makeText(context, R.string.profiles_apply_failed, Toast.LENGTH_SHORT).show()
                 }
             })
+            PRESET_BUTTONS.forEach { (button, label) ->
+                NumberStepper(
+                    stringResource(R.string.profiles_preset, stringResource(label)),
+                    profile.preset(button),
+                    ButtonPresets.NUMBERS,
+                ) {
+                    if (!model.setProfilePreset(profile.name, button, it)) {
+                        Toast.makeText(context, R.string.profiles_apply_failed, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
             DialChoice(
                 stringResource(R.string.profiles_notifications),
                 profile.notifications,
@@ -159,6 +166,10 @@ internal fun ProfilesScreen(model: WatchRuntime) {
                 if (!model.switchPreset(button, it)) {
                     Toast.makeText(context, R.string.profiles_apply_failed, Toast.LENGTH_SHORT).show()
                 }
+            }
+            val users = profiles.filter { it.preset(button) == presets.active(button) }.joinToString { it.name }
+            if (users.isNotEmpty()) {
+                Text(stringResource(R.string.presets_used_by, users), style = MaterialTheme.typography.bodySmall)
             }
         }
         Text(stringResource(R.string.presets_guide), style = MaterialTheme.typography.bodySmall)

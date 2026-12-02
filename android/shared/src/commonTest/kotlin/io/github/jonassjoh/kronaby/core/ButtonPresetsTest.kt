@@ -5,6 +5,8 @@ import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.profiles.ButtonPresets
+import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
+import io.github.jonassjoh.kronaby.core.profiles.ProfileMigration
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
 import kotlin.test.Test
@@ -39,6 +41,43 @@ class ButtonPresetsTest {
         val own = on(WatchButton.TOP, WatchGesture.LONG_PRESS, WatchAction.SWITCH_PRESET)
         val (_, layout) = ButtonPresets().switch(WatchButton.TOP, 3, listOf(light, own), own)
         assertEquals(listOf(own), layout)
+    }
+
+    @Test
+    fun aProfileSetsItsPresetOfEveryButtonWithoutTouchingTheirContents() {
+        val dice = on(WatchButton.TOP, WatchGesture.PRESS, WatchAction.DICE)
+        val presets = ButtonPresets(saved = mapOf(WatchButton.TOP to mapOf(2 to listOf(dice))))
+        val sport = ButtonProfile("Sport", mapOf(WatchButton.TOP to 2, WatchButton.BOTTOM to 3))
+        val (switched, layout) = presets.select(sport.numbers(), listOf(light, play, switcher))
+        assertEquals(listOf(dice), layout)
+        assertEquals(listOf(2, 1, 3), WatchButton.entries.map(switched::active))
+
+        // Back to the presets the buttons came from: everything is as before.
+        val (_, back) = switched.select(ButtonProfile("Work").numbers(), layout)
+        assertEquals(setOf(light, play, switcher), back.toSet())
+    }
+
+    @Test
+    fun oldProfilesBecomePresetsAndEqualLayoutsShareOne() {
+        val dice = on(WatchButton.TOP, WatchGesture.PRESS, WatchAction.DICE)
+        val current = listOf(light, play, switcher)
+        val legacy = listOf(
+            ButtonProfile("Work", days = 2) to current,
+            ButtonProfile("Sport") to listOf(dice, switcher),
+            ButtonProfile("Night") to emptyList(),
+        )
+        val (profiles, presets) = ProfileMigration.migrate(legacy, ButtonPresets().mirror(current))
+        // The active layout stays preset 1, the bottom button is shared, an empty button gets an empty preset.
+        assertEquals(listOf(1, 1, 1), WatchButton.entries.map(profiles[0]::preset))
+        assertEquals(listOf(2, 1, 1), WatchButton.entries.map(profiles[1]::preset))
+        assertEquals(listOf(3, 1, 2), WatchButton.entries.map(profiles[2]::preset))
+        assertEquals(2, profiles[0].days)
+        assertEquals(listOf(dice), presets.saved.getValue(WatchButton.TOP)[2])
+        assertEquals(WatchButton.entries.associateWith { 1 }, WatchButton.entries.associateWith(presets::active))
+
+        // Applying a moved profile gives exactly the layout it used to hold.
+        val (_, layout) = presets.select(profiles[1].numbers(), current)
+        assertEquals(setOf(dice, switcher), layout.toSet())
     }
 
     @Test

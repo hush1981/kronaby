@@ -5,8 +5,9 @@ import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 
 /**
- * Twelve layouts per button. A button's active preset follows the gestures currently on that button, so
- * switching away and back restores them. A preset that was never used is empty.
+ * Twelve layouts per button, the only place gestures are saved. A button's active preset follows the gestures
+ * currently on that button, so switching away and back restores them. A preset that was never used is empty.
+ * A [ButtonProfile] names one preset per button.
  */
 data class ButtonPresets(
     val saved: Map<WatchButton, Map<Int, List<ActionAssignment>>> = emptyMap(),
@@ -43,6 +44,15 @@ data class ButtonPresets(
             active = mirrored.active + (button to number),
         )
         return presets to (current.filter { it.trigger.button != button } + layout)
+    }
+
+    /** Makes [numbers] the active presets, button by button: what applying a profile does. */
+    fun select(
+        numbers: Map<WatchButton, Int>,
+        current: List<ActionAssignment>,
+        switcher: ActionAssignment? = null,
+    ): Pair<ButtonPresets, List<ActionAssignment>> = numbers.entries.fold(this to current) { (presets, layout), entry ->
+        presets.switch(entry.key, entry.value, layout, switcher)
     }
 
     companion object {

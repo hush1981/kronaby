@@ -565,12 +565,11 @@
     <string name="gesture_grid_description">Every gesture of all three buttons at a glance; tap an entry to open it.</string>
     <string name="module_test">Test now</string>
     <string name="profiles_title">Button profiles</string>
-    <string name="profiles_description">Switch button layouts by hand or by time and place.</string>
-    <string name="profiles_save_heading">Save current buttons</string>
+    <string name="profiles_description">A profile picks one preset per button. Switch by hand or by time and place.</string>
+    <string name="profiles_save_heading">Save current presets</string>
     <string name="profiles_name">Profile name, e.g. Work</string>
     <string name="profiles_save_current">Save as profile (same name replaces it)</string>
     <string name="profiles_active">active</string>
-    <string name="profiles_buttons">%1$d gestures</string>
     <string name="profiles_apply">Switch to this profile now</string>
     <string name="profiles_apply_failed">Could not switch now. Try again when the watch is idle.</string>
     <string name="profiles_by_time">Switch automatically by time</string>
@@ -579,7 +578,7 @@
     <string name="profiles_radius">Radius (m)</string>
     <string name="profiles_use_here">Use the current place</string>
     <string name="profiles_delete">Delete profile</string>
-    <string name="profiles_guide">The first profile whose time and place match is used. Editing buttons updates the active profile. Place switching with the app closed needs location “all the time”. A profile can also limit what reaches the watch (everything, calls only, nothing); with a time or place rule only while the rule holds.</string>
+    <string name="profiles_guide">The first profile whose time and place match is used. Button changes are saved in the preset and apply to every profile that uses it. Place switching with the app closed needs location “all the time”. A profile can also limit what reaches the watch (everything, calls only, nothing); with a time or place rule only while the rule holds.</string>
     <string name="widget_title">Kronaby gestures</string>
     <string name="widget_description">Cheat sheet of your watch buttons</string>
     <string name="widget_empty">No gestures assigned yet.</string>
@@ -795,7 +794,9 @@
     <string name="switch_preset_button">Button</string>
     <string name="switch_preset_number">Preset (0 = next)</string>
     <string name="switch_preset_count">Presets to cycle through</string>
-    <string name="switch_preset_guide">Hour hand: 2 top, 3 crown, 4 bottom. Minute hand: the preset, 1–12. Button changes are saved in the button’s active preset; an unused preset is empty.</string>
+    <string name="switch_preset_guide">Hour hand: 2 top, 3 crown, 4 bottom. Minute hand: the preset, 1–12. Button changes are saved in the button’s active preset; an unused preset is empty. Profiles stay as they are; the next profile switch sets its presets again.</string>
     <string name="presets_heading">Presets per button</string>
-    <string name="presets_guide">Each button has 12 presets. Button changes are saved in the active one.</string>
+    <string name="presets_guide">Each button has 12 presets. Button changes are saved in the active one. A switch here or by button leaves the profiles as they are; the next profile switch sets its presets again.</string>
+    <string name="presets_used_by">Used by: %1$s</string>
+    <string name="profiles_preset">Preset: %1$s</string>
 </resources>

@@ -64,6 +64,7 @@ Einzelheiten zu jedem Punkt stehen in [features/more-features.md](features/more-
 - [ ] Drücker-Profile: von Hand wechseln
 - [ ] Drücker-Profile: automatisch nach Wochentag/Uhrzeit und Ort
 - [ ] Presets je Knopf (12 pro Knopf): per Aktion wechseln, Zeiger bestätigen (Stunde 2/3/4 = Knopf, Minute = Preset), Wechsel auf der Profil-Seite
+- [ ] Drücker-Profile als Auswahl von drei Preset-Nummern (keine eigene Belegung mehr), einmalige Umrechnung alter Profile
 - [ ] Drücker-Profile: per Aktion „Knopf-Profil wechseln“ (festes oder nächstes Profil, Pulse = Position, Geste bleibt erhalten)
 - [ ] Spickzettel-Widget auf dem Startbildschirm
 

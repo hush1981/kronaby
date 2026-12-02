@@ -20,6 +20,7 @@
         <item>Sms och telefon: bara för åtgärden Nödläge.</item>
         <item>Health Connect: skriver steg när du skickar dem. Inget läses.</item>
         <item>Alarm och påminnelser: timsignalen.</item>
+        <item>Kalender: urtavlan ”Nästa kalenderhändelse”. Bara starttider läses.</item>
     </string-array>
     <string name="privacy_network_title">När data lämnar telefonen</string>
     <string-array name="privacy_network_points">

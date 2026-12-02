@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-12-01_
+_Last updated: 2026-12-02_
 
 Kronaby Unofficial ("the app") is an independent, open-source companion app for Kronaby hybrid watches. No user accounts, analytics, advertising or server of its own. The developer receives no data from the app.
 
@@ -25,6 +25,7 @@ All permissions except Bluetooth are optional and requested only when you turn o
 | Location | Scanning for watches on Android 11 and older; *Remember this place*, *Location after connection loss*, place-based button profiles, the position in an emergency SMS |
 | Location all the time (background) | If you allow it: *Remember this place*, *Location after connection loss*, place-based button profiles and the emergency SMS position while the app is closed |
 | Notification access | Vibrating the watch for notifications from apps you choose; quieting a ringing call; stopping the phone's alarm. Notification content is not stored or sent anywhere. |
+| Calendar | Only for the dial content Next calendar event: the start time of the next event is read. Titles, places and guests are not read; nothing is stored or sent. |
 | Phone state | Detecting incoming calls for call alerts. Phone numbers and contacts are not read. |
 | SMS, phone calls | The emergency action only |
 | Notifications | The *Watch left behind* alert |

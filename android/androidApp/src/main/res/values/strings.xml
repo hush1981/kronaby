@@ -642,17 +642,15 @@
     <string name="reminders_drink">Drink reminder</string>
     <string name="reminders_drink_description">The watch pulses at a fixed interval during the day.</string>
     <string name="reminders_move">Move reminder</string>
-    <string name="reminders_move_description">Like the drink reminder, but left out when the watch counted steps since the last one.</string>
+    <string name="reminders_move_description">Skipped when the watch counted steps since the last one.</string>
     <string name="reminders_interval">Every (minutes)</string>
     <string name="reminders_from">From (hour)</string>
     <string name="reminders_to">Until (hour)</string>
     <string name="reminders_pulses">Pulses</string>
-    <string name="reminders_hour_hand">Hour hand points to (0 = not used)</string>
-    <string name="reminders_minute_hand">Minute hand points to (0 = not used)</string>
-    <string name="reminders_guide">Shared by all watches. With a hand position the main hands point there for as long as notification hands are shown. Silent in the phone’s Do Not Disturb; with several watches only the worn one is reminded. Timed by the app, so a reminder can be missed while the phone sleeps.</string>
+    <string name="reminders_guide">Shared by all watches. Silent in quiet hours and Do Not Disturb; with several watches only the worn one. Can be missed while the phone sleeps.</string>
     <string name="copy_settings_heading">Copy settings from another watch</string>
     <string name="copy_settings_from">From %1$s</string>
-    <string name="copy_settings_guide">Replaces the buttons, profiles, actions, dials and schedules of the watch shown here with those of the other watch. Step readings, habit history and counter values stay. Nothing is written to the watch until you save or send there.</string>
+    <string name="copy_settings_guide">Replaces buttons, profiles, actions, dials and schedules. Steps, habit history and counters stay. Send to the watch afterwards.</string>
     <string name="copy_settings_confirm">The settings of the watch shown here are replaced. The app restarts afterwards.</string>
     <string name="copy_settings_action">Copy</string>
     <string name="copy_settings_done">Settings copied. Restarting…</string>

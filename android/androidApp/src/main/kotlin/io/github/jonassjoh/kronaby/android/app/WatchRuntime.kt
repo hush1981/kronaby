@@ -261,20 +261,7 @@ class WatchRuntime(
             context.getSystemService(NotificationManager::class.java).currentInterruptionFilter !=
                 NotificationManager.INTERRUPTION_FILTER_ALL
         },
-        watchQuiet = {
-            val schedule = schedules.state.value
-            val quiet = schedule.quietHours
-            if (!quiet.enabled || !schedule.manages(ManagedSchedule.QUIET_HOURS)) {
-                false
-            } else {
-                val now = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
-                if (quiet.startMinute < quiet.endMinute) {
-                    now in quiet.startMinute until quiet.endMinute
-                } else {
-                    now >= quiet.startMinute || now < quiet.endMinute
-                }
-            }
-        },
+        watchQuiet = { watchQuietActive() },
     ) { pulses ->
         val target = session ?: return@PhoneAlerts
         if (state.value.connection == SessionState.READY && target.hasCommand(WatchCommand.VIBRATOR_START)) {
@@ -338,6 +325,7 @@ class WatchRuntime(
             target == null || !connected -> "watch not connected"
             !alarmWanted() -> "another watch is the worn one"
             phoneDndActive() -> "phone is in Do Not Disturb"
+            watchQuietActive() -> "watch quiet hours"
             // The watch counted steps since the last move reminder was due: nothing to remind of.
             kind == ReminderKind.MOVE && lastStepRiseAt != 0L && sinceSteps < reminder.intervalMinutes * 60_000L ->
                 "steps were counted meanwhile"
@@ -1373,6 +1361,19 @@ class WatchRuntime(
             val utcOffset = target.dialCapabilities.utcOffset
             val fields = DialClock.fields(java.time.Instant.now(), java.time.ZoneId.systemDefault(), utcOffset)
             target.send(WatchCommand.DATETIME) { WatchProtocol.clockTime(it, fields, utcOffset) }
+        }
+    }
+
+    /** The app-managed quiet hours of this watch are on now. */
+    private fun watchQuietActive(): Boolean {
+        val schedule = schedules.state.value
+        val quiet = schedule.quietHours
+        if (!quiet.enabled || !schedule.manages(ManagedSchedule.QUIET_HOURS)) return false
+        val now = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+        return if (quiet.startMinute < quiet.endMinute) {
+            now in quiet.startMinute until quiet.endMinute
+        } else {
+            now >= quiet.startMinute || now < quiet.endMinute
         }
     }
 

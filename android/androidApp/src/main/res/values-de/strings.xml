@@ -642,17 +642,15 @@
     <string name="reminders_drink">Trinkerinnerung</string>
     <string name="reminders_drink_description">Die Uhr vibriert tagsüber in einem festen Abstand.</string>
     <string name="reminders_move">Bewegungserinnerung</string>
-    <string name="reminders_move_description">Wie die Trinkerinnerung, entfällt aber, wenn die Uhr seit der letzten Schritte gezählt hat.</string>
+    <string name="reminders_move_description">Entfällt, wenn die Uhr seit der letzten Schritte gezählt hat.</string>
     <string name="reminders_interval">Alle (Minuten)</string>
     <string name="reminders_from">Von (Uhr)</string>
     <string name="reminders_to">Bis (Uhr)</string>
     <string name="reminders_pulses">Pulse</string>
-    <string name="reminders_hour_hand">Stundenzeiger zeigt auf (0 = nicht verwendet)</string>
-    <string name="reminders_minute_hand">Minutenzeiger zeigt auf (0 = nicht verwendet)</string>
-    <string name="reminders_guide">Gilt für alle Uhren. Mit Zeigerposition zeigen die Hauptzeiger so lange dorthin, wie auch Benachrichtigungs-Zeiger angezeigt werden. Still bei „Nicht stören“ des Handys; bei mehreren Uhren wird nur die getragene erinnert. Die App misst die Zeit selbst, im Ruhezustand des Handys kann eine Erinnerung daher ausfallen.</string>
+    <string name="reminders_guide">Gilt für alle Uhren. Still in Ruhezeiten und bei „Nicht stören“; bei mehreren Uhren nur die getragene. Kann ausfallen, wenn das Handy ruht.</string>
     <string name="copy_settings_heading">Einstellungen einer anderen Uhr übernehmen</string>
     <string name="copy_settings_from">Von %1$s</string>
-    <string name="copy_settings_guide">Ersetzt Drücker, Profile, Aktionen, Zifferblätter und Zeitpläne der hier angezeigten Uhr durch die der anderen Uhr. Schrittwerte, Gewohnheits-Verlauf und Zählerstände bleiben. An die Uhr wird erst etwas geschrieben, wenn du dort speicherst oder sendest.</string>
+    <string name="copy_settings_guide">Ersetzt Drücker, Profile, Aktionen, Zifferblätter und Zeitpläne. Schritte, Gewohnheits-Verlauf und Zähler bleiben. Danach an die Uhr senden.</string>
     <string name="copy_settings_confirm">Die Einstellungen der hier angezeigten Uhr werden ersetzt. Danach startet die App neu.</string>
     <string name="copy_settings_action">Übernehmen</string>
     <string name="copy_settings_done">Einstellungen übernommen. Neustart…</string>

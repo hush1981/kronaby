@@ -97,7 +97,7 @@ Unassigned instances are removed when the Pushers page opens, unless a profile o
 - Phone out of range: the watch itself vibrates twice when it loses the phone (`alert_assign` bit `0x10`, only with `cap` field 27). It cannot tell range loss from any other end of the connection. The switch is disabled while a ready watch lacks support (still switchable off); unknown while disconnected.
 - Drink and move reminders (Settings → Reminders): pulses every 15–240 minutes inside a chosen part of the day, the
   first one an interval after its start. Optionally the main hands point to chosen dial numbers for as long as
-  notification hands are shown (display owner `REMINDER`). Silent in the phone's Do Not Disturb; with several
+  notification hands are shown (display owner `REMINDER`). Silent in the watch's quiet hours and the phone's Do Not Disturb; with several
   watches only the worn one is reminded (the alarm's **Only on the watch being worn** switch). The move reminder is left out when the watch reported a rising step count
   (`steps_now`) within the last interval. Timed in the app's process: a reminder more than 5 minutes late (the phone
   slept) is left out.

@@ -720,17 +720,15 @@
     <string name="reminders_drink">Drickpåminnelse</string>
     <string name="reminders_drink_description">Klockan pulserar med ett fast intervall under dagen.</string>
     <string name="reminders_move">Rörelsepåminnelse</string>
-    <string name="reminders_move_description">Som drickpåminnelsen, men hoppas över om klockan har räknat steg sedan den förra.</string>
+    <string name="reminders_move_description">Hoppas över om klockan har räknat steg sedan den förra.</string>
     <string name="reminders_interval">Var (minuter)</string>
     <string name="reminders_from">Från (timme)</string>
     <string name="reminders_to">Till (timme)</string>
     <string name="reminders_pulses">Pulser</string>
-    <string name="reminders_hour_hand">Timvisaren pekar på (0 = används inte)</string>
-    <string name="reminders_minute_hand">Minutvisaren pekar på (0 = används inte)</string>
-    <string name="reminders_guide">Delas av alla klockor. Med en visarposition pekar huvudvisarna dit så länge notisvisarna visas. Tyst i telefonens Stör ej; med flera klockor påminns bara den som bärs. Styrs av appen, så en påminnelse kan utebli när telefonen sover.</string>
+    <string name="reminders_guide">Delas av alla klockor. Tyst under tysta timmar och Stör ej; med flera klockor bara den som bärs. Kan utebli när telefonen sover.</string>
     <string name="copy_settings_heading">Kopiera inställningar från en annan klocka</string>
     <string name="copy_settings_from">Från %1$s</string>
-    <string name="copy_settings_guide">Ersätter knappar, profiler, åtgärder, urtavlor och scheman för klockan som visas här med den andra klockans. Stegvärden, vanehistorik och räknarvärden behålls. Inget skrivs till klockan förrän du sparar eller skickar.</string>
+    <string name="copy_settings_guide">Ersätter knappar, profiler, åtgärder, urtavlor och scheman. Steg, vanehistorik och räknare behålls. Skicka till klockan efteråt.</string>
     <string name="copy_settings_confirm">Inställningarna för klockan som visas här ersätts. Appen startar sedan om.</string>
     <string name="copy_settings_action">Kopiera</string>
     <string name="copy_settings_done">Inställningarna kopierade. Startar om…</string>

@@ -564,12 +564,11 @@
     <string name="gesture_grid">Alle Gesten als Raster zeigen</string>
     <string name="module_test">Jetzt testen</string>
     <string name="profiles_title">Knopf-Profile</string>
-    <string name="profiles_description">Knopfbelegungen von Hand oder nach Zeit und Ort wechseln.</string>
-    <string name="profiles_save_heading">Aktuelle Knöpfe speichern</string>
+    <string name="profiles_description">Ein Profil wählt je Knopf ein Preset. Wechsel von Hand oder nach Zeit und Ort.</string>
+    <string name="profiles_save_heading">Aktuelle Presets speichern</string>
     <string name="profiles_name">Profilname, z. B. Arbeit</string>
     <string name="profiles_save_current">Als Profil speichern (gleicher Name ersetzt es)</string>
     <string name="profiles_active">aktiv</string>
-    <string name="profiles_buttons">%1$d Gesten</string>
     <string name="profiles_apply">Jetzt zu diesem Profil wechseln</string>
     <string name="profiles_apply_failed">Wechsel gerade nicht möglich. Erneut versuchen, wenn die Uhr nichts anderes tut.</string>
     <string name="profiles_by_time">Automatisch nach Uhrzeit wechseln</string>
@@ -578,7 +577,7 @@
     <string name="profiles_radius">Radius (m)</string>
     <string name="profiles_use_here">Aktuellen Ort verwenden</string>
     <string name="profiles_delete">Profil löschen</string>
-    <string name="profiles_guide">Das erste Profil, dessen Zeit und Ort passen, wird verwendet. Änderungen an den Knöpfen aktualisieren das aktive Profil. Ortswechsel bei geschlossener App braucht Standort „Immer“. Ein Profil kann außerdem begrenzen, was an die Uhr geht (alles, nur Anrufe, nichts); mit Zeit- oder Ortsregel nur, solange die Regel zutrifft.</string>
+    <string name="profiles_guide">Das erste Profil, dessen Zeit und Ort passen, wird verwendet. Änderungen an den Knöpfen werden im Preset gespeichert und gelten für jedes Profil, das es verwendet. Ortswechsel bei geschlossener App braucht Standort „Immer“. Ein Profil kann außerdem begrenzen, was an die Uhr geht (alles, nur Anrufe, nichts); mit Zeit- oder Ortsregel nur, solange die Regel zutrifft.</string>
     <string name="widget_title">Kronaby-Gesten</string>
     <string name="widget_description">Spickzettel deiner Uhrknöpfe</string>
     <string name="widget_empty">Noch keine Gesten belegt.</string>
@@ -726,4 +725,19 @@
     <string name="sync_time_done">Uhrzeit gestellt.</string>
     <string name="fast_response">Schnelle Reaktion</string>
     <string name="fast_response_description">Verbraucht mehr Akku der Uhr.</string>
+    <string name="action_switch_profile">Knopf-Profil wechseln</string>
+    <string name="action_switch_profile_description">Die Uhr pulst die Position des neuen Profils in der Liste.</string>
+    <string name="switch_profile_target">Wechseln zu</string>
+    <string name="switch_profile_next">Nächstes Profil</string>
+    <string name="switch_profile_guide">Ist diese Geste im neuen Profil frei, bleibt die Aktion darauf, damit du zurückwechseln kannst. Ein automatisches Profil übernimmt erst wieder, wenn eine andere Zeit- oder Ortsregel gilt.</string>
+    <string name="action_switch_preset">Preset eines Knopfs wechseln</string>
+    <string name="action_switch_preset_description">Die Zeiger zeigen Knopf und Preset.</string>
+    <string name="switch_preset_button">Knopf</string>
+    <string name="switch_preset_number">Preset (0 = nächstes)</string>
+    <string name="switch_preset_count">Anzahl Presets zum Durchschalten</string>
+    <string name="switch_preset_guide">Stundenzeiger: 2 oben, 3 Krone, 4 unten. Minutenzeiger: das Preset, 1–12. Änderungen an einem Knopf werden in seinem aktiven Preset gespeichert; ein unbenutztes Preset ist leer. Profile bleiben unverändert; der nächste Profilwechsel stellt dessen Presets wieder ein.</string>
+    <string name="presets_heading">Presets je Knopf</string>
+    <string name="presets_guide">Jeder Knopf hat 12 Presets. Änderungen an einem Knopf werden im aktiven gespeichert. Ein Wechsel hier oder per Knopf lässt die Profile unverändert; der nächste Profilwechsel stellt dessen Presets wieder ein.</string>
+    <string name="presets_used_by">Verwendet von: %1$s</string>
+    <string name="profiles_preset">Preset: %1$s</string>
 </resources>

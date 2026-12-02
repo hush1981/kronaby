@@ -33,15 +33,18 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.android.ui.designsystem.TimeSetting
 import io.github.jonassjoh.kronaby.android.ui.designsystem.WeekdaySetting
 import io.github.jonassjoh.kronaby.android.ui.dial.DialChoice
+import io.github.jonassjoh.kronaby.core.profiles.ButtonPresets
 import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
 import io.github.jonassjoh.kronaby.core.profiles.ProfileNotifications
 import io.github.jonassjoh.kronaby.core.profiles.ProfilePlace
+import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 
 /** Button profiles per watch, applied by hand or automatically by time and place. */
 @Composable
 internal fun ProfilesScreen(model: WatchRuntime) {
     val profiles by model.profiles.collectAsStateWithLifecycle()
     val active by model.activeProfile.collectAsStateWithLifecycle()
+    val presets by model.presets.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var name by rememberSaveable { mutableStateOf("") }
     val location = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
@@ -73,15 +76,22 @@ internal fun ProfilesScreen(model: WatchRuntime) {
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
             )
-            Text(
-                stringResource(R.string.profiles_buttons, profile.assignments.size),
-                style = MaterialTheme.typography.bodySmall,
-            )
             CompanionRow(stringResource(R.string.profiles_apply), onClick = {
                 if (!model.applyProfile(profile.name)) {
                     Toast.makeText(context, R.string.profiles_apply_failed, Toast.LENGTH_SHORT).show()
                 }
             })
+            PRESET_BUTTONS.forEach { (button, label) ->
+                NumberStepper(
+                    stringResource(R.string.profiles_preset, stringResource(label)),
+                    profile.preset(button),
+                    ButtonPresets.NUMBERS,
+                ) {
+                    if (!model.setProfilePreset(profile.name, button, it)) {
+                        Toast.makeText(context, R.string.profiles_apply_failed, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
             DialChoice(
                 stringResource(R.string.profiles_notifications),
                 profile.notifications,
@@ -150,4 +160,24 @@ internal fun ProfilesScreen(model: WatchRuntime) {
         }
     }
     Text(stringResource(R.string.profiles_guide), style = MaterialTheme.typography.bodySmall)
+    CompanionSection(stringResource(R.string.presets_heading)) {
+        PRESET_BUTTONS.forEach { (button, label) ->
+            NumberStepper(stringResource(label), presets.active(button), ButtonPresets.NUMBERS) {
+                if (!model.switchPreset(button, it)) {
+                    Toast.makeText(context, R.string.profiles_apply_failed, Toast.LENGTH_SHORT).show()
+                }
+            }
+            val users = profiles.filter { it.preset(button) == presets.active(button) }.joinToString { it.name }
+            if (users.isNotEmpty()) {
+                Text(stringResource(R.string.presets_used_by, users), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Text(stringResource(R.string.presets_guide), style = MaterialTheme.typography.bodySmall)
+    }
 }
+
+private val PRESET_BUTTONS = listOf(
+    WatchButton.TOP to R.string.button_top,
+    WatchButton.CROWN to R.string.button_crown,
+    WatchButton.BOTTOM to R.string.button_bottom,
+)

@@ -40,8 +40,11 @@ class WatchActionStore internal constructor(
         .remove(TRIGGER_BUTTON).remove(TRIGGER_GESTURE).remove(ACTION).apply()
 
     // Button profiles and the active one, per watch.
-    fun profiles(): List<io.github.jonassjoh.kronaby.core.profiles.ButtonProfile> =
-        ProfileCodec.decode(preferences.getString(PROFILES, "").orEmpty())
+    // Null until profiles were saved as preset numbers; then [legacyProfiles] still has to be moved.
+    fun profiles(): List<io.github.jonassjoh.kronaby.core.profiles.ButtonProfile>? =
+        preferences.getString(PROFILES, null)?.let(ProfileCodec::decode)
+
+    fun legacyProfiles() = ProfileCodec.decodeLegacy(preferences.getString(LEGACY_PROFILES, "").orEmpty())
 
     fun saveProfiles(profiles: List<io.github.jonassjoh.kronaby.core.profiles.ButtonProfile>, active: String?) {
         preferences.edit().putString(PROFILES, ProfileCodec.encode(profiles)).apply {
@@ -50,6 +53,16 @@ class WatchActionStore internal constructor(
     }
 
     fun activeProfile(): String? = preferences.getString(ACTIVE_PROFILE, null)
+
+    // Presets per button and the active one of each, per watch.
+    fun presets(): io.github.jonassjoh.kronaby.core.profiles.ButtonPresets = PresetCodec.decode(
+        preferences.getString(PRESETS, "").orEmpty(),
+        preferences.getString(ACTIVE_PRESETS, "").orEmpty(),
+    )
+
+    fun savePresets(presets: io.github.jonassjoh.kronaby.core.profiles.ButtonPresets) = preferences.edit()
+        .putString(PRESETS, PresetCodec.encode(presets))
+        .putString(ACTIVE_PRESETS, PresetCodec.encodeActive(presets)).apply()
 
     fun moduleEnablement(): ModuleEnablement {
         val disabled = preferences.getStringSet(DISABLED_MODULES, emptySet()).orEmpty()
@@ -198,8 +211,13 @@ class WatchActionStore internal constructor(
     }
 
     private companion object {
-        private const val PROFILES = "profiles.v1"
+        private const val PROFILES = "profiles.v2"
+
+        // Profiles with their own assignments. Left in place after the move, for a downgrade.
+        private const val LEGACY_PROFILES = "profiles.v1"
         private const val ACTIVE_PROFILE = "profiles.active"
+        private const val PRESETS = "presets.v1"
+        private const val ACTIVE_PRESETS = "presets.active"
         fun digest(deviceKey: String): String = MessageDigest.getInstance("SHA-256").digest(deviceKey.toByteArray())
             .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 

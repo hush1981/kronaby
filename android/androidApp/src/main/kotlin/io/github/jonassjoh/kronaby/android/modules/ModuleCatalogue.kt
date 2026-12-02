@@ -25,6 +25,8 @@ import io.github.jonassjoh.kronaby.android.modules.phone.MutePhoneModule
 import io.github.jonassjoh.kronaby.android.modules.phone.PhoneDndModule
 import io.github.jonassjoh.kronaby.android.modules.phone.QuietCallModule
 import io.github.jonassjoh.kronaby.android.modules.phone.StopAlarmModule
+import io.github.jonassjoh.kronaby.android.modules.profiles.SwitchPresetModule
+import io.github.jonassjoh.kronaby.android.modules.profiles.SwitchProfileModule
 import io.github.jonassjoh.kronaby.android.modules.tally.TallyCounterModule
 import io.github.jonassjoh.kronaby.android.modules.timing.DiceModule
 import io.github.jonassjoh.kronaby.android.modules.timing.StopwatchModule
@@ -67,6 +69,8 @@ private fun moduleFactories(
     WatchAction.DICE to { DiceModule(context, environment, dials, it) },
     WatchAction.EMERGENCY to { EmergencyModule(context, environment, it) },
     WatchAction.MACRO to { MacroModule(environment, it) },
+    WatchAction.SWITCH_PROFILE to { SwitchProfileModule(environment, it) },
+    WatchAction.SWITCH_PRESET to { SwitchPresetModule(environment, dials, it) },
     WatchAction.STOP_ALARM to { StopAlarmModule(context, environment, it) },
     WatchAction.HOME_ASSISTANT to { HomeAssistantModule(context, environment, it) },
     WatchAction.OPEN_CAMERA to { CameraModule(context, environment, it) },

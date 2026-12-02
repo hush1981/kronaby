@@ -10,6 +10,7 @@ import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.actions.WatchFeature
 import io.github.jonassjoh.kronaby.core.connection.WatchSession
+import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
@@ -94,9 +95,14 @@ class ModuleEnvironment(
     val describeAction: (WatchAction) -> String = { it.name },
     // Stop alarm: the watch's own copy of the phone alarm ends with the phone's alarm.
     val phoneAlarmEnded: () -> Unit = {},
+    // Switch profile: applies the named profile (null = the next one) and returns its place in the list.
+    val switchProfile: (String?, ActionAssignment?) -> Int? = { _, _ -> null },
+    val profileNames: () -> List<String> = { emptyList() },
+    // Switch preset: makes a preset of one button active (null = the next of the first n) and returns its number.
+    val switchPreset: (WatchButton, Int?, Int, ActionAssignment?) -> Int? = { _, _, _, _ -> null },
 ) {
     fun withScope(scope: CoroutineScope): ModuleEnvironment = ModuleEnvironment(
         state, scope, busy, disconnecting, execute, changed, report, reportResource, log, failConnection, foreground,
-        runAction, macroChoices, describeAction, phoneAlarmEnded,
+        runAction, macroChoices, describeAction, phoneAlarmEnded, switchProfile, profileNames, switchPreset,
     )
 }

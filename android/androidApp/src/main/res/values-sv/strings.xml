@@ -564,12 +564,11 @@
     <string name="gesture_grid">Visa alla gester som rutnät</string>
     <string name="module_test">Testa nu</string>
     <string name="profiles_title">Knapprofiler</string>
-    <string name="profiles_description">Byt knapplayout manuellt eller efter tid och plats.</string>
-    <string name="profiles_save_heading">Spara nuvarande knappar</string>
+    <string name="profiles_description">En profil väljer ett förval per knapp. Byt manuellt eller efter tid och plats.</string>
+    <string name="profiles_save_heading">Spara nuvarande förval</string>
     <string name="profiles_name">Profilnamn, t.ex. Jobb</string>
     <string name="profiles_save_current">Spara som profil (samma namn ersätter den)</string>
     <string name="profiles_active">aktiv</string>
-    <string name="profiles_buttons">%1$d gester</string>
     <string name="profiles_apply">Byt till den här profilen nu</string>
     <string name="profiles_apply_failed">Kunde inte byta nu. Försök igen när klockan är ledig.</string>
     <string name="profiles_by_time">Byt automatiskt efter tid</string>
@@ -578,7 +577,7 @@
     <string name="profiles_radius">Radie (m)</string>
     <string name="profiles_use_here">Använd aktuell plats</string>
     <string name="profiles_delete">Ta bort profil</string>
-    <string name="profiles_guide">Den första profilen vars tid och plats matchar används. Ändringar av knapparna uppdaterar den aktiva profilen. Platsbyte med stängd app kräver platsbehörigheten ”Tillåt alltid”. En profil kan också begränsa vad som når klockan (allt, bara samtal, inget); med en tids- eller platsregel bara medan regeln gäller.</string>
+    <string name="profiles_guide">Den första profilen vars tid och plats matchar används. Ändringar av knapparna sparas i förvalet och gäller för alla profiler som använder det. Platsbyte med stängd app kräver platsbehörigheten ”Tillåt alltid”. En profil kan också begränsa vad som når klockan (allt, bara samtal, inget); med en tids- eller platsregel bara medan regeln gäller.</string>
     <string name="widget_title">Kronaby-gester</string>
     <string name="widget_description">Fusklapp för klockans knappar</string>
     <string name="widget_empty">Inga gester tilldelade än.</string>
@@ -726,4 +725,19 @@
     <string name="profiles_notifications_all">Allt</string>
     <string name="profiles_notifications_calls">Bara samtal</string>
     <string name="profiles_notifications_none">Inget</string>
+    <string name="action_switch_profile">Byt knapprofil</string>
+    <string name="action_switch_profile_description">Klockan pulserar den nya profilens plats i listan.</string>
+    <string name="switch_profile_target">Byt till</string>
+    <string name="switch_profile_next">Nästa profil</string>
+    <string name="switch_profile_guide">Om den här gesten är ledig i den nya profilen ligger åtgärden kvar på den, så att du kan byta tillbaka. En automatisk profil tar över igen först när en annan tids- eller platsregel gäller.</string>
+    <string name="action_switch_preset">Byt förval för en knapp</string>
+    <string name="action_switch_preset_description">Visarna visar knappen och förvalet.</string>
+    <string name="switch_preset_button">Knapp</string>
+    <string name="switch_preset_number">Förval (0 = nästa)</string>
+    <string name="switch_preset_count">Antal förval att växla mellan</string>
+    <string name="switch_preset_guide">Timvisaren: 2 övre, 3 krona, 4 nedre. Minutvisaren: förvalet, 1–12. Ändringar av en knapp sparas i knappens aktiva förval; ett oanvänt förval är tomt. Profilerna ändras inte; nästa profilbyte ställer in profilens förval igen.</string>
+    <string name="presets_heading">Förval per knapp</string>
+    <string name="presets_guide">Varje knapp har 12 förval. Ändringar av en knapp sparas i det aktiva. Ett byte här eller med en knapp ändrar inte profilerna; nästa profilbyte ställer in profilens förval igen.</string>
+    <string name="presets_used_by">Används av: %1$s</string>
+    <string name="profiles_preset">Förval: %1$s</string>
 </resources>

@@ -33,7 +33,7 @@ class ProfileCodecTest {
         assertEquals(listOf(office, shift), ProfileCodec.decode(text))
 
         // Written before profiles could be for one button: nine fields. Before the notification rule: eight.
-        val nine = ProfileCodec.encode(listOf(office)).substringBeforeLast('\t')
+        val nine = ProfileCodec.encode(listOf(office)).split('\t').take(9).joinToString("\t")
         assertEquals(listOf(office), ProfileCodec.decode(nine))
         val eight = nine.substringBeforeLast('\t')
         assertEquals(listOf(office.copy(notifications = ProfileNotifications.ALL)), ProfileCodec.decode(eight))
@@ -62,7 +62,7 @@ class ProfileCodecTest {
         val none = ButtonProfile("Plain", listOf(light), alarms = emptyList())
         assertEquals(listOf(office, none), ProfileCodec.decode(ProfileCodec.encode(listOf(office, none))))
         // Written before profiles could hold them: ten fields.
-        val ten = ProfileCodec.encode(listOf(office)).substringBeforeLast('\t').substringBeforeLast('\t')
+        val ten = ProfileCodec.encode(listOf(office)).split('\t').take(10).joinToString("\t")
         assertEquals(listOf(office.copy(face = null, alarms = null)), ProfileCodec.decode(ten))
     }
 }

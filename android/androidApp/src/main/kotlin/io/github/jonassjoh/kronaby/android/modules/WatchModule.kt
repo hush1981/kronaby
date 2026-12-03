@@ -96,15 +96,20 @@ class ModuleEnvironment(
     // Stop alarm: the watch's own copy of the phone alarm ends with the phone's alarm.
     val phoneAlarmEnded: () -> Unit = {},
     // Switch profile: applies the named profile, or the next one for a button (null = for all buttons).
-    val switchProfile: (String?, WatchButton?, ActionAssignment?) -> SwitchedProfile? = { _, _, _ -> null },
-    // Every profile's name and the button it is for (null = all buttons), in list order.
-    val profiles: () -> List<Pair<String, WatchButton?>> = { emptyList() },
+    val switchProfile: (String?, WatchButton?) -> SwitchedProfile? = { _, _ -> null },
+    // Every profile's name, in list order.
+    val profiles: () -> List<String> = { emptyList() },
+    // Switch watch profile: uses the named watch profile, or the next one; its place in the list (from 1), or null.
+    val switchWatchProfile: (String?) -> Int? = { null },
+    // Every watch profile's name, in list order.
+    val watchProfiles: () -> List<String> = { emptyList() },
 ) {
     fun withScope(scope: CoroutineScope): ModuleEnvironment = ModuleEnvironment(
         state, scope, busy, disconnecting, execute, changed, report, reportResource, log, failConnection, foreground,
-        runAction, macroChoices, describeAction, phoneAlarmEnded, switchProfile, profiles,
+        runAction, macroChoices, describeAction, phoneAlarmEnded, switchProfile, profiles, switchWatchProfile,
+        watchProfiles,
     )
 }
 
-/** A profile was put in use: its place among the profiles for the same buttons, and its button (null = all). */
+/** A switch done: the profile's place in the list (from 1) and the button switched (null = all buttons). */
 data class SwitchedProfile(val position: Int, val button: WatchButton?)

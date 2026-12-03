@@ -6,11 +6,21 @@ import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
 
-internal data class ModuleDraft(val button: WatchButton?, val gesture: WatchGesture, val enabled: Boolean = true) {
+/**
+ * [profile]: the profile to save into when it is not the one the pusher uses now (null = that one).
+ * [mirror]: the action is on the same gesture in every profile.
+ */
+internal data class ModuleDraft(
+    val button: WatchButton?,
+    val gesture: WatchGesture,
+    val enabled: Boolean = true,
+    val profile: String? = null,
+    val mirror: Boolean = false,
+) {
     val trigger get() = button?.let { ActionTrigger(it, gesture) }
 
-    fun isDirty(previous: ActionTrigger?, savedEnabled: Boolean = true): Boolean =
-        trigger != previous || enabled != savedEnabled
+    fun isDirty(previous: ActionTrigger?, savedEnabled: Boolean = true, savedMirror: Boolean = false): Boolean =
+        trigger != previous || enabled != savedEnabled || profile != null || mirror != savedMirror
 
     fun conflicts(assignments: List<ActionAssignment>, previous: ActionTrigger?): Boolean {
         val selected = trigger ?: return false
@@ -19,12 +29,14 @@ internal data class ModuleDraft(val button: WatchButton?, val gesture: WatchGest
 }
 
 internal val ModuleDraftSaver = listSaver<ModuleDraft, Any>(
-    save = { listOf(it.button?.name.orEmpty(), it.gesture.name, it.enabled) },
+    save = { listOf(it.button?.name.orEmpty(), it.gesture.name, it.enabled, it.profile.orEmpty(), it.mirror) },
     restore = {
         ModuleDraft(
             (it[0] as String).takeIf(String::isNotEmpty)?.let(WatchButton::valueOf),
             WatchGesture.valueOf(it[1] as String),
             it[2] as Boolean,
+            (it.getOrNull(3) as? String)?.takeIf(String::isNotEmpty),
+            it.getOrNull(4) as? Boolean ?: false,
         )
     },
 )

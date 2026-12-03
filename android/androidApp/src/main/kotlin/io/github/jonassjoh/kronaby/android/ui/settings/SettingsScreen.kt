@@ -75,12 +75,16 @@ internal fun SettingsScreen(
     onLicences: () -> Unit,
     onLostWatch: () -> Unit,
     onProfiles: () -> Unit = {},
+    onWatchProfiles: () -> Unit = {},
     onHealth: () -> Unit,
 ) {
     val recovery by model.backgroundRecovery.state.collectAsStateWithLifecycle()
     PageTitle(stringResource(R.string.section_settings))
     SavedWatchesSection(model, onWatch, onAddWatch)
     CompanionSection(stringResource(R.string.section_features)) {
+        CompanionRow(stringResource(R.string.watch_profiles_title), onClick = onWatchProfiles, trailing = {
+            CompanionIcon(CompanionSymbol.CHEVRON)
+        })
         CompanionRow(stringResource(R.string.profiles_title), onClick = onProfiles, trailing = {
             CompanionIcon(CompanionSymbol.CHEVRON)
         })

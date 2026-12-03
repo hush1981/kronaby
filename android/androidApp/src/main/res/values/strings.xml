@@ -581,6 +581,8 @@
     <string name="profiles_delete">Delete profile</string>
     <string name="profiles_none">None</string>
     <string name="profiles_scope_all">All buttons</string>
+    <string name="profiles_shared_heading">Shared by all profiles</string>
+    <string name="profiles_shared_guide">Switched on, it stays as it is when a profile for all buttons is applied. Switched off, each of those profiles keeps its own; changes are saved into the profile in use. A profile takes over what the watch has when it is first applied. Alarms only when this app manages them; the mirrored phone alarm stays.</string>
     <string name="profiles_scope">Applies to</string>
     <string name="profiles_guide">A profile for one button replaces only that button; a profile for all buttons replaces everything, including such a button. Editing buttons updates the profiles in use. The first profile whose time and place match is used. Place switching with the app closed needs location “all the time”. A profile for all buttons can also limit what reaches the watch (everything, calls only, nothing); with a time or place rule only while the rule holds.</string>
     <string name="widget_title">Kronaby gestures</string>

@@ -8,6 +8,7 @@ import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.actions.ModuleEnablement
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.actions.nextModuleCopy
+import io.github.jonassjoh.kronaby.core.profiles.ProfilePart
 import java.security.MessageDigest
 
 /** Local per-watch preferences; no raw Bluetooth address or assumed active connection is persisted. */
@@ -57,6 +58,21 @@ class WatchActionStore internal constructor(
         preferences.getString(ACTIVE_PROFILE, null),
         ProfileCodec.decodeActiveButtons(preferences.getString(ACTIVE_BUTTON_PROFILES, "").orEmpty()),
     )
+
+    /** The parts that stay as they are when a profile for all buttons is applied. */
+    fun sharedParts(): Set<ProfilePart> = preferences.getString(SHARED_PARTS, null)?.split(',')
+        ?.mapNotNull { name -> ProfilePart.entries.firstOrNull { it.name == name } }?.toSet()
+        ?: ProfilePart.SHARED_BY_DEFAULT
+
+    fun saveSharedParts(parts: Set<ProfilePart>) =
+        preferences.edit().putString(SHARED_PARTS, parts.joinToString(",") { it.name }).apply()
+
+    /** The profile whose watch face (or alarms) the watch has now. */
+    fun partOwner(part: ProfilePart): String? = preferences.getString(PART_OWNER + part.name, null)
+
+    fun savePartOwner(part: ProfilePart, owner: String?) = preferences.edit().apply {
+        if (owner == null) remove(PART_OWNER + part.name) else putString(PART_OWNER + part.name, owner)
+    }.apply()
 
     fun moduleEnablement(): ModuleEnablement {
         val disabled = preferences.getStringSet(DISABLED_MODULES, emptySet()).orEmpty()
@@ -208,6 +224,8 @@ class WatchActionStore internal constructor(
         private const val PROFILES = "profiles.v1"
         private const val ACTIVE_PROFILE = "profiles.active"
         private const val ACTIVE_BUTTON_PROFILES = "profiles.active.buttons"
+        private const val SHARED_PARTS = "profiles.shared"
+        private const val PART_OWNER = "profiles.owner."
 
         /**
          * Replaces one watch's settings with another's: buttons, profiles, modules, dials. What describes the

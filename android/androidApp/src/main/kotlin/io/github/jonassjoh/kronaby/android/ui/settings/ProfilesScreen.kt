@@ -36,6 +36,7 @@ import io.github.jonassjoh.kronaby.android.ui.diagnostics.buttonLabel
 import io.github.jonassjoh.kronaby.android.ui.dial.DialChoice
 import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
 import io.github.jonassjoh.kronaby.core.profiles.ProfileNotifications
+import io.github.jonassjoh.kronaby.core.profiles.ProfilePart
 import io.github.jonassjoh.kronaby.core.profiles.ProfilePlace
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 
@@ -70,6 +71,22 @@ internal fun ProfilesScreen(model: WatchRuntime) {
             model.saveCurrentAsProfile(name, scope)
             name = ""
         })
+    }
+    val shared by model.sharedParts.collectAsStateWithLifecycle()
+    CompanionSection(stringResource(R.string.profiles_shared_heading)) {
+        ProfilePart.entries.forEach { part ->
+            val button = part.button
+            CompanionSwitchRow(
+                when {
+                    button != null -> stringResource(R.string.pusher_name, buttonLabel(button))
+                    part == ProfilePart.WATCH_FACE -> stringResource(R.string.menu_watch_face)
+                    else -> stringResource(R.string.menu_alarms)
+                },
+                "",
+                part in shared,
+            ) { model.setPartShared(part, it) }
+        }
+        Text(stringResource(R.string.profiles_shared_guide), style = MaterialTheme.typography.bodySmall)
     }
     profiles.forEach { profile ->
         Column(

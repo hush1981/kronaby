@@ -1,8 +1,10 @@
 package io.github.jonassjoh.kronaby.core.profiles
 
 import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
+import io.github.jonassjoh.kronaby.core.dial.DialSettings
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
+import io.github.jonassjoh.kronaby.core.schedules.WeeklyAlarm
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.pow
@@ -32,6 +34,26 @@ data class ProfilePlace(val latitude: Double, val longitude: Double, val radiusM
 enum class ProfileNotifications { ALL, CALLS_ONLY, NONE }
 
 /**
+ * What a profile for all buttons can bring along. A part that is shared by all profiles stays as it is when such
+ * a profile is applied; otherwise every profile for all buttons keeps its own.
+ */
+enum class ProfilePart(val button: WatchButton? = null) {
+    TOP(WatchButton.TOP),
+    CROWN(WatchButton.CROWN),
+    BOTTOM(WatchButton.BOTTOM),
+    WATCH_FACE,
+    ALARMS,
+    ;
+
+    companion object {
+        /** Buttons follow the profile; watch face and alarms are the same in every profile. */
+        val SHARED_BY_DEFAULT = setOf(WATCH_FACE, ALARMS)
+
+        fun buttons(shared: Set<ProfilePart>): Set<WatchButton> = shared.mapNotNull { it.button }.toSet()
+    }
+}
+
+/**
  * A named set of button assignments for one watch: for all three buttons, or for one [button] only, which then
  * replaces just that button's gestures. A profile for all buttons can switch in automatically with a time window
  * and/or a place; a one-button profile is only applied by hand or by the Switch button profile action.
@@ -47,6 +69,10 @@ data class ButtonProfile(
     val notifications: ProfileNotifications = ProfileNotifications.ALL,
     // Null = all buttons.
     val button: WatchButton? = null,
+    // What the three dials show and the watch alarms, for a profile for all buttons when these are not shared by
+    // all profiles. Null = not saved yet: the profile takes over what the watch has when it is first applied.
+    val face: List<DialSettings>? = null,
+    val alarms: List<WeeklyAlarm>? = null,
 ) {
     val automatic: Boolean get() = button == null && (days != 0 || place != null)
 
@@ -92,6 +118,9 @@ data class ActiveProfiles(val all: String? = null, val buttons: Map<WatchButton,
     fun uses(profile: ButtonProfile): Boolean = of(profile.button) == profile.name
 }
 
+/** What [ProfileSwitch.part] asks for: [write] goes to the watch, [store] into the profile in use. */
+data class PartStep<T : Any>(val owner: String?, val write: T? = null, val store: T? = null)
+
 /** Switching profiles, by hand or from a watch button. */
 object ProfileSwitch {
     /** The profile after [active] in list order, wrapping around; null when there is no other profile. */
@@ -113,8 +142,14 @@ object ProfileSwitch {
         profile: ButtonProfile,
         current: List<ActionAssignment>,
         switcher: ActionAssignment? = null,
+        shared: Set<WatchButton> = emptySet(),
     ): List<ActionAssignment> {
-        val button = profile.button ?: return layout(profile.assignments, switcher)
+        val button = profile.button ?: return layout(
+            // A button shared by all profiles keeps its gestures.
+            profile.assignments.filter { it.trigger.button !in shared } +
+                current.filter { it.trigger.button in shared },
+            switcher,
+        )
         val own = layout(
             profile.assignments.filter { it.trigger.button == button },
             switcher?.takeIf { it.trigger.button == button },
@@ -122,10 +157,31 @@ object ProfileSwitch {
         return current.filter { it.trigger.button != button } + own
     }
 
-    /** A profile for all buttons ends every one-button profile; a one-button profile takes over its button. */
-    fun activate(active: ActiveProfiles, profile: ButtonProfile): ActiveProfiles =
-        profile.button?.let { active.copy(buttons = active.buttons + (it to profile.name)) }
-            ?: ActiveProfiles(profile.name)
+    /**
+     * A profile for all buttons ends every one-button profile, except on a button shared by all profiles; a
+     * one-button profile takes over its button.
+     */
+    fun activate(
+        active: ActiveProfiles,
+        profile: ButtonProfile,
+        shared: Set<WatchButton> = emptySet(),
+    ): ActiveProfiles = profile.button?.let { active.copy(buttons = active.buttons + (it to profile.name)) }
+        ?: ActiveProfiles(profile.name, active.buttons.filterKeys { it in shared })
+
+    /**
+     * One step of keeping a part that is not shared (watch face, alarms) in step with the profile for all buttons
+     * in use. [owner] is the profile whose part the watch has now, [saved] what the profile in use holds and
+     * [live] what the watch has. The profile's part is written when another profile's is on the watch; once it is
+     * there, changes on the watch are saved back into the profile. A profile without a saved part takes over what
+     * the watch has.
+     */
+    fun <T : Any> part(active: String?, owner: String?, saved: T?, live: T): PartStep<T> = when {
+        active == null -> PartStep(null)
+        owner == active -> PartStep(active, store = live.takeIf { it != saved })
+        saved == null -> PartStep(active, store = live)
+        saved == live -> PartStep(active)
+        else -> PartStep(owner, write = saved)
+    }
 
     /**
      * Keeps the profiles in use in step with button edits, so switching back restores them. A button with its own

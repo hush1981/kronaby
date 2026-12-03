@@ -66,6 +66,7 @@ import io.github.jonassjoh.kronaby.android.persistence.RememberedWatch
 import io.github.jonassjoh.kronaby.android.persistence.RememberedWatchStore
 import io.github.jonassjoh.kronaby.android.persistence.SavedWatch
 import io.github.jonassjoh.kronaby.android.persistence.WatchActionStore
+import io.github.jonassjoh.kronaby.android.schedules.MIRROR_ALARM_ID
 import io.github.jonassjoh.kronaby.android.schedules.ManagedSchedule
 import io.github.jonassjoh.kronaby.android.schedules.ScheduleController
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.buttonLabelRes
@@ -89,6 +90,7 @@ import io.github.jonassjoh.kronaby.core.dial.clockHands
 import io.github.jonassjoh.kronaby.core.profiles.ActiveProfiles
 import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
 import io.github.jonassjoh.kronaby.core.profiles.ProfileNotifications
+import io.github.jonassjoh.kronaby.core.profiles.ProfilePart
 import io.github.jonassjoh.kronaby.core.profiles.ProfileSelection
 import io.github.jonassjoh.kronaby.core.profiles.ProfileSwitch
 import io.github.jonassjoh.kronaby.core.protocol.WatchBattery
@@ -259,6 +261,14 @@ class WatchRuntime(
     val profiles = mutableProfiles.asStateFlow()
     private val mutableActiveProfiles = MutableStateFlow(ActiveProfiles())
     val activeProfiles = mutableActiveProfiles.asStateFlow()
+
+    // What stays as it is when a profile for all buttons is applied.
+    private val mutableSharedParts = MutableStateFlow(ProfilePart.SHARED_BY_DEFAULT)
+    val sharedParts = mutableSharedParts.asStateFlow()
+
+    // The profile whose watch face (alarms) the watch has now; see ProfileSwitch.part.
+    private var faceOwner: String? = null
+    private var alarmsOwner: String? = null
     private var profileJob: Job? = null
 
     // Profiles belong to the store they were read from, so one watch's buttons are never saved into another
@@ -630,12 +640,25 @@ class WatchRuntime(
             active.all?.takeIf { name -> saved.any { it.name == name && it.button == null } },
             active.buttons.filter { (button, name) -> saved.any { it.name == name && it.button == button } },
         )
+        mutableSharedParts.value = store.sharedParts()
+        faceOwner = store.partOwner(ProfilePart.WATCH_FACE)
+        alarmsOwner = store.partOwner(ProfilePart.ALARMS)
         profileStore = store
         syncActiveProfiles(state.value.assignments)
+        syncProfileParts()
         if (profileSyncJob == null) {
             // Started here, not in init: init runs before these properties are initialised.
             profileSyncJob = runtimeScope.launch {
                 state.map { it.assignments }.distinctUntilChanged().collect { syncActiveProfiles(it) }
+            }
+            // Watch face and alarms follow the profile in use, and edits to them are saved into it. A write the
+            // watch could not take yet is tried again when the watch, the face or the alarms change.
+            runtimeScope.launch {
+                combine(
+                    state.map { Triple(it.connection, it.busy, it.activeAction) }.distinctUntilChanged(),
+                    watchFace.state.map { it.configuration.dials to it.busy }.distinctUntilChanged(),
+                    schedules.state.map { it.alarms to it.busy }.distinctUntilChanged(),
+                ) { _, _, _ -> }.collect { syncProfileParts() }
             }
             runtimeScope.launch {
                 phoneAlerts.settings.map { it.phoneOutOfRange }.distinctUntilChanged().drop(1).collect {
@@ -704,15 +727,72 @@ class WatchRuntime(
         if (state.value.activeAction != null || state.value.busy || disconnecting) return false
         val available = modules.map { it.action }.toSet()
         val usable = profile.copy(assignments = profile.assignments.filter { it.action in available })
-        val assignments = ProfileSwitch.apply(usable, state.value.assignments, switcher)
+        val shared = ProfilePart.buttons(sharedParts.value)
+        val assignments = ProfileSwitch.apply(usable, state.value.assignments, switcher, shared)
         store.saveAssignments(assignments)
         // In use before the buttons change, so the change is saved into this profile and not the one before.
-        mutableActiveProfiles.value = ProfileSwitch.activate(activeProfiles.value, profile)
+        mutableActiveProfiles.value = ProfileSwitch.activate(activeProfiles.value, profile, shared)
         mutableState.update { it.copy(assignments = assignments) }
         syncActiveProfiles(assignments)
         persistProfiles()
         log("Button profile applied: ${profile.name}")
+        syncProfileParts()
         return true
+    }
+
+    /** Whether [part] stays as it is when a profile for all buttons is applied. */
+    fun setPartShared(part: ProfilePart, shared: Boolean) {
+        val store = actionStore?.takeIf { it === profileStore } ?: return
+        mutableSharedParts.value = if (shared) sharedParts.value + part else sharedParts.value - part
+        store.saveSharedParts(sharedParts.value)
+        // What the watch has now belongs to the profile in use, not to what that profile saved long ago.
+        val owner = activeProfiles.value.all.takeIf { !shared }
+        when (part) {
+            ProfilePart.WATCH_FACE -> faceOwner = owner
+            ProfilePart.ALARMS -> alarmsOwner = owner
+            else -> return
+        }
+        store.savePartOwner(part, owner)
+        syncProfileParts()
+    }
+
+    /**
+     * Brings watch face and alarms in line with the profile for all buttons in use, when they are not shared by
+     * all profiles, and saves edits to them into that profile.
+     */
+    private fun syncProfileParts() {
+        val store = actionStore?.takeIf { it === profileStore } ?: return
+        val active = profiles.value.firstOrNull { it.name == activeProfiles.value.all && it.button == null }
+        var changed = active
+        if (ProfilePart.WATCH_FACE !in sharedParts.value) {
+            val face = watchFace.state.value.configuration
+            val step = ProfileSwitch.part(active?.name, faceOwner, active?.face, face.dials)
+            step.write?.let { watchFace.save(face.copy(dials = it)) }
+            step.store?.let { changed = changed?.copy(face = it) }
+            if (step.owner != faceOwner) {
+                faceOwner = step.owner
+                store.savePartOwner(ProfilePart.WATCH_FACE, faceOwner)
+            }
+        }
+        val schedule = schedules.state.value
+        // Only alarms this app manages; the mirrored phone alarm is not part of a profile.
+        if (ProfilePart.ALARMS !in sharedParts.value && schedule.alarmsConfigured &&
+            schedule.manages(ManagedSchedule.ALARMS)
+        ) {
+            val (mirrored, own) = schedule.alarms.partition { it.id == MIRROR_ALARM_ID }
+            val step = ProfileSwitch.part(active?.name, alarmsOwner, changed?.alarms, own)
+            step.write?.let { schedules.saveAlarms(it.filterNot { alarm -> alarm.id == MIRROR_ALARM_ID } + mirrored) }
+            step.store?.let { changed = changed?.copy(alarms = it) }
+            if (step.owner != alarmsOwner) {
+                alarmsOwner = step.owner
+                store.savePartOwner(ProfilePart.ALARMS, alarmsOwner)
+            }
+        }
+        val updated = changed
+        if (updated != null && updated != active) {
+            mutableProfiles.value = profiles.value.map { if (it.name == updated.name) updated else it }
+            persistProfiles()
+        }
     }
 
     /** Keeps the profiles in use in step with button edits, so switching back restores them. */

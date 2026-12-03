@@ -582,6 +582,8 @@
     <string name="profiles_delete">Profil löschen</string>
     <string name="profiles_none">Keines</string>
     <string name="profiles_scope_all">Alle Knöpfe</string>
+    <string name="profiles_shared_heading">Für alle Profile gemeinsam</string>
+    <string name="profiles_shared_guide">Eingeschaltet bleibt es unverändert, wenn ein Profil für alle Knöpfe angewendet wird. Ausgeschaltet behält jedes dieser Profile sein eigenes; Änderungen werden im verwendeten Profil gespeichert. Ein Profil übernimmt beim ersten Anwenden, was die Uhr gerade hat. Wecker nur, wenn diese App sie verwaltet; der gespiegelte Handy-Wecker bleibt.</string>
     <string name="profiles_scope">Gilt für</string>
     <string name="profiles_guide">Ein Profil für einen Knopf ersetzt nur diesen Knopf; ein Profil für alle Knöpfe ersetzt alles, auch einen solchen Knopf. Änderungen an den Knöpfen aktualisieren die verwendeten Profile. Das erste Profil, dessen Zeit und Ort passen, wird verwendet. Ortswechsel bei geschlossener App braucht Standort „Immer“. Ein Profil für alle Knöpfe kann außerdem begrenzen, was an die Uhr geht (alles, nur Anrufe, nichts); mit Zeit- oder Ortsregel nur, solange die Regel zutrifft.</string>
     <string name="widget_title">Kronaby-Gesten</string>

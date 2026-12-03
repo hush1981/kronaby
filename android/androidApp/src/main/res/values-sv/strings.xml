@@ -581,6 +581,8 @@
     <string name="profiles_delete">Ta bort profil</string>
     <string name="profiles_none">Ingen</string>
     <string name="profiles_scope_all">Alla knappar</string>
+    <string name="profiles_shared_heading">Delas av alla profiler</string>
+    <string name="profiles_shared_guide">Påslaget förblir det oförändrat när en profil för alla knappar används. Avslaget behåller var och en av de profilerna sitt eget; ändringar sparas i profilen som används. En profil tar över det klockan har första gången den används. Larm bara när den här appen hanterar dem; det speglade telefonlarmet behålls.</string>
     <string name="profiles_scope">Gäller för</string>
     <string name="profiles_guide">En profil för en knapp ersätter bara den knappen; en profil för alla knappar ersätter allt, även en sådan knapp. Ändringar av knapparna uppdaterar de profiler som används. Den första profilen vars tid och plats matchar används. Platsbyte med stängd app kräver platsbehörigheten ”Tillåt alltid”. En profil för alla knappar kan också begränsa vad som når klockan (allt, bara samtal, inget); med en tids- eller platsregel bara medan regeln gäller.</string>
     <string name="widget_title">Kronaby-gester</string>

@@ -184,9 +184,9 @@
     <string name="gesture_double">Double press</string>
     <string name="gesture_triple">Triple press</string>
     <string name="gesture_quadruple">Quadruple press</string>
-    <string name="gesture_double_long">Double long press</string>
-    <string name="gesture_triple_long">Triple long press</string>
-    <string name="gesture_quadruple_long">Quadruple long press</string>
+    <string name="gesture_double_long">Double press, second long</string>
+    <string name="gesture_triple_long">Triple press, last long</string>
+    <string name="gesture_quadruple_long">Quadruple press, last long</string>
     <string name="gesture_ultra_long">Ultra-long press</string>
     <string name="gesture_release">Long-press release</string>
     <string name="command_available">Command advertised; physical behavior unverified</string>

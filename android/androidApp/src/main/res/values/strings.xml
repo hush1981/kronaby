@@ -76,6 +76,7 @@
     <string name="assignment_conflict">This gesture is already used. Edit it or pick another.</string>
     <string name="assignment_free">Free</string>
     <string name="assignment_taken">Taken: %1$s</string>
+    <string name="gesture_status">%1$s (%2$s)</string>
     <string name="assignment_free_count">%1$d of %2$d gestures free</string>
     <string name="select_watch_to_assign">Connect your watch once to load and edit its assignments.</string>
     <string name="exit_to_edit">Exit counter mode before editing assignments.</string>

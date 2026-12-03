@@ -41,7 +41,7 @@ Unassigned instances are removed when the Pushers page opens, unless a profile o
 | Tasker / intent | See [automation](automation.md). |
 | Home Assistant | Calls a service (`domain.service`, entity, optional JSON) with the long-lived token from Settings → Home Assistant; entities can be searched. |
 
-- Pusher and gesture lists of an action show the free gestures per pusher, and per gesture "Free" or the action that has it.
+- Pusher and gesture lists of an action show the free gestures per pusher, and next to each gesture "(Free)" or "(Taken: action)".
 - **Test now** per action.
 - Grid of all gestures: the standard view of the Pushers page; switching to the list is remembered.
 - **Button profiles**: saved layouts, switched by hand or automatically by weekday/time and place (checked every 5 minutes).

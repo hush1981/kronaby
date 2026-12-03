@@ -111,16 +111,19 @@ internal fun ModuleScreen(
         stringResource(R.string.trigger_cadence),
         gestureLabel(draft.gesture),
         gestures,
-        { gestureLabel(it) },
+        { option ->
+            draft.button?.let { button ->
+                stringResource(
+                    R.string.gesture_status,
+                    gestureLabel(option),
+                    taken[ActionTrigger(button, option)]?.let { stringResource(R.string.assignment_taken, it) }
+                        ?: stringResource(R.string.assignment_free),
+                )
+            } ?: gestureLabel(option)
+        },
         enabled,
         { onChange(draft.copy(gesture = it)) },
         draft.gesture,
-        note = { option ->
-            draft.button?.let { button ->
-                taken[ActionTrigger(button, option)]?.let { stringResource(R.string.assignment_taken, it) }
-                    ?: stringResource(R.string.assignment_free)
-            }
-        },
     )
     if (draft.button == WatchButton.CROWN && draft.gesture == WatchGesture.ULTRA_LONG_PRESS) {
         Text(stringResource(R.string.official_app_conflict), color = MaterialTheme.colorScheme.error)

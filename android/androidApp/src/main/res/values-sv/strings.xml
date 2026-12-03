@@ -76,6 +76,7 @@
     <string name="assignment_conflict">Den här gesten används redan. Redigera den eller välj en annan.</string>
     <string name="assignment_free">Ledig</string>
     <string name="assignment_taken">Upptagen: %1$s</string>
+    <string name="gesture_status">%1$s (%2$s)</string>
     <string name="assignment_free_count">%1$d av %2$d gester lediga</string>
     <string name="select_watch_to_assign">Anslut klockan en gång för att läsa in och redigera dess tilldelningar.</string>
     <string name="exit_to_edit">Avsluta räknarläget innan du redigerar tilldelningar.</string>

@@ -76,6 +76,7 @@
     <string name="assignment_conflict">Diese Geste ist schon belegt. Bearbeiten oder eine andere wählen.</string>
     <string name="assignment_free">Frei</string>
     <string name="assignment_taken">Belegt: %1$s</string>
+    <string name="gesture_status">%1$s (%2$s)</string>
     <string name="assignment_free_count">%1$d von %2$d Gesten frei</string>
     <string name="select_watch_to_assign">Verbinde deine Uhr einmal, um ihre Belegungen zu laden und zu bearbeiten.</string>
     <string name="exit_to_edit">Erst den Zählermodus beenden, dann Belegungen bearbeiten.</string>

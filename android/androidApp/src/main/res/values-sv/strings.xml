@@ -185,9 +185,9 @@
     <string name="gesture_double">Dubbeltryck</string>
     <string name="gesture_triple">Trippeltryck</string>
     <string name="gesture_quadruple">Fyrdubbelt tryck</string>
-    <string name="gesture_double_long">Dubbeltryck, sedan långt</string>
-    <string name="gesture_triple_long">Trippeltryck, sedan långt</string>
-    <string name="gesture_quadruple_long">Fyrdubbelt, sedan långt</string>
+    <string name="gesture_double_long">Dubbeltryck, andra långt</string>
+    <string name="gesture_triple_long">Trippeltryck, sista långt</string>
+    <string name="gesture_quadruple_long">Fyrdubbelt tryck, sista långt</string>
     <string name="gesture_ultra_long">Extra långt tryck</string>
     <string name="gesture_release">Släpp efter långt tryck</string>
     <string name="command_available">Kommando annonserat; fysiskt beteende ej verifierat</string>

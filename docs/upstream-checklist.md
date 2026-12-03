@@ -67,6 +67,9 @@ Einzelheiten zu jedem Punkt stehen in [features/more-features.md](features/more-
 - [ ] Profil-Auswahl oben auf der Drücker-Seite (alle Knöpfe und je Knopf mit eigenen Profilen)
 - [ ] Drücker-Profile: per Aktion „Knopf-Profil wechseln“ (festes oder nächstes Profil, für alle Knöpfe oder einen Knopf; Pulse bzw. Zeiger: Stunde 2/3/4 = Knopf, Minute = Position; Geste bleibt erhalten)
 - [ ] „Entfernen“ einer kopierten Aktion, die ein anderes Profil noch verwendet, nimmt sie nur von den Knöpfen; Kopie und Einstellungen bleiben
+- [ ] „Für alle Profile gemeinsam“: ein gemeinsamer Knopf behält Gesten und Ein-Knopf-Profil beim Profilwechsel
+- [ ] Zifferblatt je Profil (Schalter aus): Wechsel schreibt die drei Zifferblätter, Änderungen landen im verwendeten Profil
+- [ ] Wecker je Profil (Schalter aus): Wechsel schreibt die Wecker, der gespiegelte Handy-Wecker bleibt
 - [ ] Spickzettel-Widget auf dem Startbildschirm
 
 ## Zifferblatt

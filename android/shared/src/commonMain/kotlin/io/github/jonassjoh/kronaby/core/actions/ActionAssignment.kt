@@ -60,6 +60,7 @@ value class WatchAction private constructor(val name: String) {
         val MORSE_TIME = WatchAction("MORSE_TIME")
         val DECLINE_CALL = WatchAction("DECLINE_CALL")
         val SWITCH_PROFILE = WatchAction("SWITCH_PROFILE")
+        val SWITCH_WATCH_PROFILE = WatchAction("SWITCH_WATCH_PROFILE")
 
         // Owner identity for automation requests from other apps; not a button module in the catalogue.
         val AUTOMATION = WatchAction("AUTOMATION")
@@ -78,7 +79,7 @@ value class WatchAction private constructor(val name: String) {
             CAMERA, MUTE_PHONE, LOCATION_BOOKMARK, HABIT_TRACKER, QUIET_CALL, MQTT, PHONE_DND, INTENT_BROADCAST,
             STOPWATCH, TIMER, CYCLE_DIAL, FLASHLIGHT, DICE, EMERGENCY, MACRO,
             OPEN_CAMERA, SLIDE_NEXT, SLIDE_PREVIOUS, STOP_ALARM, HOME_ASSISTANT,
-            SNOOZE_ALARM, MORSE_TIME, DECLINE_CALL, SWITCH_PROFILE,
+            SNOOZE_ALARM, MORSE_TIME, DECLINE_CALL, SWITCH_PROFILE, SWITCH_WATCH_PROFILE,
             AUTOMATION, NOTIFICATION, REMINDER,
         )
 

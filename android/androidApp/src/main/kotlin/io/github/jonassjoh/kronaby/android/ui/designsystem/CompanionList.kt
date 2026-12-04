@@ -41,6 +41,7 @@ internal fun CompanionRow(
     enabled: Boolean = true,
     muted: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
+    divider: Boolean = true,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     Column(modifier.fillMaxWidth()) {
@@ -81,7 +82,7 @@ internal fun CompanionRow(
             }
             trailing()
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+        if (divider) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
     }
 }
 

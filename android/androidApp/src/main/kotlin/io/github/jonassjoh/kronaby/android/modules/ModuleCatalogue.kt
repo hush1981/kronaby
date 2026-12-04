@@ -29,6 +29,7 @@ import io.github.jonassjoh.kronaby.android.modules.phone.QuietCallModule
 import io.github.jonassjoh.kronaby.android.modules.phone.SnoozeAlarmModule
 import io.github.jonassjoh.kronaby.android.modules.phone.StopAlarmModule
 import io.github.jonassjoh.kronaby.android.modules.profiles.SwitchProfileModule
+import io.github.jonassjoh.kronaby.android.modules.profiles.SwitchWatchProfileModule
 import io.github.jonassjoh.kronaby.android.modules.tally.TallyCounterModule
 import io.github.jonassjoh.kronaby.android.modules.timing.DiceModule
 import io.github.jonassjoh.kronaby.android.modules.timing.StopwatchModule
@@ -72,6 +73,7 @@ private fun moduleFactories(
     WatchAction.EMERGENCY to { EmergencyModule(context, environment, it) },
     WatchAction.MACRO to { MacroModule(environment, it) },
     WatchAction.SWITCH_PROFILE to { SwitchProfileModule(environment, dials, it) },
+    WatchAction.SWITCH_WATCH_PROFILE to { SwitchWatchProfileModule(environment, it) },
     WatchAction.STOP_ALARM to { StopAlarmModule(context, environment, it) },
     WatchAction.SNOOZE_ALARM to { SnoozeAlarmModule(context, environment, it) },
     WatchAction.DECLINE_CALL to { DeclineCallModule(context, environment, it) },

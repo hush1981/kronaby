@@ -3,16 +3,25 @@ package io.github.jonassjoh.kronaby.android.ui.actions
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,6 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,9 +47,9 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.android.ui.designsystem.GestureMark
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
+import io.github.jonassjoh.kronaby.android.ui.designsystem.SectionLabel
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.buttonLabel
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.gestureLabel
-import io.github.jonassjoh.kronaby.android.ui.dial.DialChoice
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.profiles.ActiveProfiles
 import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
@@ -70,21 +81,30 @@ internal fun PushersScreen(
     onCopy: (WatchAction) -> Unit = {},
     profiles: List<ButtonProfile> = emptyList(),
     activeProfiles: ActiveProfiles = ActiveProfiles(),
-    onProfile: (String) -> Boolean = { false },
+    onProfile: (String, WatchButton) -> Boolean = { _, _ -> false },
 ) {
     val catalogue = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
     PageTitle(stringResource(R.string.menu_pushers))
     // Chosen under Settings → Design.
     val context = LocalContext.current
-    ProfilePicker(profiles, activeProfiles) {
-        if (!onProfile(it)) Toast.makeText(context, R.string.profiles_apply_failed, Toast.LENGTH_SHORT).show()
+    val choose = { name: String, button: WatchButton ->
+        if (!onProfile(name, button)) Toast.makeText(context, R.string.profiles_apply_failed, Toast.LENGTH_SHORT).show()
     }
     val grid = remember(context) { PushersView.grid(context) }
-    if (grid) GestureGrid(state, modules, onAssignment)
+    if (grid) {
+        // The grid has no pusher sections, so the profile each pusher uses is chosen above it.
+        if (profiles.isNotEmpty()) {
+            WatchButton.entries.forEach { button ->
+                PusherHeader(button, profiles, activeProfiles.of(button), compact = true) { choose(it, button) }
+            }
+        }
+        GestureGrid(state, modules, onAssignment)
+    }
     if (!grid) {
         WatchButton.entries.forEach { button ->
-            CompanionSection(stringResource(R.string.pusher_name, buttonLabel(button))) {
+            Column(Modifier.fillMaxWidth()) {
+                PusherHeader(button, profiles, activeProfiles.of(button)) { choose(it, button) }
                 val assigned = state.assignments.filter {
                     it.trigger.button == button
                 }.sortedBy { it.trigger.gesture.wireId }
@@ -138,29 +158,72 @@ internal fun PushersScreen(
     }
 }
 
-/**
- * Which profile the buttons show: one for all buttons and, for each button that has profiles of its own, one of
- * those. Choosing one applies it; edits below are saved into the profiles chosen here.
- */
+/** A pusher's heading, with the profile it uses on the right when there are profiles; choosing one applies it. */
 @Composable
-private fun ProfilePicker(profiles: List<ButtonProfile>, active: ActiveProfiles, onProfile: (String) -> Unit) {
-    if (profiles.isEmpty()) return
-    CompanionSection(stringResource(R.string.profiles_title)) {
-        (listOf<WatchButton?>(null) + WatchButton.entries).forEach { button ->
-            val names = profiles.filter { it.button == button }.map { it.name }
-            if (names.isNotEmpty()) {
-                DialChoice(
-                    if (button == null) {
-                        stringResource(R.string.profiles_scope_all)
-                    } else {
-                        stringResource(R.string.pusher_name, buttonLabel(button))
-                    },
-                    active.of(button)?.takeIf { it in names },
-                    names,
-                    { it ?: stringResource(R.string.profiles_none) },
-                    true,
-                    { name -> name?.let(onProfile) },
-                )
+private fun PusherHeader(
+    button: WatchButton,
+    profiles: List<ButtonProfile>,
+    current: String?,
+    // Tighter rows, for the three headings stacked above the grid.
+    compact: Boolean = false,
+    onProfile: (String) -> Unit,
+) {
+    val gestures = WatchGesture.entries.filter { it != WatchGesture.LONG_PRESS_RELEASE }
+    val title = stringResource(R.string.pusher_name, buttonLabel(button))
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (compact) {
+            Text(
+                title.uppercase(),
+                Modifier.weight(1f).semantics { heading() },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            SectionLabel(title, Modifier.weight(1f))
+        }
+        if (profiles.isNotEmpty()) {
+            var expanded by remember { mutableStateOf(false) }
+            val touchSize = if (compact) 0.dp else LocalMinimumInteractiveComponentSize.current
+            Box {
+                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides touchSize) {
+                    TextButton(
+                        onClick = { expanded = true },
+                        modifier = if (compact) Modifier.height(28.dp) else Modifier,
+                        contentPadding = if (compact) {
+                            PaddingValues(horizontal = 8.dp)
+                        } else {
+                            ButtonDefaults.TextButtonContentPadding
+                        },
+                    ) {
+                        Text(
+                            current ?: stringResource(R.string.profiles_none),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        CompanionIcon(CompanionSymbol.CHEVRON_DOWN)
+                    }
+                }
+                DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+                    profiles.forEach { profile ->
+                        val assigned = profile.on(button).map { it.trigger.gesture }.filter { it in gestures }.toSet()
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    stringResource(
+                                        R.string.pusher_assigned_count,
+                                        profile.name,
+                                        assigned.size,
+                                        gestures.size,
+                                    ),
+                                )
+                            },
+                            onClick = {
+                                expanded = false
+                                onProfile(profile.name)
+                            },
+                        )
+                    }
+                }
             }
         }
     }

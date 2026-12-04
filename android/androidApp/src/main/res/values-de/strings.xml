@@ -600,6 +600,10 @@
     <string name="watch_profiles_title">Uhr-Profile</string>
     <string name="profiles_shared_heading">Für alle Uhr-Profile gemeinsam</string>
     <string name="profiles_shared_guide">Eingeschaltet bleibt es unverändert, wenn ein Uhr-Profil verwendet wird. Ausgeschaltet behält jedes Uhr-Profil sein eigenes; Änderungen werden im verwendeten Uhr-Profil gespeichert. Ein Uhr-Profil übernimmt beim ersten Verwenden, was die Uhr gerade hat. Wecker nur, wenn diese App sie verwaltet; der gespiegelte Handy-Wecker bleibt.</string>
+    <string name="menu_watch_profile">Uhr-Profil: %1$s</string>
+    <string name="profile_part_saved_in">Änderungen werden im Uhr-Profil „%1$s“ gespeichert.</string>
+    <string name="profile_part_no_profile">Kein Uhr-Profil in Verwendung: Änderungen werden in keinem gespeichert.</string>
+    <string name="profile_part_waiting">Wechsel zum Uhr-Profil „%1$s“: wartet auf die Uhr.</string>
     <string name="widget_title">Kronaby-Gesten</string>
     <string name="widget_description">Spickzettel deiner Uhrknöpfe</string>
     <string name="widget_empty">Noch keine Gesten belegt.</string>

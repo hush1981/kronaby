@@ -95,4 +95,11 @@ class ProfileCodecTest {
         val short = ProfileCodec.encodeWatch(listOf(office)).split('\t').dropLast(2).joinToString("\t")
         assertEquals(listOf(office.copy(face = null, alarms = null)), ProfileCodec.decodeWatch(short))
     }
+
+    @Test
+    fun aTabInADialDoesNotLoseTheWatchProfile() {
+        val face = listOf(DialSettings(haEntity = "sensor.a\tb\nc|d"), DialSettings(), DialSettings())
+        val decoded = ProfileCodec.decodeWatch(ProfileCodec.encodeWatch(listOf(WatchProfile("Office", face = face))))
+        assertEquals("sensor.abcd", decoded.single().face?.first()?.haEntity)
+    }
 }

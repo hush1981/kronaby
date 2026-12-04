@@ -58,6 +58,13 @@ class SchedulePreferences(private val store: ModulePreferences) {
         store.edit(durable = true) { it.boolean(ALARM_FOLLOW, enabled) }
     }
 
+    /** Mirroring was switched off and the copy of the phone alarm may still be in slot 8. */
+    fun mirrorRemoving(): Boolean = store.boolean(ALARM_MIRROR_REMOVING)
+
+    fun saveMirrorRemoving(removing: Boolean) {
+        store.edit(durable = true) { it.boolean(ALARM_MIRROR_REMOVING, removing) }
+    }
+
     fun saveMirrorPhoneAlarm(enabled: Boolean) {
         store.edit(durable = true) { it.boolean(ALARM_MIRROR, enabled) }
     }
@@ -72,6 +79,8 @@ class SchedulePreferences(private val store: ModulePreferences) {
             it.string(ALARMS, AlarmScheduleCodec.encode(alarms))
             it.boolean(ALARM_CONFIGURED, true)
             it.boolean(ManagedSchedule.ALARMS.key, true)
+            // Without slot 8 there is no copy of the phone alarm left to remove.
+            if (alarms.none { alarm -> alarm.id == WeeklyAlarm.MAX_ALARMS }) it.boolean(ALARM_MIRROR_REMOVING, false)
         },
     )
 
@@ -95,6 +104,7 @@ class SchedulePreferences(private val store: ModulePreferences) {
         const val QUIET_CONFIGURED = "schedule.quiet.configured"
         const val QUIET_MIRROR = "schedule.quiet.mirror_phone_dnd"
         const val ALARM_MIRROR = "schedule.alarms.mirror_phone_alarm"
+        const val ALARM_MIRROR_REMOVING = "schedule.alarms.mirror_removing"
         const val ALARM_FOLLOW = "schedule.alarms.follow_watch_alarm"
     }
 }

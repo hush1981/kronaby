@@ -236,13 +236,25 @@ object ProfileSwitch {
      * [owner] is the watch profile whose part the watch has now, [saved] what the one in use holds and [live] what
      * the watch has. The profile's part is written when another profile's is on the watch; once it is there,
      * changes on the watch are saved back into the profile. A profile without a saved part takes over what the
-     * watch has.
+     * watch has. [edited]: what the watch has changed while the profile's own was still waiting to be written (the
+     * watch was busy); that change wins and is saved into the profile instead. [requested]: what the watch has is
+     * something asked of it earlier for another profile that has only now landed (the switch was taken back or moved
+     * on); it is replaced by the profile's own instead of being saved into it.
      */
-    fun <T : Any> part(active: String?, owner: String?, saved: T?, live: T): PartStep<T> = when {
+    fun <T : Any> part(
+        active: String?,
+        owner: String?,
+        saved: T?,
+        live: T,
+        edited: Boolean = false,
+        requested: Boolean = false,
+    ): PartStep<T> = when {
         active == null -> PartStep(null)
+        owner == active && requested && saved != null && live != saved -> PartStep(active, write = saved)
         owner == active -> PartStep(active, store = live.takeIf { it != saved })
         saved == null -> PartStep(active, store = live)
         saved == live -> PartStep(active)
+        edited -> PartStep(active, store = live)
         else -> PartStep(owner, write = saved)
     }
 

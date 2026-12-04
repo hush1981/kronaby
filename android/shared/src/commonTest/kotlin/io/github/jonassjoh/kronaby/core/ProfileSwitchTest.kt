@@ -152,5 +152,34 @@ class ProfileSwitchTest {
         // A profile without one takes over what the watch has; without a profile nothing is touched.
         assertEquals(PartStep("Work", store = "home"), ProfileSwitch.part("Work", "Home", null, "home"))
         assertEquals(PartStep<String>(null), ProfileSwitch.part(null, "Home", null, "home"))
+        // Changed while the profile's own still waited to be written: the change is kept and saved.
+        assertEquals(
+            PartStep("Work", store = "edited"),
+            ProfileSwitch.part("Work", "Home", "work", "edited", edited = true),
+        )
+        // Our own write arriving is not an edit: the profile now owns what it wrote.
+        assertEquals(PartStep<String>("Work"), ProfileSwitch.part("Work", "Home", "work", "work", edited = true))
+        // Once owned, or with nothing saved, or with no profile in use, an edit changes nothing in the rules.
+        assertEquals(
+            PartStep("Work", store = "edited"),
+            ProfileSwitch.part("Work", "Work", "work", "edited", edited = true),
+        )
+        assertEquals(PartStep("Work", store = "home"), ProfileSwitch.part("Work", "Home", null, "home", edited = true))
+        assertEquals(PartStep<String>(null), ProfileSwitch.part(null, "Home", "work", "home", edited = true))
+        // Home owns it, a switch to Work was taken back, and Work's write lands late: Home's own is written again.
+        assertEquals(
+            PartStep("Home", write = "home"),
+            ProfileSwitch.part("Home", "Home", "home", "work", requested = true),
+        )
+        // A profile with nothing saved yet keeps what lands; one that is not the owner is written as usual (the
+        // owner changes once that has landed).
+        assertEquals(
+            PartStep("Home", store = "work"),
+            ProfileSwitch.part("Home", "Home", null, "work", requested = true),
+        )
+        assertEquals(
+            PartStep("Work", write = "home"),
+            ProfileSwitch.part("Home", "Work", "home", "work", requested = true),
+        )
     }
 }

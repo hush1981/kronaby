@@ -30,6 +30,8 @@ data class ScheduleState(
     val canSetQuietHours: Boolean = false,
     val mirrorPhoneDnd: Boolean = false,
     val mirrorPhoneAlarm: Boolean = false,
+    // Mirroring was switched off and the phone's copy may still be in slot 8 until the watch takes the removal.
+    val mirrorRemoving: Boolean = false,
     val followWatchAlarm: Boolean = false,
     val released: Set<ManagedSchedule> = ManagedSchedule.entries.toSet(),
     val busy: Boolean = false,
@@ -65,6 +67,9 @@ class ScheduleController(
     fun load(store: ModulePreferences?, deviceKey: String?) {
         if (deviceKey == watchKey && (store == null) == (preferences == null)) return
         disconnected()
+        // A copy of the phone alarm waiting for the previous watch is not for this one.
+        alarmMirrorJob?.cancel()
+        alarmMirrorJob = null
         watch = null
         watchKey = deviceKey
         preferences = store?.let(::SchedulePreferences)
@@ -79,6 +84,7 @@ class ScheduleController(
             quietConfigured = preferences?.quietConfigured() == true,
             mirrorPhoneDnd = preferences?.mirrorPhoneDnd() == true,
             mirrorPhoneAlarm = preferences?.mirrorPhoneAlarm() == true,
+            mirrorRemoving = preferences?.mirrorRemoving() == true,
             followWatchAlarm = preferences?.followWatchAlarm() == true,
             released = preferences?.let { store ->
                 ManagedSchedule.entries.filterNot(store::managed).toSet()
@@ -101,7 +107,12 @@ class ScheduleController(
             canSetQuietHours = supports(target, WatchCommand.DO_NOT_DISTURB),
         )
         if (state.value.mirrorPhoneDnd) phoneDndChanged()
-        if (state.value.mirrorPhoneAlarm) phoneAlarmChanged()
+        if (state.value.mirrorPhoneAlarm) {
+            phoneAlarmChanged()
+        } else if (state.value.mirrorRemoving) {
+            // Switched off while the watch was away (or the removal gave up): the copy still has to go.
+            applyPhoneAlarm(null)
+        }
     }
 
     /**
@@ -110,8 +121,13 @@ class ScheduleController(
      */
     fun setMirrorPhoneAlarm(enabled: Boolean) {
         val store = preferences ?: return
-        runCatching { store.saveMirrorPhoneAlarm(enabled) }
-        mutableState.value = state.value.copy(mirrorPhoneAlarm = enabled)
+        // Switched off with a copy on the watch: slot 8 stays the phone's until the watch has taken the removal.
+        val removing = !enabled && (state.value.alarms.any { it.id == MIRROR_ALARM_ID } || working)
+        runCatching {
+            store.saveMirrorPhoneAlarm(enabled)
+            store.saveMirrorRemoving(removing)
+        }
+        mutableState.value = state.value.copy(mirrorPhoneAlarm = enabled, mirrorRemoving = removing)
         if (enabled) phoneAlarmChanged() else applyPhoneAlarm(null)
     }
 
@@ -131,23 +147,62 @@ class ScheduleController(
      */
     fun mirroredAlarmRingingMillis(): Long = if (state.value.mirrorPhoneAlarm) ringingMillis(null) else 0
 
+    /**
+     * Puts [next] (or, when null, nothing) into slot 8 and leaves the other alarms as they are then. A job for an
+     * earlier [next] is dropped, also when nothing has to be written now.
+     */
     private fun applyPhoneAlarm(next: java.time.LocalDateTime?) {
-        val others = state.value.alarms.filterNot { it.id == MIRROR_ALARM_ID }
+        alarmMirrorJob?.cancel()
+        alarmMirrorJob = null
+        val mirroring = state.value.mirrorPhoneAlarm
         val mirrored = next?.let {
             WeeklyAlarm(MIRROR_ALARM_ID, it.hour * 60 + it.minute, 1 shl it.dayOfWeek.value)
         }
-        val wanted = (others + listOfNotNull(mirrored)).sortedBy { it.id }
-        if (wanted == state.value.alarms) return
-        val wait = ringingMillis(next)
-        alarmMirrorJob?.cancel()
+
+        // Built from the alarms of now: a watch profile may have put in its own while this waited.
+        fun wanted() = (state.value.alarms.filterNot { it.id == MIRROR_ALARM_ID } + listOfNotNull(mirrored))
+            .sortedBy { it.id }
+        // Nothing to write, unless a write is on its way: what lands may still hold an older copy.
+        if (!working && wanted() == state.value.alarms) {
+            removed()
+            return
+        }
         alarmMirrorJob = scope.launch {
-            delay(wait)
+            // Until the watch has it, while connected: a write that is refused (watch busy) is tried again. One that
+            // was taken but did not change the list (storage failed) is not repeated more than a few times.
+            var written = 0
             repeat(MIRROR_ATTEMPTS) {
-                if (!state.value.canSetAlarms) return@launch
-                if (saveAlarms(wanted)) return@launch
+                // Mirroring switched on or off meanwhile: that started a job of its own.
+                if (!ready || !state.value.canSetAlarms || state.value.mirrorPhoneAlarm != mirroring) return@launch
+                // A removal that has landed is done: slot 8 is an alarm like the others from then on.
+                if (!mirroring && !state.value.mirrorRemoving) return@launch
+                if (working) {
+                    delay(MIRROR_RETRY_MILLIS)
+                    return@repeat
+                }
+                val now = wanted()
+                if (now == state.value.alarms) {
+                    removed()
+                    return@launch
+                }
+                // Not over the copy the watch is ringing now (checked again: the watch may have been busy until then).
+                val ringing = ringingMillis(next)
+                if (ringing > 0) {
+                    delay(ringing)
+                    return@repeat
+                }
+                if (written >= MIRROR_WRITES) return@launch
+                if (saveAlarms(now)) written++
                 delay(MIRROR_RETRY_MILLIS)
             }
         }
+    }
+
+    // Slot 8 holds no copy any more: once mirroring is off, it is an alarm like the others.
+    private fun removed() {
+        if (!state.value.mirrorRemoving || state.value.alarms.any { it.id == MIRROR_ALARM_ID }) return
+        runCatching { preferences?.saveMirrorRemoving(false) }
+        mutableState.value = state.value.copy(mirrorRemoving = false)
     }
 
     /**
@@ -232,7 +287,14 @@ class ScheduleController(
             WatchCommand.ALARMS,
             { WatchProtocol.alarms(it, snapshot) },
             { it.saveAlarms(snapshot) },
-            { it.copy(alarms = snapshot, alarmsConfigured = true, released = it.released - ManagedSchedule.ALARMS) },
+            {
+                it.copy(
+                    alarms = snapshot,
+                    alarmsConfigured = true,
+                    released = it.released - ManagedSchedule.ALARMS,
+                    mirrorRemoving = it.mirrorRemoving && snapshot.any { alarm -> alarm.id == MIRROR_ALARM_ID },
+                )
+            },
         )
     }
 
@@ -325,7 +387,13 @@ class ScheduleController(
 
     private companion object {
         const val ALL_DAY_END = 23 * 60 + 59
-        const val MIRROR_ATTEMPTS = 10
+
+        // About ten minutes of a busy watch before a mirror (phone alarm, Do Not Disturb) waits for the next
+        // connection.
+        const val MIRROR_ATTEMPTS = 400
+
+        // Writes the watch took that did not change the list (storage failed): not repeated beyond this.
+        const val MIRROR_WRITES = 3
         const val MIRROR_RETRY_MILLIS = 1500L
         const val RING_SECONDS = 150L
         const val RING_LEAD_SECONDS = 30L

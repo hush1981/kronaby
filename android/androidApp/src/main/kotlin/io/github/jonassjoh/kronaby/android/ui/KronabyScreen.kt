@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
 import io.github.jonassjoh.kronaby.android.persistence.ModuleConfiguration
+import io.github.jonassjoh.kronaby.android.schedules.ManagedSchedule
 import io.github.jonassjoh.kronaby.android.ui.actions.LocalModuleTitles
 import io.github.jonassjoh.kronaby.android.ui.actions.ModuleDraft
 import io.github.jonassjoh.kronaby.android.ui.actions.ModuleDraftSaver
@@ -59,9 +60,11 @@ import io.github.jonassjoh.kronaby.android.ui.settings.WatchProfilesScreen
 import io.github.jonassjoh.kronaby.android.ui.shell.CompanionShell
 import io.github.jonassjoh.kronaby.android.ui.shell.MainMenu
 import io.github.jonassjoh.kronaby.android.ui.shell.PageSaveAction
+import io.github.jonassjoh.kronaby.android.ui.shell.WatchProfilePicker
 import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.connection.SessionState
+import io.github.jonassjoh.kronaby.core.profiles.ProfilePart
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
 import kotlinx.coroutines.delay
@@ -121,6 +124,28 @@ fun KronabyScreen(
     val buttonProfiles by model.profiles.collectAsStateWithLifecycle()
     val profilesInUse by model.activeProfiles.collectAsStateWithLifecycle()
     val mirroredActions by model.mirrored.collectAsStateWithLifecycle()
+    val watchProfiles by model.watchProfiles.collectAsStateWithLifecycle()
+    val watchProfileInUse by model.activeWatchProfile.collectAsStateWithLifecycle()
+    val sharedParts by model.sharedParts.collectAsStateWithLifecycle()
+    // Where edits on the watch face or alarms page go, when watch profiles keep their own.
+    val scheduleState by model.schedules.state.collectAsStateWithLifecycle()
+    val partOwners by model.partOwners.collectAsStateWithLifecycle()
+    val partNote: @Composable (ProfilePart) -> String? = { part ->
+        // Alarms not managed by this app are not part of a watch profile.
+        if (part in sharedParts ||
+            (part == ProfilePart.ALARMS && !scheduleState.manages(ManagedSchedule.ALARMS))
+        ) {
+            null
+        } else {
+            // Also the key the page drafts start over on: when the watch profile's own part is on the watch, not
+            // when the profile is switched (its part may still wait to be written).
+            when (val inUse = watchProfileInUse) {
+                null -> stringResource(R.string.profile_part_no_profile)
+                partOwners[part] -> stringResource(R.string.profile_part_saved_in, inUse)
+                else -> stringResource(R.string.profile_part_waiting, inUse)
+            }
+        }
+    }
     // Gestures of other actions that mirroring would replace (profile, action), shown before saving.
     var mirrorReplaces by remember { mutableStateOf<List<Pair<String, WatchAction>>>(emptyList()) }
     var mirrorConfirmed by remember { mutableStateOf(false) }
@@ -136,13 +161,13 @@ fun KronabyScreen(
     val faceEditor = if (destination ==
         Destination.WATCH_FACE
     ) {
-        rememberWatchFaceEditor(model.watchFace, state)
+        rememberWatchFaceEditor(model.watchFace, state, partNote(ProfilePart.WATCH_FACE))
     } else {
         null
     }
     val faceState by model.watchFace.state.collectAsStateWithLifecycle()
     val pageEditor = when (destination) {
-        Destination.ALARMS -> rememberAlarmEditor(model.schedules, state)
+        Destination.ALARMS -> rememberAlarmEditor(model.schedules, state, partNote(ProfilePart.ALARMS))
         Destination.GET_MOVING -> rememberMovingEditor(model.schedules, state)
         Destination.ACTIVITY -> rememberActivityEditor(model.activity, state)
         Destination.WATCH_QUIET_HOURS -> rememberWatchQuietEditor(model.schedules, state)
@@ -379,6 +404,24 @@ fun KronabyScreen(
                         onWatchFace = { destination = Destination.WATCH_FACE },
                         onAlarms = { destination = Destination.ALARMS },
                         onActivity = { destination = Destination.ACTIVITY },
+                        watchProfile = if (watchProfiles.isEmpty()) {
+                            null
+                        } else {
+                            {
+                                WatchProfilePicker(
+                                    watchProfiles.map { it.name },
+                                    watchProfileInUse,
+                                    state.hasSelectedWatch,
+                                ) { name ->
+                                    if (name == null) {
+                                        model.stopWatchProfile()
+                                    } else if (!model.applyWatchProfile(name)) {
+                                        Toast.makeText(context, R.string.profiles_apply_failed, Toast.LENGTH_SHORT)
+                                            .show()
+                                    }
+                                }
+                            }
+                        },
                         preview = {
                             val watchName = state.savedWatches.firstOrNull { it.address == model.currentAddress }?.name
                                 ?.takeIf { it.isNotBlank() } ?: stringResource(R.string.watch_generic)

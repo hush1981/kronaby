@@ -25,7 +25,8 @@ internal object DialSettingsCodec {
         value.rainPeriod.name,
         value.uvPeriod.name,
         value.twentyFourHour,
-        value.haEntity.replace("|", ""),
+        // "|" separates the fields; control characters would break the lines a watch profile is saved in.
+        value.haEntity.filter { it != '|' && it >= ' ' },
         value.haMin,
         value.haMax,
     ).joinToString("|")

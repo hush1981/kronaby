@@ -111,7 +111,14 @@ class ProfileCodecTest {
         assertEquals(listOf("Office", "Shift"), ProfileCodec.decode(old).map { it.name })
         assertEquals(
             listOf(
-                WatchProfile("Office", WatchButton.entries.associateWith { "Office" }, face = face, alarms = emptyList()),
+                WatchProfile(
+                    "Office",
+                    WatchButton.entries.associateWith {
+                        "Office"
+                    },
+                    face = face,
+                    alarms = emptyList(),
+                ),
             ),
             ProfileCodec.decodeLegacyWatchProfiles(old),
         )

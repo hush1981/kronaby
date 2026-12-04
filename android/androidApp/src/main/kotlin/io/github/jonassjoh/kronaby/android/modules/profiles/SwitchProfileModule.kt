@@ -15,11 +15,9 @@ import io.github.jonassjoh.kronaby.android.modules.WatchModule
 import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchFeedback
 import io.github.jonassjoh.kronaby.android.persistence.ModuleConfiguration
 import io.github.jonassjoh.kronaby.android.persistence.WatchActionStore
-import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
-import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
-import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.android.ui.designsystem.NumberStepper
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.buttonLabel
+import io.github.jonassjoh.kronaby.android.ui.dial.DialChoice
 import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
 import io.github.jonassjoh.kronaby.core.actions.ButtonActionFeature
 import io.github.jonassjoh.kronaby.core.actions.ModuleTask
@@ -38,9 +36,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * One gesture switches the button profile: to a chosen one, or to the next one for all buttons or for one button.
- * A profile for all buttons is confirmed with pulses (its place in the list), a one-button profile on the main
- * hands: hour hand on the button (2 top, 3 crown, 4 bottom), minute hand on its place among that button's profiles.
+ * One gesture switches the profile of one button or of all buttons: to a chosen profile, or to the next one in the
+ * list. On all buttons the switch is confirmed with pulses (the profile's place in the list), on one button on the
+ * main hands: hour hand on the button (2 top, 3 crown, 4 bottom), minute hand on the profile's place in the list.
  */
 class SwitchProfileModule(
     private val environment: ModuleEnvironment,
@@ -53,10 +51,10 @@ class SwitchProfileModule(
     private var session: WatchSession? = null
     override val feature: WatchFeature? get() = trigger
 
-    // Empty = the next profile for [button].
+    // Empty = the next profile in the list.
     private var target by mutableStateOf("")
 
-    // Whose next profile: null = the profiles for all buttons.
+    // The button switched: null = all buttons.
     private var button by mutableStateOf<WatchButton?>(null)
     private var seconds by mutableStateOf(DEFAULT_SECONDS)
 
@@ -82,7 +80,7 @@ class SwitchProfileModule(
         environment.execute(action) { accepted = true }
         if (!accepted) return
 
-        val switched = environment.switchProfile(target.ifEmpty { null }, button, assignment)
+        val switched = environment.switchProfile(target.ifEmpty { null }, button)
         if (switched == null) {
             environment.reportResource(R.string.profiles_apply_failed)
             return
@@ -146,39 +144,33 @@ class SwitchProfileModule(
 
             @Composable
             override fun Settings(editable: Boolean) {
-                Text(stringResource(R.string.switch_profile_target))
-                (listOf<WatchButton?>(null) + WatchButton.entries).forEach { choice ->
-                    CompanionRow(
-                        if (choice == null) {
-                            stringResource(R.string.switch_profile_next)
-                        } else {
-                            stringResource(R.string.switch_profile_next_button, buttonLabel(choice))
-                        },
-                        enabled = editable,
-                        onClick = {
-                            targetDraft = ""
-                            buttonDraft = choice
-                        },
-                        trailing = {
-                            if (targetDraft.isEmpty() && choice == buttonDraft) CompanionIcon(CompanionSymbol.CHECK)
-                        },
-                    )
-                }
-                environment.profiles().forEach { (name, own) ->
-                    CompanionRow(
-                        name,
-                        subtitle = own?.let { stringResource(R.string.pusher_name, buttonLabel(it)) },
-                        enabled = editable,
-                        onClick = { targetDraft = name },
-                        trailing = { if (name == targetDraft) CompanionIcon(CompanionSymbol.CHECK) },
-                    )
-                }
-                NumberStepper(
-                    stringResource(R.string.timing_show_seconds),
-                    secondsDraft,
-                    TemporaryDialDuration.range,
+                DialChoice(
+                    stringResource(R.string.switch_profile_button),
+                    buttonDraft,
+                    listOf<WatchButton?>(null) + WatchButton.entries,
+                    { choice ->
+                        choice?.let { stringResource(R.string.pusher_name, buttonLabel(it)) }
+                            ?: stringResource(R.string.profiles_scope_all)
+                    },
                     editable,
-                ) { secondsDraft = it }
+                    { buttonDraft = it },
+                )
+                DialChoice(
+                    stringResource(R.string.switch_profile_target),
+                    targetDraft,
+                    listOf("") + environment.profiles(),
+                    { it.ifEmpty { stringResource(R.string.switch_profile_next) } },
+                    editable,
+                    { targetDraft = it },
+                )
+                if (buttonDraft != null) {
+                    NumberStepper(
+                        stringResource(R.string.timing_show_seconds),
+                        secondsDraft,
+                        TemporaryDialDuration.range,
+                        editable,
+                    ) { secondsDraft = it }
+                }
                 Text(stringResource(R.string.switch_profile_guide))
             }
         }

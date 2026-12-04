@@ -61,15 +61,16 @@ Einzelheiten zu jedem Punkt stehen in [features/more-features.md](features/more-
 - [ ] Titel für Aktionen, „Vom Drücker entfernen"
 - [ ] Katalog als Vorlagen (jeder Tipp erzeugt eine neue Instanz)
 - [ ] Raster aller Gesten als Standardansicht; Schalter für die Liste unter Einstellungen → Design
-- [ ] Drücker-Profile: von Hand wechseln
-- [ ] Drücker-Profile: automatisch nach Wochentag/Uhrzeit und Ort
-- [ ] Drücker-Profile für einen einzelnen Knopf: ersetzen nur diesen Knopf, ein Profil für alle Knöpfe ersetzt alles
-- [ ] Profil-Auswahl oben auf der Drücker-Seite (alle Knöpfe und je Knopf mit eigenen Profilen)
-- [ ] Drücker-Profile: per Aktion „Knopf-Profil wechseln“ (festes oder nächstes Profil, für alle Knöpfe oder einen Knopf; Pulse bzw. Zeiger: Stunde 2/3/4 = Knopf, Minute = Position; Geste bleibt erhalten)
+- [ ] Drücker-Profile: jeder Drücker nutzt ein Profil; Auswahl neben dem Drücker auf der Drücker-Seite (im Raster darüber)
+- [ ] Aktionsseite: Drücker-Profil wählen, „Auf alle Drücker-Profile spiegeln“ (Warnung, was ersetzt wird)
+- [ ] Aktion „Drücker-Profil wechseln“: für alle Drücker oder einen, festes oder nächstes Profil; Zeiger bzw. Pulse als Bestätigung
+- [ ] Uhr-Profile (Einstellungen): Drücker-Profil je Drücker oder „Aktuelles behalten“, „Jetzt verwenden“ / „Nicht mehr verwenden“
+- [ ] Uhr-Profile: automatisch nach Wochentag/Uhrzeit und Ort; von Hand gewähltes hält, bis sich das Regelergebnis ändert
+- [ ] Aktion „Uhr-Profil wechseln“: festes oder nächstes Uhr-Profil, ein Puls je Listenplatz
+- [ ] Alte Profile (bis 0.7.34) werden übernommen: Ein-Knopf-Profile als Drücker-Profile, Regeln/Zifferblatt/Wecker als gleichnamiges Uhr-Profil
 - [ ] „Entfernen“ einer kopierten Aktion, die ein anderes Profil noch verwendet, nimmt sie nur von den Knöpfen; Kopie und Einstellungen bleiben
-- [ ] „Für alle Profile gemeinsam“: ein gemeinsamer Knopf behält Gesten und Ein-Knopf-Profil beim Profilwechsel
-- [ ] Zifferblatt je Profil (Schalter aus): Wechsel schreibt die drei Zifferblätter, Änderungen landen im verwendeten Profil
-- [ ] Wecker je Profil (Schalter aus): Wechsel schreibt die Wecker, der gespiegelte Handy-Wecker bleibt
+- [ ] Zifferblatt je Uhr-Profil (Schalter „Für alle Uhr-Profile gemeinsam“ aus): Wechsel schreibt die drei Zifferblätter, Änderungen landen im verwendeten Uhr-Profil
+- [ ] Wecker je Uhr-Profil (Schalter aus): Wechsel schreibt die Wecker, der gespiegelte Handy-Wecker bleibt
 - [ ] Spickzettel-Widget auf dem Startbildschirm
 
 ## Zifferblatt
@@ -91,7 +92,7 @@ Einzelheiten zu jedem Punkt stehen in [features/more-features.md](features/more-
 - [ ] Textfilter je App
 - [ ] Erinnern, bis gelesen
 - [ ] Mehrere Uhren: Benachrichtigungen und Anrufe nur an der getragenen Uhr
-- [ ] Drücker-Profil begrenzt Benachrichtigungen (alles / nur Anrufe / nichts) nach Zeit und Ort
+- [ ] Uhr-Profil begrenzt Benachrichtigungen (alles / nur Anrufe / nichts) nach Zeit und Ort
 - [x] Stärkere Vibrationen
 - [ ] Benachrichtigung wartet bis zu 10 s, wenn die Uhr beschäftigt ist
 - [ ] Hinweis „Nur bei geöffneter App" mit Sprung zur Hintergrund-Erlaubnis

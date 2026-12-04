@@ -28,7 +28,7 @@ What's available depends on what your watch reports.
 - **Fast response** option: keeps the fast Bluetooth interval so pushers react sooner (costs watch battery)
 - **Several watches at once** (e.g. Apex and Jaguar), each with its own buttons, dials and profiles
 - **Actions:** phone Do Not Disturb, flashlight, stopwatch and timer (optionally live on the hands), dice, switch dial (cycle contents), stop alarm, camera, presentation remote (next/previous slide), emergency SMS or call, macros, Tasker / intent
-- **Action catalogue as templates**, titles per action, test button, gesture grid, button profiles switched by time and place, home-screen cheat-sheet widget
+- **Action catalogue as templates**, titles per action, test button, gesture grid, pusher profiles per pusher, watch profiles switched by time and place, home-screen cheat-sheet widget
 - **Watch face:** temperature on 0–30 and 0–100 scales, 24-hour world time, one block per dial
 - **Notifications:** hand positions per app and per person, text filters, stronger vibrations
 - **Watch:** follow phone Do Not Disturb, copy the phone's next alarm, stopping the watch alarm stops the phone alarm, step goal from 500

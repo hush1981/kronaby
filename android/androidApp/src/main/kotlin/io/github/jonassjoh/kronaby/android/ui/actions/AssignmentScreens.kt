@@ -56,6 +56,9 @@ internal fun ModuleScreen(
     onTest: (() -> Unit)? = null,
     // Triggers other actions already use, with the title of the action on each.
     taken: Map<ActionTrigger, String> = emptyMap(),
+    // Profile names, and the one each pusher uses now.
+    profiles: List<String> = emptyList(),
+    inUse: (WatchButton) -> String? = { null },
 ) {
     val action = module.action
     val gestures = WatchGesture.entries.filter { it != WatchGesture.LONG_PRESS_RELEASE }
@@ -86,26 +89,34 @@ internal fun ModuleScreen(
         modifier = Modifier.fillMaxWidth(),
     )
     editor.Entry(needsSave, onOpenMode)
+    if (profiles.isNotEmpty() && !draft.mirror) {
+        val current = draft.button?.let(inUse)
+        SelectionRow(
+            stringResource(R.string.assigned_profile),
+            draft.profile ?: current ?: stringResource(R.string.profile_in_use),
+            listOf<String?>(null) + profiles,
+            { it ?: stringResource(R.string.profile_in_use) },
+            enabled,
+            { onChange(draft.copy(profile = it?.takeIf { name -> name != current })) },
+        )
+    }
     SelectionRow(
         stringResource(R.string.assigned_pusher),
         draft.button?.let { stringResource(R.string.pusher_name, buttonLabel(it)) }
             ?: stringResource(R.string.button_unassigned),
         pushers,
         { option ->
-            option?.let { stringResource(R.string.pusher_name, buttonLabel(it)) }
-                ?: stringResource(R.string.button_unassigned)
+            option?.let { button ->
+                stringResource(
+                    R.string.pusher_assigned_count,
+                    stringResource(R.string.pusher_name, buttonLabel(button)),
+                    gestures.count { ActionTrigger(button, it) in taken },
+                    gestures.size,
+                )
+            } ?: stringResource(R.string.button_unassigned)
         },
         enabled,
         { onChange(draft.copy(button = it)) },
-        note = { option ->
-            option?.let { button ->
-                stringResource(
-                    R.string.assignment_free_count,
-                    gestures.count { ActionTrigger(button, it) !in taken },
-                    gestures.size,
-                )
-            }
-        },
     )
     SelectionRow(
         stringResource(R.string.trigger_cadence),
@@ -122,6 +133,14 @@ internal fun ModuleScreen(
             }
         },
     )
+    if (profiles.isNotEmpty()) {
+        CompanionSwitchRow(
+            stringResource(R.string.mirror_profiles),
+            stringResource(R.string.mirror_profiles_description),
+            draft.mirror,
+            enabled && draft.button != null,
+        ) { onChange(draft.copy(mirror = it, profile = null)) }
+    }
     if (draft.button == WatchButton.CROWN && draft.gesture == WatchGesture.ULTRA_LONG_PRESS) {
         Text(stringResource(R.string.official_app_conflict), color = MaterialTheme.colorScheme.error)
     }

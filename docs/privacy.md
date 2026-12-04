@@ -11,7 +11,7 @@ In the app's private storage, excluded from Android cloud backups and phone-to-p
 - Saved watches: names, Bluetooth addresses, reported model, firmware and capabilities
 - Settings: button assignments and profiles, watch-face choices, alarms, quiet hours, selected notification apps
 - Activity: step counts read from the watch, habit and tally counts
-- Location, only if you use these features: places saved with *Remember this place*, the phone's location when the watch connection is lost unexpectedly (*Location after connection loss*), and places set for button profiles
+- Location, only if you use these features: places saved with *Remember this place*, the phone's location when the watch connection is lost unexpectedly (*Location after connection loss*), and places set for watch profiles
 - Emergency action: the phone number and message you enter
 - Webhook, IFTTT, MQTT and Home Assistant settings you enter, including URLs, headers, keys, tokens, broker addresses, usernames and passwords. Stored as entered in plain app storage, not separately encrypted.
 
@@ -22,8 +22,8 @@ All permissions except Bluetooth are optional and requested only when you turn o
 | Permission | Used for |
 |---|---|
 | Bluetooth (nearby devices) | Finding and connecting to your watch |
-| Location | Scanning for watches on Android 11 and older; *Remember this place*, *Location after connection loss*, place-based button profiles, the position in an emergency SMS |
-| Location all the time (background) | If you allow it: *Remember this place*, *Location after connection loss*, place-based button profiles and the emergency SMS position while the app is closed |
+| Location | Scanning for watches on Android 11 and older; *Remember this place*, *Location after connection loss*, place-based watch profiles, the position in an emergency SMS |
+| Location all the time (background) | If you allow it: *Remember this place*, *Location after connection loss*, place-based watch profiles and the emergency SMS position while the app is closed |
 | Notification access | Vibrating the watch for notifications from apps you choose; quieting a ringing call; stopping the phone's alarm. Notification content is not stored or sent anywhere. |
 | Calendar | Only for the dial content Next calendar event: the start time of the next event is read. Titles, places and guests are not read; nothing is stored or sent. |
 | Phone state | Detecting incoming calls for call alerts and the Decline call action. Contacts are not read. |

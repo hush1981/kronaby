@@ -147,7 +147,7 @@ class NotificationRelay(
         NotificationSkip.NOT_READY -> when {
             target == null -> "watch not connected"
             !worn() -> "another watch is the worn one"
-            profile() != ProfileNotifications.ALL -> "the active button profile lets no notifications through"
+            profile() != ProfileNotifications.ALL -> "the watch profile in use lets no notifications through"
             !target.hasCommand(WatchCommand.VIBRATOR_START) -> "watch has no vibration command"
             !accessGranted() -> "notification access missing"
             else -> "Android has not connected the notification listener"

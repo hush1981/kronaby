@@ -5,62 +5,108 @@ import io.github.jonassjoh.kronaby.core.profiles.ActiveProfiles
 import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
 import io.github.jonassjoh.kronaby.core.profiles.ProfileNotifications
 import io.github.jonassjoh.kronaby.core.profiles.ProfilePlace
+import io.github.jonassjoh.kronaby.core.profiles.WatchProfile
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.schedules.AlarmScheduleCodec
 
 /**
- * One profile per line: name, days, start, end, lat, lon, radius, assignments (";"-joined), notifications, button
- * (empty = all buttons), watch face (the three dials, empty = none saved), alarms (empty = none saved) —
- * tab-separated. Older lines have eight fields (no notifications), nine (no button) or ten (no face and alarms).
+ * Pusher profiles, one per line: name, assignments (";"-joined) — tab-separated. Older lines have eight to twelve
+ * fields: name, days, start, end, lat, lon, radius, assignments, notifications, button (a pusher the profile was
+ * limited to), watch face, alarms; their rules, watch face and alarms now belong to watch profiles
+ * ([decodeLegacyWatchProfiles]).
+ *
+ * Watch profiles, one per line: name, days, start, end, lat, lon, radius, notifications, the pusher profile for the
+ * top, crown and bottom pusher (empty = keep the current one), then the watch face (the three dials, empty = none
+ * saved) and the alarms (empty = none saved) — tab-separated. Older lines end after the pushers.
  */
 internal object ProfileCodec {
     fun encode(profiles: List<ButtonProfile>): String = profiles.joinToString("\n") { p ->
-        listOf(
-            clean(p.name),
-            p.days.toString(),
-            p.startMinute.toString(),
-            p.endMinute.toString(),
-            p.place?.latitude?.toString().orEmpty(),
-            p.place?.longitude?.toString().orEmpty(),
-            p.place?.radiusMeters?.toString().orEmpty(),
-            AssignmentCodec.encode(p.assignments).sorted().joinToString(";"),
-            p.notifications.name,
-            p.button?.name.orEmpty(),
-            p.face?.joinToString(DIALS) { DialSettingsCodec.encode(it) }.orEmpty(),
-            p.alarms?.let(AlarmScheduleCodec::encode).orEmpty(),
-        ).joinToString("\t")
+        clean(p.name) + "\t" + AssignmentCodec.encode(p.assignments).sorted().joinToString(";")
     }
 
-    fun decode(text: String): List<ButtonProfile> = text.lines().mapNotNull { line ->
+    fun decode(text: String): List<ButtonProfile> = fields(text).mapNotNull { f ->
         runCatching {
-            val f = line.split('\t')
-            require(f.size in 8..12 && f[0].isNotBlank())
-            val place = if (f[4].isNotBlank() && f[5].isNotBlank()) {
-                ProfilePlace(f[4].toDouble(), f[5].toDouble(), f[6].toIntOrNull() ?: ProfilePlace.DEFAULT_RADIUS)
-            } else {
-                null
+            when (f.size) {
+                2 -> ButtonProfile(f[0], assignments(f[1]))
+
+                in LEGACY_FIELDS -> {
+                    // An older one-pusher profile kept only gestures of its own pusher.
+                    val button = legacyButton(f)
+                    ButtonProfile(f[0], assignments(f[7]).filter { button == null || it.trigger.button == button })
+                }
+
+                else -> null
             }
-            val button = f.getOrNull(9)?.takeIf { it.isNotEmpty() }?.let(WatchButton::valueOf)
-            ButtonProfile(
+        }.getOrNull()
+    }.distinctBy { it.name }
+
+    /**
+     * The time, place and notification rules, watch face and alarms older profiles for all buttons held, as watch
+     * profiles of the same name that put that pusher profile on every pusher. Profiles without any of these give
+     * none; older one-button profiles never switched by themselves and give none either.
+     */
+    fun decodeLegacyWatchProfiles(text: String): List<WatchProfile> = fields(text).mapNotNull { f ->
+        runCatching {
+            require(f.size in LEGACY_FIELDS && legacyButton(f) == null)
+            WatchProfile(
                 f[0],
-                // A one-button profile only holds gestures of its own button.
-                AssignmentCodec.decode(f[7].split(';').filter { it.isNotBlank() }.toSet())
-                    .filter { button == null || it.trigger.button == button },
+                WatchButton.entries.associateWith { f[0] },
+                notifications(f.getOrNull(8)),
                 f[1].toInt(),
                 f[2].toInt(),
                 f[3].toInt(),
-                place,
-                ProfileNotifications.entries.firstOrNull { it.name == f.getOrNull(8) } ?: ProfileNotifications.ALL,
-                button,
-                // Only a profile for all buttons brings a watch face and alarms.
-                f.getOrNull(10)?.takeIf { it.isNotEmpty() && button == null }?.split(DIALS)
-                    ?.mapNotNull(DialSettingsCodec::decode)?.takeIf { it.size == DIAL_COUNT },
-                f.getOrNull(11)?.takeIf { it.isNotEmpty() && button == null }?.let(AlarmScheduleCodec::decode),
+                place(f[4], f[5], f[6]),
+                face(f.getOrNull(10)),
+                alarms(f.getOrNull(11)),
+            ).takeIf {
+                it.automatic || it.notifications != ProfileNotifications.ALL || it.face != null || it.alarms != null
+            }
+        }.getOrNull()
+    }.distinctBy { it.name }
+
+    /** Older one-button profiles: name to its button. */
+    fun legacyButtons(text: String): Map<String, WatchButton> = fields(text).mapNotNull { f ->
+        runCatching { legacyButton(f)?.takeIf { f.size in LEGACY_FIELDS }?.let { f[0] to it } }.getOrNull()
+    }.toMap()
+
+    fun encodeWatch(profiles: List<WatchProfile>): String = profiles.joinToString("\n") { p ->
+        (
+            listOf(
+                clean(p.name),
+                p.days.toString(),
+                p.startMinute.toString(),
+                p.endMinute.toString(),
+                p.place?.latitude?.toString().orEmpty(),
+                p.place?.longitude?.toString().orEmpty(),
+                p.place?.radiusMeters?.toString().orEmpty(),
+                p.notifications.name,
+            ) + WatchButton.entries.map { button -> p.pushers[button]?.let(::clean).orEmpty() } +
+                p.face?.joinToString(DIALS) { DialSettingsCodec.encode(it) }.orEmpty() +
+                p.alarms?.let(AlarmScheduleCodec::encode).orEmpty()
+            ).joinToString("\t")
+    }
+
+    fun decodeWatch(text: String): List<WatchProfile> = fields(text).mapNotNull { f ->
+        runCatching {
+            val pushers = WATCH_FIELDS + WatchButton.entries.size
+            require(f.size == pushers || f.size == pushers + 2)
+            WatchProfile(
+                f[0],
+                WatchButton.entries.mapIndexedNotNull { index, button ->
+                    f[WATCH_FIELDS + index].takeIf { it.isNotBlank() }?.let { button to it }
+                }.toMap(),
+                notifications(f[7]),
+                f[1].toInt(),
+                f[2].toInt(),
+                f[3].toInt(),
+                place(f[4], f[5], f[6]),
+                face(f.getOrNull(pushers)),
+                alarms(f.getOrNull(pushers + 1)),
             )
         }.getOrNull()
     }.distinctBy { it.name }
 
-    /** The one-button profiles in use: one line per button, "button, name", tab-separated. */
+    /** The profile each button uses: one line per button, "button, name", tab-separated. */
     fun encodeActiveButtons(active: ActiveProfiles): String =
         active.buttons.entries.sortedBy { it.key.wireId }.joinToString("\n") { "${it.key.name}\t${clean(it.value)}" }
 
@@ -76,4 +122,28 @@ internal object ProfileCodec {
     // Between the three dials; their own fields are "|"-separated.
     private const val DIALS = "\u001E"
     private const val DIAL_COUNT = 3
+
+    private fun fields(text: String) = text.lines().map { it.split('\t') }.filter { it[0].isNotBlank() }
+
+    private fun assignments(field: String) = AssignmentCodec.decode(field.split(';').filter { it.isNotBlank() }.toSet())
+
+    private fun legacyButton(f: List<String>) = f.getOrNull(9)?.takeIf { it.isNotEmpty() }?.let(WatchButton::valueOf)
+
+    private fun place(latitude: String, longitude: String, radius: String): ProfilePlace? =
+        if (latitude.isNotBlank() && longitude.isNotBlank()) {
+            ProfilePlace(latitude.toDouble(), longitude.toDouble(), radius.toIntOrNull() ?: ProfilePlace.DEFAULT_RADIUS)
+        } else {
+            null
+        }
+
+    private fun notifications(name: String?) =
+        ProfileNotifications.entries.firstOrNull { it.name == name } ?: ProfileNotifications.ALL
+
+    private fun face(field: String?) = field?.takeIf { it.isNotEmpty() }?.split(DIALS)
+        ?.mapNotNull(DialSettingsCodec::decode)?.takeIf { it.size == DIAL_COUNT }
+
+    private fun alarms(field: String?) = field?.takeIf { it.isNotEmpty() }?.let(AlarmScheduleCodec::decode)
+
+    private const val WATCH_FIELDS = 8
+    private val LEGACY_FIELDS = 8..12
 }

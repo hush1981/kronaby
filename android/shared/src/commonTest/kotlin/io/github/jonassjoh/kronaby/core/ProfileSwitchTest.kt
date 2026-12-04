@@ -8,6 +8,7 @@ import io.github.jonassjoh.kronaby.core.profiles.ActiveProfiles
 import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
 import io.github.jonassjoh.kronaby.core.profiles.PartStep
 import io.github.jonassjoh.kronaby.core.profiles.ProfileSwitch
+import io.github.jonassjoh.kronaby.core.profiles.WatchProfile
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
 import kotlin.test.Test
@@ -18,6 +19,8 @@ class ProfileSwitchTest {
     private val switcher =
         ActionAssignment(ActionTrigger(WatchButton.TOP, WatchGesture.PRESS), WatchAction.SWITCH_PROFILE)
     private val light = ActionAssignment(ActionTrigger(WatchButton.BOTTOM, WatchGesture.PRESS), WatchAction.FLASHLIGHT)
+    private val play =
+        ActionAssignment(ActionTrigger(WatchButton.TOP, WatchGesture.DOUBLE_PRESS), WatchAction.MEDIA_PLAY)
 
     @Test
     fun nextFollowsTheListOrderAndWrapsAround() {
@@ -37,60 +40,97 @@ class ProfileSwitchTest {
     }
 
     @Test
-    fun theSwitchingGestureStaysOnlyWhenTheTargetLeavesItFree() {
-        assertEquals(listOf(light, switcher), ProfileSwitch.layout(listOf(light), switcher))
-        val taken = ActionAssignment(switcher.trigger, WatchAction.FLASHLIGHT)
-        assertEquals(listOf(taken), ProfileSwitch.layout(listOf(taken), switcher))
-        assertEquals(listOf(light), ProfileSwitch.layout(listOf(light), null))
+    fun aMirroredActionIsOnTheSameGestureInEveryProfile() {
+        val work = ButtonProfile("Work", listOf(light, ActionAssignment(switcher.trigger, WatchAction.DICE)))
+        val home = ButtonProfile("Home", listOf(switcher))
+        val moved = ActionAssignment(ActionTrigger(WatchButton.CROWN, WatchGesture.PRESS), WatchAction.SWITCH_PROFILE)
+        val mirrored = ProfileSwitch.mirror(listOf(work, home), listOf(light, moved), setOf(WatchAction.SWITCH_PROFILE))
+        assertEquals(
+            listOf(light, ActionAssignment(switcher.trigger, WatchAction.DICE), moved),
+            mirrored[0].assignments,
+        )
+        assertEquals(listOf(moved), mirrored[1].assignments)
+        // It replaces what a profile has on that gesture, and leaves every profile when it is on no gesture.
+        val taken = ProfileSwitch.mirror(listOf(work), listOf(switcher), setOf(WatchAction.SWITCH_PROFILE))
+        assertEquals(listOf(light, switcher), taken.single().assignments)
+        assertEquals(
+            listOf(),
+            ProfileSwitch.mirror(listOf(home), emptyList(), setOf(WatchAction.SWITCH_PROFILE))[0].assignments,
+        )
+        assertEquals(listOf(work), ProfileSwitch.mirror(listOf(work), listOf(play), emptySet()))
     }
 
-    private val play =
-        ActionAssignment(ActionTrigger(WatchButton.TOP, WatchGesture.DOUBLE_PRESS), WatchAction.MEDIA_PLAY)
     private val dice = ActionAssignment(ActionTrigger(WatchButton.BOTTOM, WatchGesture.PRESS), WatchAction.DICE)
     private val work = ButtonProfile("Work", listOf(play, light))
-    private val shift = ButtonProfile("Shift", listOf(dice), button = WatchButton.BOTTOM)
+    private val home = ButtonProfile("Home", listOf(dice))
 
     @Test
-    fun aOneButtonProfileReplacesOnlyItsButton() {
-        assertEquals(listOf(play, dice), ProfileSwitch.apply(shift, listOf(play, light)))
-        // The switching gesture is only carried over on the profile's own button.
-        assertEquals(listOf(play, switcher, dice), ProfileSwitch.apply(shift, listOf(play, switcher, light), switcher))
+    fun aProfileOnOneButtonReplacesOnlyThatButton() {
+        assertEquals(listOf(play, dice), ProfileSwitch.apply(home, listOf(play, light), WatchButton.BOTTOM))
+        // The gesture that switched is not carried over: the button keeps to its new profile.
         val own =
             ActionAssignment(ActionTrigger(WatchButton.BOTTOM, WatchGesture.LONG_PRESS), WatchAction.SWITCH_PROFILE)
-        assertEquals(listOf(play, dice, own), ProfileSwitch.apply(shift, listOf(play, light, own), own))
-        // A profile for all buttons replaces everything.
+        assertEquals(listOf(play, dice), ProfileSwitch.apply(home, listOf(play, light, own), WatchButton.BOTTOM))
+        // A button the profile has nothing for ends up empty.
+        assertEquals(listOf(light), ProfileSwitch.apply(home, listOf(play, light), WatchButton.TOP))
+        // On all buttons the profile replaces everything.
         assertEquals(listOf(play, light), ProfileSwitch.apply(work, listOf(dice)))
     }
 
     @Test
-    fun aProfileForAllButtonsEndsTheOneButtonProfiles() {
-        val both = ProfileSwitch.activate(ActiveProfiles("Work"), shift)
-        assertEquals(ActiveProfiles("Work", mapOf(WatchButton.BOTTOM to "Shift")), both)
-        assertEquals("Shift", both.of(WatchButton.BOTTOM))
-        assertNull(both.of(WatchButton.TOP))
-        assertEquals(ActiveProfiles("Home"), ProfileSwitch.activate(both, ButtonProfile("Home", emptyList())))
+    fun eachButtonUsesItsOwnProfile() {
+        val split = ProfileSwitch.activate(ActiveProfiles.everywhere("Home"), "Work", WatchButton.TOP)
+        assertEquals("Work", split.of(WatchButton.TOP))
+        assertEquals("Home", split.of(WatchButton.CROWN))
+        assertNull(split.all)
+        assertEquals(listOf(WatchButton.CROWN, WatchButton.BOTTOM), split.usedOn("Home"))
+        assertEquals("Home", ProfileSwitch.activate(split, "Home", null).all)
+        assertEquals(ActiveProfiles(mapOf(WatchButton.TOP to "Work")), split.without("Home"))
     }
 
     @Test
-    fun editsAreSavedIntoTheProfileThatOwnsTheButton() {
-        val active = ActiveProfiles("Work", mapOf(WatchButton.BOTTOM to "Shift"))
+    fun olderSavesBecomeOneProfilePerButton() {
+        val old = ActiveProfiles.of("Work", mapOf(WatchButton.BOTTOM to "Shift"))
+        assertEquals(
+            ActiveProfiles(
+                mapOf(WatchButton.TOP to "Work", WatchButton.CROWN to "Work", WatchButton.BOTTOM to "Shift"),
+            ),
+            old,
+        )
+        assertEquals(ActiveProfiles(), ActiveProfiles.of(null, emptyMap()))
+    }
+
+    @Test
+    fun aWatchProfileSetsOnlyThePushersItNames() {
+        val away = WatchProfile("Away", mapOf(WatchButton.BOTTOM to "Home", WatchButton.TOP to "Gone"))
+        val (assignments, active) = ProfileSwitch.applyWatch(
+            away,
+            listOf(work, home),
+            listOf(play, light),
+            ActiveProfiles.everywhere("Work"),
+        )
+        // Bottom gets Home; top names a profile that no longer exists and keeps its own, like the crown.
+        assertEquals(listOf(play, dice), assignments)
+        assertEquals("Home", active.of(WatchButton.BOTTOM))
+        assertEquals("Work", active.of(WatchButton.TOP))
+        assertEquals("Work", active.of(WatchButton.CROWN))
+    }
+
+    @Test
+    fun editsAreSavedIntoTheProfileEachButtonUses() {
+        val active = ActiveProfiles(
+            mapOf(WatchButton.TOP to "Work", WatchButton.CROWN to "Work", WatchButton.BOTTOM to "Home"),
+        )
         val volume =
             ActionAssignment(ActionTrigger(WatchButton.BOTTOM, WatchGesture.DOUBLE_PRESS), WatchAction.VOLUME_UP)
         val next = ActionAssignment(ActionTrigger(WatchButton.TOP, WatchGesture.PRESS), WatchAction.MEDIA_NEXT_TRACK)
-        val followed = ProfileSwitch.follow(listOf(work, shift), active, listOf(play, next, dice, volume))
-        // Work keeps its own bottom gesture for when Shift is left again, and takes the top edit.
+        val followed = ProfileSwitch.follow(listOf(work, home), active, listOf(play, next, dice, volume))
+        // Work keeps its own bottom gesture for when the bottom pusher uses it again, and takes the top edit.
         assertEquals(setOf(light, play, next), followed[0].assignments.toSet())
         assertEquals(listOf(dice, volume), followed[1].assignments)
-        // Profiles that are not in use, and a one-button profile that no longer exists, change nothing.
-        val gone = ActiveProfiles("Work", mapOf(WatchButton.BOTTOM to "Gone"))
-        assertEquals(
-            listOf(work.copy(assignments = listOf(play, dice)), shift),
-            ProfileSwitch.follow(
-                listOf(work, shift),
-                gone,
-                listOf(play, dice),
-            ),
-        )
+        // A profile no button uses changes nothing.
+        val sport = ButtonProfile("Sport", listOf(light))
+        assertEquals(sport, ProfileSwitch.follow(listOf(sport), active, listOf(play)).single())
     }
 
     @Test

@@ -4,7 +4,7 @@ Uses of the phone's location:
 
 - **Remember this place**: button module; one saved place per module copy, with Open in maps and Clear. "Also save with the app closed" requests background location (Android 10+).
 - **Location after connection loss**: per-watch setting; records the phone's position 10 s after a ready watch drops unexpectedly.
-- **Button profiles**: switching by place uses the last known position.
+- **Watch profiles**: switching by place uses the last known position.
 
 ## How it works
 

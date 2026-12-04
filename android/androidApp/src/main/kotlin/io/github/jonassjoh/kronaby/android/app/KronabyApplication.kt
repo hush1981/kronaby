@@ -51,6 +51,16 @@ class KronabyApplication : Application() {
         get() = slotPreferences.getBoolean(ALARM_WORN_ONLY, true)
         set(value) = slotPreferences.edit().putBoolean(ALARM_WORN_ONLY, value).apply()
 
+    /**
+     * With several watches connected, notifications and calls vibrate only on the worn one. Shared by all
+     * watches.
+     */
+    var notificationsOnWornWatchOnly: Boolean
+        get() = slotPreferences.getBoolean(NOTIFICATIONS_WORN_ONLY, true)
+        set(value) = slotPreferences.edit().putBoolean(NOTIFICATIONS_WORN_ONLY, value).apply()
+
+    private fun worn(slot: Int) = wornWatch.worn(slot, slots.filter { it.connected }.map { it.slot })
+
     private fun createRuntime(slot: Int) = WatchRuntime(
         this,
         slot,
@@ -58,9 +68,8 @@ class KronabyApplication : Application() {
             slots.any { it.slot != slot && it.currentAddress.equals(address, ignoreCase = true) }
         },
         moved = { wornWatch.moved(slot) },
-        alarmWanted = {
-            !alarmOnWornWatchOnly || wornWatch.worn(slot, slots.filter { it.connected }.map { it.slot })
-        },
+        alarmWanted = { !alarmOnWornWatchOnly || worn(slot) },
+        notificationsWanted = { !notificationsOnWornWatchOnly || worn(slot) },
     )
 
     fun selectSlot(slot: Int) {
@@ -115,6 +124,7 @@ class KronabyApplication : Application() {
         private const val SELECTED = "selected"
         private const val MOVED = "moved-"
         private const val ALARM_WORN_ONLY = "alarm_worn_only"
+        private const val NOTIFICATIONS_WORN_ONLY = "notifications_worn_only"
 
         fun crashFile(application: Application): File = application.filesDir.resolve("last-crash.txt")
     }

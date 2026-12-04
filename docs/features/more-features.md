@@ -38,13 +38,16 @@ Unassigned instances are removed when the Pushers page opens, unless a profile o
 | Next / previous slide | Phone acts as a Bluetooth HID keyboard (Android 9+) for a laptop; sends arrow keys. |
 | Emergency | SMS with a map link to the position, or a direct call (`TelecomManager.placeCall`). |
 | Macro | Runs several instances in a row with a pause; macros cannot contain macros. |
+| Switch pusher profile | Puts a chosen pusher profile, or the next one in list order (wraps around), on one chosen pusher or on all pushers. On all pushers the switch is confirmed with pulses (the profile's place in the list); on one pusher on the main hands for 1–300 s (default 3): hour hand on 2 (top), 3 (crown) or 4 (bottom), minute hand on the hour mark of the profile's place in the list; a further press within that time shows its profile directly. The gesture that switched is not carried over: a pusher keeps to its new profile (use Mirror on all pusher profiles to keep a switch gesture everywhere). It does not change which watch profile is in use. Not switched while the watch is busy or a mode is active. **Not yet verified on hardware.** |
+| Switch watch profile | Uses a chosen watch profile, or the next one in list order (wraps around). The watch confirms with one pulse per place in the list. Like a choice by hand it holds until a time or place rule gives another result. Not switched while the watch is busy or a mode is active. **Not yet verified on hardware.** |
 | Tasker / intent | See [automation](automation.md). |
 | Home Assistant | Calls a service (`domain.service`, entity, optional JSON) with the long-lived token from Settings → Home Assistant; entities can be searched. |
 
-- Pusher and gesture lists of an action show the free gestures per pusher, and next to each gesture "(Free)" or "(Taken: action)".
+- Pusher and gesture lists of an action show per pusher how many of its 9 gestures are assigned (e.g. "Top pusher (2/9 assigned)"), and next to each gesture "(Free)" or "(Taken: action)".
 - **Test now** per action.
 - Grid of all gestures: the standard view of the Pushers page; switching to the list is remembered.
-- **Button profiles**: saved layouts, switched by hand or automatically by weekday/time and place (checked every 5 minutes).
+- **Pusher profiles**: saved layouts with gestures for all three buttons. Each button uses one profile (`ActiveProfiles`), so the top pusher can use "Work" while the crown and bottom pusher stay on "Home". Edits are saved into the profile each button uses (`ProfileSwitch.follow`); a profile keeps what it holds for buttons that use another. Picked per pusher with the drop-down next to its heading on the Pushers page (in the grid view above the grid), by the Switch pusher profile action, or by a watch profile. **Mirror on all pusher profiles** (per action, off by default) keeps the action on the same gesture in every profile and replaces what another profile has there, after a warning that lists it; switched off, the action stays only in the profiles its pusher uses. The drop-down lists each profile with how many of the pusher's gestures it assigns. On an action's page the profile comes first: saving into a profile the pusher does not use now stores the gesture there only and takes the action off the current buttons. Removing a copied action that another profile still uses only takes it off the current buttons; the copy and its settings stay until no profile uses it. Older one-button profiles and the old "all buttons" choice are read into this model; their time, place and notification rules become watch profiles of the same name. **Not yet verified on hardware.**
+- **Watch profiles** (Settings): a pusher profile per pusher ("Keep current" leaves a pusher as it is), a notification limit, and switching by weekday/time and place (checked every 5 minutes). Used by hand, by the Switch watch profile action or by its rule: the first watch profile whose rules hold is used and stays until another one is; one used by hand (or "Stop using") holds until the rule result changes (the rule result is saved, so restarting the app or phone changes nothing). A rule result is put in use once; changing pushers by hand afterwards stays until the result changes. The pushers of a watch profile are set when switching to it; "Use now" on the one in use sets them again. A pusher picked on the Pushers page or by Switch pusher profile does not change which watch profile is in use. A pusher profile that is deleted leaves those pushers as they are. **Not yet verified on hardware.**
 - Home-screen **cheat-sheet widget**.
 
 ## Watch face
@@ -70,6 +73,15 @@ Unassigned instances are removed when the Pushers page opens, unless a profile o
   instead of being dropped; only the newest one waits, and one removed on the phone meanwhile is not sent.
 - The Notifications page says when the watch is connected only while the app is open, with a shortcut to Android's
   background permission.
+- Remind until read (off by default): a forwarded notification vibrates again every 1–30 minutes, up to 1–10 times,
+  while it is still on the phone (its removal ends the reminders). A round is left out when forwarding would not
+  happen at that moment. Timed in the app's process, so reminders can be late while the phone sleeps. At most
+  eight notifications are followed at once.
+- Several watches: notifications and calls vibrate only on the worn watch (**Only on the watch being worn**, on by
+  default, shared by all watches; the same guess as for the alarm).
+- A watch profile can limit what reaches the watch: everything, calls only, or nothing, while it is in use. For a
+  watch profile with a time or place rule this applies only while the rule holds; its pusher profiles stay until
+  another watch profile takes over.
 - Stronger vibrations: 400/300 ms pulses and the official "Stronger" `vibrator_config` patterns for the watch's own
   alert slots, written only after the switch was changed.
 

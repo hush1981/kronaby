@@ -49,6 +49,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.R
+import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.android.notifications.InstalledApp
 import io.github.jonassjoh.kronaby.android.notifications.InstalledAppRepository
 import io.github.jonassjoh.kronaby.android.notifications.NotificationAccess
@@ -226,6 +227,39 @@ internal fun NotificationsScreen(
                 value = settings.handSeconds,
                 range = NotificationSettings.HAND_SECONDS_RANGE,
             ) { relay.configure(settings.copy(handSeconds = it)) }
+            CompanionSwitchRow(
+                stringResource(R.string.notification_remind),
+                stringResource(R.string.notification_remind_description),
+                settings.remindMinutes != 0,
+            ) { on ->
+                relay.configure(
+                    settings.copy(remindMinutes = if (on) NotificationSettings.DEFAULT_REMIND_MINUTES else 0),
+                )
+            }
+            if (settings.remindMinutes != 0) {
+                NumberStepper(
+                    label = stringResource(R.string.notification_remind_minutes),
+                    value = settings.remindMinutes,
+                    range = NotificationSettings.REMIND_MINUTES_RANGE,
+                ) { relay.configure(settings.copy(remindMinutes = it)) }
+                NumberStepper(
+                    label = stringResource(R.string.notification_remind_times),
+                    value = settings.remindTimes,
+                    range = NotificationSettings.REMIND_TIMES_RANGE,
+                ) { relay.configure(settings.copy(remindTimes = it)) }
+            }
+            val application = LocalContext.current.applicationContext as? KronabyApplication
+            if (application != null && application.runtimes.size > 1) {
+                var wornOnly by remember { mutableStateOf(application.notificationsOnWornWatchOnly) }
+                CompanionSwitchRow(
+                    stringResource(R.string.notification_worn_only),
+                    stringResource(R.string.notification_worn_only_description),
+                    wornOnly,
+                ) {
+                    application.notificationsOnWornWatchOnly = it
+                    wornOnly = it
+                }
+            }
             if (settings.quietHours.enabled) {
                 SectionLabel(stringResource(R.string.notification_quiet_days))
                 WeekdaySetting(settings.quietHours.weekdayMask) { mask ->

@@ -6,8 +6,10 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -53,6 +55,7 @@ import io.github.jonassjoh.kronaby.android.ui.settings.PrivacyScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.ProfilesScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.SettingsScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.WatchDetailScreen
+import io.github.jonassjoh.kronaby.android.ui.settings.WatchProfilesScreen
 import io.github.jonassjoh.kronaby.android.ui.shell.CompanionShell
 import io.github.jonassjoh.kronaby.android.ui.shell.MainMenu
 import io.github.jonassjoh.kronaby.android.ui.shell.PageSaveAction
@@ -88,6 +91,7 @@ private enum class Destination {
     LOST_WATCH,
     HEALTH_STEPS,
     PROFILES,
+    WATCH_PROFILES,
 }
 
 @Composable
@@ -114,6 +118,16 @@ fun KronabyScreen(
     var draft by rememberSaveable(stateSaver = ModuleDraftSaver) {
         mutableStateOf(ModuleDraft(null, WatchGesture.PRESS))
     }
+    val buttonProfiles by model.profiles.collectAsStateWithLifecycle()
+    val profilesInUse by model.activeProfiles.collectAsStateWithLifecycle()
+    val mirroredActions by model.mirrored.collectAsStateWithLifecycle()
+    // Gestures of other actions that mirroring would replace (profile, action), shown before saving.
+    var mirrorReplaces by remember { mutableStateOf<List<Pair<String, WatchAction>>>(emptyList()) }
+    var mirrorConfirmed by remember { mutableStateOf(false) }
+    // The profile the action page saves into when it is not the one the chosen pusher uses now.
+    val draftProfile = draft.profile?.takeIf { !draft.mirror }
+        ?.takeIf { name -> draft.button?.let { profilesInUse.of(it) != name } == true }
+        ?.let { name -> buttonProfiles.firstOrNull { it.name == name } }
     var editorGeneration by rememberSaveable { mutableStateOf(0) }
     val module = model.modules.singleOrNull { it.action == requestedAction } ?: model.modules.first()
     val selectedAction = module.action
@@ -136,7 +150,13 @@ fun KronabyScreen(
     }
     val previous = originalGesture?.let { gesture -> originalButton?.let { ActionTrigger(it, gesture) } }
     val moduleEnabled = state.moduleEnablement.isEnabled(selectedAction)
-    val dirty = draft.isDirty(previous, moduleEnabled) || editor.dirty
+    // A profile choice only counts when it is not the one the chosen pusher uses anyway.
+    val dirty = draft.copy(profile = draftProfile?.name).isDirty(
+        previous,
+        moduleEnabled,
+        selectedAction in mirroredActions,
+    ) ||
+        editor.dirty
     val unsaved = (destination == Destination.MODULE && dirty) || faceEditor?.dirty == true ||
         pageEditor?.dirty == true
     var discardArmedAt by remember { mutableStateOf<Long?>(null) }
@@ -157,6 +177,7 @@ fun KronabyScreen(
             Destination.LOST_WATCH,
             Destination.HEALTH_STEPS,
             Destination.PROFILES,
+            Destination.WATCH_PROFILES,
             -> Destination.SETTINGS
             else -> Destination.MENU
         }
@@ -169,7 +190,12 @@ fun KronabyScreen(
         val initialGesture = gesture ?: WatchGesture.entries.firstOrNull {
             it != WatchGesture.LONG_PRESS_RELEASE && it !in used
         } ?: WatchGesture.PRESS
-        draft = ModuleDraft(button, initialGesture, state.moduleEnablement.isEnabled(action))
+        draft = ModuleDraft(
+            button,
+            initialGesture,
+            state.moduleEnablement.isEnabled(action),
+            mirror = action in model.mirrored.value,
+        )
         editorGeneration++
         destination = Destination.MODULE
     }
@@ -198,8 +224,13 @@ fun KronabyScreen(
                     else -> R.string.save_blocked_busy
                 },
                 onSave = save@{
+                    val conflict = if (draftProfile != null) {
+                        draft.conflicts(draftProfile.assignments.filter { it.action != selectedAction }, null)
+                    } else {
+                        draft.conflicts(state.assignments, previous)
+                    }
                     val error = when {
-                        draft.conflicts(state.assignments, previous) -> R.string.assignment_conflict
+                        conflict -> R.string.assignment_conflict
                         !editor.canSave && (draft.enabled || editor.dirty) -> editor.validationError
                         else -> null
                     }
@@ -207,18 +238,53 @@ fun KronabyScreen(
                         Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
                         return@save
                     }
+                    val replaces = draft.trigger?.takeIf { draft.mirror }?.let { trigger ->
+                        buttonProfiles.flatMap { profile ->
+                            profile.assignments.filter { it.trigger == trigger && it.action != selectedAction }
+                                .map { profile.name to it.action }
+                        }
+                    }.orEmpty()
+                    if (replaces.isNotEmpty() && !mirrorConfirmed) {
+                        mirrorReplaces = replaces
+                        return@save
+                    }
+                    mirrorConfirmed = false
+                    val configuration = if (editor.dirty) editor.configuration else ModuleConfiguration {}
+                    val trigger = draft.trigger
+                    if (draftProfile != null && trigger != null) {
+                        val saved = model.saveModuleInProfile(
+                            draftProfile.name,
+                            selectedAction,
+                            trigger,
+                            previous,
+                            draft.enabled,
+                            configuration,
+                        )
+                        if (saved) {
+                            showSaved()
+                            if (editor.dirty) editor.saved()
+                            // The action now lives in a profile the pusher does not use; back to the pushers.
+                            originalButton = null
+                            originalGesture = null
+                            draft = ModuleDraft(null, draft.gesture, draft.enabled)
+                            destination = Destination.PUSHERS
+                        }
+                        return@save
+                    }
                     val saved = model.saveModuleConfiguration(
                         selectedAction,
-                        draft.trigger,
+                        trigger,
                         previous,
                         draft.enabled,
-                        if (editor.dirty) editor.configuration else ModuleConfiguration {},
+                        configuration,
+                        mirror = draft.mirror,
                     )
                     if (saved) {
                         showSaved()
                         if (editor.dirty) editor.saved()
                         originalButton = draft.button
                         originalGesture = draft.trigger?.gesture
+                        draft = draft.copy(profile = null)
                     }
                 },
             )
@@ -247,6 +313,28 @@ fun KronabyScreen(
         }
         val moduleTitles by model.moduleTitles.collectAsStateWithLifecycle()
         CompositionLocalProvider(LocalModuleTitles provides moduleTitles) {
+            if (mirrorReplaces.isNotEmpty()) {
+                val lines = mirrorReplaces.map { (profile, action) ->
+                    profile + ": " + (model.modules.firstOrNull { it.action == action }?.let { moduleTitle(it) } ?: "")
+                }
+                AlertDialog(
+                    onDismissRequest = { mirrorReplaces = emptyList() },
+                    title = { Text(stringResource(R.string.mirror_replace_title)) },
+                    text = { Text(lines.joinToString("\n")) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            mirrorReplaces = emptyList()
+                            mirrorConfirmed = true
+                            saveAction?.onSave?.invoke()
+                        }) { Text(stringResource(R.string.mirror_replace_confirm)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { mirrorReplaces = emptyList() }) {
+                            Text(stringResource(R.string.saved_watches_cancel))
+                        }
+                    },
+                )
+            }
             CompanionShell(saveAction = saveAction) { shellHeader ->
                 // A message stands at the top of whatever page is open and goes once it has been seen: after
                 // a tap, a while on screen, or when the page is left.
@@ -337,6 +425,7 @@ fun KronabyScreen(
                                 )
                                 Destination.HEALTH_STEPS -> HealthStepsScreen(model)
                                 Destination.PROFILES -> ProfilesScreen(model)
+                                Destination.WATCH_PROFILES -> WatchProfilesScreen(model)
                                 Destination.WATCH_DETAIL -> WatchDetailScreen(
                                     model,
                                     state,
@@ -365,6 +454,9 @@ fun KronabyScreen(
                                             model.newModuleInstance(action)?.let { openModule(it, null) }
                                         },
                                         onCopy = { action -> openModule(action, null) },
+                                        profiles = buttonProfiles,
+                                        activeProfiles = profilesInUse,
+                                        onProfile = { name, button -> model.chooseProfile(name, button) },
                                     )
                                 }
                                 Destination.MODULE -> ModuleScreen(
@@ -381,11 +473,14 @@ fun KronabyScreen(
                                     },
                                     onTitle = { model.setModuleTitle(selectedAction, it) },
                                     onTest = { model.testAction(selectedAction) },
-                                    taken = state.assignments.filter { it.action != selectedAction }
+                                    taken = (draftProfile?.assignments ?: state.assignments)
+                                        .filter { it.action != selectedAction }
                                         .mapNotNull { assignment ->
                                             model.modules.firstOrNull { it.action == assignment.action }
                                                 ?.let { assignment.trigger to moduleTitle(it) }
                                         }.toMap(),
+                                    profiles = buttonProfiles.map { it.name },
+                                    inUse = { profilesInUse.of(it) },
                                     onRemove = {
                                         val removed = if (selectedAction.number == 1) {
                                             model.saveModuleConfiguration(selectedAction, null, previous, draft.enabled)
@@ -393,7 +488,12 @@ fun KronabyScreen(
                                             model.removeModule(selectedAction)
                                         }
                                         if (removed) {
-                                            model.setModuleTitle(selectedAction, "")
+                                            // A copy another profile still uses stays, and so does its title.
+                                            if (model.modules.none { it.action == selectedAction } ||
+                                                selectedAction.number == 1
+                                            ) {
+                                                model.setModuleTitle(selectedAction, "")
+                                            }
                                             selectedActionName = selectedAction.base.name
                                             editorGeneration++
                                             destination = Destination.PUSHERS
@@ -426,6 +526,7 @@ fun KronabyScreen(
                                     onLicences = { destination = Destination.LICENCES },
                                     onLostWatch = { destination = Destination.LOST_WATCH },
                                     onProfiles = { destination = Destination.PROFILES },
+                                    onWatchProfiles = { destination = Destination.WATCH_PROFILES },
                                     onHealth = { destination = Destination.HEALTH_STEPS },
                                 )
                                 else -> Unit

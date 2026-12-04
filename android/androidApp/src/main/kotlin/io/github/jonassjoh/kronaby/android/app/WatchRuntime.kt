@@ -48,6 +48,7 @@ import io.github.jonassjoh.kronaby.android.health.AndroidHealthSteps
 import io.github.jonassjoh.kronaby.android.health.HealthStepsExport
 import io.github.jonassjoh.kronaby.android.location.LostWatchController
 import io.github.jonassjoh.kronaby.android.modules.ModuleEnvironment
+import io.github.jonassjoh.kronaby.android.modules.SwitchedProfile
 import io.github.jonassjoh.kronaby.android.modules.WatchModule
 import io.github.jonassjoh.kronaby.android.modules.createModule
 import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchFeedback
@@ -85,8 +86,13 @@ import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.connection.WatchSession
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.dial.clockHands
+import io.github.jonassjoh.kronaby.core.profiles.ActiveProfiles
+import io.github.jonassjoh.kronaby.core.profiles.AutomaticSwitch
 import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
+import io.github.jonassjoh.kronaby.core.profiles.ProfileNotifications
 import io.github.jonassjoh.kronaby.core.profiles.ProfileSelection
+import io.github.jonassjoh.kronaby.core.profiles.ProfileSwitch
+import io.github.jonassjoh.kronaby.core.profiles.WatchProfile
 import io.github.jonassjoh.kronaby.core.protocol.WatchBattery
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
@@ -166,6 +172,7 @@ class WatchRuntime(
     private val addressInUseElsewhere: (String) -> Boolean = { false },
     private val moved: () -> Unit = {},
     private val alarmWanted: () -> Boolean = { true },
+    private val notificationsWanted: () -> Boolean = { true },
 ) {
     private val context = application
     private val runtimeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -251,10 +258,30 @@ class WatchRuntime(
     // Button profiles. Declared before init, which already loads the saved watch's actions.
     private val mutableProfiles = MutableStateFlow<List<ButtonProfile>>(emptyList())
     val profiles = mutableProfiles.asStateFlow()
-    private val mutableActiveProfile = MutableStateFlow<String?>(null)
-    val activeProfile = mutableActiveProfile.asStateFlow()
+    private val mutableActiveProfiles = MutableStateFlow(ActiveProfiles())
+    val activeProfiles = mutableActiveProfiles.asStateFlow()
+
+    // Watch profiles and the one in use.
+    private val mutableWatchProfiles = MutableStateFlow<List<WatchProfile>>(emptyList())
+    val watchProfiles = mutableWatchProfiles.asStateFlow()
+    private val mutableActiveWatchProfile = MutableStateFlow<String?>(null)
+    val activeWatchProfile = mutableActiveWatchProfile.asStateFlow()
+
+    // Actions kept on the same gesture in every profile ("Mirror on all profiles").
+    private val mutableMirrored = MutableStateFlow<Set<WatchAction>>(emptySet())
+    val mirrored = mutableMirrored.asStateFlow()
     private var profileJob: Job? = null
+
+    // Profiles belong to the store they were read from, so one watch's buttons are never saved into another
+    // watch's profiles while a different watch is being loaded.
+    private var profileStore: WatchActionStore? = null
     private var profileSyncJob: Job? = null
+
+    // Automatic watch profiles are put in use only when the rule result changes. The result is saved, so a restart
+    // of the app or the phone changes nothing.
+    private val automaticSwitch = AutomaticSwitch { result ->
+        actionStore?.takeIf { it === profileStore }?.saveRuleResult(result)
+    }
     val phoneAlerts = PhoneAlerts(
         context,
         runtimeScope,
@@ -457,6 +484,8 @@ class WatchRuntime(
         restoreHands = { watchFace.restore(WatchAction.NOTIFICATION) },
         ringingWithPermission = { phoneIsRinging(context) },
         log = ::log,
+        worn = { notificationsWanted() },
+        profile = ::profileNotifications,
         phoneDnd = {
             context.getSystemService(NotificationManager::class.java).currentInterruptionFilter !=
                 NotificationManager.INTERRUPTION_FILTER_ALL
@@ -545,6 +574,10 @@ class WatchRuntime(
         macroChoices = { macroChoices() },
         describeAction = { describeAction(it) },
         phoneAlarmEnded = ::phoneAlarmEnded,
+        switchProfile = ::switchProfileFromButton,
+        profiles = { profiles.value.map { it.name } },
+        switchWatchProfile = ::switchWatchProfileFromButton,
+        watchProfiles = { watchProfiles.value.map { it.name } },
     )
     var modules by mutableStateOf(installedModules(context, moduleEnvironment, watchFace))
         private set
@@ -601,12 +634,24 @@ class WatchRuntime(
     // Button profiles per watch, switched by hand or automatically by time and place.
 
     private fun loadProfiles(store: WatchActionStore) {
-        mutableProfiles.value = store.profiles()
-        mutableActiveProfile.value = store.activeProfile()?.takeIf { name -> profiles.value.any { it.name == name } }
+        val saved = store.profiles()
+        val active = store.activeProfiles()
+        mutableProfiles.value = saved
+        mutableMirrored.value = store.mirroredActions()
+        val watch = store.watchProfiles()
+        mutableWatchProfiles.value = watch
+        mutableActiveWatchProfile.value = store.activeWatchProfile()?.takeIf { name -> watch.any { it.name == name } }
+        // Saved at once, so rules read from older pusher profiles are kept when those are next saved.
+        store.saveWatchProfiles(watch, activeWatchProfile.value)
+        mutableActiveProfiles.value =
+            ActiveProfiles(active.buttons.filterValues { name -> saved.any { it.name == name } })
+        profileStore = store
+        if (store.ruleResultSaved()) automaticSwitch.restore(store.ruleResult()) else automaticSwitch.reset()
+        syncActiveProfiles(state.value.assignments)
         if (profileSyncJob == null) {
             // Started here, not in init: init runs before these properties are initialised.
             profileSyncJob = runtimeScope.launch {
-                state.map { it.assignments }.distinctUntilChanged().collect { syncActiveProfile(it) }
+                state.map { it.assignments }.distinctUntilChanged().collect { syncActiveProfiles(it) }
             }
             runtimeScope.launch {
                 phoneAlerts.settings.map { it.phoneOutOfRange }.distinctUntilChanged().drop(1).collect {
@@ -634,59 +679,220 @@ class WatchRuntime(
     }
 
     private fun persistProfiles() {
-        actionStore?.saveProfiles(profiles.value, activeProfile.value)
+        actionStore?.takeIf { it === profileStore }?.saveProfiles(profiles.value, activeProfiles.value)
     }
 
-    /** Saves the current buttons under [name] (replacing a profile of that name) and makes it active. */
-    fun saveCurrentAsProfile(name: String) {
-        val clean = name.trim().take(MAX_TITLE_LENGTH).ifEmpty { return }
-        val existing = profiles.value.firstOrNull { it.name == clean }
-        val profile = (existing ?: ButtonProfile(clean, emptyList())).copy(assignments = state.value.assignments)
-        mutableProfiles.value = profiles.value.filterNot { it.name == clean } + profile
-        mutableActiveProfile.value = clean
+    /** Saves the current buttons as a new profile [name] and puts it in use on all buttons; false if the name is taken. */
+    fun saveCurrentAsProfile(name: String): Boolean {
+        val clean = name.trim().take(MAX_TITLE_LENGTH).ifEmpty { return false }
+        if (profiles.value.any { it.name == clean }) return false
+        mutableProfiles.value = profiles.value + ButtonProfile(clean, state.value.assignments)
+        mutableActiveProfiles.value = ActiveProfiles.everywhere(clean)
         persistProfiles()
-    }
-
-    fun updateProfile(profile: ButtonProfile) {
-        mutableProfiles.value = profiles.value.map { if (it.name == profile.name) profile else it }
-        persistProfiles()
+        return true
     }
 
     fun deleteProfile(name: String) {
         mutableProfiles.value = profiles.value.filterNot { it.name == name }
-        if (activeProfile.value == name) mutableActiveProfile.value = null
+        mutableActiveProfiles.value = dropActive(name)
         persistProfiles()
+        // Watch profiles that used it keep that pusher as it is.
+        mutableWatchProfiles.value =
+            watchProfiles.value.map { it.copy(pushers = it.pushers.filterValues { p -> p != name }) }
+        persistWatchProfiles()
     }
 
-    fun applyProfile(name: String): Boolean {
-        val profile = profiles.value.firstOrNull { it.name == name } ?: return false
-        val store = actionStore ?: return false
-        if (state.value.activeAction != null || state.value.busy || disconnecting) return false
-        val available = modules.map { it.action }.toSet()
-        val assignments = profile.assignments.filter { it.action in available }
-        store.saveAssignments(assignments)
-        mutableState.update { it.copy(assignments = assignments) }
-        mutableActiveProfile.value = name
-        persistProfiles()
-        log("Button profile applied: ${profile.name}")
+    private fun persistWatchProfiles() {
+        actionStore?.takeIf { it === profileStore }?.saveWatchProfiles(watchProfiles.value, activeWatchProfile.value)
+    }
+
+    /** A new watch profile that gives each pusher the pusher profile it uses now; false if the name is taken. */
+    fun createWatchProfile(name: String): Boolean {
+        val clean = name.trim().take(MAX_TITLE_LENGTH).ifEmpty { return false }
+        if (watchProfiles.value.any { it.name == clean }) return false
+        mutableWatchProfiles.value = watchProfiles.value + WatchProfile(clean, activeProfiles.value.buttons)
+        persistWatchProfiles()
         return true
     }
 
-    /** Keeps the active profile in step with button edits, so switching back restores them. */
-    private fun syncActiveProfile(assignments: List<ActionAssignment>) {
-        val name = activeProfile.value ?: return
-        val current = profiles.value.firstOrNull { it.name == name } ?: return
-        if (current.assignments == assignments) return
-        updateProfile(current.copy(assignments = assignments))
+    fun updateWatchProfile(profile: WatchProfile) {
+        mutableWatchProfiles.value = watchProfiles.value.map { if (it.name == profile.name) profile else it }
+        persistWatchProfiles()
+    }
+
+    fun deleteWatchProfile(name: String) {
+        mutableWatchProfiles.value = watchProfiles.value.filterNot { it.name == name }
+        if (activeWatchProfile.value == name) mutableActiveWatchProfile.value = null
+        persistWatchProfiles()
+    }
+
+    /**
+     * Uses a watch profile: its pusher profiles on their pushers (the others keep theirs) and its notification
+     * limit. Used by hand it holds until a time or place rule gives another result.
+     */
+    fun applyWatchProfile(name: String, byHand: Boolean = true): Boolean {
+        val watch = watchProfiles.value.firstOrNull { it.name == name } ?: return false
+        val store = actionStore?.takeIf { it === profileStore } ?: return false
+        if (state.value.activeAction != null || state.value.busy || disconnecting) return false
+        val available = modules.map { it.action }.toSet()
+        val usable = profiles.value.map { p -> p.copy(assignments = p.assignments.filter { it.action in available }) }
+        val (assignments, active) = ProfileSwitch.applyWatch(
+            watch,
+            usable,
+            state.value.assignments,
+            activeProfiles.value,
+        )
+        store.saveAssignments(assignments)
+        // In use before the buttons change, so the change is saved into these profiles and not the ones before.
+        mutableActiveProfiles.value = active
+        mutableState.update { it.copy(assignments = assignments) }
+        syncActiveProfiles(assignments)
+        persistProfiles()
+        mutableActiveWatchProfile.value = watch.name
+        persistWatchProfiles()
+        if (byHand) automaticSwitch.settle(automaticProfile()?.name)
+        log("Watch profile applied: ${watch.name}")
+        return true
+    }
+
+    /** No watch profile in use (nothing is limited); a time or place rule takes over only when its result changes. */
+    fun stopWatchProfile() {
+        mutableActiveWatchProfile.value = null
+        persistWatchProfiles()
+        automaticSwitch.settle(automaticProfile()?.name)
+    }
+
+    private fun dropActive(name: String): ActiveProfiles = activeProfiles.value.without(name)
+
+    /** Puts a profile on [button], or on all buttons when it is null; the other buttons keep theirs. */
+    fun applyProfile(name: String, button: WatchButton? = null): Boolean {
+        val profile = profiles.value.firstOrNull { it.name == name } ?: return false
+        val store = actionStore?.takeIf { it === profileStore } ?: return false
+        if (state.value.activeAction != null || state.value.busy || disconnecting) return false
+        val available = modules.map { it.action }.toSet()
+        val usable = profile.copy(assignments = profile.assignments.filter { it.action in available })
+        val assignments = ProfileSwitch.apply(usable, state.value.assignments, button)
+        store.saveAssignments(assignments)
+        // In use before the buttons change, so the change is saved into this profile and not the one before.
+        mutableActiveProfiles.value = ProfileSwitch.activate(activeProfiles.value, profile.name, button)
+        mutableState.update { it.copy(assignments = assignments) }
+        syncActiveProfiles(assignments)
+        persistProfiles()
+        log("Button profile applied: ${profile.name}" + (button?.let { " on ${it.name}" } ?: ""))
+        return true
+    }
+
+    /** Picked by hand on the Pushers page; the watch profile in use stays. */
+    fun chooseProfile(name: String, button: WatchButton? = null): Boolean = applyProfile(name, button)
+
+    /**
+     * Saves [action] on [trigger] in [profileName], a profile the trigger's button does not use now; the current
+     * buttons only lose [previous]. Module settings are saved as on the normal path.
+     */
+    fun saveModuleInProfile(
+        profileName: String,
+        action: WatchAction,
+        trigger: ActionTrigger,
+        previous: ActionTrigger?,
+        enabled: Boolean,
+        configuration: ModuleConfiguration = ModuleConfiguration {},
+    ): Boolean {
+        val profile = profiles.value.firstOrNull { it.name == profileName } ?: return false
+        if (actionStore !== profileStore) return false
+        if (profile.assignments.any { it.trigger == trigger && it.action != action }) {
+            report(context.getString(R.string.assignment_conflict))
+            return false
+        }
+        // Saved into one profile only, so it is no longer mirrored.
+        if (!saveModuleConfiguration(action, null, previous, enabled, configuration, mirror = false)) return false
+        // Read again: saving above already updated the profiles in use.
+        val current = profiles.value.firstOrNull { it.name == profileName } ?: return true
+        val updated = current.copy(
+            assignments = current.assignments.filterNot { it.trigger == trigger || it.action == action } +
+                ActionAssignment(trigger, action),
+        )
+        mutableProfiles.value = profiles.value.map { if (it.name == profileName) updated else it }
+        persistProfiles()
+        return true
+    }
+
+    /**
+     * Keeps the profiles in use in step with button edits, so switching back restores them, and mirrored actions
+     * on the same gesture in every profile.
+     */
+    private fun syncActiveProfiles(assignments: List<ActionAssignment>) {
+        if (actionStore !== profileStore) return
+        val followed = ProfileSwitch.mirror(
+            ProfileSwitch.follow(profiles.value, activeProfiles.value, assignments),
+            assignments,
+            mirrored.value,
+        )
+        if (followed == profiles.value) return
+        mutableProfiles.value = followed
+        persistProfiles()
+    }
+
+    /**
+     * What the watch profile in use lets through to the watch. One with a time or place rule only limits while that
+     * rule holds (its pusher profiles stay until another watch profile takes over, the limit does not).
+     */
+    private fun profileNotifications(): ProfileNotifications {
+        val watch = watchProfiles.value.firstOrNull { it.name == activeWatchProfile.value }
+            ?: return ProfileNotifications.ALL
+        if (watch.notifications == ProfileNotifications.ALL || !watch.automatic) return watch.notifications
+        val now = LocalDateTime.now()
+        val here = if (watch.place != null) phoneLocation.lastKnown() else null
+        val holds = watch.matches(now.hour * 60 + now.minute, now.dayOfWeek.value, here)
+        return if (holds) watch.notifications else ProfileNotifications.ALL
+    }
+
+    /**
+     * Switch profile action: puts [target], or when it is null the next profile in list order, on [button] (null =
+     * on all buttons). Returns the profile's place in the list (from 1), or null when nothing was switched.
+     */
+    private fun switchProfileFromButton(target: String?, button: WatchButton?): SwitchedProfile? {
+        val names = profiles.value.map { it.name }
+        val current = if (button == null) activeProfiles.value.all else activeProfiles.value.of(button)
+        val name = if (target != null) target.takeIf { it in names } else ProfileSwitch.next(names, current)
+        if (name == null) return null
+        if (!applyProfile(name, button)) return null
+        return SwitchedProfile(names.indexOf(name) + 1, button)
+    }
+
+    /**
+     * Switch watch profile action: uses [target], or when it is null the next watch profile in list order. Like a
+     * choice by hand it holds until a time or place rule gives another result. Returns its place in the list (from
+     * 1), or null when nothing was switched.
+     */
+    private fun switchWatchProfileFromButton(target: String?): Int? {
+        val names = watchProfiles.value.map { it.name }
+        val name = if (target !=
+            null
+        ) {
+            target.takeIf { it in names }
+        } else {
+            ProfileSwitch.next(names, activeWatchProfile.value)
+        }
+        if (name == null || !applyWatchProfile(name)) return null
+        return names.indexOf(name) + 1
+    }
+
+    private fun automaticProfile(): WatchProfile? {
+        val automatic = watchProfiles.value.filter { it.automatic }
+        if (automatic.isEmpty()) return null
+        val now = LocalDateTime.now()
+        val here = if (automatic.any { it.place != null }) phoneLocation.lastKnown() else null
+        return ProfileSelection.select(automatic, now.hour * 60 + now.minute, now.dayOfWeek.value, here)
     }
 
     private fun autoSwitchProfile() {
-        val automatic = profiles.value.filter { it.automatic }
-        if (automatic.isEmpty()) return
-        val now = LocalDateTime.now()
-        val here = if (automatic.any { it.place != null }) phoneLocation.lastKnown() else null
-        val match = ProfileSelection.select(automatic, now.hour * 60 + now.minute, now.dayOfWeek.value, here) ?: return
-        if (match.name != activeProfile.value) applyProfile(match.name)
+        val match = automaticProfile()?.name
+        // Not settled when it could not be applied (watch busy), so the next check tries again.
+        if (automaticSwitch.due(match, activeWatchProfile.value) && match != null &&
+            applyWatchProfile(match, byHand = false)
+        ) {
+            automaticSwitch.settle(match)
+        }
     }
 
     fun currentPlace(): Pair<Double, Double>? = phoneLocation.lastKnown()
@@ -771,7 +977,8 @@ class WatchRuntime(
     /** Drops catalogue instances that were opened but never saved and have no pusher. */
     fun removeUnassignedCopies() {
         // Actions used by any profile stay, even when the active buttons do not use them.
-        val assigned = (state.value.assignments + profiles.value.flatMap { it.assignments }).map { it.action }.toSet() +
+        val saved = profiles.value.flatMap { it.assignments }
+        val assigned = (state.value.assignments + saved).map { it.action }.toSet() +
             modules.flatMap { it.references }
         modules.filter { it.action.number > 1 && it.action !in assigned && it.action in unsavedInstances }.forEach {
             if (removeModule(it.action)) {
@@ -790,8 +997,28 @@ class WatchRuntime(
         val store = actionStore ?: return false
         return try {
             val module = modules.singleOrNull { it.action == action } ?: return false
+            // Another profile still uses this copy: it only leaves the current buttons and keeps its settings.
+            val remaining = state.value.assignments.filterNot { it.action == action }
+            // A mirrored copy leaves every profile with it.
+            val kept = action !in mirrored.value &&
+                ProfileSwitch.follow(profiles.value, activeProfiles.value, remaining)
+                    .any { profile -> profile.assignments.any { it.action == action } }
+            if (kept) {
+                store.saveAssignments(remaining)
+                mutableState.update { it.copy(assignments = remaining) }
+                report(context.getString(R.string.module_kept_for_profiles))
+                return true
+            }
             module.deactivate()
             store.removeCopy(action)
+            // A mirrored copy leaves every profile, and a later copy with the same number starts unmirrored.
+            if (action in mirrored.value) {
+                mutableMirrored.value = mirrored.value - action
+                mutableProfiles.value = profiles.value.map { profile ->
+                    profile.copy(assignments = profile.assignments.filterNot { it.action == action })
+                }
+                persistProfiles()
+            }
             copiedScopes.remove(action)?.cancel()
             modules = modules.filterNot { it.action == action }
             rebuildFeatures()
@@ -1107,6 +1334,7 @@ class WatchRuntime(
 
     private fun loadActions(deviceKey: String) {
         val store = WatchActionStore(context, deviceKey)
+        store.migrateLegacyProfileSwitches()
         store.removeUnavailableModules(modules.filter { it.action.number == 1 }.map { it.action }.toSet())
         actionStore = store
         healthSteps.load(deviceKey)
@@ -1632,6 +1860,7 @@ class WatchRuntime(
         previous: ActionTrigger?,
         enabled: Boolean,
         configuration: ModuleConfiguration = ModuleConfiguration {},
+        mirror: Boolean? = null,
     ): Boolean {
         val module = modules.singleOrNull { it.action == action } ?: return false
         val active = state.value.activeAction
@@ -1645,10 +1874,33 @@ class WatchRuntime(
         val assignments = updateActionAssignment(state.value.assignments, action, previous, trigger)
         val enablement = state.value.moduleEnablement.withEnabled(action, enabled)
         store.saveModuleConfiguration(assignments, enablement, configuration, action)
+        // Before the buttons change: the sync that follows must already know whether the action is mirrored.
+        val mirrorChanged = mirror != null && (action in mirrored.value) != mirror
+        if (mirrorChanged) {
+            mutableMirrored.value = if (mirror == true) mirrored.value + action else mirrored.value - action
+            store.saveMirroredActions(mirrored.value)
+        }
         mutableState.update { it.copy(assignments = assignments, moduleEnablement = enablement, message = null) }
         unsavedInstances -= action
         if (!enabled) module.deactivate()
+        if (mirrorChanged && mirror == false) unmirror(action, store)
+        if (mirrorChanged) syncActiveProfiles(state.value.assignments)
         return true
+    }
+
+    /** No longer mirrored: [action] stays only in the profiles its pushers use now. */
+    private fun unmirror(action: WatchAction, store: WatchActionStore) {
+        if (store === profileStore) {
+            val buttons = state.value.assignments.filter { it.action == action }.map { it.trigger.button }
+            mutableProfiles.value = profiles.value.map { profile ->
+                if (buttons.any { activeProfiles.value.of(it) == profile.name }) {
+                    profile
+                } else {
+                    profile.copy(assignments = profile.assignments.filterNot { it.action == action })
+                }
+            }
+            persistProfiles()
+        }
     }
 
     fun removeAssignment(trigger: ActionTrigger) {
@@ -1668,8 +1920,10 @@ class WatchRuntime(
     private fun handleActionEvent(event: WatchButtonEvent) {
         if (disconnecting || state.value.connection != SessionState.READY) return
         val activeAction = state.value.activeAction
+        // Read before dispatching: an action that switches profiles changes the buttons for the actions after it.
+        val assignments = state.value.assignments
         features?.dispatchButtonEvent(event, activeAction) { feature, received ->
-            val assignment = state.value.assignments.firstOrNull { it.trigger.matches(received) }
+            val assignment = assignments.firstOrNull { it.trigger.matches(received) }
             modules.single { it.action == feature.action }.onEvent(received, assignment)
         }
     }

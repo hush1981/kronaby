@@ -1,11 +1,9 @@
 package io.github.jonassjoh.kronaby.android.ui.settings
 
-import android.Manifest
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,22 +25,16 @@ import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
-import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
-import io.github.jonassjoh.kronaby.android.ui.designsystem.NumberStepper
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
-import io.github.jonassjoh.kronaby.android.ui.designsystem.TimeSetting
-import io.github.jonassjoh.kronaby.android.ui.designsystem.WeekdaySetting
-import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
-import io.github.jonassjoh.kronaby.core.profiles.ProfilePlace
+import io.github.jonassjoh.kronaby.android.ui.diagnostics.buttonLabel
 
-/** Button profiles per watch, applied by hand or automatically by time and place. */
+/** Pusher profiles per watch: gestures for the three pushers, chosen per pusher. */
 @Composable
 internal fun ProfilesScreen(model: WatchRuntime) {
     val profiles by model.profiles.collectAsStateWithLifecycle()
-    val active by model.activeProfile.collectAsStateWithLifecycle()
+    val active by model.activeProfiles.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var name by rememberSaveable { mutableStateOf("") }
-    val location = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
     PageTitle(stringResource(R.string.profiles_title))
     Text(stringResource(R.string.profiles_description), style = MaterialTheme.typography.bodySmall)
     CompanionSection(stringResource(R.string.profiles_save_heading)) {
@@ -54,82 +46,51 @@ internal fun ProfilesScreen(model: WatchRuntime) {
             modifier = Modifier.fillMaxWidth(),
         )
         CompanionRow(stringResource(R.string.profiles_save_current), enabled = name.isNotBlank(), onClick = {
-            model.saveCurrentAsProfile(name)
-            name = ""
+            if (model.saveCurrentAsProfile(name)) {
+                name = ""
+            } else {
+                Toast.makeText(context, R.string.profiles_name_taken, Toast.LENGTH_SHORT).show()
+            }
         })
     }
     profiles.forEach { profile ->
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        ) {
+        ProfileCard {
+            ProfileName(profile.name, active.uses(profile.name))
             Text(
-                profile.name + if (profile.name == active) " · " + stringResource(R.string.profiles_active) else "",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                stringResource(R.string.profiles_buttons, profile.assignments.size),
+                (
+                    listOf(stringResource(R.string.profiles_buttons, profile.assignments.size)) +
+                        active.usedOn(profile.name).map { buttonLabel(it) }
+                    ).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
             )
-            CompanionRow(stringResource(R.string.profiles_apply), onClick = {
-                if (!model.applyProfile(profile.name)) {
-                    Toast.makeText(context, R.string.profiles_apply_failed, Toast.LENGTH_SHORT).show()
-                }
-            })
-            CompanionSwitchRow(
-                stringResource(R.string.profiles_by_time),
-                "",
-                profile.days != 0,
-            ) { model.updateProfile(profile.copy(days = if (it) 0b0111110 else 0)) }
-            if (profile.days != 0) {
-                WeekdaySetting(profile.days) { model.updateProfile(profile.copy(days = it)) }
-                TimeSetting(stringResource(R.string.notification_quiet_start), profile.startMinute) {
-                    model.updateProfile(profile.copy(startMinute = it))
-                }
-                TimeSetting(stringResource(R.string.notification_quiet_end), profile.endMinute) {
-                    model.updateProfile(profile.copy(endMinute = it))
-                }
-            }
-            CompanionSwitchRow(
-                stringResource(R.string.profiles_by_place),
-                profile.place?.let { stringResource(R.string.bookmark_coordinates, it.latitude, it.longitude) } ?: "",
-                profile.place != null,
-            ) { on ->
-                if (!on) {
-                    model.updateProfile(profile.copy(place = null))
-                } else {
-                    val here = model.currentPlace()
-                    if (here == null) {
-                        location.launch(
-                            arrayOf(
-                                Manifest.permission.ACCESS_COARSE_LOCATION,
-                                Manifest.permission.ACCESS_FINE_LOCATION,
-                            ),
-                        )
-                        Toast.makeText(context, R.string.profiles_no_place, Toast.LENGTH_LONG).show()
-                    } else {
-                        model.updateProfile(profile.copy(place = ProfilePlace(here.first, here.second)))
-                    }
-                }
-            }
-            profile.place?.let { place ->
-                NumberStepper(stringResource(R.string.profiles_radius), place.radiusMeters, 50..5000, step = 50) {
-                    model.updateProfile(profile.copy(place = place.copy(radiusMeters = it)))
-                }
-                CompanionRow(stringResource(R.string.profiles_use_here), onClick = {
-                    model.currentPlace()?.let { here ->
-                        model.updateProfile(
-                            profile.copy(place = place.copy(latitude = here.first, longitude = here.second)),
-                        )
-                    }
-                })
-            }
-            CompanionRow(stringResource(R.string.profiles_delete), onClick = { model.deleteProfile(profile.name) })
+            CompanionRow(
+                stringResource(R.string.profiles_delete),
+                onClick = { model.deleteProfile(profile.name) },
+                divider = false,
+            )
         }
     }
     Text(stringResource(R.string.profiles_guide), style = MaterialTheme.typography.bodySmall)
+}
+
+/** A framed card for one profile. */
+@Composable
+internal fun ProfileCard(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+            .padding(start = 16.dp, top = 12.dp, end = 16.dp),
+        content = content,
+    )
+}
+
+@Composable
+internal fun ProfileName(name: String, active: Boolean) {
+    Text(
+        name + if (active) " · " + stringResource(R.string.profiles_active) else "",
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.SemiBold,
+    )
 }

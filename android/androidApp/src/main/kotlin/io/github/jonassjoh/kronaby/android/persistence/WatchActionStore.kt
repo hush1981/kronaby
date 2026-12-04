@@ -43,13 +43,71 @@ class WatchActionStore internal constructor(
     fun profiles(): List<io.github.jonassjoh.kronaby.core.profiles.ButtonProfile> =
         ProfileCodec.decode(preferences.getString(PROFILES, "").orEmpty())
 
-    fun saveProfiles(profiles: List<io.github.jonassjoh.kronaby.core.profiles.ButtonProfile>, active: String?) {
-        preferences.edit().putString(PROFILES, ProfileCodec.encode(profiles)).apply {
-            if (active == null) remove(ACTIVE_PROFILE) else putString(ACTIVE_PROFILE, active)
+    fun saveProfiles(
+        profiles: List<io.github.jonassjoh.kronaby.core.profiles.ButtonProfile>,
+        active: io.github.jonassjoh.kronaby.core.profiles.ActiveProfiles,
+    ) {
+        // Every button is stored by itself; ACTIVE_PROFILE (one profile for all buttons) is only read from older
+        // saves.
+        preferences.edit().putString(PROFILES, ProfileCodec.encode(profiles))
+            .putString(ACTIVE_BUTTON_PROFILES, ProfileCodec.encodeActiveButtons(active))
+            .remove(ACTIVE_PROFILE).apply()
+    }
+
+    fun activeProfiles() = io.github.jonassjoh.kronaby.core.profiles.ActiveProfiles.of(
+        preferences.getString(ACTIVE_PROFILE, null),
+        ProfileCodec.decodeActiveButtons(preferences.getString(ACTIVE_BUTTON_PROFILES, "").orEmpty()),
+    )
+
+    // Watch profiles and the one in use. Before there were any, the rules of older pusher profiles become them.
+    fun watchProfiles(): List<io.github.jonassjoh.kronaby.core.profiles.WatchProfile> =
+        if (preferences.contains(WATCH_PROFILES)) {
+            ProfileCodec.decodeWatch(preferences.getString(WATCH_PROFILES, "").orEmpty())
+        } else {
+            ProfileCodec.decodeLegacyWatchProfiles(preferences.getString(PROFILES, "").orEmpty())
+        }
+
+    // The automatic rule result last dealt with; absent before the first check, empty when no rule held.
+    fun ruleResultSaved(): Boolean = preferences.contains(RULE_RESULT)
+
+    fun ruleResult(): String? = preferences.getString(RULE_RESULT, "")?.ifEmpty { null }
+
+    fun saveRuleResult(result: String?) = preferences.edit().putString(RULE_RESULT, result.orEmpty()).apply()
+
+    // Before there were watch profiles, the profile used on all buttons (its rules became a watch profile).
+    fun activeWatchProfile(): String? = preferences.getString(
+        if (preferences.contains(WATCH_PROFILES)) ACTIVE_WATCH_PROFILE else ACTIVE_PROFILE,
+        null,
+    )
+
+    /**
+     * Older Switch profile actions that pointed at a one-button profile switch that profile on its own button:
+     * profiles no longer belong to one button, so the button is stored with the action.
+     */
+    fun migrateLegacyProfileSwitches() {
+        val buttons = ProfileCodec.legacyButtons(preferences.getString(PROFILES, "").orEmpty())
+        if (buttons.isEmpty()) return
+        val edit = preferences.edit()
+        preferences.all.keys.filter { it.endsWith(SWITCH_TARGET) }.forEach { key ->
+            val button = buttons[preferences.getString(key, null)] ?: return@forEach
+            val buttonKey = key.removeSuffix(SWITCH_TARGET) + SWITCH_BUTTON
+            if (preferences.getString(buttonKey, "").isNullOrEmpty()) edit.putString(buttonKey, button.name)
+        }
+        edit.apply()
+    }
+
+    fun saveWatchProfiles(profiles: List<io.github.jonassjoh.kronaby.core.profiles.WatchProfile>, active: String?) {
+        preferences.edit().putString(WATCH_PROFILES, ProfileCodec.encodeWatch(profiles)).apply {
+            if (active == null) remove(ACTIVE_WATCH_PROFILE) else putString(ACTIVE_WATCH_PROFILE, active)
         }.apply()
     }
 
-    fun activeProfile(): String? = preferences.getString(ACTIVE_PROFILE, null)
+    // Actions kept on the same gesture in every profile.
+    fun mirroredActions(): Set<WatchAction> = preferences.getStringSet(MIRRORED, emptySet()).orEmpty()
+        .mapNotNull { runCatching { WatchAction.valueOf(it) }.getOrNull() }.toSet()
+
+    fun saveMirroredActions(actions: Set<WatchAction>) =
+        preferences.edit().putStringSet(MIRRORED, actions.map { it.name }.toSet()).apply()
 
     fun moduleEnablement(): ModuleEnablement {
         val disabled = preferences.getStringSet(DISABLED_MODULES, emptySet()).orEmpty()
@@ -141,6 +199,7 @@ class WatchActionStore internal constructor(
         require(action.number > 1)
         val edit = preferences.edit()
         preferences.all.keys.filter { it.startsWith(modulePrefix(action)) }.forEach(edit::remove)
+        edit.putStringSet(MIRRORED, preferences.getStringSet(MIRRORED, emptySet()).orEmpty() - action.name)
         edit.putStringSet(COPIED_MODULES, copies().filterNot { it == action }.map { it.name }.toSet())
         edit.putStringSet(ASSIGNMENTS, AssignmentCodec.encode(assignments().filterNot { it.action == action }))
         edit.putStringSet(
@@ -200,6 +259,13 @@ class WatchActionStore internal constructor(
     internal companion object {
         private const val PROFILES = "profiles.v1"
         private const val ACTIVE_PROFILE = "profiles.active"
+        private const val ACTIVE_BUTTON_PROFILES = "profiles.active.buttons"
+        private const val MIRRORED = "profiles.mirrored"
+        private const val WATCH_PROFILES = "watch_profiles.v1"
+        private const val ACTIVE_WATCH_PROFILE = "watch_profiles.active"
+        private const val RULE_RESULT = "watch_profiles.rule_result"
+        private const val SWITCH_TARGET = "switch_profile.target"
+        private const val SWITCH_BUTTON = "switch_profile.button"
 
         /**
          * Replaces one watch's settings with another's: buttons, profiles, modules, dials. What describes the

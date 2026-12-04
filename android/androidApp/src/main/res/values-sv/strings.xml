@@ -598,6 +598,12 @@
     <string name="watch_profiles_new">Ny klockprofil</string>
     <string name="watch_profiles_description">En knapprofil per knapp, en notisgräns och byte efter tid och plats, samlat. Använd en för hand eller låt dess regel byta in den.</string>
     <string name="watch_profiles_title">Klockprofiler</string>
+    <string name="profiles_shared_heading">Delas av alla klockprofiler</string>
+    <string name="profiles_shared_guide">Påslaget förblir det oförändrat när en klockprofil används. Avslaget behåller varje klockprofil sitt eget; ändringar sparas i klockprofilen som används. En klockprofil tar över det klockan har första gången den används. Larm bara när den här appen hanterar dem; det speglade telefonlarmet behålls.</string>
+    <string name="menu_watch_profile">Klockprofil: %1$s</string>
+    <string name="profile_part_saved_in">Ändringar sparas i klockprofilen ”%1$s”.</string>
+    <string name="profile_part_no_profile">Ingen klockprofil används: ändringar sparas inte i någon.</string>
+    <string name="profile_part_waiting">Byter till klockprofilen ”%1$s”: väntar på klockan.</string>
     <string name="widget_title">Kronaby-gester</string>
     <string name="widget_description">Fusklapp för klockans knappar</string>
     <string name="widget_empty">Inga gester tilldelade än.</string>

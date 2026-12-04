@@ -48,14 +48,21 @@ internal fun watchFaceDirty(draft: DialConfiguration, saved: DialConfiguration):
     draft.copy(configured = saved.configured) != saved
 
 @Composable
-internal fun rememberWatchFaceEditor(controller: DialController, host: LabState): WatchFaceEditor {
+internal fun rememberWatchFaceEditor(
+    controller: DialController,
+    host: LabState,
+    note: String? = null,
+): WatchFaceEditor {
     val state by controller.state.collectAsStateWithLifecycle()
     var mode by rememberSaveable { mutableStateOf(state.configuration.mode) }
     var access by rememberSaveable { mutableStateOf(state.configuration.access) }
     var followPhone by rememberSaveable { mutableStateOf(state.configuration.followPhone) }
     var restoreSetsTime by rememberSaveable { mutableStateOf(state.configuration.restoreSetsTime) }
     var zone by rememberSaveable { mutableStateOf(state.configuration.timeZone) }
-    var dials by rememberSaveable { mutableStateOf(state.configuration.dials.map(DialSettingsCodec::encode)) }
+    // Started over when edits go to another watch profile (see [note]).
+    var dials by rememberSaveable(note) {
+        mutableStateOf(state.configuration.dials.map(DialSettingsCodec::encode))
+    }
     var cityQuery by rememberSaveable { mutableStateOf("") }
     val settings = dials.map { requireNotNull(DialSettingsCodec.decode(it)) }
     val configuration = DialConfiguration(true, followPhone, zone, settings, mode, access, restoreSetsTime)
@@ -67,6 +74,7 @@ internal fun rememberWatchFaceEditor(controller: DialController, host: LabState)
         @Composable
         override fun Content() {
             PageTitle(stringResource(R.string.menu_watch_face))
+            note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             if (!host.hasSelectedWatch) Text(stringResource(R.string.select_watch_to_assign))
             if (host.connection != SessionState.READY) Text(stringResource(R.string.dial_connect))
             if (host.activeAction != null) Text(stringResource(R.string.exit_to_edit))

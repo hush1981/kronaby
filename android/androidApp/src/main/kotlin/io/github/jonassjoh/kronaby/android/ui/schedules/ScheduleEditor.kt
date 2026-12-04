@@ -45,17 +45,28 @@ private val AlarmDraftSaver = listSaver<List<WeeklyAlarm>, Int>(
 )
 
 @Composable
-internal fun rememberAlarmEditor(controller: ScheduleController, host: LabState): PageEditor {
+internal fun rememberAlarmEditor(controller: ScheduleController, host: LabState, note: String? = null): PageEditor {
     val state by controller.state.collectAsStateWithLifecycle()
-    var alarms by rememberSaveable(state.generation, stateSaver = AlarmDraftSaver) { mutableStateOf(state.alarms) }
+    // Started over when edits go to another watch profile (see [note]).
+    // Slot 8 is the phone's while mirrored and while its copy is still being removed.
+    val phoneSlot = state.mirrorPhoneAlarm || state.mirrorRemoving
+    var alarms by rememberSaveable(state.generation, note, stateSaver = AlarmDraftSaver) {
+        mutableStateOf(state.alarms)
+    }
+    // Slot 8 turning the phone's (mirroring on, or its copy being removed) takes it out of the draft, so the copy
+    // is never saved as an alarm of the page; other unsaved edits stay.
+    LaunchedEffect(phoneSlot) {
+        if (phoneSlot) alarms = alarms.filterNot { it.id == MIRROR_ALARM_ID }
+    }
     var managed by rememberSaveable(state.generation) { mutableStateOf(state.manages(ManagedSchedule.ALARMS)) }
     val editable = host.hasSelectedWatch && !host.busy && host.activeAction == null && !state.busy
 
     // The copy of the phone's alarm belongs to the phone's clock app: it is not listed, and a save keeps it.
-    fun own(all: List<WeeklyAlarm>) = if (state.mirrorPhoneAlarm) all.filterNot { it.id == MIRROR_ALARM_ID } else all
+    // A copy being removed is not saved again.
+    fun own(all: List<WeeklyAlarm>) = if (phoneSlot) all.filterNot { it.id == MIRROR_ALARM_ID } else all
     val mirrored = state.alarms.firstOrNull { it.id == MIRROR_ALARM_ID }.takeIf { state.mirrorPhoneAlarm }
     val ownAlarms = own(alarms)
-    val slots = if (state.mirrorPhoneAlarm) WeeklyAlarm.MAX_ALARMS - 1 else WeeklyAlarm.MAX_ALARMS
+    val slots = if (phoneSlot) WeeklyAlarm.MAX_ALARMS - 1 else WeeklyAlarm.MAX_ALARMS
     ScheduleFeedback(controller, state)
     return object : PageEditor {
         override val dirty = managed != state.manages(ManagedSchedule.ALARMS) ||
@@ -74,6 +85,7 @@ internal fun rememberAlarmEditor(controller: ScheduleController, host: LabState)
         @Composable
         override fun Content() {
             PageTitle(stringResource(R.string.menu_alarms))
+            note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             ManagedSwitch(stringResource(R.string.alarm_managed), managed, canRelease(host, state)) { managed = it }
             if (!managed) return
             ScheduleAvailability(host, state.canSetAlarms)

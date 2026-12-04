@@ -66,6 +66,7 @@ import io.github.jonassjoh.kronaby.android.persistence.RememberedWatch
 import io.github.jonassjoh.kronaby.android.persistence.RememberedWatchStore
 import io.github.jonassjoh.kronaby.android.persistence.SavedWatch
 import io.github.jonassjoh.kronaby.android.persistence.WatchActionStore
+import io.github.jonassjoh.kronaby.android.schedules.MIRROR_ALARM_ID
 import io.github.jonassjoh.kronaby.android.schedules.ManagedSchedule
 import io.github.jonassjoh.kronaby.android.schedules.ScheduleController
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.buttonLabelRes
@@ -84,12 +85,14 @@ import io.github.jonassjoh.kronaby.core.connection.ButtonExploration
 import io.github.jonassjoh.kronaby.core.connection.CommandDiagnostics
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.connection.WatchSession
+import io.github.jonassjoh.kronaby.core.dial.DialSettings
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.dial.clockHands
 import io.github.jonassjoh.kronaby.core.profiles.ActiveProfiles
 import io.github.jonassjoh.kronaby.core.profiles.AutomaticSwitch
 import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
 import io.github.jonassjoh.kronaby.core.profiles.ProfileNotifications
+import io.github.jonassjoh.kronaby.core.profiles.ProfilePart
 import io.github.jonassjoh.kronaby.core.profiles.ProfileSelection
 import io.github.jonassjoh.kronaby.core.profiles.ProfileSwitch
 import io.github.jonassjoh.kronaby.core.profiles.WatchProfile
@@ -100,6 +103,7 @@ import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
 import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
 import io.github.jonassjoh.kronaby.core.schedules.TimedReminder
+import io.github.jonassjoh.kronaby.core.schedules.WeeklyAlarm
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -260,6 +264,25 @@ class WatchRuntime(
     val profiles = mutableProfiles.asStateFlow()
     private val mutableActiveProfiles = MutableStateFlow(ActiveProfiles())
     val activeProfiles = mutableActiveProfiles.asStateFlow()
+
+    // What stays as it is when a watch profile is put in use.
+    private val mutableSharedParts = MutableStateFlow(ProfilePart.SHARED_BY_DEFAULT)
+    val sharedParts = mutableSharedParts.asStateFlow()
+
+    // The watch profile whose watch face (alarms) the watch has now; see ProfileSwitch.part. Differs from the one in
+    // use while its own part still waits to be written.
+    private val mutablePartOwners = MutableStateFlow<Map<ProfilePart, String?>>(emptyMap())
+    val partOwners = mutablePartOwners.asStateFlow()
+
+    // What the watch had at the last sync, to tell a change made meanwhile from a write still waiting.
+    private var lastFace: List<DialSettings>? = null
+    private var lastAlarms: List<WeeklyAlarm>? = null
+    private var lastMirrorId: Int? = null
+
+    // Alarm lists asked of the watch for a watch profile and not yet settled: when one lands it is not an edit.
+    private val requestedAlarms = mutableListOf<List<WeeklyAlarm>>()
+    private var profilePartsRetry: Job? = null
+    private var profilePartsRetries = 0
 
     // Watch profiles and the one in use.
     private val mutableWatchProfiles = MutableStateFlow<List<WatchProfile>>(emptyList())
@@ -645,13 +668,30 @@ class WatchRuntime(
         store.saveWatchProfiles(watch, activeWatchProfile.value)
         mutableActiveProfiles.value =
             ActiveProfiles(active.buttons.filterValues { name -> saved.any { it.name == name } })
+        mutableSharedParts.value = store.sharedParts()
+        mutablePartOwners.value = ProfilePart.entries.associateWith { store.partOwner(it) }
+        lastFace = null
+        lastAlarms = null
+        requestedAlarms.clear()
+        profilePartsRetries = 0
         profileStore = store
         if (store.ruleResultSaved()) automaticSwitch.restore(store.ruleResult()) else automaticSwitch.reset()
         syncActiveProfiles(state.value.assignments)
+        syncProfileParts()
         if (profileSyncJob == null) {
             // Started here, not in init: init runs before these properties are initialised.
             profileSyncJob = runtimeScope.launch {
                 state.map { it.assignments }.distinctUntilChanged().collect { syncActiveProfiles(it) }
+            }
+            // Watch face and alarms follow the watch profile in use, and edits to them are saved into it. A write the
+            // watch could not take yet is tried again when the watch, the face or the alarms change.
+            runtimeScope.launch {
+                combine(
+                    state.map { Triple(it.connection, it.busy, it.activeAction) }.distinctUntilChanged(),
+                    watchFace.state.map { it.configuration.dials to it.busy }.distinctUntilChanged(),
+                    schedules.state.map { listOf(it.alarms, it.busy, it.mirrorPhoneAlarm, it.mirrorRemoving) }
+                        .distinctUntilChanged(),
+                ) { _, _, _ -> }.collect { syncProfileParts() }
             }
             runtimeScope.launch {
                 phoneAlerts.settings.map { it.phoneOutOfRange }.distinctUntilChanged().drop(1).collect {
@@ -724,6 +764,7 @@ class WatchRuntime(
         mutableWatchProfiles.value = watchProfiles.value.filterNot { it.name == name }
         if (activeWatchProfile.value == name) mutableActiveWatchProfile.value = null
         persistWatchProfiles()
+        syncProfileParts()
     }
 
     /**
@@ -752,6 +793,7 @@ class WatchRuntime(
         persistWatchProfiles()
         if (byHand) automaticSwitch.settle(automaticProfile()?.name)
         log("Watch profile applied: ${watch.name}")
+        syncProfileParts()
         return true
     }
 
@@ -760,6 +802,7 @@ class WatchRuntime(
         mutableActiveWatchProfile.value = null
         persistWatchProfiles()
         automaticSwitch.settle(automaticProfile()?.name)
+        syncProfileParts()
     }
 
     private fun dropActive(name: String): ActiveProfiles = activeProfiles.value.without(name)
@@ -780,6 +823,114 @@ class WatchRuntime(
         persistProfiles()
         log("Button profile applied: ${profile.name}" + (button?.let { " on ${it.name}" } ?: ""))
         return true
+    }
+
+    /** Whether [part] stays as it is when a watch profile is put in use. */
+    fun setPartShared(part: ProfilePart, shared: Boolean) {
+        val store = actionStore?.takeIf { it === profileStore } ?: return
+        mutableSharedParts.value = if (shared) sharedParts.value + part else sharedParts.value - part
+        store.saveSharedParts(sharedParts.value)
+        // What the watch has now belongs to the watch profile in use, not to what that profile saved long ago.
+        setPartOwner(store, part, activeWatchProfile.value.takeIf { !shared })
+        // What was asked for another profile no longer says anything about what the watch has.
+        if (part == ProfilePart.ALARMS) requestedAlarms.clear()
+        syncProfileParts()
+    }
+
+    /**
+     * A write of a watch profile's face or alarms was refused: the watch is busy with something (an activity sync, a
+     * module, an alert) whose end does not start a sync. Tried again shortly while connected; a new connection
+     * syncs anyway.
+     */
+    private fun retryProfileParts() {
+        if (state.value.connection != SessionState.READY || profilePartsRetry?.isActive == true) return
+        // A refusal that does not end (a face the watch cannot show) is not tried again for ever.
+        if (profilePartsRetries >= PROFILE_PARTS_RETRIES) return
+        profilePartsRetries++
+        profilePartsRetry = runtimeScope.launch {
+            delay(PROFILE_PARTS_RETRY_MILLIS)
+            profilePartsRetry = null
+            syncProfileParts()
+        }
+    }
+
+    private fun setPartOwner(store: WatchActionStore, part: ProfilePart, owner: String?) {
+        mutablePartOwners.value = partOwners.value + (part to owner)
+        store.savePartOwner(part, owner)
+    }
+
+    /**
+     * Brings watch face and alarms in line with the watch profile in use, when they are not shared by all watch
+     * profiles, and saves edits to them into that profile.
+     */
+    private fun syncProfileParts() {
+        val store = actionStore?.takeIf { it === profileStore } ?: return
+        val active = watchProfiles.value.firstOrNull { it.name == activeWatchProfile.value }
+        var changed = active
+        // Tracked on every sync, also while a part is shared or not managed, so the first sync after that changes
+        // still tells an edit from a write that waits.
+        val face = watchFace.state.value.configuration
+        val faceEdited = lastFace != null && lastFace != face.dials
+        lastFace = face.dials
+        val schedule = schedules.state.value
+        // Slot 8 belongs to the phone's alarm while it is mirrored (or its copy is still being removed); otherwise it
+        // is an alarm like the others.
+        val mirrorId = MIRROR_ALARM_ID.takeIf { schedule.mirrorPhoneAlarm || schedule.mirrorRemoving }
+        val (mirrored, own) = schedule.alarms.partition { it.id == mirrorId }
+        // Slot 8 changed sides (mirroring switched, or the copy's removal landed): what the watch has then is not
+        // the profile's, so it is written again rather than saved, and not counted as an edit.
+        val mirrorSwitched = lastAlarms != null && mirrorId != lastMirrorId
+        // Not an edit: a list this sync asked for landing late, or slot 8 changing sides.
+        val alarmsEdited = lastAlarms != null && lastAlarms != own && own !in requestedAlarms && !mirrorSwitched
+        lastAlarms = own
+        lastMirrorId = mirrorId
+        if (ProfilePart.WATCH_FACE !in sharedParts.value) {
+            val faceOwner = partOwners.value[ProfilePart.WATCH_FACE]
+            val step = ProfileSwitch.part(active?.name, faceOwner, active?.face, face.dials, faceEdited)
+            step.store?.let { changed = changed?.copy(face = it) }
+            // The owner is set only when nothing is written: the write's own sync (it runs at once) sets it then.
+            val write = step.write
+            if (write != null) {
+                if (!watchFace.save(face.copy(dials = write))) retryProfileParts()
+            } else if (step.owner != faceOwner) {
+                setPartOwner(store, ProfilePart.WATCH_FACE, step.owner)
+            }
+        }
+        // Only alarms this app manages; the mirrored phone alarm is not part of a profile.
+        val alarmsFollow = ProfilePart.ALARMS !in sharedParts.value && schedule.alarmsConfigured &&
+            schedule.manages(ManagedSchedule.ALARMS)
+        if (!alarmsFollow && !schedule.busy) requestedAlarms.clear()
+        if (alarmsFollow) {
+            val saved = changed?.alarms?.filterNot { it.id == mirrorId }
+            val alarmsOwner = partOwners.value[ProfilePart.ALARMS]
+            val step = ProfileSwitch.part(
+                active?.name,
+                alarmsOwner,
+                saved,
+                own,
+                alarmsEdited,
+                requested = own in requestedAlarms || mirrorSwitched,
+            )
+            step.store?.let { changed = changed?.copy(alarms = it) }
+            val write = step.write
+            if (write != null) {
+                if (schedules.saveAlarms((write + mirrored).sortedBy { alarm -> alarm.id })) {
+                    if (write !in requestedAlarms) requestedAlarms += write
+                } else {
+                    retryProfileParts()
+                }
+            } else {
+                // Kept while a write is still on its way: when it lands it is known for what it is.
+                if (!schedule.busy) requestedAlarms.clear()
+                profilePartsRetries = 0
+                if (step.owner != alarmsOwner) setPartOwner(store, ProfilePart.ALARMS, step.owner)
+            }
+        }
+        val updated = changed
+        if (updated != null && updated != active) {
+            mutableWatchProfiles.value = watchProfiles.value.map { if (it.name == updated.name) updated else it }
+            persistWatchProfiles()
+        }
     }
 
     /** Picked by hand on the Pushers page; the watch profile in use stays. */
@@ -2289,6 +2440,9 @@ class WatchRuntime(
         ).joinToString("\n")
 
     private companion object {
+        const val PROFILE_PARTS_RETRY_MILLIS = 5_000L
+        const val PROFILE_PARTS_RETRIES = 24
+
         val SETUP_STATES = setOf(
             SessionState.CONNECTING,
             SessionState.DISCOVERING_COMMANDS,

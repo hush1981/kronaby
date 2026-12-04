@@ -2,8 +2,10 @@ package io.github.jonassjoh.kronaby.core.profiles
 
 import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
+import io.github.jonassjoh.kronaby.core.dial.DialSettings
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
+import io.github.jonassjoh.kronaby.core.schedules.WeeklyAlarm
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.pow
@@ -33,6 +35,21 @@ data class ProfilePlace(val latitude: Double, val longitude: Double, val radiusM
 enum class ProfileNotifications { ALL, CALLS_ONLY, NONE }
 
 /**
+ * What a watch profile can bring along besides its pushers. A part that is shared by all watch profiles stays as it
+ * is when a watch profile is put in use; otherwise every watch profile keeps its own.
+ */
+enum class ProfilePart {
+    WATCH_FACE,
+    ALARMS,
+    ;
+
+    companion object {
+        /** Watch face and alarms are the same in every watch profile unless chosen otherwise. */
+        val SHARED_BY_DEFAULT = setOf(WATCH_FACE, ALARMS)
+    }
+}
+
+/**
  * A named set of gestures for the three pushers. Each pusher uses one profile at a time ([ActiveProfiles]), so one
  * pusher can switch to another profile while the others stay.
  */
@@ -43,7 +60,8 @@ data class ButtonProfile(val name: String, val assignments: List<ActionAssignmen
 
 /**
  * Settings for the whole watch: the pusher profile each pusher gets (a pusher left out keeps its current one), what
- * reaches the watch, and when it switches in by itself, with a time window and/or a place.
+ * reaches the watch, and when it switches in by itself, with a time window and/or a place. When watch face or alarms
+ * are not shared by all watch profiles it also holds its own.
  */
 data class WatchProfile(
     val name: String,
@@ -54,6 +72,10 @@ data class WatchProfile(
     val startMinute: Int = 8 * 60,
     val endMinute: Int = 17 * 60,
     val place: ProfilePlace? = null,
+    // What the three dials show and the watch alarms, when these are not shared by all watch profiles. Null = not
+    // saved yet: the profile takes over what the watch has when it is first put in use.
+    val face: List<DialSettings>? = null,
+    val alarms: List<WeeklyAlarm>? = null,
 ) {
     val automatic: Boolean get() = days != 0 || place != null
 
@@ -155,6 +177,9 @@ data class ActiveProfiles(val buttons: Map<WatchButton, String> = emptyMap()) {
     }
 }
 
+/** What [ProfileSwitch.part] asks for: [write] goes to the watch, [store] into the watch profile in use. */
+data class PartStep<T : Any>(val owner: String?, val write: T? = null, val store: T? = null)
+
 /** Switching profiles, by hand or from a watch button. */
 object ProfileSwitch {
     /** The profile after [active] in list order, wrapping around; null when there is no other profile. */
@@ -204,6 +229,21 @@ object ProfileSwitch {
         val profile = watch.pushers[button]?.let { name -> profiles.firstOrNull { it.name == name } }
             ?: return@fold now to using
         apply(profile, now, button) to activate(using, profile.name, button)
+    }
+
+    /**
+     * One step of keeping a part that is not shared (watch face, alarms) in step with the watch profile in use.
+     * [owner] is the watch profile whose part the watch has now, [saved] what the one in use holds and [live] what
+     * the watch has. The profile's part is written when another profile's is on the watch; once it is there,
+     * changes on the watch are saved back into the profile. A profile without a saved part takes over what the
+     * watch has.
+     */
+    fun <T : Any> part(active: String?, owner: String?, saved: T?, live: T): PartStep<T> = when {
+        active == null -> PartStep(null)
+        owner == active -> PartStep(active, store = live.takeIf { it != saved })
+        saved == null -> PartStep(active, store = live)
+        saved == live -> PartStep(active)
+        else -> PartStep(owner, write = saved)
     }
 
     fun activate(active: ActiveProfiles, name: String, button: WatchButton?): ActiveProfiles =

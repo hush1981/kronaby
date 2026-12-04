@@ -6,6 +6,7 @@ import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.profiles.ActiveProfiles
 import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
+import io.github.jonassjoh.kronaby.core.profiles.PartStep
 import io.github.jonassjoh.kronaby.core.profiles.ProfileSwitch
 import io.github.jonassjoh.kronaby.core.profiles.WatchProfile
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
@@ -138,5 +139,18 @@ class ProfileSwitchTest {
         assertEquals(HandAngles(90, 180), ProfileSwitch.hands(WatchButton.CROWN, 6))
         assertEquals(HandAngles(120, 0), ProfileSwitch.hands(WatchButton.BOTTOM, 12))
         assertEquals(HandAngles(120, 30), ProfileSwitch.hands(WatchButton.BOTTOM, 13))
+    }
+
+    @Test
+    fun aPartThatIsNotSharedFollowsTheProfileInUse() {
+        // Another profile's face is on the watch: this profile's is written, and nothing is saved meanwhile.
+        assertEquals(PartStep("Home", write = "work"), ProfileSwitch.part("Work", "Home", "work", "home"))
+        // Once it is there the profile owns it, and later edits are saved into the profile.
+        assertEquals(PartStep<String>("Work"), ProfileSwitch.part("Work", "Home", "work", "work"))
+        assertEquals(PartStep("Work", store = "edited"), ProfileSwitch.part("Work", "Work", "work", "edited"))
+        assertEquals(PartStep<String>("Work"), ProfileSwitch.part("Work", "Work", "work", "work"))
+        // A profile without one takes over what the watch has; without a profile nothing is touched.
+        assertEquals(PartStep("Work", store = "home"), ProfileSwitch.part("Work", "Home", null, "home"))
+        assertEquals(PartStep<String>(null), ProfileSwitch.part(null, "Home", null, "home"))
     }
 }

@@ -8,6 +8,7 @@ import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.actions.ModuleEnablement
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.actions.nextModuleCopy
+import io.github.jonassjoh.kronaby.core.profiles.ProfilePart
 import java.security.MessageDigest
 
 /** Local per-watch preferences; no raw Bluetooth address or assumed active connection is persisted. */
@@ -58,6 +59,21 @@ class WatchActionStore internal constructor(
         preferences.getString(ACTIVE_PROFILE, null),
         ProfileCodec.decodeActiveButtons(preferences.getString(ACTIVE_BUTTON_PROFILES, "").orEmpty()),
     )
+
+    /** The parts that stay as they are when a watch profile is put in use. */
+    fun sharedParts(): Set<ProfilePart> = preferences.getString(SHARED_PARTS, null)?.split(',')
+        ?.mapNotNull { name -> ProfilePart.entries.firstOrNull { it.name == name } }?.toSet()
+        ?: ProfilePart.SHARED_BY_DEFAULT
+
+    fun saveSharedParts(parts: Set<ProfilePart>) =
+        preferences.edit().putString(SHARED_PARTS, parts.joinToString(",") { it.name }).apply()
+
+    /** The watch profile whose watch face (or alarms) the watch has now. */
+    fun partOwner(part: ProfilePart): String? = preferences.getString(PART_OWNER + part.name, null)
+
+    fun savePartOwner(part: ProfilePart, owner: String?) = preferences.edit().apply {
+        if (owner == null) remove(PART_OWNER + part.name) else putString(PART_OWNER + part.name, owner)
+    }.apply()
 
     // Watch profiles and the one in use. Before there were any, the rules of older pusher profiles become them.
     fun watchProfiles(): List<io.github.jonassjoh.kronaby.core.profiles.WatchProfile> =
@@ -260,6 +276,8 @@ class WatchActionStore internal constructor(
         private const val PROFILES = "profiles.v1"
         private const val ACTIVE_PROFILE = "profiles.active"
         private const val ACTIVE_BUTTON_PROFILES = "profiles.active.buttons"
+        private const val SHARED_PARTS = "profiles.shared"
+        private const val PART_OWNER = "profiles.owner."
         private const val MIRRORED = "profiles.mirrored"
         private const val WATCH_PROFILES = "watch_profiles.v1"
         private const val ACTIVE_WATCH_PROFILE = "watch_profiles.active"

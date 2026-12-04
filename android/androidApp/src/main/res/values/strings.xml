@@ -598,6 +598,8 @@
     <string name="watch_profiles_new">New watch profile</string>
     <string name="watch_profiles_description">A pusher profile per pusher, a notification limit, and switching by time and place, together. Use one by hand or let its rule switch it in.</string>
     <string name="watch_profiles_title">Watch profiles</string>
+    <string name="profiles_shared_heading">Shared by all watch profiles</string>
+    <string name="profiles_shared_guide">Switched on, it stays as it is when a watch profile is put in use. Switched off, every watch profile keeps its own; changes are saved into the watch profile in use. A watch profile takes over what the watch has when it is first used. Alarms only when this app manages them; the mirrored phone alarm stays.</string>
     <string name="widget_title">Kronaby gestures</string>
     <string name="widget_description">Cheat sheet of your watch buttons</string>
     <string name="widget_empty">No gestures assigned yet.</string>

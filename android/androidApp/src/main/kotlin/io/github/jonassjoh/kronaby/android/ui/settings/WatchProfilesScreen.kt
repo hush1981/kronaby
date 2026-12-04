@@ -29,6 +29,7 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.WeekdaySetting
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.buttonLabel
 import io.github.jonassjoh.kronaby.android.ui.dial.DialChoice
 import io.github.jonassjoh.kronaby.core.profiles.ProfileNotifications
+import io.github.jonassjoh.kronaby.core.profiles.ProfilePart
 import io.github.jonassjoh.kronaby.core.profiles.ProfilePlace
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 
@@ -58,6 +59,22 @@ internal fun WatchProfilesScreen(model: WatchRuntime) {
                 Toast.makeText(context, R.string.profiles_name_taken, Toast.LENGTH_SHORT).show()
             }
         })
+    }
+    val shared by model.sharedParts.collectAsStateWithLifecycle()
+    CompanionSection(stringResource(R.string.profiles_shared_heading)) {
+        ProfilePart.entries.forEach { part ->
+            CompanionSwitchRow(
+                stringResource(
+                    when (part) {
+                        ProfilePart.WATCH_FACE -> R.string.menu_watch_face
+                        ProfilePart.ALARMS -> R.string.menu_alarms
+                    },
+                ),
+                "",
+                part in shared,
+            ) { model.setPartShared(part, it) }
+        }
+        Text(stringResource(R.string.profiles_shared_guide), style = MaterialTheme.typography.bodySmall)
     }
     profiles.forEach { profile ->
         ProfileCard {

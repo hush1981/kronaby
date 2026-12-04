@@ -598,6 +598,8 @@
     <string name="watch_profiles_new">Neues Uhr-Profil</string>
     <string name="watch_profiles_description">Ein Drücker-Profil pro Drücker, eine Benachrichtigungsgrenze und Wechsel nach Zeit und Ort, zusammen. Von Hand verwenden oder per Regel wechseln lassen.</string>
     <string name="watch_profiles_title">Uhr-Profile</string>
+    <string name="profiles_shared_heading">Für alle Uhr-Profile gemeinsam</string>
+    <string name="profiles_shared_guide">Eingeschaltet bleibt es unverändert, wenn ein Uhr-Profil verwendet wird. Ausgeschaltet behält jedes Uhr-Profil sein eigenes; Änderungen werden im verwendeten Uhr-Profil gespeichert. Ein Uhr-Profil übernimmt beim ersten Verwenden, was die Uhr gerade hat. Wecker nur, wenn diese App sie verwaltet; der gespiegelte Handy-Wecker bleibt.</string>
     <string name="widget_title">Kronaby-Gesten</string>
     <string name="widget_description">Spickzettel deiner Uhrknöpfe</string>
     <string name="widget_empty">Noch keine Gesten belegt.</string>

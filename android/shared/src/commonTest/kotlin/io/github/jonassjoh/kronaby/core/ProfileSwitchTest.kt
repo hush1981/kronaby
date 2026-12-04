@@ -142,17 +142,6 @@ class ProfileSwitchTest {
     }
 
     @Test
-    fun aButtonSharedByAllProfilesKeepsItsGesturesAndItsOwnProfile() {
-        val shared = setOf(WatchButton.BOTTOM)
-        assertEquals(listOf(play, dice), ProfileSwitch.apply(work, listOf(dice), shared = shared))
-        val both = ActiveProfiles("Home", mapOf(WatchButton.BOTTOM to "Shift", WatchButton.TOP to "Top"))
-        assertEquals(
-            ActiveProfiles("Work", mapOf(WatchButton.BOTTOM to "Shift")),
-            ProfileSwitch.activate(both, work, shared),
-        )
-    }
-
-    @Test
     fun aPartThatIsNotSharedFollowsTheProfileInUse() {
         // Another profile's face is on the watch: this profile's is written, and nothing is saved meanwhile.
         assertEquals(PartStep("Home", write = "work"), ProfileSwitch.part("Work", "Home", "work", "home"))

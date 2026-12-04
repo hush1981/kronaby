@@ -77,6 +77,7 @@
     <string name="assignment_conflict">Diese Geste ist schon belegt. Bearbeiten oder eine andere wählen.</string>
     <string name="assignment_free">Frei</string>
     <string name="assignment_taken">Belegt: %1$s</string>
+    <string name="gesture_status">%1$s (%2$s)</string>
     <string name="select_watch_to_assign">Verbinde deine Uhr einmal, um ihre Belegungen zu laden und zu bearbeiten.</string>
     <string name="exit_to_edit">Erst den Zählermodus beenden, dann Belegungen bearbeiten.</string>
     <string name="action_settings">Einstellungen</string>
@@ -184,9 +185,9 @@
     <string name="gesture_double">Doppelt drücken</string>
     <string name="gesture_triple">Dreifach drücken</string>
     <string name="gesture_quadruple">Vierfach drücken</string>
-    <string name="gesture_double_long">Doppelt, dann lang</string>
-    <string name="gesture_triple_long">Dreifach, dann lang</string>
-    <string name="gesture_quadruple_long">Vierfach, dann lang</string>
+    <string name="gesture_double_long">Doppelt, zweiter lang</string>
+    <string name="gesture_triple_long">Dreifach, letzter lang</string>
+    <string name="gesture_quadruple_long">Vierfach, letzter lang</string>
     <string name="gesture_ultra_long">Sehr lang drücken</string>
     <string name="gesture_release">Loslassen nach langem Druck</string>
     <string name="command_available">Befehl angeboten; Wirkung an der Uhr ungeprüft</string>

@@ -77,6 +77,7 @@
     <string name="assignment_conflict">This gesture is already used. Edit it or pick another.</string>
     <string name="assignment_free">Free</string>
     <string name="assignment_taken">Taken: %1$s</string>
+    <string name="gesture_status">%1$s (%2$s)</string>
     <string name="select_watch_to_assign">Connect your watch once to load and edit its assignments.</string>
     <string name="exit_to_edit">Exit counter mode before editing assignments.</string>
     <string name="action_settings">Settings</string>
@@ -184,9 +185,9 @@
     <string name="gesture_double">Double press</string>
     <string name="gesture_triple">Triple press</string>
     <string name="gesture_quadruple">Quadruple press</string>
-    <string name="gesture_double_long">Double long press</string>
-    <string name="gesture_triple_long">Triple long press</string>
-    <string name="gesture_quadruple_long">Quadruple long press</string>
+    <string name="gesture_double_long">Double press, second long</string>
+    <string name="gesture_triple_long">Triple press, last long</string>
+    <string name="gesture_quadruple_long">Quadruple press, last long</string>
     <string name="gesture_ultra_long">Ultra-long press</string>
     <string name="gesture_release">Long-press release</string>
     <string name="command_available">Command advertised; physical behavior unverified</string>

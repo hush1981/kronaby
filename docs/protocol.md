@@ -51,7 +51,7 @@ Face 0 = main, 1–2 = subdials. Scale bits: 0 = 0–12, 1 = 0–24, 2 = 0–60,
 
 `button` payload: `[buttonId, gestureId]`. Buttons: top 0, crown 1, bottom 2.
 
-Gestures: 1 press, 2 long, 3/4/5 double/triple/quadruple press, 6/7/8 double/triple/quadruple long (taps, then hold), 11 ultra long, 12 long release.
+Gestures: 1 press, 2 long, 3/4/5 double/triple/quadruple press, 6/7/8 double/triple/quadruple long (2/3/4 presses, the last one held), 11 ultra long, 12 long release.
 
 - Firmware detects multi-press; the phone does no timing.
 - Held crown sends long, ultra long, release, so a long-press assignment fires on the way to ultra long.

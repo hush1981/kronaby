@@ -255,12 +255,8 @@
     <string name="notification_hour_hand">Hour hand to (0 = off)</string>
     <string name="notification_minute_hand">Minute hand to (0 = off)</string>
     <string name="notification_hand_seconds">Show hands for (seconds)</string>
-    <string name="notification_person_add">Person or chat name</string>
-    <string name="notification_person_hands">Hour hand %1$d · minute hand %2$d (0 = 12)</string>
-    <plurals name="notification_pulses">
-        <item quantity="one">%1$s: %2$d pulse</item>
-        <item quantity="other">%1$s: %2$d pulses</item>
-    </plurals>
+    <string name="notification_person_add">Name, account or word</string>
+    <string name="notification_person_hands">Minute hand %1$d</string>
     <string name="save_changes">Save</string>
     <string name="unsaved_changes">Unsaved changes</string>
     <string name="module_enabled">Enabled</string>
@@ -557,8 +553,8 @@
     <string name="alerts_low_battery_threshold">Threshold (%)</string>
     <string name="alerts_chime">Hourly chime</string>
     <string name="alerts_chime_description">Silent during watch quiet hours and Do Not Disturb.</string>
-    <string name="alerts_chime_exact">Allow a punctual chime</string>
-    <string name="alerts_chime_exact_description">Without it, the chime is skipped while the phone sleeps.</string>
+    <string name="alerts_chime_exact">Allow punctual chime and reminders</string>
+    <string name="alerts_chime_exact_description">Without it, they are skipped while the phone sleeps.</string>
     <string name="alerts_chime_exact_unavailable">Android offers no such setting on this phone.</string>
     <string name="action_dice">Dice</string>
     <string name="action_dice_description">The hands show the result for a few seconds.</string>
@@ -668,7 +664,7 @@
     <string name="reminders_from">From (hour)</string>
     <string name="reminders_to">Until (hour)</string>
     <string name="reminders_pulses">Pulses</string>
-    <string name="reminders_guide">Shared by all watches. Silent in quiet hours and Do Not Disturb; with several watches only the worn one. Can be missed while the phone sleeps.</string>
+    <string name="reminders_guide">Shared by all watches. Silent in quiet hours and Do Not Disturb; with several watches only the worn one. On time while the phone sleeps only with the “Alarms &amp; reminders” consent.</string>
     <string name="copy_settings_heading">Copy settings from another watch</string>
     <string name="copy_settings_from">From %1$s</string>
     <string name="copy_settings_guide">Replaces buttons, profiles, actions and dials. Schedules, step goal, steps, habit history and counters stay.</string>
@@ -750,8 +746,8 @@
     <string name="alarm_follow">Stopping the alarm on the watch also stops the phone</string>
     <string name="alarm_follow_description">Snoozing snoozes the phone too. Some clock apps need notification access.</string>
     <plurals name="notification_summary_people">
-        <item quantity="one">%1$d person</item>
-        <item quantity="other">%1$d people</item>
+        <item quantity="one">%1$d rule</item>
+        <item quantity="other">%1$d rules</item>
     </plurals>
     <string name="notification_summary_filter">text filter</string>
     <string name="finish_setup">Finish watch setup</string>
@@ -800,7 +796,7 @@
     <string name="temporary_reason_content">Temporary display: this dial can’t show that content.</string>
     <string name="notification_block_vibration">Vibration</string>
     <string name="notification_block_hands">Hands</string>
-    <string name="notification_block_people">People and chats</string>
+    <string name="notification_block_people">People, accounts and words</string>
     <string name="notification_block_filter">Text filter</string>
     <string name="sync_time">Set the watch time now</string>
     <string name="sync_time_done">Watch time set.</string>
@@ -815,4 +811,15 @@
     <string name="switch_watch_profile_guide">The watch confirms with one pulse per number of the profile in the list. A time or place rule takes over again only when its result changes.</string>
     <string name="action_switch_watch_profile_description">Changes which watch profile is in use.</string>
     <string name="action_switch_watch_profile">Switch watch profile</string>
+    <string name="notification_number_label">App number</string>
+    <plurals name="notification_number">
+        <item quantity="one">Hour hand to %1$d, %2$d pulse</item>
+        <item quantity="other">Hour hand to %1$d, %2$d pulses</item>
+    </plurals>
+    <string name="notification_rules_guide">A name of a sender, chat or mail account, or a word in the text. The first rule that fits moves the minute hand; the hour hand stays on the app\'s number.</string>
+    <string name="alerts_chime_morse">Chime in Morse code</string>
+    <string name="alerts_chime_morse_description">Vibrates the hour as Morse digits instead of one pulse.</string>
+    <string name="reminders_offset">First one after (minutes)</string>
+    <string name="reminders_offset_description">Minutes after the start hour; 0 = one interval after it. Hourly with 50 reminds at ten to every hour.</string>
+    <string name="notification_minute_number">Minute hand to (0 = 12)</string>
 </resources>

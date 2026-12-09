@@ -255,12 +255,8 @@
     <string name="notification_hour_hand">Stundenzeiger auf (0 = aus)</string>
     <string name="notification_minute_hand">Minutenzeiger auf (0 = aus)</string>
     <string name="notification_hand_seconds">Zeiger anzeigen für (Sekunden)</string>
-    <string name="notification_person_add">Name der Person oder des Chats</string>
-    <string name="notification_person_hands">Stundenzeiger %1$d · Minutenzeiger %2$d (0 = 12)</string>
-    <plurals name="notification_pulses">
-        <item quantity="one">%1$s: %2$d Impuls</item>
-        <item quantity="other">%1$s: %2$d Impulse</item>
-    </plurals>
+    <string name="notification_person_add">Name, Konto oder Stichwort</string>
+    <string name="notification_person_hands">Minutenzeiger %1$d</string>
     <string name="save_changes">Speichern</string>
     <string name="unsaved_changes">Ungespeicherte Änderungen</string>
     <string name="module_enabled">Aktiv</string>
@@ -557,8 +553,8 @@
     <string name="alerts_low_battery_threshold">Schwelle (%)</string>
     <string name="alerts_chime">Stündlicher Gong</string>
     <string name="alerts_chime_description">Still während der Ruhezeiten der Uhr und „Bitte nicht stören“.</string>
-    <string name="alerts_chime_exact">Pünktlichen Gong erlauben</string>
-    <string name="alerts_chime_exact_description">Ohne diese Berechtigung entfällt der Gong, während das Handy schläft.</string>
+    <string name="alerts_chime_exact">Pünktlichen Gong und pünktliche Erinnerungen erlauben</string>
+    <string name="alerts_chime_exact_description">Ohne diese Berechtigung entfallen sie, während das Handy schläft.</string>
     <string name="alerts_chime_exact_unavailable">Android bietet diese Einstellung auf diesem Handy nicht an.</string>
     <string name="action_dice">Würfel</string>
     <string name="action_dice_description">Die Zeiger zeigen das Ergebnis ein paar Sekunden lang.</string>
@@ -668,7 +664,7 @@
     <string name="reminders_from">Von (Uhr)</string>
     <string name="reminders_to">Bis (Uhr)</string>
     <string name="reminders_pulses">Pulse</string>
-    <string name="reminders_guide">Gilt für alle Uhren. Still in Ruhezeiten und bei „Nicht stören“; bei mehreren Uhren nur die getragene. Kann ausfallen, wenn das Handy ruht.</string>
+    <string name="reminders_guide">Gilt für alle Uhren. Still in Ruhezeiten und bei „Nicht stören“; bei mehreren Uhren nur die getragene. Pünktlich bei schlafendem Handy nur mit der Berechtigung „Wecker und Erinnerungen“.</string>
     <string name="copy_settings_heading">Einstellungen einer anderen Uhr übernehmen</string>
     <string name="copy_settings_from">Von %1$s</string>
     <string name="copy_settings_guide">Ersetzt Drücker, Profile, Aktionen und Zifferblätter. Zeitpläne, Schrittziel, Schritte, Gewohnheits-Verlauf und Zähler bleiben.</string>
@@ -750,8 +746,8 @@
     <string name="alarm_follow">Wecker an der Uhr stoppen stoppt auch das Handy</string>
     <string name="alarm_follow_description">Schlummern lässt auch das Handy schlummern. Manche Uhr-Apps brauchen den Benachrichtigungszugriff.</string>
     <plurals name="notification_summary_people">
-        <item quantity="one">%1$d Person</item>
-        <item quantity="other">%1$d Personen</item>
+        <item quantity="one">%1$d Regel</item>
+        <item quantity="other">%1$d Regeln</item>
     </plurals>
     <string name="notification_summary_filter">Textfilter</string>
     <string name="finish_setup">Einrichtung der Uhr abschließen</string>
@@ -800,7 +796,7 @@
     <string name="temporary_reason_content">Temporäre Anzeige: Dieses Zifferblatt kann diesen Inhalt nicht zeigen.</string>
     <string name="notification_block_vibration">Vibration</string>
     <string name="notification_block_hands">Zeiger</string>
-    <string name="notification_block_people">Personen und Chats</string>
+    <string name="notification_block_people">Personen, Konten und Stichwörter</string>
     <string name="notification_block_filter">Textfilter</string>
     <string name="sync_time">Uhrzeit jetzt stellen</string>
     <string name="sync_time_done">Uhrzeit gestellt.</string>
@@ -815,4 +811,15 @@
     <string name="switch_watch_profile_guide">Die Uhr bestätigt mit einem Puls pro Nummer des Profils in der Liste. Eine Zeit- oder Ortsregel übernimmt erst wieder, wenn sich ihr Ergebnis ändert.</string>
     <string name="action_switch_watch_profile_description">Ändert, welches Uhr-Profil verwendet wird.</string>
     <string name="action_switch_watch_profile">Uhr-Profil wechseln</string>
+    <string name="notification_number_label">Zahl der App</string>
+    <plurals name="notification_number">
+        <item quantity="one">Stundenzeiger auf %1$d, %2$d Impuls</item>
+        <item quantity="other">Stundenzeiger auf %1$d, %2$d Impulse</item>
+    </plurals>
+    <string name="notification_rules_guide">Name eines Absenders, Chats oder Mailkontos oder ein Wort aus dem Text. Die erste passende Regel stellt den Minutenzeiger; der Stundenzeiger bleibt auf der Zahl der App.</string>
+    <string name="alerts_chime_morse">Gong als Morsecode</string>
+    <string name="alerts_chime_morse_description">Vibriert die Stunde als Morse-Ziffern statt eines einzelnen Impulses.</string>
+    <string name="reminders_offset">Erste nach (Minuten)</string>
+    <string name="reminders_offset_description">Minuten nach der Startstunde; 0 = einen Abstand danach. Stündlich mit 50 erinnert immer zehn vor der vollen Stunde.</string>
+    <string name="notification_minute_number">Minutenzeiger auf (0 = 12)</string>
 </resources>

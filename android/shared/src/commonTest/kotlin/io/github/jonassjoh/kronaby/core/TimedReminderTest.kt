@@ -4,6 +4,7 @@ import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.schedules.TimedReminder
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class TimedReminderTest {
@@ -24,6 +25,27 @@ class TimedReminderTest {
     @Test
     fun anIntervalLongerThanTheWindowNeverReminds() {
         assertNull(TimedReminder(true, intervalMinutes = 240, fromHour = 9, toHour = 12).minutesUntilNext(600))
+    }
+
+    @Test
+    fun anOffsetFixesTheMinuteOfTheFirstReminder() {
+        // Hourly from 8 to 22 with 50: 8:50, 9:50, … 21:50.
+        val move = TimedReminder(true, intervalMinutes = 60, fromHour = 8, toHour = 22, offsetMinutes = 50)
+        assertEquals(50, move.minutesUntilNext(8 * 60))
+        assertEquals(60, move.minutesUntilNext(8 * 60 + 50))
+        assertEquals(1, move.minutesUntilNext(13 * 60 + 49))
+        assertEquals(11 * 60, move.minutesUntilNext(21 * 60 + 50))
+        assertEquals(true, move.dueAt(13 * 60 + 50))
+        assertEquals(false, move.dueAt(14 * 60))
+        assertEquals(false, move.dueAt(7 * 60 + 50))
+        assertEquals(false, move.dueAt(22 * 60 + 50))
+        assertEquals(false, move.copy(enabled = false).dueAt(13 * 60 + 50))
+        // Without an offset the first one stays an interval after the start.
+        val plain = TimedReminder(true, intervalMinutes = 90, fromHour = 8, toHour = 20)
+        assertEquals(true, plain.dueAt(9 * 60 + 30))
+        assertEquals(true, plain.dueAt(20 * 60))
+        assertEquals(false, plain.dueAt(8 * 60))
+        assertFailsWith<IllegalArgumentException> { TimedReminder(intervalMinutes = 15, offsetMinutes = 15) }
     }
 
     @Test

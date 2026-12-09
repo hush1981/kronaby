@@ -12,8 +12,8 @@ import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.core.notifications.NotificationEvent
 
 /**
- * Never logs notification metadata (the relay logs only why something was not forwarded, without naming it). Extras are read only for apps with person rules (title and conversation title,
- * to match a sender); nothing else. Android invokes callbacks on Main (API 24+).
+ * Never logs notification metadata (the relay logs only why something was not forwarded, without naming it). Extras are read only for apps with rules or a text filter (title, conversation title, account line
+ * and text, to match them); nothing else. Android invokes callbacks on Main (API 24+).
  */
 class WatchNotificationListener : NotificationListenerService() {
     // One relay per watch slot; every connected watch gets the notification.
@@ -94,6 +94,8 @@ class WatchNotificationListener : NotificationListenerService() {
         return listOfNotNull(
             extras.getCharSequence(Notification.EXTRA_TITLE),
             extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE),
+            // Mail apps name the account here.
+            extras.getCharSequence(Notification.EXTRA_SUB_TEXT),
         ).map { it.toString() }.filter { it.isNotBlank() }.take(MAX_SENDERS)
     }
 
@@ -107,7 +109,7 @@ class WatchNotificationListener : NotificationListenerService() {
     }
 
     private companion object {
-        const val MAX_SENDERS = 2
+        const val MAX_SENDERS = 3
         const val MAX_TEXT = 4_000
     }
 

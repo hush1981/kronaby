@@ -22,17 +22,24 @@ class NotificationSettingsStore internal constructor(
         val start = options.getInt("quiet.start", 22 * 60).takeIf { it in 0 until 1440 } ?: 22 * 60
         val end = options.getInt("quiet.end", 7 * 60).takeIf { it in 0 until 1440 && it != start }
             ?: ((start + 9 * 60) % 1440)
+        val storedHands = decodeHands(options.getString("hands.v1", null))
+        // An app has one number for both the hour hand and the pulses. Settings from before that carried them
+        // apart: the hour hand, where set, is the number.
+        val numbers = apps.all.mapNotNull { (key, value) ->
+            (value as? Int)?.takeIf { key.isNotBlank() && it in NotificationSettings.NUMBER_RANGE }
+                ?.let { key to (storedHands[key]?.hour ?: it) }
+        }.toMap()
         return NotificationSettings(
             enabled = options.getBoolean("enabled", false),
-            apps = apps.all.mapNotNull { (key, value) ->
-                (value as? Int)?.takeIf { key.isNotBlank() && it in NotificationSettings.PULSE_RANGE }
-                    ?.let { key to it }
-            }.toMap(),
+            apps = numbers,
             followPhoneDnd = options.getBoolean("follow_dnd", true),
             includeSilent = options.getBoolean("include_silent", false),
             callsEnabled = options.getBoolean("calls.enabled", false),
             callPulses = options.getInt("calls.pulses", 2).takeIf { it in NotificationSettings.PULSE_RANGE } ?: 2,
-            hands = decodeHands(options.getString("hands.v1", null)),
+            hands = storedHands.mapNotNull { (app, target) ->
+                val number = numbers[app] ?: return@mapNotNull null
+                target.minute?.let { app to HandTarget(number, it) }
+            }.toMap(),
             textFilters = decodeFilters(options.getString("filters.v1", null)),
             patterns = options.getString("patterns.v1", null).orEmpty().lines().mapNotNull { row ->
                 row.split('\t').takeIf { it.size == 2 && it[0].isNotBlank() && it[1].isNotBlank() }?.let {
@@ -40,7 +47,10 @@ class NotificationSettingsStore internal constructor(
                         it[1]
                 }
             }.toMap(),
-            people = decodePeople(options.getString("people.v1", null)),
+            people = decodePeople(options.getString("people.v1", null)).mapNotNull { (app, rules) ->
+                val number = numbers[app] ?: return@mapNotNull null
+                app to rules.mapValues { (_, target) -> HandTarget(number, target.minute) }
+            }.toMap(),
             remindMinutes = options.getInt("remind.minutes", 0)
                 .takeIf { it in NotificationSettings.REMIND_MINUTES_RANGE } ?: 0,
             remindTimes = options.getInt("remind.times", NotificationSettings.DEFAULT_REMIND_TIMES)
@@ -72,11 +82,20 @@ class NotificationSettingsStore internal constructor(
             putInt("quiet.start", settings.quietHours.startMinute)
             putInt("quiet.end", settings.quietHours.endMinute)
             putInt("quiet.days", settings.quietHours.weekdayMask)
-            putString("hands.v1", settings.hands.entries.joinToString("\n") { (key, target) -> line(key, target) })
+            // The hour written with every entry is the app's number; only the minute is the entry's own.
+            putString(
+                "hands.v1",
+                settings.apps.entries.mapNotNull { (app, number) ->
+                    settings.hands[app]?.minute?.let { line(app, HandTarget(number, it)) }
+                }.joinToString("\n"),
+            )
             putString(
                 "people.v1",
                 settings.people.entries.flatMap { (app, names) ->
-                    names.map { (name, target) -> "$app\t${line(name, target)}" }
+                    val number = settings.apps[app] ?: return@flatMap emptyList()
+                    NotificationSettings.sorted(names).map { (name, target) ->
+                        "$app\t${line(name, HandTarget(number, target.minute))}"
+                    }
                 }.joinToString("\n"),
             )
             putInt("hands.seconds", settings.handSeconds)

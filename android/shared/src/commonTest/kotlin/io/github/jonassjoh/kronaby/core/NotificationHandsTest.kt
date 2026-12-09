@@ -28,14 +28,53 @@ class NotificationHandsTest {
     }
 
     @Test
-    fun personRulesWinExactBeforePartialThenFallBackToApp() {
-        assertEquals(HandTarget(12, 1), settings.handsFor(signal, listOf("anna schmidt")))
-        assertEquals(HandTarget(6, 9), settings.handsFor(signal, listOf("Anna Müller")))
-        assertEquals(HandTarget(hour = 3), settings.handsFor(signal, listOf("Bob")))
-        assertEquals(HandTarget(hour = 3), settings.handsFor(signal, emptyList()))
-        assertNull(settings.handsFor("mail", listOf("Anna")))
+    fun theHourIsTheAppsNumberAndRulesSetOnlyTheMinute() {
+        // A rule's own hour is ignored: the hour hand always shows the app's number.
+        assertEquals(HandTarget(1, 1), settings.handsFor(signal, listOf("anna schmidt")))
+        assertEquals(HandTarget(1, 9), settings.handsFor(signal, listOf("Anna Müller")))
+        assertEquals(HandTarget(hour = 1), settings.handsFor(signal, listOf("Bob")))
+        assertEquals(HandTarget(hour = 1), settings.handsFor(signal, emptyList()))
+        // A selected app without anything set still shows its number.
+        assertEquals(HandTarget(hour = 2), settings.handsFor("mail", listOf("Anna")))
+        assertNull(settings.handsFor("other", listOf("Anna")))
         assertTrue(settings.wantsSender(signal))
+        assertTrue(settings.wantsText(signal))
         assertFalse(settings.wantsSender("mail"))
+        assertFalse(settings.wantsText("mail"))
+    }
+
+    @Test
+    fun rulesMatchNamesBeforeWordsInTheText() {
+        val rules = NotificationSettings(
+            apps = mapOf("beer" to 11, "mail" to 1),
+            hands = mapOf("beer" to HandTarget(11, 11), "mail" to HandTarget(1, 3)),
+            people = mapOf(
+                "beer" to mapOf("Cheers" to HandTarget(11, 1), "Anna" to HandTarget(11, 2)),
+                "mail" to mapOf("work@example.org" to HandTarget(1, 1)),
+            ),
+        )
+        assertEquals(HandTarget(11, 1), rules.handsFor("beer", listOf("Bob"), "Bob says CHEERS!"))
+        // The sender's name wins over a word in the text.
+        assertEquals(HandTarget(11, 2), rules.handsFor("beer", listOf("Anna"), "Anna says cheers"))
+        assertEquals(HandTarget(11, 11), rules.handsFor("beer", listOf("Bob"), "Bob is having a drink"))
+        // A mail account arrives as one of the names (the notification's account line).
+        assertEquals(HandTarget(1, 1), rules.handsFor("mail", listOf("Someone", "work@example.org · Inbox")))
+        assertEquals(HandTarget(1, 3), rules.handsFor("mail", listOf("Someone", "home@example.org")))
+    }
+
+    @Test
+    fun rulesAreListedByMinuteHandAndNewOnesTakeAFreeNumber() {
+        val rules = mapOf(
+            "c" to HandTarget(2, 4),
+            "b" to HandTarget(2, null),
+            "a" to HandTarget(2, 4),
+            "d" to HandTarget(2, 1),
+        )
+        assertEquals(listOf("d", "a", "c", "b"), NotificationSettings.sorted(rules).keys.toList())
+        assertEquals(2, NotificationSettings.freeMinute(rules, null))
+        assertEquals(3, NotificationSettings.freeMinute(rules, HandTarget(2, 2)))
+        assertEquals(3, NotificationSettings(apps = mapOf("a" to 1, "b" to 2, "c" to 4)).freeNumber())
+        assertFailsWith<IllegalArgumentException> { NotificationSettings(apps = mapOf("a" to 13)) }
     }
 }
 

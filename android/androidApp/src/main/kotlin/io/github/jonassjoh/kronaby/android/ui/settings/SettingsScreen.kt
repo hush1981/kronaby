@@ -36,6 +36,7 @@ import io.github.jonassjoh.kronaby.android.BuildConfig
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.alerts.ChimeAlarm
 import io.github.jonassjoh.kronaby.android.alerts.PhoneAlerts
+import io.github.jonassjoh.kronaby.android.alerts.ReminderAlarm
 import io.github.jonassjoh.kronaby.android.alerts.ReminderKind
 import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.android.app.LabState
@@ -401,7 +402,15 @@ private fun PhoneAlertsSection(model: WatchRuntime) {
             stringResource(R.string.alerts_chime_description),
             alerts.hourlyChime,
         ) { model.phoneAlerts.configure(alerts.copy(hourlyChime = it)) }
-        ChimeConsentRow(model, alerts.hourlyChime)
+        if (alerts.hourlyChime) {
+            CompanionSwitchRow(
+                stringResource(R.string.alerts_chime_morse),
+                stringResource(R.string.alerts_chime_morse_description),
+                alerts.chimeMorse,
+            ) { model.phoneAlerts.configure(alerts.copy(chimeMorse = it)) }
+        }
+        val reminders by model.reminders.settings.collectAsStateWithLifecycle()
+        ChimeConsentRow(model, alerts.hourlyChime || reminders.values.any { it.enabled })
         CompanionSwitchRow(
             stringResource(R.string.alerts_low_battery),
             "",
@@ -446,7 +455,21 @@ private fun RemindersSection(model: WatchRuntime) {
                     reminder.intervalMinutes,
                     TimedReminder.INTERVAL_MINUTES,
                     step = TimedReminder.INTERVAL_STEP,
-                ) { save(reminder.copy(intervalMinutes = it)) }
+                ) {
+                    save(
+                        reminder.copy(
+                            intervalMinutes = it,
+                            offsetMinutes = reminder.offsetMinutes.coerceAtMost(it - TimedReminder.OFFSET_STEP),
+                        ),
+                    )
+                }
+                NumberStepper(
+                    stringResource(R.string.reminders_offset),
+                    reminder.offsetMinutes,
+                    0..minOf(TimedReminder.OFFSET_MINUTES.last, reminder.intervalMinutes - TimedReminder.OFFSET_STEP),
+                    step = TimedReminder.OFFSET_STEP,
+                    description = stringResource(R.string.reminders_offset_description),
+                ) { save(reminder.copy(offsetMinutes = it)) }
                 NumberStepper(stringResource(R.string.reminders_from), reminder.fromHour, 0..23) {
                     save(reminder.copy(fromHour = it.coerceAtMost(reminder.toHour - 1)))
                 }
@@ -667,7 +690,7 @@ private fun BluetoothSettingsRow() {
 
 private const val SOURCE_CODE_URL = "https://github.com/jonassjoh/kronaby"
 
-/** The chime is on time while the phone sleeps only with Android's "Alarms & reminders" consent. */
+/** The chime and the reminders are on time while the phone sleeps only with Android's "Alarms & reminders" consent. */
 @Composable
 private fun ChimeConsentRow(model: WatchRuntime, chime: Boolean) {
     val context = LocalContext.current
@@ -679,6 +702,7 @@ private fun ChimeConsentRow(model: WatchRuntime, chime: Boolean) {
             if (event == Lifecycle.Event.ON_RESUME) {
                 allowed = ChimeAlarm.exactAllowed(context)
                 model.phoneAlerts.refreshChime()
+                ReminderAlarm.schedule(context)
             }
         }
         lifecycle.addObserver(observer)

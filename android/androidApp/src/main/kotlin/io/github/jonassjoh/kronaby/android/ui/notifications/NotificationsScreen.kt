@@ -132,15 +132,15 @@ internal fun NotificationsScreen(
             loading = false
         }
     }
-    fun update(app: InstalledApp, pulses: Int?) {
+    fun update(app: InstalledApp, number: Int?) {
         relay.configure(
             settings.copy(
-                apps = if (pulses ==
+                apps = if (number ==
                     null
                 ) {
                     drafts - app.packageName
                 } else {
-                    drafts + (app.packageName to pulses)
+                    drafts + (app.packageName to number)
                 },
             ),
         )
@@ -338,33 +338,34 @@ internal fun NotificationsScreen(
                         expanded = if (open) expanded - app.packageName else expanded + app.packageName
                     },
                     trailing = {
-                        HandsPreview(settings.hands[app.packageName])
+                        HandsPreview(HandTarget(pulses, settings.hands[app.packageName]?.minute))
                         CompanionIcon(if (open) CompanionSymbol.CLOSE else CompanionSymbol.CHEVRON_DOWN)
                     },
                 )
                 if (!open) return@OutlinedBlock
                 BlockHeading(stringResource(R.string.notification_block_vibration))
+                // One number per app: the hour hand points to it and the watch pulses that many times.
                 NumberStepper(
-                    label = stringResource(R.string.notification_pulse_label),
+                    label = stringResource(R.string.notification_number_label),
                     value = pulses,
-                    range = NotificationSettings.PULSE_RANGE,
-                    description = pluralStringResource(R.plurals.notification_pulses, pulses, app.label, pulses),
+                    range = NotificationSettings.NUMBER_RANGE,
+                    description = pluralStringResource(R.plurals.notification_number, pulses, pulses, pulses),
                 ) { update(app, it) }
                 PatternEditor(app, settings, relay)
                 BlockHeading(stringResource(R.string.notification_block_hands))
-                HandSteppers(settings.hands[app.packageName]) { target ->
+                MinuteStepper(settings.hands[app.packageName]?.minute) { minute ->
                     relay.configure(
                         settings.copy(
-                            hands = if (target == null) {
+                            hands = if (minute == null) {
                                 settings.hands - app.packageName
                             } else {
-                                settings.hands + (app.packageName to target)
+                                settings.hands + (app.packageName to HandTarget(pulses, minute))
                             },
                         ),
                     )
                 }
                 BlockHeading(stringResource(R.string.notification_block_people))
-                PeopleEditor(app, settings, relay)
+                PeopleEditor(app, pulses, settings, relay)
                 BlockHeading(stringResource(R.string.notification_block_filter))
                 TextFilterEditor(app, settings, relay)
                 CompanionRow(
@@ -406,7 +407,7 @@ internal fun NotificationsScreen(
                     CompanionRow(
                         app.label,
                         leading = { AppIcon(app) },
-                        onClick = { update(app, 1) },
+                        onClick = { update(app, settings.freeNumber()) },
                         trailing = { CompanionIcon(CompanionSymbol.PLUS) },
                     )
                 }
@@ -426,25 +427,26 @@ internal fun NotificationsScreen(
     }
 }
 
-/** Hour and minute hand numbers 1–12; 0 means the hand is not used. Both 0 = no hand display. */
+/** The minute hand's number 1–12; 0 leaves it on 12. The hour hand always shows the app's number. */
 @Composable
-private fun HandSteppers(target: HandTarget?, onChange: (HandTarget?) -> Unit) {
+private fun MinuteStepper(minute: Int?, onChange: (Int?) -> Unit) {
     NumberStepper(
-        label = stringResource(R.string.notification_hour_hand),
-        value = target?.hour ?: 0,
+        label = stringResource(R.string.notification_minute_number),
+        value = minute ?: 0,
         range = 0..12,
-    ) { onChange(HandTarget.of(it.takeIf { it > 0 }, target?.minute)) }
-    NumberStepper(
-        label = stringResource(R.string.notification_minute_hand),
-        value = target?.minute ?: 0,
-        range = 0..12,
-    ) { onChange(HandTarget.of(target?.hour, it.takeIf { it > 0 })) }
+    ) { value -> onChange(value.takeIf { it > 0 }) }
 }
 
+/**
+ * Rules of one app: a name (sender, chat, mail account) or a word in the text, each with its own minute hand.
+ * Listed by the minute hand's number; the order is kept while the block is open, so a row does not jump away
+ * from under the finger.
+ */
 @Composable
-private fun PeopleEditor(app: InstalledApp, settings: NotificationSettings, relay: NotificationRelay) {
+private fun PeopleEditor(app: InstalledApp, number: Int, settings: NotificationSettings, relay: NotificationRelay) {
     val people = settings.people[app.packageName].orEmpty()
     var name by rememberSaveable(app.packageName) { mutableStateOf("") }
+    var order by remember(app.packageName) { mutableStateOf(NotificationSettings.sorted(people).keys.toList()) }
     fun save(updated: Map<String, HandTarget>) {
         relay.configure(
             settings.copy(
@@ -456,29 +458,21 @@ private fun PeopleEditor(app: InstalledApp, settings: NotificationSettings, rela
             ),
         )
     }
-    people.forEach { (person, target) ->
+    Text(stringResource(R.string.notification_rules_guide), style = MaterialTheme.typography.bodySmall)
+    (order.filter { it in people } + (people.keys - order.toSet())).forEach { person ->
+        val target = people.getValue(person)
         OutlinedBlock(nested = true) {
             CompanionRow(
                 person,
-                subtitle = stringResource(R.string.notification_person_hands, target.hour ?: 0, target.minute ?: 0),
+                subtitle = stringResource(R.string.notification_person_hands, target.minute ?: 12),
                 trailing = {
-                    HandsPreview(target)
+                    HandsPreview(HandTarget(number, target.minute))
                     SymbolButton(stringResource(R.string.notification_remove, person), CompanionSymbol.CLOSE) {
                         save(people - person)
                     }
                 },
             )
-            HandSteppers(target) { changed ->
-                save(
-                    if (changed ==
-                        null
-                    ) {
-                        people - person
-                    } else {
-                        people + (person to changed)
-                    },
-                )
-            }
+            MinuteStepper(target.minute) { minute -> save(people + (person to HandTarget(number, minute))) }
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -492,7 +486,10 @@ private fun PeopleEditor(app: InstalledApp, settings: NotificationSettings, rela
         SymbolButton(stringResource(R.string.notification_person_add), CompanionSymbol.PLUS) {
             val trimmed = name.trim()
             if (trimmed.isNotEmpty() && trimmed !in people) {
-                save(people + (trimmed to HandTarget(hour = 12)))
+                val minute = NotificationSettings.freeMinute(people, settings.hands[app.packageName])
+                val updated = people + (trimmed to HandTarget(number, minute))
+                save(updated)
+                order = NotificationSettings.sorted(updated).keys.toList()
                 name = ""
             }
         }

@@ -33,7 +33,7 @@ All permissions except Bluetooth are optional and requested only when you turn o
 | Do Not Disturb access, audio settings | Find phone, mute/unmute phone |
 | Health Connect (write steps) | Exporting step counts to Health Connect when you ask for it |
 | Companion device, background, start at boot, wake lock | Keeping the watch connected in the background, if you enable it |
-| Alarms & reminders (exact alarms) | Waking the phone on the full hour for the hourly chime, if you allow it |
+| Alarms & reminders (exact alarms) | Waking the phone on the full hour for the hourly chime and for drink and move reminders, if you allow it |
 | Internet | The network features below |
 
 ## When data leaves your phone

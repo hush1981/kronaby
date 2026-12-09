@@ -1,7 +1,7 @@
 package io.github.jonassjoh.kronaby.android.notifications
 
-import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchFeedback
 import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchPattern
+import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchPulses
 import io.github.jonassjoh.kronaby.core.connection.WatchCommandClient
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.notifications.NotificationEvent
@@ -201,7 +201,7 @@ class NotificationRelay(
     }
 
     private fun deliver(target: WatchCommandClient, event: NotificationEvent, pulses: Int) {
-        val hands = settings.value.handsFor(event.packageName, event.senders)
+        val hands = settings.value.handsFor(event.packageName, event.senders, event.text)
         val seconds = settings.value.handSeconds
         val pattern = settings.value.patterns[event.packageName]?.let(VibrationPattern::parse)
         log("Notification forwarded to the watch")
@@ -215,7 +215,7 @@ class NotificationRelay(
                     failed = { failed(target) },
                 )
             } else {
-                sendWatchFeedback(
+                sendWatchPulses(
                     target,
                     pulses,
                     eligible = {
@@ -262,7 +262,7 @@ class NotificationRelay(
                     settings.value.permits(now.hour * 60 + now.minute, now.dayOfWeek.value, phoneDnd())
                 if (wanted && free()) {
                     log("Reminder of an unread notification sent to the watch")
-                    sendWatchFeedback(
+                    sendWatchPulses(
                         target,
                         pulses,
                         eligible = { watch() === target && connected.value && eligible() },

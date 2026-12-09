@@ -255,12 +255,8 @@
     <string name="notification_hour_hand">Timvisare till (0 = av)</string>
     <string name="notification_minute_hand">Minutvisare till (0 = av)</string>
     <string name="notification_hand_seconds">Visa visarna i (sekunder)</string>
-    <string name="notification_person_add">Person- eller chattnamn</string>
-    <string name="notification_person_hands">Timvisare %1$d · minutvisare %2$d (0 = 12)</string>
-    <plurals name="notification_pulses">
-        <item quantity="one">%1$s: %2$d puls</item>
-        <item quantity="other">%1$s: %2$d pulser</item>
-    </plurals>
+    <string name="notification_person_add">Namn, konto eller ord</string>
+    <string name="notification_person_hands">Minutvisare %1$d</string>
     <string name="save_changes">Spara</string>
     <string name="unsaved_changes">Osparade ändringar</string>
     <string name="module_enabled">Aktiv</string>
@@ -557,8 +553,8 @@
     <string name="alerts_low_battery_threshold">Gräns (%)</string>
     <string name="alerts_chime">Timsignal</string>
     <string name="alerts_chime_description">Tyst under klockans tysta timmar och Stör ej.</string>
-    <string name="alerts_chime_exact">Tillåt exakt timsignal</string>
-    <string name="alerts_chime_exact_description">Utan detta hoppas timsignalen över när telefonen sover.</string>
+    <string name="alerts_chime_exact">Tillåt exakt timsignal och exakta påminnelser</string>
+    <string name="alerts_chime_exact_description">Utan detta hoppas de över när telefonen sover.</string>
     <string name="alerts_chime_exact_unavailable">Android erbjuder ingen sådan inställning på den här telefonen.</string>
     <string name="action_dice">Tärning</string>
     <string name="action_dice_description">Visarna visar resultatet i några sekunder.</string>
@@ -680,8 +676,8 @@
     <string name="alarm_follow">Stopp av larmet på klockan stoppar även telefonen</string>
     <string name="alarm_follow_description">Snooze snoozar även telefonen. Vissa larmappar kräver notisåtkomst.</string>
     <plurals name="notification_summary_people">
-        <item quantity="one">%1$d person</item>
-        <item quantity="other">%1$d personer</item>
+        <item quantity="one">%1$d regel</item>
+        <item quantity="other">%1$d regler</item>
     </plurals>
     <string name="notification_summary_filter">textfilter</string>
     <string name="finish_setup">Slutför klockans konfiguration</string>
@@ -730,7 +726,7 @@
     <string name="temporary_reason_content">Tillfällig urtavla: den här urtavlan kan inte visa det innehållet.</string>
     <string name="notification_block_vibration">Vibration</string>
     <string name="notification_block_hands">Visare</string>
-    <string name="notification_block_people">Personer och chattar</string>
+    <string name="notification_block_people">Personer, konton och ord</string>
     <string name="notification_block_filter">Textfilter</string>
     <string name="sync_time">Ställ klockans tid nu</string>
     <string name="sync_time_done">Klockans tid ställd.</string>
@@ -781,7 +777,7 @@
     <string name="reminders_pulses">Pulser</string>
     <string name="copy_settings_heading">Kopiera inställningar från en annan klocka</string>
     <string name="copy_settings_from">Från %1$s</string>
-    <string name="reminders_guide">Delas av alla klockor. Tyst under tysta timmar och Stör ej; med flera klockor bara den som bärs. Kan utebli när telefonen sover.</string>
+    <string name="reminders_guide">Delas av alla klockor. Tyst under tysta timmar och Stör ej; med flera klockor bara den som bärs. I tid när telefonen sover bara med tillståndet ”Alarm och påminnelser”.</string>
     <string name="copy_settings_guide">Ersätter knappar, profiler, åtgärder och urtavlor. Scheman, stegmål, steg, vanehistorik och räknare behålls.</string>
     <string name="copy_settings_confirm">Inställningarna för klockan som visas här ersätts. Appen startar sedan om.</string>
     <string name="copy_settings_action">Kopiera</string>
@@ -815,4 +811,15 @@
     <string name="switch_watch_profile_guide">Klockan bekräftar med en puls per nummer profilen har i listan. En tids- eller platsregel tar över igen först när dess resultat ändras.</string>
     <string name="action_switch_watch_profile_description">Ändrar vilken klockprofil som används.</string>
     <string name="action_switch_watch_profile">Byt klockprofil</string>
+    <string name="notification_minute_number">Minutvisare till (0 = 12)</string>
+    <string name="notification_number_label">Appens nummer</string>
+    <plurals name="notification_number">
+        <item quantity="one">Timvisare till %1$d, %2$d puls</item>
+        <item quantity="other">Timvisare till %1$d, %2$d pulser</item>
+    </plurals>
+    <string name="notification_rules_guide">Namn på en avsändare, chatt eller ett e-postkonto, eller ett ord i texten. Den första regeln som passar ställer minutvisaren; timvisaren stannar på appens nummer.</string>
+    <string name="alerts_chime_morse">Timsignal som morsekod</string>
+    <string name="alerts_chime_morse_description">Vibrerar timmen som morsesiffror i stället för en puls.</string>
+    <string name="reminders_offset">Första efter (minuter)</string>
+    <string name="reminders_offset_description">Minuter efter starttimmen; 0 = ett intervall efter den. Varje timme med 50 påminner tio i varje timme.</string>
 </resources>

@@ -5,7 +5,7 @@ import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
 
 /**
  * Where the main hands point after a notification: dial numbers 1–12 for the hour and the minute hand.
- * A null hand points to 12. Set per app and per person.
+ * A null hand points to 12. The hour is the app's number, the minute hand tells its rules apart.
  */
 data class HandTarget(val hour: Int? = null, val minute: Int? = null) {
     init {
@@ -80,13 +80,16 @@ data class TextFilter(val include: List<String> = emptyList(), val exclude: List
 
 data class NotificationSettings(
     val enabled: Boolean = false,
+    // The app's number 1–12: the hour hand points to it and the watch pulses that many times.
     val apps: Map<String, Int> = emptyMap(),
     val followPhoneDnd: Boolean = true,
     val includeSilent: Boolean = false,
     val quietHours: QuietHours = QuietHours(),
     val callsEnabled: Boolean = false,
     val callPulses: Int = 2,
+    // Only the minute of an app's own entry and of its rules is used; the hour is always the app's number.
     val hands: Map<String, HandTarget> = emptyMap(),
+    // Rules per app: a name or word found in the notification moves the minute hand.
     val people: Map<String, Map<String, HandTarget>> = emptyMap(),
     val handSeconds: Int = DEFAULT_HAND_SECONDS,
     val textFilters: Map<String, TextFilter> = emptyMap(),
@@ -99,32 +102,37 @@ data class NotificationSettings(
     init {
         require(remindMinutes == 0 || remindMinutes in REMIND_MINUTES_RANGE)
         require(remindTimes in REMIND_TIMES_RANGE)
-        require(apps.all { (name, pulses) -> name.isNotBlank() && pulses in PULSE_RANGE })
+        require(apps.all { (name, number) -> name.isNotBlank() && number in NUMBER_RANGE })
         require(callPulses in PULSE_RANGE)
         require(handSeconds in HAND_SECONDS_RANGE)
         require(people.values.all { names -> names.keys.all { it.isNotBlank() } })
     }
 
-    /** Only apps with person rules need the sender at all; others never have their notification title read. */
+    /** Only apps with rules have their notification's names (title, chat, account line) and text read. */
     fun wantsSender(packageName: String): Boolean = people[packageName].orEmpty().isNotEmpty()
 
-    /** Text is read only for apps with a text filter. */
-    fun wantsText(packageName: String): Boolean = textFilters[packageName]?.empty == false
+    /** Text is read only for apps with a text filter or rules. */
+    fun wantsText(packageName: String): Boolean = textFilters[packageName]?.empty == false || wantsSender(packageName)
 
     /**
-     * A person rule wins over the app's own hands. Names are matched case-insensitively against the notification's
-     * sender/conversation names: exact first, then "contains" (so "Anna" also matches "Anna Schmidt").
+     * The hour hand always points to the app's number. The minute hand comes from the first rule that matches,
+     * else from the app's own setting. Rules are matched case-insensitively: first a name that equals one of
+     * [names] (sender, chat, account line), then a name contained in one ("Anna" also matches "Anna Schmidt"),
+     * then a word contained in [text]. Null for an app that is not selected.
      */
-    fun handsFor(packageName: String, senders: List<String>): HandTarget? {
+    fun handsFor(packageName: String, names: List<String>, text: String = ""): HandTarget? {
+        val number = apps[packageName] ?: return null
         val rules = people[packageName].orEmpty()
-        val names = senders.map { it.trim().lowercase() }.filter { it.isNotEmpty() }
-        val exact = rules.entries.firstOrNull { (name, _) -> name.trim().lowercase() in names }
-        val partial = exact ?: rules.entries.firstOrNull { (name, _) ->
-            val wanted = name.trim().lowercase()
-            names.any { it.contains(wanted) }
-        }
-        return partial?.value ?: hands[packageName]
+        val known = names.map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+        val body = text.lowercase()
+        val rule = rules.entries.firstOrNull { (name, _) -> name.trim().lowercase() in known }
+            ?: rules.entries.firstOrNull { (name, _) -> known.any { it.contains(name.trim().lowercase()) } }
+            ?: rules.entries.firstOrNull { (name, _) -> body.contains(name.trim().lowercase()) }
+        return HandTarget(number, (rule?.value ?: hands[packageName])?.minute)
     }
+
+    /** The lowest number no selected app uses yet, for a newly added app. */
+    fun freeNumber(): Int = NUMBER_RANGE.firstOrNull { it !in apps.values } ?: NUMBER_RANGE.first
 
     fun permits(minute: Int, isoDayOfWeek: Int, phoneDnd: Boolean): Boolean =
         enabled && !(followPhoneDnd && phoneDnd) && !quietHours.contains(minute, isoDayOfWeek)
@@ -135,6 +143,20 @@ data class NotificationSettings(
     companion object {
         // One vibrator_start pattern; no artificial cap below what the watch accepts.
         val PULSE_RANGE = 1..WatchProtocol.MAX_VIBRATION_PULSES
+
+        // An app's number is a number on the dial; more pulses than one pattern holds go out as two.
+        val NUMBER_RANGE = HandTarget.NUMBERS
+
+        /** Rules in the order of the minute hand (unset = 12), then by name. */
+        fun sorted(rules: Map<String, HandTarget>): Map<String, HandTarget> =
+            rules.entries.sortedWith(compareBy({ it.value.minute ?: 12 }, { it.key.lowercase() }))
+                .associate { it.key to it.value }
+
+        /** The lowest minute number no rule of the app uses yet. */
+        fun freeMinute(rules: Map<String, HandTarget>, own: HandTarget?): Int {
+            val used = rules.values.map { it.minute ?: 12 } + (own?.minute ?: 12)
+            return HandTarget.NUMBERS.firstOrNull { it !in used } ?: 12
+        }
         val HAND_SECONDS_RANGE = 3..60
         const val DEFAULT_HAND_SECONDS = 8
         val REMIND_MINUTES_RANGE = 1..30
@@ -155,9 +177,9 @@ data class NotificationEvent(
     val onlyAlertOnce: Boolean = false,
     val localOnly: Boolean = false,
     val suspended: Boolean = false,
-    // Sender/conversation names, read only for apps with person rules; kept in memory, never logged.
+    // Sender, chat and account names, read only for apps with rules; kept in memory, never logged.
     val senders: List<String> = emptyList(),
-    // Title and message text, read only for apps with a text filter; kept in memory, never logged.
+    // Title and message text, read only for apps with a text filter or rules; kept in memory, never logged.
     val text: String = "",
 ) {
     override fun toString(): String = "NotificationEvent(redacted)"

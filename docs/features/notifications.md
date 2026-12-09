@@ -2,7 +2,7 @@
 
 ## App notifications
 
-- Phone-wide: selected launcher apps, 1–9 pulses (one `vibrator_start` pattern holds at most 17 entries). Closed-app forwarding needs [background operation](../architecture/connection.md#background-operation).
+- Phone-wide: selected launcher apps, each with a number 1–12 for pulses and hour hand (one `vibrator_start` pattern holds at most 17 entries = 9 pulses; more are sent as two patterns). Closed-app forwarding needs [background operation](../architecture/connection.md#background-operation).
 - App list hides apps Android blocks from notifying (Android 13+, target 33+, no `POST_NOTIFICATIONS`); selected apps stay listed.
 - Needs notification access: switching on without it opens Android's access settings; the switch is on only with access, rechecked on resume.
 - Forwarded: importance Default+ (option to include low). Never ongoing, group summaries, local-only, suspended apps, other profiles, own notifications.
@@ -48,11 +48,15 @@ Unverified on hardware: delivery, pulse feel, listener lifecycle, SIM setups, `d
 - `android/schedules/ScheduleController.kt`; `android/ui/notifications/NotificationsScreen.kt`.
 - Tests: `NotificationPolicyTest`, `WatchSchedulesTest`, `WatchProtocolTest` (shared); `NotificationRelayTest`, `CallAlertRelayTest`, `InstalledAppRepositoryTest`, `ScheduleControllerTest` (Android).
 
-## Hand positions per app and per person
+## App number and rules
 
-- Per selected app: hour and minute hand 1–12 (0 = off). After the pulses the main hands point there for *Show hands
-  for* seconds (3–60, default 8), then the saved face returns.
-- Per person: a name is matched against the notification title and conversation title (exact first, then
-  "contains"); a match overrides the app's hands.
-- Titles are read only for apps with person rules, held in memory, never logged.
-- Unverified on hardware.
+- Every selected app has one number 1–12: the hour hand points to it and the watch pulses that many times. A newly
+  added app takes the lowest free number. Numbers above 9 go out as two patterns one after the other (11 = 6 + 5).
+- After the pulses the main hands show the number for *Show hands for* seconds (3–60, default 8) and then return.
+  The minute hand is the app's own (0 = 12) unless a rule sets it.
+- Rules per app: a name or word with a minute-hand number. Matched case-insensitively, first against the
+  notification's title, conversation title and sub text (mail apps name the account there) — exact, then
+  "contains" — and then as a word in the text. The first rule that fits moves the minute hand. Listed and stored by
+  minute-hand number; a new rule takes the lowest free one.
+- Settings from before the app number: an app's hour hand, where set, became its number.
+- Titles, sub text and text are read only for apps with rules or a text filter, held in memory, never logged.

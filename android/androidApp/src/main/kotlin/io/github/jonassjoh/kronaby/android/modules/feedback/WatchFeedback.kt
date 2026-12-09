@@ -28,6 +28,24 @@ suspend fun sendWatchFeedback(
     }
 }
 
+/**
+ * Plain pulses beyond what one pattern holds (an app's number goes up to 12): two patterns one after the other.
+ * Returns false only when a write failed.
+ */
+suspend fun sendWatchPulses(
+    watch: WatchCommandClient,
+    count: Int,
+    eligible: () -> Boolean,
+    failed: () -> Unit,
+): Boolean {
+    val groups = WatchProtocol.pulseGroups(count.coerceIn(1, WatchProtocol.MAX_VIBRATION_PULSES * 2))
+    groups.forEachIndexed { index, pulses ->
+        if (index > 0) delay(WatchProtocol.feedbackGroupPauseMillis)
+        if (!sendWatchFeedback(watch, pulses, eligible, failed)) return false
+    }
+    return true
+}
+
 /** Plays a custom on/off pattern instead of plain pulses. Returns false only when the write failed. */
 suspend fun sendWatchPattern(
     watch: WatchCommandClient,

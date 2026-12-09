@@ -117,7 +117,10 @@ Einzelheiten zu jedem Punkt stehen in [features/more-features.md](features/more-
 - [ ] Uhr-Wecker, Bewegungserinnerung und Schrittziel vibrieren (Vibrations-Slots werden bei jeder Verbindung gesetzt)
 - [ ] Handy-Akku schwach: drei Pulse
 - [ ] Stündlicher Gong
+- [ ] Gong als Morsecode (Stunde als Morse-Ziffern)
 - [ ] Trink- und Bewegungserinnerung mit wählbarer Zeigerposition
+- [ ] Erinnerungen zu fester Minute („Erste nach"), pünktlich per exaktem Alarm
+- [ ] Benachrichtigungen: eine Zahl je App (Stundenzeiger und Impulse, bis 12), Regeln nach Name, Konto oder Stichwort stellen den Minutenzeiger
 - [ ] Pünktlicher Gong mit „Wecker & Erinnerungen", auch wenn das Handy schläft (Emulator: Alarm wird exakt gestellt)
 
 ## App

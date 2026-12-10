@@ -209,6 +209,13 @@ internal fun NotificationsScreen(
                 relay.configure(settings.copy(followPhoneDnd = it))
             }
             CompanionSwitchRow(
+                stringResource(R.string.notification_skip_in_use),
+                stringResource(R.string.notification_skip_in_use_description),
+                settings.skipWhilePhoneInUse,
+            ) {
+                relay.configure(settings.copy(skipWhilePhoneInUse = it))
+            }
+            CompanionSwitchRow(
                 stringResource(R.string.notification_include_silent),
                 "",
                 settings.includeSilent,

@@ -45,6 +45,7 @@ class NotificationRelayTest {
         var ready = true
         var granted = true
         var dnd = false
+        var inUse = false
         var minute = 12 * 60
         var day = 1
         var elapsed = 0L
@@ -56,6 +57,7 @@ class NotificationRelayTest {
             { LocalDate.of(2026, 11, 9).plusDays((day - 1).toLong()).atStartOfDay().plusMinutes(minute.toLong()) },
             { dnd }, { failures++ },
             log = { log += it },
+            phoneInUse = { inUse },
         )
     }
 
@@ -268,6 +270,7 @@ class NotificationRelayTest {
         assertFalse(store.load().enabled)
         val settings = selected.copy(
             followPhoneDnd = false,
+            skipWhilePhoneInUse = true,
             includeSilent = true,
             quietHours = QuietHours(true, 30, 120),
         )
@@ -312,5 +315,74 @@ class NotificationRelayTest {
         advanceUntilIdle()
         val pulses = f.first.packets.map { ((MessagePack.decode(it) as Map<*, *>)[201L] as List<*>).size / 2 + 1 }
         assertEquals(listOf(6, 5), pulses)
+    }
+
+    @Test
+    fun phoneInUseStopsNotificationsOnlyWhenSwitchedOn() = runTest {
+        val f = Fixture(this)
+        f.relay.configure(selected)
+        f.relay.listenerConnected(emptyList())
+        f.inUse = true
+        f.relay.posted(event("off"))
+        advanceUntilIdle()
+        assertEquals(1, f.first.packets.size)
+
+        f.relay.configure(selected.copy(skipWhilePhoneInUse = true))
+        f.elapsed = 10_000
+        f.relay.posted(event("on"))
+        advanceUntilIdle()
+        assertEquals(1, f.first.packets.size)
+        assertTrue(f.log.last().endsWith("phone is in use"))
+
+        // The flood limit is not used up by a skipped one.
+        f.inUse = false
+        f.elapsed = 10_001
+        f.relay.posted(event("after"))
+        advanceUntilIdle()
+        assertEquals(2, f.first.packets.size)
+    }
+
+    @Test
+    fun phoneComingIntoUseEndsAWaitingNotificationAndSkipsReminders() = runTest {
+        val f = Fixture(this)
+        f.relay.configure(selected.copy(skipWhilePhoneInUse = true, remindMinutes = 1, remindTimes = 2))
+        f.relay.listenerConnected(emptyList())
+        f.ready = false
+        f.relay.posted(event("waits"))
+        advanceTimeBy(2_000)
+        f.inUse = true
+        f.ready = true
+        advanceTimeBy(1_000)
+        assertTrue(f.first.packets.isEmpty())
+        assertTrue(f.log.last().endsWith("phone came into use while waiting"))
+
+        f.inUse = false
+        f.elapsed = 10_000
+        f.relay.posted(event("sent"))
+        runCurrent()
+        advanceTimeBy(5_000)
+        assertEquals(1, f.first.packets.size)
+        f.inUse = true
+        advanceTimeBy(60_000)
+        assertEquals(1, f.first.packets.size)
+        f.inUse = false
+        advanceUntilIdle()
+        assertEquals(2, f.first.packets.size)
+    }
+
+    @Test
+    fun phoneInUseChangesNothingWhileSwitchedOff() = runTest {
+        val f = Fixture(this)
+        f.relay.configure(selected.copy(remindMinutes = 1, remindTimes = 1))
+        f.relay.listenerConnected(emptyList())
+        f.inUse = true
+        f.ready = false
+        f.relay.posted(event("waits"))
+        advanceTimeBy(2_000)
+        f.ready = true
+        advanceTimeBy(5_000)
+        assertEquals(1, f.first.packets.size)
+        advanceUntilIdle()
+        assertEquals(2, f.first.packets.size)
     }
 }

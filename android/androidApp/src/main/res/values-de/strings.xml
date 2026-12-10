@@ -229,6 +229,8 @@
     <string name="notification_foreground_only_description">Benachrichtigungen erreichen die Uhr nur bei geöffneter App. Tippen, um die Hintergrundverbindung zu erlauben.</string>
     <string name="notification_access_unavailable">Einstellungen für den Benachrichtigungszugriff sind auf diesem Handy nicht verfügbar.</string>
     <string name="notification_follow_dnd">„Bitte nicht stören“ des Handys folgen</string>
+    <string name="notification_skip_in_use">Nicht, während das Handy benutzt wird</string>
+    <string name="notification_skip_in_use_description">Solange der Bildschirm des Handys an und entsperrt ist, werden keine Benachrichtigungen an die Uhr weitergeleitet. Anrufe schon.</string>
     <string name="notification_include_silent">Auch Benachrichtigungen mit niedriger Priorität</string>
     <string name="notification_quiet_hours">Ruhezeiten</string>
     <string name="notification_quiet_explanation">In dieser Zeit werden keine Benachrichtigungen oder Anrufe weitergeleitet. Für die eigenen Hinweise der Uhr: Einstellungen → Ruhezeiten der Uhr.</string>

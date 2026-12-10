@@ -83,6 +83,8 @@ data class NotificationSettings(
     // The app's number 1–12: the hour hand points to it and the watch pulses that many times.
     val apps: Map<String, Int> = emptyMap(),
     val followPhoneDnd: Boolean = true,
+    // Nothing is forwarded while the phone's screen is on and unlocked: the user is looking at it already.
+    val skipWhilePhoneInUse: Boolean = false,
     val includeSilent: Boolean = false,
     val quietHours: QuietHours = QuietHours(),
     val callsEnabled: Boolean = false,
@@ -186,7 +188,7 @@ data class NotificationEvent(
 }
 
 /** Why a notification from a selected app was not forwarded; never carries anything about the notification. */
-enum class NotificationSkip { PHONE_DND, QUIET_HOURS, SILENT, TEXT_FILTER, NOT_READY, TOO_SOON }
+enum class NotificationSkip { PHONE_DND, QUIET_HOURS, PHONE_IN_USE, SILENT, TEXT_FILTER, NOT_READY, TOO_SOON }
 
 /** Main-thread policy: no queue, no replay, bounded duplicate history and a monotonic flood limit. */
 class NotificationPolicy(private val ownPackage: String) {
@@ -225,6 +227,7 @@ class NotificationPolicy(private val ownPackage: String) {
         isoDayOfWeek: Int,
         phoneDnd: Boolean,
         ready: Boolean,
+        phoneInUse: Boolean = false,
     ): Int? {
         skipped = null
         val previous = recent[event.key]
@@ -239,6 +242,7 @@ class NotificationPolicy(private val ownPackage: String) {
         if (!settings.enabled) return null
         if (settings.followPhoneDnd && phoneDnd) return skip(NotificationSkip.PHONE_DND)
         if (settings.quietHours.contains(minute, isoDayOfWeek)) return skip(NotificationSkip.QUIET_HOURS)
+        if (settings.skipWhilePhoneInUse && phoneInUse) return skip(NotificationSkip.PHONE_IN_USE)
         if (event.silent && !settings.includeSilent) return skip(NotificationSkip.SILENT)
         val filter = settings.textFilters[event.packageName]
         if (filter != null && !filter.empty && !filter.allows(event.text)) return skip(NotificationSkip.TEXT_FILTER)

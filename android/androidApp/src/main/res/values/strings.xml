@@ -229,6 +229,8 @@
     <string name="notification_foreground_only_description">Notifications only reach the watch while the app is open. Tap to allow the background connection.</string>
     <string name="notification_access_unavailable">Notification access settings are unavailable on this phone.</string>
     <string name="notification_follow_dnd">Follow phone Do Not Disturb</string>
+    <string name="notification_skip_in_use">Not while the phone is in use</string>
+    <string name="notification_skip_in_use_description">No notifications reach the watch while the phone’s screen is on and unlocked. Calls still do.</string>
     <string name="notification_include_silent">Include low-priority notifications</string>
     <string name="notification_quiet_hours">Quiet hours</string>
     <string name="notification_quiet_explanation">No notifications or calls are forwarded during these times. For the watch’s own alerts, see Settings → Watch quiet hours.</string>

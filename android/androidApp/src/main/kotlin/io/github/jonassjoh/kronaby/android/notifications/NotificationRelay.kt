@@ -45,6 +45,8 @@ class NotificationRelay(
     private val worn: () -> Boolean = { true },
     // What the active button profile lets through.
     private val profile: () -> ProfileNotifications = { ProfileNotifications.ALL },
+    // The phone's screen is on and unlocked.
+    private val phoneInUse: () -> Boolean = { false },
 ) {
     private val policy = NotificationPolicy(ownPackage)
 
@@ -123,6 +125,8 @@ class NotificationRelay(
 
     private fun free() = eligible() && !working
 
+    private fun inUseSkips() = settings.value.skipWhilePhoneInUse && phoneInUse()
+
     /** The same reason is written once a minute at most, so a burst cannot push everything else out of the log. */
     private fun note(reason: String) {
         val now = elapsedMillis()
@@ -136,6 +140,8 @@ class NotificationRelay(
         NotificationSkip.PHONE_DND -> "phone is in Do Not Disturb"
 
         NotificationSkip.QUIET_HOURS -> "quiet hours"
+
+        NotificationSkip.PHONE_IN_USE -> "phone is in use"
 
         NotificationSkip.SILENT -> "silent notification"
 
@@ -166,6 +172,7 @@ class NotificationRelay(
             phoneDnd(),
             target != null && target.hasCommand(WatchCommand.VIBRATOR_START) && connected.value && accessGranted() &&
                 worn() && profile() == ProfileNotifications.ALL,
+            inUseSkips(),
         )
         if (pulses == null) {
             policy.skipped?.let { note(describe(it, target)) }
@@ -193,6 +200,10 @@ class NotificationRelay(
             heldKey = null
             if (watch() !== target || !connected.value || !accessGranted()) {
                 note("watch connection changed while waiting")
+                return@launch
+            }
+            if (inUseSkips()) {
+                note("phone came into use while waiting")
                 return@launch
             }
             log("Notification waited for the watch to finish another write")
@@ -258,7 +269,7 @@ class NotificationRelay(
                 if (watch() !== target || !connected.value || !accessGranted()) return@launch
                 val now = localTime()
                 val wanted = settings.value.apps[event.packageName] != null && worn() &&
-                    profile() == ProfileNotifications.ALL &&
+                    profile() == ProfileNotifications.ALL && !inUseSkips() &&
                     settings.value.permits(now.hour * 60 + now.minute, now.dayOfWeek.value, phoneDnd())
                 if (wanted && free()) {
                     log("Reminder of an unread notification sent to the watch")

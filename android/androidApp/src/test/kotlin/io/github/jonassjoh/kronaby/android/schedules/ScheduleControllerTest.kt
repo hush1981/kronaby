@@ -302,9 +302,12 @@ class ScheduleControllerTest {
     fun mirroredAlarmIsNotRewrittenWhileTheWatchIsRingingIt() = runTest {
         // Sunday 2026-11-29: Android names the 07:40 alarm at the moment the 07:30 one goes off.
         var now = java.time.LocalDateTime.of(2026, 11, 29, 6, 0)
+        // The phone's clock runs with the test's time from the moment [now] was set.
+        var setAt = 0L
         var next: java.time.LocalDateTime? = java.time.LocalDateTime.of(2026, 11, 29, 7, 30)
         val watch = Watch()
-        val controller = ScheduleController(this, { true }, {}, nextPhoneAlarm = { next }, now = { now })
+        val clock = { now.plus(java.time.Duration.ofMillis(testScheduler.currentTime - setAt)) }
+        val controller = ScheduleController(this, { true }, {}, nextPhoneAlarm = { next }, now = clock)
         controller.load(Preferences(), "watch")
         controller.bind(watch)
         controller.ready()
@@ -315,6 +318,7 @@ class ScheduleControllerTest {
 
         assertEquals(0L, controller.mirroredAlarmRingingMillis())
         now = java.time.LocalDateTime.of(2026, 11, 29, 7, 30)
+        setAt = testScheduler.currentTime
         // Both rounds and the pause between them: 150 s from the alarm's minute.
         assertEquals(150_000L, controller.mirroredAlarmRingingMillis())
         next = java.time.LocalDateTime.of(2026, 11, 29, 7, 40)
@@ -323,5 +327,156 @@ class ScheduleControllerTest {
         assertEquals(written, watch.packets.size)
         advanceUntilIdle()
         assertEquals(written + 1, watch.packets.size)
+    }
+
+    private fun mirrored(controller: ScheduleController) = controller.state.value.alarms.filter { it.id == 8 }
+
+    @Test
+    fun theCopyIsRemovedWhenThePhoneHasNoNextAlarm() = runTest {
+        var next: java.time.LocalDateTime? = java.time.LocalDateTime.of(2026, 11, 30, 7, 30)
+        val now = java.time.LocalDateTime.of(2026, 11, 29, 6, 0)
+        val watch = Watch()
+        val controller = ScheduleController(this, { true }, {}, nextPhoneAlarm = { next }, now = { now })
+        controller.load(Preferences(), "watch")
+        controller.bind(watch)
+        controller.ready()
+        controller.setMirrorPhoneAlarm(true)
+        advanceUntilIdle()
+        assertEquals(1, mirrored(controller).size)
+        val written = watch.packets.size
+        // The phone's alarm is deleted: mirroring stays on, and the copy goes.
+        next = null
+        controller.phoneAlarmChanged()
+        advanceUntilIdle()
+        assertEquals(written + 1, watch.packets.size)
+        assertTrue(mirrored(controller).isEmpty())
+    }
+
+    @Test
+    fun aCopyLeftWhileTheWatchWasAwayIsRemovedAtTheNextConnectionEvenAfterARestart() = runTest {
+        val next = java.time.LocalDateTime.of(2026, 11, 30, 7, 30)
+        val now = java.time.LocalDateTime.of(2026, 11, 29, 6, 0)
+        val store = Preferences()
+        val watch = Watch()
+        val first = ScheduleController(this, { true }, {}, nextPhoneAlarm = { next }, now = { now })
+        first.load(store, "watch")
+        first.bind(watch)
+        first.ready()
+        first.setMirrorPhoneAlarm(true)
+        advanceUntilIdle()
+        assertEquals(1, mirrored(first).size)
+        // Away: switched off, the copy stays and slot 8 stays the phone's.
+        first.disconnected()
+        first.setMirrorPhoneAlarm(false)
+        advanceUntilIdle()
+        assertTrue(first.state.value.mirrorRemoving)
+        val written = watch.packets.size
+        // The app restarts before the watch is back.
+        val second = ScheduleController(this, { true }, {}, nextPhoneAlarm = { next }, now = { now })
+        second.load(store, "watch")
+        assertTrue(second.state.value.mirrorRemoving)
+        assertEquals(1, mirrored(second).size)
+        second.bind(watch)
+        second.ready()
+        advanceUntilIdle()
+        assertEquals(written + 1, watch.packets.size)
+        assertTrue(mirrored(second).isEmpty())
+        assertFalse(second.state.value.mirrorRemoving)
+        assertFalse(SchedulePreferences(store).mirrorRemoving())
+    }
+
+    @Test
+    fun anOlderCopyWaitingForABusyWatchIsDroppedWhenNothingIsLeftToWrite() = runTest {
+        var next: java.time.LocalDateTime? = java.time.LocalDateTime.of(2026, 11, 30, 7, 30)
+        val now = java.time.LocalDateTime.of(2026, 11, 29, 6, 0)
+        var eligible = false
+        val watch = Watch()
+        val controller = ScheduleController(this, { eligible }, {}, nextPhoneAlarm = { next }, now = { now })
+        controller.load(Preferences(), "watch")
+        controller.bind(watch)
+        controller.ready()
+        // The copy waits while the watch is busy; then the phone's alarm is deleted.
+        controller.setMirrorPhoneAlarm(true)
+        advanceTimeBy(3_000)
+        next = null
+        controller.phoneAlarmChanged()
+        eligible = true
+        advanceUntilIdle()
+        assertTrue(watch.packets.isEmpty())
+        assertTrue(mirrored(controller).isEmpty())
+    }
+
+    @Test
+    fun theCopyWaitsForABusyWatchLongerThanAFewSeconds() = runTest {
+        val next = java.time.LocalDateTime.of(2026, 11, 30, 7, 30)
+        val now = java.time.LocalDateTime.of(2026, 11, 29, 6, 0)
+        var eligible = false
+        val watch = Watch()
+        val controller = ScheduleController(this, { eligible }, {}, nextPhoneAlarm = { next }, now = { now })
+        controller.load(Preferences(), "watch")
+        controller.bind(watch)
+        controller.ready()
+        controller.setMirrorPhoneAlarm(true)
+        advanceTimeBy(60_000)
+        assertTrue(watch.packets.isEmpty())
+        eligible = true
+        advanceUntilIdle()
+        assertEquals(1, mirrored(controller).size)
+    }
+
+    @Test
+    fun anAlarm8SavedRightAfterTheCopyWasRemovedStays() = runTest {
+        val next = java.time.LocalDateTime.of(2026, 11, 30, 7, 30)
+        val now = java.time.LocalDateTime.of(2026, 11, 29, 6, 0)
+        val watch = Watch()
+        val controller = ScheduleController(this, { true }, {}, nextPhoneAlarm = { next }, now = { now })
+        controller.load(Preferences(), "watch")
+        controller.bind(watch)
+        controller.ready()
+        controller.setMirrorPhoneAlarm(true)
+        advanceUntilIdle()
+        controller.setMirrorPhoneAlarm(false)
+        runCurrent()
+        assertTrue(mirrored(controller).isEmpty())
+        // Slot 8 is now an alarm like the others: one saved at once is not taken for the copy.
+        assertTrue(controller.saveAlarms(listOf(WeeklyAlarm(8, 600))))
+        advanceUntilIdle()
+        assertEquals(listOf(WeeklyAlarm(8, 600)), controller.state.value.alarms)
+    }
+
+    @Test
+    fun aCopyStillOnItsWayWhenThePhoneAlarmIsDeletedIsRemovedOnceItLands() = runTest {
+        var next: java.time.LocalDateTime? = java.time.LocalDateTime.of(2026, 11, 30, 7, 30)
+        val now = java.time.LocalDateTime.of(2026, 11, 29, 6, 0)
+        val watch = Watch()
+        val controller = ScheduleController(this, { true }, {}, nextPhoneAlarm = { next }, now = { now })
+        controller.load(Preferences(), "watch")
+        controller.bind(watch)
+        controller.ready()
+        watch.gate = CompletableDeferred()
+        controller.setMirrorPhoneAlarm(true)
+        runCurrent()
+        // The copy's write is on its way when the phone's alarm is deleted.
+        next = null
+        controller.phoneAlarmChanged()
+        watch.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertTrue(mirrored(controller).isEmpty())
+    }
+
+    @Test
+    fun aCopyTheWatchTakesButThatCannotBeStoredIsNotWrittenOverAndOver() = runTest {
+        val next = java.time.LocalDateTime.of(2026, 11, 30, 7, 30)
+        val now = java.time.LocalDateTime.of(2026, 11, 29, 6, 0)
+        val store = Preferences()
+        val watch = Watch()
+        val controller = ScheduleController(this, { true }, {}, nextPhoneAlarm = { next }, now = { now })
+        controller.load(store, "watch")
+        controller.bind(watch)
+        controller.ready()
+        controller.setMirrorPhoneAlarm(true)
+        store.fail = true
+        advanceUntilIdle()
+        assertTrue(watch.packets.size <= 3)
     }
 }

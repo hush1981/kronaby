@@ -77,6 +77,7 @@
     <string name="assignment_conflict">Diese Geste ist schon belegt. Bearbeiten oder eine andere wählen.</string>
     <string name="assignment_free">Frei</string>
     <string name="assignment_taken">Belegt: %1$s</string>
+    <string name="gesture_status">%1$s (%2$s)</string>
     <string name="select_watch_to_assign">Verbinde deine Uhr einmal, um ihre Belegungen zu laden und zu bearbeiten.</string>
     <string name="exit_to_edit">Erst den Zählermodus beenden, dann Belegungen bearbeiten.</string>
     <string name="action_settings">Einstellungen</string>
@@ -184,9 +185,9 @@
     <string name="gesture_double">Doppelt drücken</string>
     <string name="gesture_triple">Dreifach drücken</string>
     <string name="gesture_quadruple">Vierfach drücken</string>
-    <string name="gesture_double_long">Doppelt, dann lang</string>
-    <string name="gesture_triple_long">Dreifach, dann lang</string>
-    <string name="gesture_quadruple_long">Vierfach, dann lang</string>
+    <string name="gesture_double_long">Doppelt, zweiter lang</string>
+    <string name="gesture_triple_long">Dreifach, letzter lang</string>
+    <string name="gesture_quadruple_long">Vierfach, letzter lang</string>
     <string name="gesture_ultra_long">Sehr lang drücken</string>
     <string name="gesture_release">Loslassen nach langem Druck</string>
     <string name="command_available">Befehl angeboten; Wirkung an der Uhr ungeprüft</string>
@@ -228,6 +229,8 @@
     <string name="notification_foreground_only_description">Benachrichtigungen erreichen die Uhr nur bei geöffneter App. Tippen, um die Hintergrundverbindung zu erlauben.</string>
     <string name="notification_access_unavailable">Einstellungen für den Benachrichtigungszugriff sind auf diesem Handy nicht verfügbar.</string>
     <string name="notification_follow_dnd">„Bitte nicht stören“ des Handys folgen</string>
+    <string name="notification_skip_in_use">Nicht, während das Handy benutzt wird</string>
+    <string name="notification_skip_in_use_description">Solange der Bildschirm des Handys an und entsperrt ist, werden keine Benachrichtigungen an die Uhr weitergeleitet. Anrufe schon.</string>
     <string name="notification_include_silent">Auch Benachrichtigungen mit niedriger Priorität</string>
     <string name="notification_quiet_hours">Ruhezeiten</string>
     <string name="notification_quiet_explanation">In dieser Zeit werden keine Benachrichtigungen oder Anrufe weitergeleitet. Für die eigenen Hinweise der Uhr: Einstellungen → Ruhezeiten der Uhr.</string>
@@ -596,6 +599,10 @@
     <string name="watch_profiles_title">Uhr-Profile</string>
     <string name="profiles_shared_heading">Für alle Uhr-Profile gemeinsam</string>
     <string name="profiles_shared_guide">Eingeschaltet bleibt es unverändert, wenn ein Uhr-Profil verwendet wird. Ausgeschaltet behält jedes Uhr-Profil sein eigenes; Änderungen werden im verwendeten Uhr-Profil gespeichert. Ein Uhr-Profil übernimmt beim ersten Verwenden, was die Uhr gerade hat. Wecker nur, wenn diese App sie verwaltet; der gespiegelte Handy-Wecker bleibt.</string>
+    <string name="menu_watch_profile">Uhr-Profil: %1$s</string>
+    <string name="profile_part_saved_in">Änderungen werden im Uhr-Profil „%1$s“ gespeichert.</string>
+    <string name="profile_part_no_profile">Kein Uhr-Profil in Verwendung: Änderungen werden in keinem gespeichert.</string>
+    <string name="profile_part_waiting">Wechsel zum Uhr-Profil „%1$s“: wartet auf die Uhr.</string>
     <string name="widget_title">Kronaby-Gesten</string>
     <string name="widget_description">Spickzettel deiner Uhrknöpfe</string>
     <string name="widget_empty">Noch keine Gesten belegt.</string>

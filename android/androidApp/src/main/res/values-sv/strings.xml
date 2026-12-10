@@ -77,6 +77,7 @@
     <string name="assignment_conflict">Den här gesten används redan. Redigera den eller välj en annan.</string>
     <string name="assignment_free">Ledig</string>
     <string name="assignment_taken">Upptagen: %1$s</string>
+    <string name="gesture_status">%1$s (%2$s)</string>
     <string name="select_watch_to_assign">Anslut klockan en gång för att läsa in och redigera dess tilldelningar.</string>
     <string name="exit_to_edit">Avsluta räknarläget innan du redigerar tilldelningar.</string>
     <string name="action_settings">Inställningar</string>
@@ -184,9 +185,9 @@
     <string name="gesture_double">Dubbeltryck</string>
     <string name="gesture_triple">Trippeltryck</string>
     <string name="gesture_quadruple">Fyrdubbelt tryck</string>
-    <string name="gesture_double_long">Dubbeltryck, sedan långt</string>
-    <string name="gesture_triple_long">Trippeltryck, sedan långt</string>
-    <string name="gesture_quadruple_long">Fyrdubbelt, sedan långt</string>
+    <string name="gesture_double_long">Dubbeltryck, andra långt</string>
+    <string name="gesture_triple_long">Trippeltryck, sista långt</string>
+    <string name="gesture_quadruple_long">Fyrdubbelt tryck, sista långt</string>
     <string name="gesture_ultra_long">Extra långt tryck</string>
     <string name="gesture_release">Släpp efter långt tryck</string>
     <string name="command_available">Kommando annonserat; fysiskt beteende ej verifierat</string>
@@ -228,6 +229,8 @@
     <string name="notification_foreground_only_description">Notiser når bara klockan när appen är öppen. Tryck för att tillåta bakgrundsanslutning.</string>
     <string name="notification_access_unavailable">Inställningar för notisåtkomst finns inte på den här telefonen.</string>
     <string name="notification_follow_dnd">Följ telefonens Stör ej</string>
+    <string name="notification_skip_in_use">Inte när telefonen används</string>
+    <string name="notification_skip_in_use_description">Inga notiser skickas till klockan medan telefonens skärm är på och upplåst. Samtal skickas ändå.</string>
     <string name="notification_include_silent">Inkludera notiser med låg prioritet</string>
     <string name="notification_quiet_hours">Tysta timmar</string>
     <string name="notification_quiet_explanation">Inga notiser eller samtal vidarebefordras under de här tiderna. För klockans egna aviseringar, se Inställningar → Klockans tysta timmar.</string>
@@ -595,6 +598,10 @@
     <string name="watch_profiles_title">Klockprofiler</string>
     <string name="profiles_shared_heading">Delas av alla klockprofiler</string>
     <string name="profiles_shared_guide">Påslaget förblir det oförändrat när en klockprofil används. Avslaget behåller varje klockprofil sitt eget; ändringar sparas i klockprofilen som används. En klockprofil tar över det klockan har första gången den används. Larm bara när den här appen hanterar dem; det speglade telefonlarmet behålls.</string>
+    <string name="menu_watch_profile">Klockprofil: %1$s</string>
+    <string name="profile_part_saved_in">Ändringar sparas i klockprofilen ”%1$s”.</string>
+    <string name="profile_part_no_profile">Ingen klockprofil används: ändringar sparas inte i någon.</string>
+    <string name="profile_part_waiting">Byter till klockprofilen ”%1$s”: väntar på klockan.</string>
     <string name="widget_title">Kronaby-gester</string>
     <string name="widget_description">Fusklapp för klockans knappar</string>
     <string name="widget_empty">Inga gester tilldelade än.</string>

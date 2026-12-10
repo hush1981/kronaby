@@ -229,6 +229,8 @@
     <string name="notification_foreground_only_description">Notiser når bara klockan när appen är öppen. Tryck för att tillåta bakgrundsanslutning.</string>
     <string name="notification_access_unavailable">Inställningar för notisåtkomst finns inte på den här telefonen.</string>
     <string name="notification_follow_dnd">Följ telefonens Stör ej</string>
+    <string name="notification_skip_in_use">Inte när telefonen används</string>
+    <string name="notification_skip_in_use_description">Inga notiser skickas till klockan medan telefonens skärm är på och upplåst. Samtal skickas ändå.</string>
     <string name="notification_include_silent">Inkludera notiser med låg prioritet</string>
     <string name="notification_quiet_hours">Tysta timmar</string>
     <string name="notification_quiet_explanation">Inga notiser eller samtal vidarebefordras under de här tiderna. För klockans egna aviseringar, se Inställningar → Klockans tysta timmar.</string>

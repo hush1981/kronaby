@@ -2,6 +2,7 @@ package io.github.jonassjoh.kronaby.android.app
 
 import android.annotation.SuppressLint
 import android.app.Application
+import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
@@ -16,6 +17,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.compose.runtime.getValue
@@ -515,6 +517,10 @@ class WatchRuntime(
         log = ::log,
         worn = { notificationsWanted() },
         profile = ::profileNotifications,
+        phoneInUse = {
+            context.getSystemService(PowerManager::class.java)?.isInteractive == true &&
+                context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == false
+        },
         phoneDnd = {
             context.getSystemService(NotificationManager::class.java).currentInterruptionFilter !=
                 NotificationManager.INTERRUPTION_FILTER_ALL

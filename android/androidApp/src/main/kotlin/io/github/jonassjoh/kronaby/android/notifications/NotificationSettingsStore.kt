@@ -29,6 +29,7 @@ class NotificationSettingsStore internal constructor(
                     ?.let { key to it }
             }.toMap(),
             followPhoneDnd = options.getBoolean("follow_dnd", true),
+            skipWhilePhoneInUse = options.getBoolean("skip_in_use", false),
             includeSilent = options.getBoolean("include_silent", false),
             callsEnabled = options.getBoolean("calls.enabled", false),
             callPulses = options.getInt("calls.pulses", 2).takeIf { it in NotificationSettings.PULSE_RANGE } ?: 2,
@@ -65,6 +66,7 @@ class NotificationSettingsStore internal constructor(
         options.edit {
             putBoolean("enabled", settings.enabled)
             putBoolean("follow_dnd", settings.followPhoneDnd)
+            putBoolean("skip_in_use", settings.skipWhilePhoneInUse)
             putBoolean("include_silent", settings.includeSilent)
             putBoolean("calls.enabled", settings.callsEnabled)
             putInt("calls.pulses", settings.callPulses)

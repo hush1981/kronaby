@@ -22,7 +22,8 @@ class NotificationPolicyTest {
         ready: Boolean = true,
         minute: Int = 12 * 60,
         dnd: Boolean = false,
-    ) = select(event, config, elapsed, minute, 1, dnd, ready)
+        inUse: Boolean = false,
+    ) = select(event, config, elapsed, minute, 1, dnd, ready, inUse)
 
     @Test
     fun quietHoursHandleMidnightAndExclusiveEnd() {
@@ -132,6 +133,8 @@ class NotificationPolicyTest {
         assertEquals(NotificationSkip.NOT_READY, policy.skipped)
         assertNull(policy.accept(event("dnd"), dnd = true))
         assertEquals(NotificationSkip.PHONE_DND, policy.skipped)
+        assertNull(policy.accept(event("in-use"), settings.copy(skipWhilePhoneInUse = true), inUse = true))
+        assertEquals(NotificationSkip.PHONE_IN_USE, policy.skipped)
         assertEquals(2, policy.accept(event("sent")))
         assertNull(policy.skipped)
         assertNull(policy.accept(event("soon"), elapsed = 100))

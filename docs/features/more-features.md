@@ -78,6 +78,11 @@ Unassigned instances are removed when the Pushers page opens, unless a profile o
   while it is still on the phone (its removal ends the reminders). A round is left out when forwarding would not
   happen at that moment. Timed in the app's process, so reminders can be late while the phone sleeps. At most
   eight notifications are followed at once.
+- Not while the phone is in use (off by default): nothing is forwarded while the phone's screen is on and
+  unlocked (`PowerManager.isInteractive` and no keyguard), so a notification that lights up the lock screen still
+  reaches the watch. Also ends a notification waiting for a busy watch and leaves out reminder rounds. Calls are
+  not affected. Without a screen lock, screen on counts as in use; during a call started on an unlocked phone the
+  phone counts as in use even while the proximity sensor turns the screen off.
 - Several watches: notifications and calls vibrate only on the worn watch (**Only on the watch being worn**, on by
   default, shared by all watches; the same guess as for the alarm).
 - A watch profile can limit what reaches the watch: everything, calls only, or nothing, while it is in use. For a

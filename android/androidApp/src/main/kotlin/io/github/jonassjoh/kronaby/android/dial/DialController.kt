@@ -1,5 +1,6 @@
 package io.github.jonassjoh.kronaby.android.dial
 
+import android.app.LocaleManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -30,6 +31,7 @@ import io.github.jonassjoh.kronaby.core.dial.dayOfWeekDialAvailable
 import io.github.jonassjoh.kronaby.core.dial.dayOfWeekDialSlotAvailable
 import io.github.jonassjoh.kronaby.core.dial.dayProgressPercent
 import io.github.jonassjoh.kronaby.core.dial.dialFeature
+import io.github.jonassjoh.kronaby.core.dial.dialSlotPossible
 import io.github.jonassjoh.kronaby.core.dial.forwardTimeDifference
 import io.github.jonassjoh.kronaby.core.dial.moonCyclePercent
 import io.github.jonassjoh.kronaby.core.dial.percentageDialSlotAvailable
@@ -52,7 +54,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 data class DialState(
     val configuration: DialConfiguration = DialConfiguration(),
@@ -299,6 +303,8 @@ class DialController(
             DialRequirement.PHONE_BATTERY -> dial.canSetPhoneBattery && percentageDialSlotAvailable(caps, index)
 
             DialRequirement.PERCENT -> dial.canSetWeather && percentageDialSlotAvailable(caps, index)
+
+            DialRequirement.MAIN_HANDS -> dial.canSetWeather && dialSlotPossible(content, index)
         }
     }
 
@@ -566,6 +572,7 @@ class DialController(
                             batteryPercent,
                             alarmSeconds,
                             eventSeconds,
+                            now.atZone(DialClock.watchZone(configuration)).toLocalDate(),
                         ).copy(uvScale = uvDialScale(state.value.capabilities, index))
                         // A face that only offers 0–24 always shows world time 24-hour.
                         val effective = if (index in state.value.capabilities.twentyFourHourDials) {
@@ -697,6 +704,8 @@ class DialController(
         batteryPercent: Double?,
         alarmSeconds: Long?,
         eventSeconds: Long?,
+        // The date the watch's own clock shows: in another zone when this app sets the clock to a chosen one.
+        watchDate: LocalDate,
     ): DialInput {
         val world = now.atZone(worldZone(settings))
         val local = now.atZone(ZoneId.systemDefault())
@@ -705,6 +714,7 @@ class DialController(
         val locationZone = state.value.location?.zone?.let(ZoneId::of) ?: ZoneId.systemDefault()
         val end = now.atZone(locationZone).toLocalDate().plusDays(1).atStartOfDay(locationZone).toEpochSecond()
         val sun = weather?.nextSun(now.epochSecond)?.let { Instant.ofEpochSecond(it.epochSeconds).atZone(locationZone) }
+        val (dayOfMonth, weekday) = DialClock.dateAndWeekday(watchDate, phoneLocale())
         return DialInput(
             world.hour,
             world.minute,
@@ -728,7 +738,19 @@ class DialController(
             airQualityIndex = weather?.airQuality(now.epochSecond),
             alarmMinuteOfDay = minuteOfDayWithinADay(alarmSeconds, now),
             eventMinuteOfDay = minuteOfDayWithinADay(eventSeconds, now),
+            dayOfMonth = dayOfMonth,
+            weekdayNumber = weekday,
         )
+    }
+
+    /**
+     * The phone's own locale, with its region and first day of the week. `Locale.getDefault()` is the language
+     * chosen for this app instead once one is set (Android 13+), and that carries no region.
+     */
+    private fun phoneLocale(): Locale {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return Locale.getDefault()
+        val locales = context.getSystemService(LocaleManager::class.java)?.systemLocales
+        return locales?.takeIf { !it.isEmpty }?.get(0) ?: Locale.getDefault()
     }
 
     private fun nextAlarmSeconds(): Long? =

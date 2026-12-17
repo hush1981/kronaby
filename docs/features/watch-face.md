@@ -22,6 +22,7 @@ Per-dial content, saved per watch. The official Kronaby app also writes dials an
 | World time | Any | Zone per dial; with home time set, shows home zone while away. Native dials share one offset; several independent zones use remote hands |
 | Date | Main, 0–31 subdial | Mode 0; main dial day 15 → minute 15 |
 | Day of week | Weekday subdial | Mode 28 |
+| Date and weekday | Main (remote hands) | Drawn by the phone: minute hand on the day's minute mark (day 15 → minute 15), hour hand on the weekday's hour number, 1 = first day of the week in the phone's locale (`WeekFields` of the system locale, not of a language chosen for this app). The date is the one the watch clock shows: the chosen zone where this app sets the clock with it (Managed, or Restore only with the time set on restore), otherwise the phone's. Managed: rewritten with every sync, so it changes at most 30 s after midnight, only while connected. Restore only: written once per temporary display, so one that crosses midnight keeps the old date. **Not yet verified on hardware.** |
 | Step progress | Main, 0–100 subdial | Mode 4, vs. watch step goal ([Activity](activity.md)) |
 | Temperature | Remote | Air/apparent, °C/°F; 6°/unit or printed 0–100 at 3°/unit; negatives anticlockwise |
 | Chance of rain | Remote | Max hourly probability (incl. snow), next hour or rest of day; 2%/minute mark |

@@ -81,6 +81,7 @@ internal fun contentLabel(content: DialContent): String = stringResource(
         DialContent.SUN -> R.string.dial_sun
         DialContent.RAIN -> R.string.dial_rain
         DialContent.DAY_OF_WEEK -> R.string.dial_day_of_week
+        DialContent.DATE_WEEKDAY -> R.string.dial_date_weekday
         DialContent.UV_INDEX -> R.string.dial_uv
         DialContent.DATE -> R.string.dial_date
         DialContent.STEPS -> R.string.dial_steps
@@ -307,6 +308,11 @@ internal fun DialSettingsEditor(
 
         DialContent.PHONE_BATTERY -> Text(
             stringResource(R.string.dial_phone_battery_description),
+            style = MaterialTheme.typography.bodySmall,
+        )
+
+        DialContent.DATE_WEEKDAY -> Text(
+            stringResource(R.string.dial_date_weekday_description),
             style = MaterialTheme.typography.bodySmall,
         )
 

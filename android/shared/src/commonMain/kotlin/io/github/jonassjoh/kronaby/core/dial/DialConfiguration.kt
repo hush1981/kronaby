@@ -14,6 +14,7 @@ enum class DialContent {
     PHONE_BATTERY,
     DATE,
     DAY_OF_WEEK,
+    DATE_WEEKDAY,
     UV_INDEX,
     HOME_ASSISTANT,
     DAY_PROGRESS,
@@ -137,6 +138,9 @@ enum class DialRequirement {
 
     // A value the phone works out by itself, shown on a printed 0–100 scale (or the main dial's minute marks).
     PERCENT,
+
+    // Two values at once, one per main hand: only the main dial has two hands.
+    MAIN_HANDS,
 }
 
 data class DialInput(
@@ -160,6 +164,10 @@ data class DialInput(
     // Minute of the day of the phone's next alarm and of the next calendar event, when within 24 hours.
     val alarmMinuteOfDay: Int? = null,
     val eventMinuteOfDay: Int? = null,
+    // Date in the watch clock's zone: day of the month, and the weekday counted from the first day of the week
+    // (1–7).
+    val dayOfMonth: Int? = null,
+    val weekdayNumber: Int? = null,
 )
 
 fun clockHands(hour: Int, minute: Int): HandAngles {
@@ -238,6 +246,30 @@ class DateDialFeature : DialFeature {
     override val requirement = DialRequirement.DATE
     override val nativeMode = 0
     override fun render(settings: DialSettings, input: DialInput): HandAngles? = null
+}
+
+/**
+ * Date and weekday together on the main dial, drawn by the phone: the minute hand on the day's minute mark like
+ * the watch's own date, the hour hand on the weekday's hour number.
+ */
+class DateWeekdayDialFeature : DialFeature {
+    override val content = DialContent.DATE_WEEKDAY
+    override val requirement = DialRequirement.MAIN_HANDS
+    override fun render(settings: DialSettings, input: DialInput): HandAngles? {
+        val day = input.dayOfMonth?.takeIf { it in 1..31 } ?: return null
+        val weekday = input.weekdayNumber?.takeIf { it in 1..7 } ?: return null
+        return HandAngles(weekday * 30, day * 6)
+    }
+}
+
+/** Content for two hands fits the main dial only, whatever the watch: known before a watch is connected. */
+fun dialSlotPossible(content: DialContent, index: Int): Boolean =
+    dialFeature(content).requirement != DialRequirement.MAIN_HANDS || index == 0
+
+/** A weekday's number when the week starts on [firstIsoDay]; both are ISO days, Monday = 1 … Sunday = 7. */
+fun weekdayNumber(isoDay: Int, firstIsoDay: Int): Int {
+    require(isoDay in 1..7 && firstIsoDay in 1..7)
+    return (isoDay - firstIsoDay + 7) % 7 + 1
 }
 
 class DayOfWeekDialFeature : DialFeature {
@@ -340,6 +372,7 @@ val dialFeatures: List<DialFeature> = listOf(
     StepsDialFeature(),
     DateDialFeature(),
     DayOfWeekDialFeature(),
+    DateWeekdayDialFeature(),
     UvIndexDialFeature(),
     PhoneBatteryDialFeature(),
     HomeAssistantDialFeature(),

@@ -34,6 +34,7 @@ import io.github.jonassjoh.kronaby.core.dial.DialConfiguration
 import io.github.jonassjoh.kronaby.core.dial.DialSettings
 import io.github.jonassjoh.kronaby.core.dial.WatchFaceMode
 import io.github.jonassjoh.kronaby.core.dial.dialFeature
+import io.github.jonassjoh.kronaby.core.dial.dialSlotPossible
 import io.github.jonassjoh.kronaby.core.dial.returnToContent
 
 internal interface WatchFaceEditor {
@@ -137,7 +138,8 @@ internal fun rememberWatchFaceEditor(
                                     settings[index],
                                     editable && (index == 0 || state.canSetDials || !ready),
                                     supports = { content ->
-                                        !ready || controller.supports(content, index, WatchFaceMode.MANAGED)
+                                        dialSlotPossible(content, index) &&
+                                            (!ready || controller.supports(content, index, WatchFaceMode.MANAGED))
                                     },
                                 ) { update(index, it) }
                             }

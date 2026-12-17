@@ -471,6 +471,9 @@
     <string name="dial_date_description">The hands point to the date’s minute mark: the 15th = minute 15.</string>
     <string name="dial_day_of_week">Day of week</string>
     <string name="dial_day_of_week_native">Weekday from watch clock</string>
+    <string name="dial_date_weekday">Date and weekday</string>
+    <string name="dial_date_weekday_preview">Day %1$d, weekday %2$d</string>
+    <string name="dial_date_weekday_description">The minute hand points to the date’s minute mark: the 15th = minute 15. The hour hand points to the weekday as a number: 1 is the first day of the week in the phone’s region settings.</string>
     <string name="dial_uv">UV index</string>
     <string name="dial_uv_preview">UV index: %1$.1f</string>
     <string name="dial_uv_hourly">Current hour</string>

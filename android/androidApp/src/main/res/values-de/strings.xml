@@ -471,6 +471,9 @@
     <string name="dial_date_description">Die Zeiger zeigen auf den Minutenstrich des Datums: der 15. = Minute 15.</string>
     <string name="dial_day_of_week">Wochentag</string>
     <string name="dial_day_of_week_native">Wochentag aus der Uhr</string>
+    <string name="dial_date_weekday">Datum und Wochentag</string>
+    <string name="dial_date_weekday_preview">Tag %1$d, Wochentag %2$d</string>
+    <string name="dial_date_weekday_description">Der Minutenzeiger zeigt auf den Minutenstrich des Datums: der 15. = Minute 15. Der Stundenzeiger zeigt auf den Wochentag als Zahl: 1 ist der erste Tag der Woche laut den Regionseinstellungen des Handys.</string>
     <string name="dial_uv">UV-Index</string>
     <string name="dial_uv_preview">UV-Index: %1$.1f</string>
     <string name="dial_uv_hourly">Aktuelle Stunde</string>

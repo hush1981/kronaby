@@ -1,12 +1,42 @@
 package io.github.jonassjoh.kronaby.android.dial
 
+import io.github.jonassjoh.kronaby.core.dial.DialConfiguration
 import io.github.jonassjoh.kronaby.core.dial.DialSettings
+import io.github.jonassjoh.kronaby.core.dial.WatchFaceMode
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class DialClockTest {
+    @Test
+    fun aChosenZoneCountsOnlyWhereThisAppSetsTheClock() {
+        val phone = ZoneId.of("Europe/Stockholm")
+        val tokyo = ZoneId.of("Asia/Tokyo")
+        val chosen = DialConfiguration(followPhone = false, timeZone = "Asia/Tokyo")
+        assertEquals(tokyo, DialClock.watchZone(chosen.copy(mode = WatchFaceMode.MANAGED), phone))
+        assertEquals(phone, DialClock.watchZone(chosen.copy(mode = WatchFaceMode.MANAGED, followPhone = true), phone))
+        val restore = chosen.copy(mode = WatchFaceMode.RESTORE_ONLY)
+        assertEquals(tokyo, DialClock.watchZone(restore.copy(restoreSetsTime = true), phone))
+        // The zone choice is hidden then but still saved; another app keeps the clock on phone time.
+        assertEquals(phone, DialClock.watchZone(restore.copy(restoreSetsTime = false), phone))
+        assertEquals(phone, DialClock.watchZone(chosen.copy(mode = WatchFaceMode.OFF), phone))
+    }
+
+    @Test
+    fun theWeekdayIsCountedFromTheLocalesFirstDayOfTheWeek() {
+        // 2026-12-17 is a Thursday.
+        val date = LocalDate.of(2026, 12, 17)
+        assertEquals(17 to 4, DialClock.dateAndWeekday(date, Locale.forLanguageTag("sv-SE")))
+        assertEquals(17 to 5, DialClock.dateAndWeekday(date, Locale.forLanguageTag("en-US")))
+        // English with a region that starts the week on Monday.
+        assertEquals(17 to 4, DialClock.dateAndWeekday(date, Locale.forLanguageTag("en-SE")))
+        assertEquals(20 to 7, DialClock.dateAndWeekday(LocalDate.of(2026, 12, 20), Locale.forLanguageTag("sv-SE")))
+        assertEquals(20 to 1, DialClock.dateAndWeekday(LocalDate.of(2026, 12, 20), Locale.forLanguageTag("en-US")))
+    }
+
     @Test
     fun stockholmDstFallbackRecomputesOffsetEvenWhenLocalTimeRepeats() {
         val zone = ZoneId.of("Europe/Stockholm")

@@ -49,6 +49,12 @@ private object DatePresentation : DialPresentation {
         context.getString(R.string.dial_date_native)
 }
 
+private object DateWeekdayPresentation : DialPresentation {
+    override val content = DialContent.DATE_WEEKDAY
+    override fun preview(context: Context, settings: DialSettings, input: DialInput, sunrise: Boolean?) =
+        context.getString(R.string.dial_date_weekday_preview, input.dayOfMonth, input.weekdayNumber)
+}
+
 private object StepsPresentation : DialPresentation {
     override val content = DialContent.STEPS
     override fun preview(context: Context, settings: DialSettings, input: DialInput, sunrise: Boolean?) =
@@ -144,6 +150,7 @@ private val presentations = listOf(
     StepsPresentation,
     DatePresentation,
     DayOfWeekPresentation,
+    DateWeekdayPresentation,
     UvIndexPresentation,
     PhoneBatteryPresentation,
     WorldTimePresentation,

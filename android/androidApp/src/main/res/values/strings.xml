@@ -832,4 +832,8 @@
     <string name="reminders_offset">First one after (minutes)</string>
     <string name="reminders_offset_description">Minutes after the start hour; 0 = one interval after it. Hourly with 50 reminds at ten to every hour.</string>
     <string name="notification_minute_number">Minute hand to (0 = 12)</string>
+    <string name="log_keep_day">Keep the log for 24 hours</string>
+    <string name="log_keep_day_description">Saved in the app\'s storage, also across restarts. Off: only the last 1000 lines, in memory.</string>
+    <string name="log_watch_traffic">Log the traffic with the watch</string>
+    <string name="log_watch_traffic_description">Every command sent and every event received. Off: a much shorter log that reaches back further.</string>
 </resources>

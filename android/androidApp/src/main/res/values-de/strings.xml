@@ -832,4 +832,8 @@
     <string name="reminders_offset">Erste nach (Minuten)</string>
     <string name="reminders_offset_description">Minuten nach der Startstunde; 0 = einen Abstand danach. Stündlich mit 50 erinnert immer zehn vor der vollen Stunde.</string>
     <string name="notification_minute_number">Minutenzeiger auf (0 = 12)</string>
+    <string name="log_keep_day">Protokoll 24 Stunden aufbewahren</string>
+    <string name="log_keep_day_description">Wird im Speicher der App abgelegt, auch über Neustarts hinweg. Aus: nur die letzten 1000 Zeilen im Arbeitsspeicher.</string>
+    <string name="log_watch_traffic">Datenverkehr mit der Uhr protokollieren</string>
+    <string name="log_watch_traffic_description">Jeder gesendete Befehl und jedes empfangene Ereignis. Aus: ein viel kürzeres Protokoll, das weiter zurückreicht.</string>
 </resources>

@@ -90,6 +90,7 @@ import io.github.jonassjoh.kronaby.core.compatibility.CompatibilityReport
 import io.github.jonassjoh.kronaby.core.compatibility.DiagnosticFeature
 import io.github.jonassjoh.kronaby.core.connection.ButtonExploration
 import io.github.jonassjoh.kronaby.core.connection.CommandDiagnostics
+import io.github.jonassjoh.kronaby.core.connection.LinkDropGuard
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.connection.WatchSession
 import io.github.jonassjoh.kronaby.core.dial.DialSettings
@@ -128,6 +129,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -153,6 +155,8 @@ data class LabState(
     val usedCachedCommands: Boolean = false,
     /** Whether the ready watch can vibrate by itself on connection loss; null while not ready. */
     val phoneOutOfRangeSupported: Boolean? = null,
+    /** The phone-out-of-range alert is held back because the connection keeps dropping. */
+    val phoneOutOfRangePaused: Boolean = false,
     val exporting: Boolean = false,
     val exportMessage: String? = null,
     val message: String? = null,
@@ -780,7 +784,13 @@ class WatchRuntime(
                 ) { _, _, _ -> }.collect { syncProfileParts() }
             }
             runtimeScope.launch {
-                phoneAlerts.settings.map { it.phoneOutOfRange }.distinctUntilChanged().drop(1).collect {
+                var wanted = phoneAlerts.settings.value.phoneOutOfRange
+                phoneAlerts.settings.map {
+                    it.phoneOutOfRange to it.alertSlots
+                }.distinctUntilChanged().drop(1).collect {
+                    // Switching the alert on again is the user's way to end a pause.
+                    if (it.first && !wanted) linkDrops.reset()
+                    wanted = it.first
                     val target = session
                     if (target != null && state.value.connection == SessionState.READY) {
                         // The user changed it, so it is written even when it is being switched off.
@@ -1622,6 +1632,7 @@ class WatchRuntime(
                 owner?.takeIf { it === session }?.let {
                     // Only a link loss reported by Bluetooth can mean "left behind"; app-side closes never do.
                     phoneAlerts.disconnected()
+                    if (state.value.connection == SessionState.READY) linkDrops.dropped(SystemClock.elapsedRealtime())
                     it.disconnect()
                     modulesDisconnected()
                     log("Disconnected: $reason")
@@ -1655,7 +1666,10 @@ class WatchRuntime(
             lastSteps = steps
         }
         newSession.onBatteryChanged = { battery ->
-            if (session === newSession) mutableState.update { it.copy(battery = battery) }
+            if (session === newSession) {
+                mutableState.update { it.copy(battery = battery) }
+                if (state.value.connection == SessionState.READY) phoneAlerts.watchBatteryReported(slot, battery)
+            }
         }
         loadActions(device.address)
         modules.forEach { it.bind(newSession) }
@@ -1729,6 +1743,11 @@ class WatchRuntime(
             runCatching { writeAlertAssign(newSession) }.onFailure { log("Alert slots not written: ${it.message}") }
             lostWatch.ready()
             phoneAlerts.ready()
+            // The Apex reports its battery before the watch is ready; the warning waits for the ready state.
+            runtimeScope.launch {
+                withTimeoutOrNull(BATTERY_ALERT_WAIT_MILLIS) { state.first { it.connection == SessionState.READY } }
+                if (session === newSession) phoneAlerts.watchBatteryReported(slot, newSession.battery)
+            }
             schedules.ready()
             activity.ready()
             calibration.bind(newSession, newSession.dialCapabilities)
@@ -2001,13 +2020,40 @@ class WatchRuntime(
      */
     private suspend fun writeAlertAssign(target: WatchSession, force: Boolean = false, alarm: Boolean = true) {
         if (!target.hasCommand(WatchCommand.ALERT_ASSIGN)) return
-        val outOfRange = phoneAlerts.settings.value.phoneOutOfRange && target.disconnectAlertSupported
+        val alerts = phoneAlerts.settings.value
+        val wanted = alerts.phoneOutOfRange && target.disconnectAlertSupported
+        val now = SystemClock.elapsedRealtime()
+        val paused = wanted && linkDrops.paused(now)
         val schedule = schedules.state.value
         // A mirrored phone alarm rings on the watch too, so it needs its slot like the app's own alarms.
         val managesAlerts = schedule.manages(ManagedSchedule.ALARMS) || schedule.manages(ManagedSchedule.REMINDER) ||
             schedule.mirrorPhoneAlarm || activity.state.value.managed
-        if (!force && !outOfRange && !managesAlerts) return
-        target.send(WatchCommand.ALERT_ASSIGN) { WatchProtocol.alertAssign(it, outOfRange, alarm) }
+        if (!force && !wanted && !managesAlerts) return
+        target.send(WatchCommand.ALERT_ASSIGN) {
+            WatchProtocol.alertAssign(it, wanted && !paused, alarm, alerts.alertSlots)
+        }
+        outOfRangePaused(target, paused, linkDrops.remainingMillis(now))
+    }
+
+    private val linkDrops = LinkDropGuard()
+    private var outOfRangeResumeJob: Job? = null
+
+    /** A paused phone-out-of-range alert comes back by itself once the connection has stayed up long enough. */
+    private fun outOfRangePaused(target: WatchSession, paused: Boolean, remainingMillis: Long) {
+        if (paused && !state.value.phoneOutOfRangePaused) {
+            log("Phone out of range paused: the connection keeps dropping")
+        }
+        mutableState.update { it.copy(phoneOutOfRangePaused = paused) }
+        outOfRangeResumeJob?.cancel()
+        if (!paused) return
+        outOfRangeResumeJob = runtimeScope.launch {
+            delay(remainingMillis + OUT_OF_RANGE_RESUME_MARGIN_MILLIS)
+            if (session === target && state.value.connection == SessionState.READY) {
+                runCatching { writeAlertAssign(target, force = true) }
+                    .onSuccess { log("Phone out of range resumed") }
+                    .onFailure { log("Alert slots not written: ${it.message}") }
+            }
+        }
     }
 
     /** Written only after the user chose a strength, so the official app's setting is never overwritten unasked. */
@@ -2551,6 +2597,8 @@ class WatchRuntime(
         const val FIND_WATCH_MILLIS = 120_000L
         const val FIND_WATCH_PAUSE_MILLIS = 600L
         const val REMINDER_HOLD_MILLIS = 10_000L
+        const val BATTERY_ALERT_WAIT_MILLIS = 5_000L
+        const val OUT_OF_RANGE_RESUME_MARGIN_MILLIS = 1_000L
         const val REMINDER_POLL_MILLIS = 500L
         val FIND_WATCH_PATTERN = listOf(500, 200, 500, 200, 500)
         val HOLD_GESTURES = setOf(

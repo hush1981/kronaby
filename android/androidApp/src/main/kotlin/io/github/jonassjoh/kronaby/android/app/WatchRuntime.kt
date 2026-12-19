@@ -44,6 +44,9 @@ import io.github.jonassjoh.kronaby.android.bluetooth.PresenceSignal
 import io.github.jonassjoh.kronaby.android.bluetooth.WatchDiscovery
 import io.github.jonassjoh.kronaby.android.bluetooth.mergeDeviceListings
 import io.github.jonassjoh.kronaby.android.calibration.CalibrationController
+import io.github.jonassjoh.kronaby.android.diagnostics.DiagnosticLog
+import io.github.jonassjoh.kronaby.android.diagnostics.DiagnosticLogSettings
+import io.github.jonassjoh.kronaby.android.diagnostics.DiagnosticLogSettingsStore
 import io.github.jonassjoh.kronaby.android.diagnostics.writeDiagnosticText
 import io.github.jonassjoh.kronaby.android.dial.DialClock
 import io.github.jonassjoh.kronaby.android.dial.DialController
@@ -191,7 +194,13 @@ class WatchRuntime(
 
     // The log is kept apart from the UI state: a log line must not make every screen that shows the watch redraw.
     // Declared before init, which already logs.
-    private val logLines = ArrayDeque<String>()
+    private val diagnosticLog = DiagnosticLog(
+        application.filesDir.resolve(if (slot == 0) "diagnostic-log.txt" else "diagnostic-log-$slot.txt"),
+        { DiagnosticLogSettingsStore.settings(application).value },
+    )
+
+    /** How long the log is kept and whether it holds the traffic with the watch; shared by all watch slots. */
+    val logSettings = DiagnosticLogSettingsStore.settings(application)
     private val mutableLogRevision = MutableStateFlow(0)
 
     /** Changes with every log line; the lines are read with [logSnapshot] only where they are shown or exported. */
@@ -1296,6 +1305,8 @@ class WatchRuntime(
     }
 
     init {
+        // The setting is shared, so this also follows a change made on another watch slot.
+        runtimeScope.launch { logSettings.drop(1).collect { diagnosticLog.settingsChanged() } }
         log("${context.getString(R.string.app_name)} ${BuildConfig.VERSION_NAME}; Android API ${Build.VERSION.SDK_INT}")
         // Read directly: init runs before the vibration properties declared further down are initialised.
         WatchProtocol.strongerVibrations =
@@ -2510,15 +2521,15 @@ class WatchRuntime(
     }
 
     private fun log(message: String) {
-        val line = "${Instant.now()} $message"
-        synchronized(logLines) {
-            if (logLines.size == LOG_LIMIT) logLines.removeFirst()
-            logLines.addLast(line)
-        }
-        mutableLogRevision.update { it + 1 }
+        if (diagnosticLog.add(message)) mutableLogRevision.update { it + 1 }
     }
 
-    fun logSnapshot(): List<String> = synchronized(logLines) { logLines.toList() }
+    fun logSnapshot(): List<String> = diagnosticLog.snapshot()
+
+    fun configureLog(value: DiagnosticLogSettings) {
+        DiagnosticLogSettingsStore.configure(context, value)
+        mutableLogRevision.update { it + 1 }
+    }
 
     fun diagnosticText(): String = (
         logSnapshot() +
@@ -2535,7 +2546,6 @@ class WatchRuntime(
             SessionState.DISCOVERING_COMMANDS,
             SessionState.READING_IDENTIFICATION,
         )
-        const val LOG_LIMIT = 1000
         const val MAX_TITLE_LENGTH = 40
         const val VIBRATOR_SLOTS = 3
         const val FIND_WATCH_MILLIS = 120_000L

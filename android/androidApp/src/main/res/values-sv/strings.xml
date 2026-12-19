@@ -832,4 +832,8 @@
     <string name="alerts_chime_morse_description">Vibrerar timmen som morsesiffror i stället för en puls.</string>
     <string name="reminders_offset">Första efter (minuter)</string>
     <string name="reminders_offset_description">Minuter efter starttimmen; 0 = ett intervall efter den. Varje timme med 50 påminner tio i varje timme.</string>
+    <string name="log_keep_day">Spara loggen i 24 timmar</string>
+    <string name="log_keep_day_description">Sparas i appens lagring, även över omstarter. Av: bara de senaste 1000 raderna, i minnet.</string>
+    <string name="log_watch_traffic">Logga trafiken med klockan</string>
+    <string name="log_watch_traffic_description">Varje skickat kommando och varje mottagen händelse. Av: en mycket kortare logg som når längre bakåt.</string>
 </resources>

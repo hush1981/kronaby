@@ -162,3 +162,4 @@ Stand: Upstream 0.7.0. Seine Nachbesserungen an den übernommenen PRs 15, 16 und
 - [ ] Einstellungen kopieren: Zeitpläne, Schrittziel und Kamera-Modus der Ziel-Uhr bleiben
 - [ ] Makros beachten den Schalter „Aktiviert“ einer Aktion
 - [ ] Handy-Akku niedrig und Stundengong: Zeigerstellung (Stunde/Minute 1–12, 0 = aus) nach den Impulsen, danach zurück zur Uhrzeit
+- [ ] Diagnose: Protokoll wahlweise 24 Stunden aufbewahren (übersteht Neustart), Datenverkehr mit der Uhr abschaltbar

@@ -16,6 +16,7 @@ import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.android.ui.designsystem.copyOnLongPress
 import io.github.jonassjoh.kronaby.core.compatibility.CompatibilityReport
@@ -46,7 +47,18 @@ internal fun DiagnosticsScreen(model: WatchRuntime, state: LabState, onShare: ()
         }
     }
 
+    val logSettings by model.logSettings.collectAsStateWithLifecycle()
     CompanionSection(stringResource(R.string.log_heading)) {
+        CompanionSwitchRow(
+            stringResource(R.string.log_keep_day),
+            stringResource(R.string.log_keep_day_description),
+            logSettings.keepDay,
+        ) { model.configureLog(logSettings.copy(keepDay = it)) }
+        CompanionSwitchRow(
+            stringResource(R.string.log_watch_traffic),
+            stringResource(R.string.log_watch_traffic_description),
+            logSettings.watchTraffic,
+        ) { model.configureLog(logSettings.copy(watchTraffic = it)) }
         CompanionRow(
             stringResource(if (state.exporting) R.string.saving_log else R.string.save_log),
             subtitle = stringResource(R.string.share_review),

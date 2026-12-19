@@ -104,6 +104,14 @@ internal fun NotificationsScreen(
     }
     var query by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf(emptySet<String>().toList()) }
+    // Selected apps by their number, lowest first. The order stands still while a block is open, so the app being
+    // edited does not jump away when its number changes.
+    val shownOrder = remember { mutableListOf<String>() }
+    if (expanded.isEmpty() || shownOrder.isEmpty()) {
+        shownOrder.clear()
+        shownOrder += apps.filter { it.packageName in drafts }.sortedBy { drafts.getValue(it.packageName) }
+            .map { it.packageName }
+    }
     var loading by remember { mutableStateOf(apps.isEmpty()) }
     var failed by remember { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -332,7 +340,9 @@ internal fun NotificationsScreen(
                 Modifier.padding(top = CompanionStyle.sectionGap - NotificationItemGap),
             )
         }
-        val selected = apps.filter { it.packageName in drafts }
+        val selected = apps.filter { it.packageName in drafts }.sortedBy { app ->
+            shownOrder.indexOf(app.packageName).takeIf { it >= 0 } ?: Int.MAX_VALUE
+        }
         if (selected.isEmpty()) pageItem { CompanionRow(stringResource(R.string.notification_none), muted = true) }
         pageItems(selected, key = { "selected:${it.packageName}" }) { app ->
             val pulses = drafts.getValue(app.packageName)

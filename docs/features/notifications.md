@@ -61,5 +61,6 @@ Unverified on hardware: delivery, pulse feel, listener lifecycle, SIM setups, `d
   expression is refused when added and never matches. Listed and stored by minute-hand number; a new rule takes
   the lowest free one.
 - Rules from before regular expressions were plain text: their special characters are escaped once, when loaded.
+- Selected apps are listed by their number, lowest first; the order stands still while an app's block is open.
 - Settings from before the app number: an app's hour hand, where set, became its number.
 - Titles, sub text and text are read only for apps with rules or a text filter, held in memory, never logged.

@@ -52,6 +52,7 @@ class WatchNotificationListener : NotificationListenerService() {
             Build.VERSION.SDK_INT >= 28 && ranking.isSuspended,
             senders = senders,
             text = text,
+            body = if (senders.isEmpty()) "" else body(sbn),
         )
         relays.forEach { it.posted(event) }
     }
@@ -106,6 +107,13 @@ class WatchNotificationListener : NotificationListenerService() {
             extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE),
             extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT),
         ).joinToString("\n").take(MAX_TEXT)
+    }
+
+    private fun body(sbn: StatusBarNotification): String {
+        val extras = sbn.notification.extras ?: return ""
+        val body =
+            extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT)
+        return body?.toString().orEmpty().take(MAX_TEXT)
     }
 
     private companion object {

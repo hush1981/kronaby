@@ -258,7 +258,7 @@
     <string name="notification_hour_hand">Timvisare till (0 = av)</string>
     <string name="notification_minute_hand">Minutvisare till (0 = av)</string>
     <string name="notification_hand_seconds">Visa visarna i (sekunder)</string>
-    <string name="notification_person_add">Namn, konto eller ord</string>
+    <string name="notification_person_add">Reguljärt uttryck</string>
     <string name="notification_person_hands">Minutvisare %1$d</string>
     <string name="save_changes">Spara</string>
     <string name="unsaved_changes">Osparade ändringar</string>
@@ -744,7 +744,7 @@
     <string name="temporary_reason_content">Tillfällig urtavla: den här urtavlan kan inte visa det innehållet.</string>
     <string name="notification_block_vibration">Vibration</string>
     <string name="notification_block_hands">Visare</string>
-    <string name="notification_block_people">Personer, konton och ord</string>
+    <string name="notification_block_people">Regler</string>
     <string name="notification_block_filter">Textfilter</string>
     <string name="sync_time">Ställ klockans tid nu</string>
     <string name="sync_time_done">Klockans tid ställd.</string>
@@ -835,7 +835,12 @@
         <item quantity="one">Timvisare till %1$d, %2$d puls</item>
         <item quantity="other">Timvisare till %1$d, %2$d pulser</item>
     </plurals>
-    <string name="notification_rules_guide">Namn på en avsändare, chatt eller ett e-postkonto, eller ett ord i texten. Den första regeln som passar ställer minutvisaren; timvisaren stannar på appens nummer.</string>
+    <string name="notification_rules_guide">Ett reguljärt uttryck (skiftlägesokänsligt) för namnet på en avsändare, chatt eller ett e-postkonto, för texten eller båda. Vanlig text fungerar också: Anna matchar Anna Schmidt. Den första regeln som passar ställer minutvisaren; timvisaren stannar på appens nummer.</string>
+    <string name="notification_rule_scope">Sök i</string>
+    <string name="notification_rule_scope_both">Namn och text</string>
+    <string name="notification_rule_scope_name">Endast namn</string>
+    <string name="notification_rule_scope_text">Endast text</string>
+    <string name="notification_rule_invalid">Inget giltigt reguljärt uttryck.</string>
     <string name="alerts_chime_morse">Timsignal som morsekod</string>
     <string name="alerts_chime_morse_description">Vibrerar timmen som morsesiffror i stället för en puls.</string>
     <string name="reminders_offset">Första efter (minuter)</string>

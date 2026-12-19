@@ -69,8 +69,10 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.TimeSetting
 import io.github.jonassjoh.kronaby.android.ui.designsystem.WeekdaySetting
 import io.github.jonassjoh.kronaby.android.ui.designsystem.pageItem
 import io.github.jonassjoh.kronaby.android.ui.designsystem.pageItems
+import io.github.jonassjoh.kronaby.android.ui.dial.DialChoice
 import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
+import io.github.jonassjoh.kronaby.core.notifications.RuleScope
 import io.github.jonassjoh.kronaby.core.notifications.TextFilter
 import io.github.jonassjoh.kronaby.core.protocol.VibrationPattern
 import kotlinx.coroutines.CancellationException
@@ -102,6 +104,14 @@ internal fun NotificationsScreen(
     }
     var query by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf(emptySet<String>().toList()) }
+    // Selected apps by their number, lowest first. The order stands still while a block is open, so the app being
+    // edited does not jump away when its number changes.
+    val shownOrder = remember { mutableListOf<String>() }
+    if (expanded.isEmpty() || shownOrder.isEmpty()) {
+        shownOrder.clear()
+        shownOrder += apps.filter { it.packageName in drafts }.sortedBy { drafts.getValue(it.packageName) }
+            .map { it.packageName }
+    }
     var loading by remember { mutableStateOf(apps.isEmpty()) }
     var failed by remember { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -330,7 +340,9 @@ internal fun NotificationsScreen(
                 Modifier.padding(top = CompanionStyle.sectionGap - NotificationItemGap),
             )
         }
-        val selected = apps.filter { it.packageName in drafts }
+        val selected = apps.filter { it.packageName in drafts }.sortedBy { app ->
+            shownOrder.indexOf(app.packageName).takeIf { it >= 0 } ?: Int.MAX_VALUE
+        }
         if (selected.isEmpty()) pageItem { CompanionRow(stringResource(R.string.notification_none), muted = true) }
         pageItems(selected, key = { "selected:${it.packageName}" }) { app ->
             val pulses = drafts.getValue(app.packageName)
@@ -445,7 +457,8 @@ private fun MinuteStepper(minute: Int?, onChange: (Int?) -> Unit) {
 }
 
 /**
- * Rules of one app: a name (sender, chat, mail account) or a word in the text, each with its own minute hand.
+ * Rules of one app: a regular expression for the names (sender, chat, mail account), the text or both, each with
+ * its own minute hand.
  * Listed by the minute hand's number; the order is kept while the block is open, so a row does not jump away
  * from under the finger.
  */
@@ -454,13 +467,21 @@ private fun PeopleEditor(app: InstalledApp, number: Int, settings: NotificationS
     val people = settings.people[app.packageName].orEmpty()
     var name by rememberSaveable(app.packageName) { mutableStateOf("") }
     var order by remember(app.packageName) { mutableStateOf(NotificationSettings.sorted(people).keys.toList()) }
-    fun save(updated: Map<String, HandTarget>) {
+    val scopes = settings.ruleScopes[app.packageName].orEmpty()
+    val context = LocalContext.current
+    fun save(updated: Map<String, HandTarget>, updatedScopes: Map<String, RuleScope> = scopes) {
+        val kept = updatedScopes.filterKeys { it in updated }
         relay.configure(
             settings.copy(
                 people = if (updated.isEmpty()) {
                     settings.people - app.packageName
                 } else {
                     settings.people + (app.packageName to updated)
+                },
+                ruleScopes = if (kept.isEmpty()) {
+                    settings.ruleScopes - app.packageName
+                } else {
+                    settings.ruleScopes + (app.packageName to kept)
                 },
             ),
         )
@@ -480,6 +501,21 @@ private fun PeopleEditor(app: InstalledApp, number: Int, settings: NotificationS
                 },
             )
             MinuteStepper(target.minute) { minute -> save(people + (person to HandTarget(number, minute))) }
+            DialChoice(
+                stringResource(R.string.notification_rule_scope),
+                scopes[person] ?: RuleScope.BOTH,
+                RuleScope.entries,
+                { scope ->
+                    stringResource(
+                        when (scope) {
+                            RuleScope.BOTH -> R.string.notification_rule_scope_both
+                            RuleScope.NAME -> R.string.notification_rule_scope_name
+                            RuleScope.TEXT -> R.string.notification_rule_scope_text
+                        },
+                    )
+                },
+                enabled = true,
+            ) { scope -> save(people, scopes + (person to scope)) }
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -492,7 +528,9 @@ private fun PeopleEditor(app: InstalledApp, number: Int, settings: NotificationS
         )
         SymbolButton(stringResource(R.string.notification_person_add), CompanionSymbol.PLUS) {
             val trimmed = name.trim()
-            if (trimmed.isNotEmpty() && trimmed !in people) {
+            if (trimmed.isNotEmpty() && NotificationSettings.ruleRegex(trimmed) == null) {
+                Toast.makeText(context, R.string.notification_rule_invalid, Toast.LENGTH_SHORT).show()
+            } else if (trimmed.isNotEmpty() && trimmed !in people) {
                 val minute = NotificationSettings.freeMinute(people, settings.hands[app.packageName])
                 val updated = people + (trimmed to HandTarget(number, minute))
                 save(updated)

@@ -258,7 +258,7 @@
     <string name="notification_hour_hand">Hour hand to (0 = off)</string>
     <string name="notification_minute_hand">Minute hand to (0 = off)</string>
     <string name="notification_hand_seconds">Show hands for (seconds)</string>
-    <string name="notification_person_add">Name, account or word</string>
+    <string name="notification_person_add">Regular expression</string>
     <string name="notification_person_hands">Minute hand %1$d</string>
     <string name="save_changes">Save</string>
     <string name="unsaved_changes">Unsaved changes</string>
@@ -814,7 +814,7 @@
     <string name="temporary_reason_content">Temporary display: this dial can’t show that content.</string>
     <string name="notification_block_vibration">Vibration</string>
     <string name="notification_block_hands">Hands</string>
-    <string name="notification_block_people">People, accounts and words</string>
+    <string name="notification_block_people">Rules</string>
     <string name="notification_block_filter">Text filter</string>
     <string name="sync_time">Set the watch time now</string>
     <string name="sync_time_done">Watch time set.</string>
@@ -834,7 +834,12 @@
         <item quantity="one">Hour hand to %1$d, %2$d pulse</item>
         <item quantity="other">Hour hand to %1$d, %2$d pulses</item>
     </plurals>
-    <string name="notification_rules_guide">A name of a sender, chat or mail account, or a word in the text. The first rule that fits moves the minute hand; the hour hand stays on the app\'s number.</string>
+    <string name="notification_rules_guide">A regular expression (case-insensitive) for the name of a sender, chat or mail account, for the text, or both. Plain text works too: Anna matches Anna Schmidt. The first rule that fits moves the minute hand; the hour hand stays on the app\'s number.</string>
+    <string name="notification_rule_scope">Look in</string>
+    <string name="notification_rule_scope_both">Name and text</string>
+    <string name="notification_rule_scope_name">Name only</string>
+    <string name="notification_rule_scope_text">Text only</string>
+    <string name="notification_rule_invalid">Not a valid regular expression.</string>
     <string name="alerts_chime_morse">Chime in Morse code</string>
     <string name="alerts_chime_morse_description">Vibrates the hour as Morse digits instead of one pulse.</string>
     <string name="reminders_offset">First one after (minutes)</string>

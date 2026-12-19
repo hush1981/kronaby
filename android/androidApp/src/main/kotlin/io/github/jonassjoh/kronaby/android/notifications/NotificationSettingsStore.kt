@@ -6,6 +6,7 @@ import androidx.core.content.edit
 import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
 import io.github.jonassjoh.kronaby.core.notifications.QuietHours
+import io.github.jonassjoh.kronaby.core.notifications.RuleScope
 import io.github.jonassjoh.kronaby.core.notifications.TextFilter
 
 /** Keep the existing app selections; forwarding remains opt-in after upgrading from draft-only UI. */
@@ -50,8 +51,13 @@ class NotificationSettingsStore internal constructor(
             }.toMap(),
             people = decodePeople(options.getString("people.v1", null)).mapNotNull { (app, rules) ->
                 val number = numbers[app] ?: return@mapNotNull null
-                app to rules.mapValues { (_, target) -> HandTarget(number, target.minute) }
+                // Rules saved before they became regular expressions were plain text.
+                val regex = options.getBoolean("people.regex", false)
+                app to rules.entries.associate { (rule, target) ->
+                    (if (regex) rule else NotificationSettings.literalRule(rule)) to HandTarget(number, target.minute)
+                }
             }.toMap(),
+            ruleScopes = decodeScopes(options.getString("people.scope.v1", null)),
             remindMinutes = options.getInt("remind.minutes", 0)
                 .takeIf { it in NotificationSettings.REMIND_MINUTES_RANGE } ?: 0,
             remindTimes = options.getInt("remind.times", NotificationSettings.DEFAULT_REMIND_TIMES)
@@ -100,6 +106,15 @@ class NotificationSettingsStore internal constructor(
                     }
                 }.joinToString("\n"),
             )
+            putBoolean("people.regex", true)
+            putString(
+                "people.scope.v1",
+                settings.ruleScopes.entries.flatMap { (app, scopes) ->
+                    val rules = settings.people[app].orEmpty()
+                    scopes.filter { (rule, scope) -> rule in rules && scope != RuleScope.BOTH }
+                        .map { (rule, scope) -> "$app\t${clean(rule)}\t${scope.name}" }
+                }.joinToString("\n"),
+            )
             putInt("hands.seconds", settings.handSeconds)
             putInt("remind.minutes", settings.remindMinutes)
             putInt("remind.times", settings.remindTimes)
@@ -131,6 +146,13 @@ class NotificationSettingsStore internal constructor(
         if (parts.size != 2 || parts[0].isBlank()) return@mapNotNull null
         target(parts[1])?.let { parts[0] to it }
     }.toMap()
+
+    private fun decodeScopes(text: String?): Map<String, Map<String, RuleScope>> =
+        text.orEmpty().lines().mapNotNull { row ->
+            val parts = row.split('\t')
+            if (parts.size != 3 || parts[0].isBlank() || parts[1].isBlank()) return@mapNotNull null
+            RuleScope.entries.firstOrNull { it.name == parts[2] }?.let { Triple(parts[0], parts[1], it) }
+        }.groupBy({ it.first }, { it.second to it.third }).mapValues { it.value.toMap() }
 
     private fun decodePeople(text: String?): Map<String, Map<String, HandTarget>> =
         text.orEmpty().lines().mapNotNull { row ->

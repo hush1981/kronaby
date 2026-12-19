@@ -54,9 +54,13 @@ Unverified on hardware: delivery, pulse feel, listener lifecycle, SIM setups, `d
   added app takes the lowest free number. Numbers above 9 go out as two patterns one after the other (11 = 6 + 5).
 - After the pulses the main hands show the number for *Show hands for* seconds (3–60, default 8) and then return.
   The minute hand is the app's own (0 = 12) unless a rule sets it.
-- Rules per app: a name or word with a minute-hand number. Matched case-insensitively, first against the
-  notification's title, conversation title and sub text (mail apps name the account there) — exact, then
-  "contains" — and then as a word in the text. The first rule that fits moves the minute hand. Listed and stored by
-  minute-hand number; a new rule takes the lowest free one.
+- Rules per app: a regular expression with a minute-hand number and a scope (name and text, name only, text
+  only). Found case-insensitively anywhere in the value, first in the notification's title, conversation title
+  and sub text (mail apps name the account there) — a rule equal to one of them as plain text before the others
+  — and then in the message text without its title. The first rule that fits moves the minute hand. An invalid
+  expression is refused when added and never matches. Listed and stored by minute-hand number; a new rule takes
+  the lowest free one.
+- Rules from before regular expressions were plain text: their special characters are escaped once, when loaded.
+- Selected apps are listed by their number, lowest first; the order stands still while an app's block is open.
 - Settings from before the app number: an app's hour hand, where set, became its number.
 - Titles, sub text and text are read only for apps with rules or a text filter, held in memory, never logged.

@@ -60,6 +60,8 @@ class DialPreferencesTest {
         preferences.save(value)
         assertEquals(value, preferences.load())
         assertEquals(weekday, DialSettingsCodec.decode(DialSettingsCodec.encode(weekday)))
+        val dateWeekday = DialSettings(content = DialContent.DATE_WEEKDAY)
+        assertEquals(dateWeekday, DialSettingsCodec.decode(DialSettingsCodec.encode(dateWeekday)))
         assertEquals("existing", storage.values["assignments.v2"])
     }
 

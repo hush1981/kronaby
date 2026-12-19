@@ -467,6 +467,9 @@
     <string name="dial_date_description">Visarna pekar på datumets minutmarkering: den 15:e = minut 15.</string>
     <string name="dial_day_of_week">Veckodag</string>
     <string name="dial_day_of_week_native">Veckodag från klockan</string>
+    <string name="dial_date_weekday">Datum och veckodag</string>
+    <string name="dial_date_weekday_preview">Dag %1$d, veckodag %2$d</string>
+    <string name="dial_date_weekday_description">Minutvisaren pekar på datumets minutmarkering: den 15:e = minut 15. Timvisaren pekar på veckodagen som siffra: 1 är veckans första dag enligt telefonens regioninställningar.</string>
     <string name="dial_uv">UV-index</string>
     <string name="dial_uv_preview">UV-index: %1$.1f</string>
     <string name="dial_uv_hourly">Aktuell timme</string>

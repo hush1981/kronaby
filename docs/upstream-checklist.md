@@ -164,3 +164,4 @@ Stand: Upstream 0.7.0. Seine Nachbesserungen an den übernommenen PRs 15, 16 und
 - [ ] Handy-Akku niedrig und Stundengong: Zeigerstellung (Stunde/Minute 1–12, 0 = aus) nach den Impulsen, danach zurück zur Uhrzeit
 - [ ] Diagnose: Protokoll wahlweise 24 Stunden aufbewahren (übersteht Neustart), Datenverkehr mit der Uhr abschaltbar
 - [ ] Eigene Hinweise der Uhr: Vibrationsplatz 1–3 wählbar (Bewegung, Schrittziel, Handy außer Reichweite, Wecker); Handy außer Reichweite pausiert bei Dauerabbrüchen; Hinweis bei schwacher Uhrenbatterie mit Zeigerstellung
+- [ ] Benachrichtigungsregeln: regulärer Ausdruck statt Name/Stichwort, Suchbereich je Regel (Name, Text, beides), Abschnitt heißt „Regeln“

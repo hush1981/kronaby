@@ -212,7 +212,7 @@ class NotificationRelay(
     }
 
     private fun deliver(target: WatchCommandClient, event: NotificationEvent, pulses: Int) {
-        val hands = settings.value.handsFor(event.packageName, event.senders, event.text)
+        val hands = settings.value.handsFor(event.packageName, event.senders, event.body)
         val seconds = settings.value.handSeconds
         val pattern = settings.value.patterns[event.packageName]?.let(VibrationPattern::parse)
         log("Notification forwarded to the watch")

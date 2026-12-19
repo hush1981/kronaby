@@ -3,10 +3,12 @@ package io.github.jonassjoh.kronaby.core
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
+import io.github.jonassjoh.kronaby.core.notifications.RuleScope
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -106,5 +108,39 @@ class VibrationPatternTest {
         assertNull(v.parse("5000"))
         assertNull(v.parse("abc"))
         assertTrue(v.PRESETS.values.all(v::valid))
+    }
+
+    @Test
+    fun rulesAreRegularExpressionsLimitedToTheirScope() {
+        val rules = NotificationSettings(
+            apps = mapOf("chat" to 4),
+            people = mapOf(
+                "chat" to mapOf(
+                    "^Anna( S.*)?$" to HandTarget(4, 1),
+                    "urgent|asap" to HandTarget(4, 2),
+                    "Bob" to HandTarget(4, 3),
+                    "[broken" to HandTarget(4, 5),
+                ),
+            ),
+            ruleScopes = mapOf("chat" to mapOf("urgent|asap" to RuleScope.TEXT, "Bob" to RuleScope.NAME)),
+        )
+        assertEquals(HandTarget(4, 1), rules.handsFor("chat", listOf("anna schmidt"), "hi"))
+        assertEquals(HandTarget(hour = 4), rules.handsFor("chat", listOf("Annabel"), "hi"))
+        assertEquals(HandTarget(4, 2), rules.handsFor("chat", listOf("Carl"), "This is URGENT"))
+        // A text-only rule ignores the names, a name-only rule the text.
+        assertEquals(HandTarget(hour = 4), rules.handsFor("chat", listOf("Urgent news"), "hi"))
+        assertEquals(HandTarget(hour = 4), rules.handsFor("chat", listOf("Carl"), "Bob said so"))
+        assertEquals(HandTarget(4, 3), rules.handsFor("chat", listOf("Bobby"), "hi"))
+        assertEquals(HandTarget(hour = 4), rules.handsFor("chat", listOf("a [broken one"), "[broken too"))
+    }
+
+    @Test
+    fun rulesFromBeforeRegularExpressionsKeepMatchingAsPlainText() {
+        assertEquals("Anna Schmidt", NotificationSettings.literalRule("Anna Schmidt"))
+        val escaped = NotificationSettings.literalRule("a.b (c) [d] $1 x|y \\z")
+        val regex = assertNotNull(NotificationSettings.ruleRegex(escaped))
+        assertTrue(regex.containsMatchIn("see A.B (c) [d] $1 x|y \\z here"))
+        assertFalse(regex.containsMatchIn("aXb (c) [d] $1 x|y \\z"))
+        assertNull(NotificationSettings.ruleRegex("(open"))
     }
 }

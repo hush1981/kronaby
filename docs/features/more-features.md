@@ -130,6 +130,7 @@ are dropped.
   then the reminder is left out. Notifications wait only for a reminder's pulses, not its hands. Watches without remote hands (`remote_data`, `comp_def`) get only the pulses.
 - Low phone battery: three pulses at the threshold while not charging. Android's battery reports are followed only while this alert is on.
 - Hourly chime: one pulse every full hour, or with **Chime in Morse code** the hour as Morse digits (24-hour, no leading zero, one pattern per digit); silent in watch quiet hours and phone DND. With Android's "Alarms & reminders" consent (`SCHEDULE_EXACT_ALARM`, offered under the switch) an exact alarm wakes the phone on the hour (`ChimeAlarm`, re-armed after a restart or update). Without it an in-app timer is used, which stands still while the phone sleeps; a chime more than 2 minutes late is skipped. Logged: chime sent, or why not.
+- Hand position for low phone battery and the hourly chime: hour and minute hand 1–12 each (0 = off), set under the alert. With one set, the alert is queued and shown like a reminder: pulses, then the main hands for *Show hands for* seconds, then back. A watch busy for more than 10 s gets the pulses without the hands. Left behind and phone out of range have none: the watch is out of reach by then, and its own alert moves no hands.
 
 ## App
 

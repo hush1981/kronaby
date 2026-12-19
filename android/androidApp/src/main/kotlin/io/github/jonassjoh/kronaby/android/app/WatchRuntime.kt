@@ -92,6 +92,7 @@ import io.github.jonassjoh.kronaby.core.connection.WatchSession
 import io.github.jonassjoh.kronaby.core.dial.DialSettings
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.dial.clockHands
+import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.profiles.ActiveProfiles
 import io.github.jonassjoh.kronaby.core.profiles.AutomaticSwitch
 import io.github.jonassjoh.kronaby.core.profiles.ButtonProfile
@@ -321,12 +322,18 @@ class WatchRuntime(
         },
         watchQuiet = { watchQuietActive() },
         morseWatch = ::morseChime,
-    ) { pulses ->
+    ) { label, pulses, hands ->
         val target = session ?: return@PhoneAlerts
         if (state.value.connection == SessionState.READY && target.hasCommand(WatchCommand.VIBRATOR_START)) {
-            runtimeScope.launch {
-                runCatching {
-                    target.send(WatchCommand.VIBRATOR_START) { WatchProtocol.feedbackVibrations(it, pulses) }
+            if (hands == null) {
+                runtimeScope.launch {
+                    runCatching {
+                        target.send(WatchCommand.VIBRATOR_START) { WatchProtocol.feedbackVibrations(it, pulses) }
+                    }
+                }
+            } else {
+                alertWithHands(label, target, hands) {
+                    sendWatchFeedback(target, pulses, { session === target }, {})
                 }
             }
         }
@@ -334,15 +341,45 @@ class WatchRuntime(
     private var chimeJob: Job? = null
 
     /** The hourly chime as Morse code: the hour's digits one after the other, like the Morse time action. */
-    private fun morseChime(hour: Int) {
+    private fun morseChime(hour: Int, hands: HandTarget?) {
         val target = session ?: return
         if (state.value.connection != SessionState.READY || !target.hasCommand(WatchCommand.VIBRATOR_START)) return
+        if (hands != null) {
+            alertWithHands("Hourly chime", target, hands) { sendMorseHour(target, hour) }
+            return
+        }
         chimeJob?.cancel()
-        chimeJob = runtimeScope.launch {
-            for (pattern in MorseTime.hourPatterns(hour)) {
-                if (!sendWatchPattern(target, pattern, { session === target }, {})) break
-                delay(MorseTime.digitGapMillis())
+        chimeJob = runtimeScope.launch { sendMorseHour(target, hour) }
+    }
+
+    private suspend fun sendMorseHour(target: WatchSession, hour: Int): Boolean {
+        for (pattern in MorseTime.hourPatterns(hour)) {
+            if (!sendWatchPattern(target, pattern, { session === target }, {})) return false
+            delay(MorseTime.digitGapMillis())
+        }
+        return true
+    }
+
+    /**
+     * A phone alert with a hand position: queued and shown like a reminder (pulses, then the hands for as long as
+     * notification hands show). A watch that stays busy still gets the pulses, only the hands are left out.
+     */
+    private fun alertWithHands(label: String, target: WatchSession, hands: HandTarget, pulse: suspend () -> Boolean) {
+        val previous = reminderJob
+        reminderJob = runtimeScope.launch(reminderJobs) {
+            previous?.join()
+            val heldSince = SystemClock.elapsedRealtime()
+            while (!alertEligible() || notifications.working || reminderShowing) {
+                if (session !== target) return@launch
+                if (SystemClock.elapsedRealtime() - heldSince > REMINDER_HOLD_MILLIS) {
+                    log("$label: watch busy, pulses without hands")
+                    runCatching { pulse() }
+                    return@launch
+                }
+                delay(REMINDER_POLL_MILLIS)
             }
+            if (session !== target || !connected) return@launch
+            showAlert(label, hands, target, pulse)
         }
     }
 
@@ -446,32 +483,42 @@ class WatchRuntime(
      * Pulses, then the hand position. Counted as working (alertsWorking) until the hands are restored, so no module
      * or background write can take the display meanwhile; a failed write or restore ends the connection.
      */
-    private suspend fun showReminder(kind: ReminderKind, reminder: TimedReminder, target: WatchSession) {
+    private suspend fun showReminder(kind: ReminderKind, reminder: TimedReminder, target: WatchSession) =
+        showAlert("${kind.key} reminder", reminder.hands, target) {
+            sendWatchFeedback(target, reminder.pulses, { session === target }, {})
+        }
+
+    private suspend fun showAlert(
+        label: String,
+        hands: HandTarget?,
+        target: WatchSession,
+        pulse: suspend () -> Boolean,
+    ) {
         var shown = false
         reminderShowing = true
         reminderPulsing = true
         try {
-            val written = sendWatchFeedback(target, reminder.pulses, { session === target }, {})
+            val written = pulse()
             // Notifications wait only for the pulses; the hands are protected by owning the display.
             reminderPulsing = false
             if (!written) {
                 if (session === target) failConnectionFromReminder()
                 return
             }
-            val hands = reminder.hands ?: return
+            if (hands == null) return
             shown = watchFace.showMainHands(hands.angles(), WatchAction.REMINDER)
             if (shown) delay(notifications.settings.value.handSeconds * 1000L)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            log("${kind.key} reminder failed: ${error::class.simpleName}")
+            log("$label failed: ${error::class.simpleName}")
             if (session === target) failConnectionFromReminder()
         } finally {
             if (shown) {
                 withContext(NonCancellable) {
                     val restored = runCatching { watchFace.restore(WatchAction.REMINDER) }.getOrDefault(false)
                     if (!restored && session === target && !disconnecting && target.state.value == SessionState.READY) {
-                        log("${kind.key} reminder: hands not restored")
+                        log("$label: hands not restored")
                         failConnectionFromReminder()
                     }
                 }

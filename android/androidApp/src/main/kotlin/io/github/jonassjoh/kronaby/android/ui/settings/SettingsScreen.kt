@@ -408,6 +408,16 @@ private fun PhoneAlertsSection(model: WatchRuntime) {
                 stringResource(R.string.alerts_chime_morse_description),
                 alerts.chimeMorse,
             ) { model.phoneAlerts.configure(alerts.copy(chimeMorse = it)) }
+            NumberStepper(
+                stringResource(R.string.notification_hour_hand),
+                alerts.chimeHourHand,
+                PhoneAlerts.HANDS,
+            ) { model.phoneAlerts.configure(alerts.copy(chimeHourHand = it)) }
+            NumberStepper(
+                stringResource(R.string.notification_minute_hand),
+                alerts.chimeMinuteHand,
+                PhoneAlerts.HANDS,
+            ) { model.phoneAlerts.configure(alerts.copy(chimeMinuteHand = it)) }
         }
         val reminders by model.reminders.settings.collectAsStateWithLifecycle()
         ChimeConsentRow(model, alerts.hourlyChime || reminders.values.any { it.enabled })
@@ -423,6 +433,16 @@ private fun PhoneAlertsSection(model: WatchRuntime) {
                 PhoneAlerts.THRESHOLDS,
                 step = 5,
             ) { model.phoneAlerts.configure(alerts.copy(batteryThreshold = it)) }
+            NumberStepper(
+                stringResource(R.string.notification_hour_hand),
+                alerts.lowBatteryHourHand,
+                PhoneAlerts.HANDS,
+            ) { model.phoneAlerts.configure(alerts.copy(lowBatteryHourHand = it)) }
+            NumberStepper(
+                stringResource(R.string.notification_minute_hand),
+                alerts.lowBatteryMinuteHand,
+                PhoneAlerts.HANDS,
+            ) { model.phoneAlerts.configure(alerts.copy(lowBatteryMinuteHand = it)) }
             Text(
                 stringResource(R.string.alerts_low_battery_explained, alerts.batteryThreshold),
                 style = MaterialTheme.typography.bodySmall,

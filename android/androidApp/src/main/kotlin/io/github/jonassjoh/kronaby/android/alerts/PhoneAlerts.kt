@@ -13,6 +13,7 @@ import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import io.github.jonassjoh.kronaby.android.R
+import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -36,7 +37,18 @@ data class PhoneAlertSettings(
     val phoneOutOfRange: Boolean = false,
     // The chime vibrates the hour in Morse code instead of one pulse.
     val chimeMorse: Boolean = false,
-)
+    // Where the main hands point after the pulses, like a notification's; 0 leaves a hand out.
+    val lowBatteryHourHand: Int = 0,
+    val lowBatteryMinuteHand: Int = 0,
+    val chimeHourHand: Int = 0,
+    val chimeMinuteHand: Int = 0,
+) {
+    val lowBatteryHands: HandTarget? get() = handTarget(lowBatteryHourHand, lowBatteryMinuteHand)
+    val chimeHands: HandTarget? get() = handTarget(chimeHourHand, chimeMinuteHand)
+
+    private fun handTarget(hourHand: Int, minuteHand: Int): HandTarget? =
+        HandTarget.of(hourHand.takeIf { it != 0 }, minuteHand.takeIf { it != 0 })
+}
 
 /**
  * Phone-side alerts.
@@ -51,8 +63,8 @@ class PhoneAlerts(
     private val phoneDnd: () -> Boolean = { false },
     private val watchQuiet: () -> Boolean = { false },
     private val log: (String) -> Unit = {},
-    private val morseWatch: (hour: Int) -> Unit = {},
-    private val pulseWatch: (Int) -> Unit,
+    private val morseWatch: (hour: Int, hands: HandTarget?) -> Unit = { _, _ -> },
+    private val pulseWatch: (label: String, pulses: Int, hands: HandTarget?) -> Unit,
 ) {
     private val preferences = context.getSharedPreferences("phone-alerts", Context.MODE_PRIVATE)
 
@@ -67,6 +79,10 @@ class PhoneAlerts(
             preferences.getInt("chime_to", 22).coerceIn(HOURS),
             preferences.getBoolean("phone_out_of_range", false),
             preferences.getBoolean("chime_morse", false),
+            preferences.getInt("low_battery_hour_hand", 0).coerceIn(HANDS),
+            preferences.getInt("low_battery_minute_hand", 0).coerceIn(HANDS),
+            preferences.getInt("chime_hour_hand", 0).coerceIn(HANDS),
+            preferences.getInt("chime_minute_hand", 0).coerceIn(HANDS),
         ),
     ).also { sharedSettings = it }
     val settings = mutableSettings.asStateFlow()
@@ -146,10 +162,10 @@ class PhoneAlerts(
         } else if (settings.value.chimeMorse) {
             val hour = LocalDateTime.now().hour
             log("Hourly chime sent: $hour in Morse code")
-            morseWatch(hour)
+            morseWatch(hour, settings.value.chimeHands)
         } else {
             log("Hourly chime sent")
-            pulseWatch(CHIME_PULSES)
+            pulseWatch("Hourly chime", CHIME_PULSES, settings.value.chimeHands)
         }
     }
 
@@ -168,6 +184,10 @@ class PhoneAlerts(
             .putInt("chime_to", value.chimeTo)
             .putBoolean("phone_out_of_range", value.phoneOutOfRange)
             .putBoolean("chime_morse", value.chimeMorse)
+            .putInt("low_battery_hour_hand", value.lowBatteryHourHand)
+            .putInt("low_battery_minute_hand", value.lowBatteryMinuteHand)
+            .putInt("chime_hour_hand", value.chimeHourHand)
+            .putInt("chime_minute_hand", value.chimeMinuteHand)
             .apply()
         mutableSettings.value = value
     }
@@ -210,7 +230,7 @@ class PhoneAlerts(
         }
         if (!batteryWarned && percent <= current.batteryThreshold) {
             batteryWarned = true
-            pulseWatch(LOW_BATTERY_PULSES)
+            pulseWatch("Low phone battery", LOW_BATTERY_PULSES, current.lowBatteryHands)
         }
     }
 
@@ -249,6 +269,7 @@ class PhoneAlerts(
         private var sharedSettings: MutableStateFlow<PhoneAlertSettings>? = null
         val THRESHOLDS = 5..50
         val HOURS = 0..23
+        val HANDS = 0..12
         private const val CHIME_PULSES = 1
         private const val CHANNEL = "left_behind"
         private const val LEFT_BEHIND_ID = 4201

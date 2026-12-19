@@ -5,13 +5,35 @@ import io.github.jonassjoh.kronaby.core.connection.WatchTransport
 import io.github.jonassjoh.kronaby.core.protocol.BatteryLevel
 import io.github.jonassjoh.kronaby.core.protocol.MessagePack
 import io.github.jonassjoh.kronaby.core.protocol.WatchBattery
+import io.github.jonassjoh.kronaby.core.protocol.WatchBatteryAlert
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class WatchBatteryTest {
+    @Test
+    fun batteryAlertComesOncePerStepDownAndAgainAfterANormalLevel() {
+        assertTrue(WatchBatteryAlert.due(BatteryLevel.LOW, null))
+        assertFalse(WatchBatteryAlert.due(BatteryLevel.LOW, BatteryLevel.LOW))
+        assertTrue(WatchBatteryAlert.due(BatteryLevel.CRITICAL, BatteryLevel.LOW))
+        assertFalse(WatchBatteryAlert.due(BatteryLevel.LOW, BatteryLevel.CRITICAL))
+        assertFalse(WatchBatteryAlert.due(BatteryLevel.NORMAL, null))
+    }
+
+    @Test
+    fun batteryAlertLevelPrefersTheWatchWarningAndElseReadsThePercentage() {
+        assertEquals(BatteryLevel.CRITICAL, WatchBatteryAlert.level(WatchBattery(80, level = BatteryLevel.CRITICAL)))
+        assertEquals(BatteryLevel.LOW, WatchBatteryAlert.level(WatchBattery(15)))
+        assertEquals(BatteryLevel.NORMAL, WatchBatteryAlert.level(WatchBattery(25)))
+        assertNull(WatchBatteryAlert.level(WatchBattery(20)))
+        assertNull(WatchBatteryAlert.level(WatchBattery(10, charging = true)))
+        assertNull(WatchBatteryAlert.level(WatchBattery()))
+    }
+
     @Test
     fun levelsNeverInventPercentAndIgnoreOtherErrors() {
         val unknown = WatchBattery()

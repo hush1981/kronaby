@@ -172,4 +172,5 @@ Stand: Upstream 0.7.0. Seine Nachbesserungen an den übernommenen PRs 15, 16 und
 - [ ] Berechtigungen auf einer Seite (Einstellungen → Werkzeuge)
 - [ ] Akku-Verlauf der Uhr mit Datum des Batteriewechsels (von Hand oder erkannt: wieder normal nach niedrig/kritisch)
 - [ ] Verbindungsstatistik in der Diagnose: Abbrüche und Verbindungen je Tag, häufigster Status
+- [ ] Diagnose öffnet auch mit 24-Stunden-Protokoll sofort (Seite zeigt die letzten 300 Zeilen); Health Connect „Zugriff verwalten“ stürzt unter Android 17 nicht mehr ab
 - [ ] Rückgängig-Leiste nach dem Entfernen von Aktion, Profil, Uhrenprofil, App oder Regel

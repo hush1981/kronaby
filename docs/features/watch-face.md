@@ -39,7 +39,7 @@ Per-dial content, saved per watch. The official Kronaby app also writes dials an
 | Next calendar event | Any | Start of the next event within 24 h that is not all-day, declined or in a hidden calendar (`CalendarContract.Instances`, start times only, `READ_CALENDAR`, asked at most once a minute); shown like the next alarm |
 
 - Watch-owned modes run from the watch clock and work disconnected. Date/weekday follow the base clock.
-- Remote content needs `remote_data` and `cap` field 4; refreshed every 30 s. Missing, invalid or > 1 h old → normal time, never zero.
+- Remote content needs `remote_data` and `cap` field 4; refreshed every 30 s. Missing, invalid or > 1 h old → normal time, never zero. A refresh more than 38 s after the last one first switches the remote dials to time and back and is logged: on the Apex the right subdial was reported on 0 after late refreshes (41–72 s, phone asleep) while values kept arriving. The watch's own timeout is unknown; the remedy is unverified on hardware.
 - UV: hourly = Open-Meteo mean over the preceding hour, shifted to interval start; daily = `uv_index_max` (includes a passed peak). Angle truncated: /12 on 0–12 (cap 11), /24 on 0–24 (cap 23), /30 on 0–31 (cap 29); 0–60 treated as 0–12. Caps prevent wrap-around. Older capability layout: subdials use 0–12.
 - Battery: current battery broadcast read once per sync, only if needed. Invalid → unknown. No permission.
 

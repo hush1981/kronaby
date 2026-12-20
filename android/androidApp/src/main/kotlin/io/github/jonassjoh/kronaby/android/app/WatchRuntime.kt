@@ -638,6 +638,7 @@ class WatchRuntime(
             modulesDisconnected()
         },
         blocked = { calibration.working },
+        log = { log(it) },
     )
     val connected get() = state.value.connection == SessionState.READY
 

@@ -4,6 +4,7 @@ import android.annotation.TargetApi
 import android.companion.AssociationInfo
 import android.companion.CompanionDeviceManager
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Intent
 import android.content.IntentSender
 import android.os.Build
@@ -15,6 +16,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -23,9 +25,13 @@ import io.github.jonassjoh.kronaby.android.app.WatchRuntime
 import io.github.jonassjoh.kronaby.android.permissions.BluetoothPermissions
 import io.github.jonassjoh.kronaby.android.ui.KronabyScreen
 import io.github.jonassjoh.kronaby.core.connection.SessionState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
 import java.time.Instant
 
 class MainActivity : ComponentActivity() {
@@ -98,13 +104,7 @@ class MainActivity : ComponentActivity() {
                         knownDevicePermissionRequest.launch(BluetoothPermissions.connectPermissions())
                     }
                 },
-                onShare = {
-                    val intent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, model.diagnosticText())
-                    }
-                    startActivity(Intent.createChooser(intent, getString(R.string.share_title)))
-                },
+                onShare = ::shareDiagnostics,
                 onSave = {
                     model.prepareDiagnosticExport()
                     try {
@@ -119,6 +119,37 @@ class MainActivity : ComponentActivity() {
             )
         }
         offerCompanionAccessOnConnect()
+    }
+
+    // A day log is several megabytes; as text inside the intent it exceeds Android's limit and crashes the app.
+    private fun shareDiagnostics() {
+        lifecycleScope.launch {
+            val shared = try {
+                withContext(Dispatchers.IO) {
+                    val directory = File(cacheDir, SHARED_LOG_DIRECTORY).apply { mkdirs() }
+                    val file = File(directory, "kronaby-unofficial.log.txt")
+                    file.writeText(model.diagnosticText())
+                    FileProvider.getUriForFile(this@MainActivity, "$packageName.shared-log", file)
+                }
+            } catch (error: IOException) {
+                model.diagnosticExportFailed(error)
+                return@launch
+            } catch (error: IllegalArgumentException) {
+                model.diagnosticExportFailed(error)
+                return@launch
+            }
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_STREAM, shared)
+                clipData = ClipData.newRawUri(null, shared)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            try {
+                startActivity(Intent.createChooser(intent, getString(R.string.share_title)))
+            } catch (error: ActivityNotFoundException) {
+                model.diagnosticExportFailed(error)
+            }
+        }
     }
 
     /** Ask for Android's companion consent automatically the first time a watch connects. */
@@ -199,3 +230,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+// Must match the path in res/xml/shared_log_paths.xml.
+private const val SHARED_LOG_DIRECTORY = "shared-log"

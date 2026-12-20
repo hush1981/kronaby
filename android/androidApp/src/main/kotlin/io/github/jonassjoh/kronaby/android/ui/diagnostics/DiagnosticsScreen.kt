@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
+import io.github.jonassjoh.kronaby.android.diagnostics.DiagnosticLog
 import io.github.jonassjoh.kronaby.android.diagnostics.LinkHistory
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
@@ -34,8 +35,10 @@ import java.time.format.DateTimeFormatter
 internal fun DiagnosticsScreen(model: WatchRuntime, state: LabState, onShare: () -> Unit, onSave: () -> Unit) {
     PageTitle(stringResource(R.string.diagnostics_title))
     // Only this page follows the log; the text is rebuilt once per new line, not on every redraw.
+    // Laying out a whole day of lines in one text blocks the page for many seconds, so only the end is shown.
     val logRevision by model.logRevision.collectAsStateWithLifecycle()
-    val log = remember(model, logRevision) { model.logSnapshot().joinToString("\n") }
+    val logLines = remember(model, logRevision) { model.logSnapshot() }
+    val log = remember(logLines) { logLines.takeLast(DiagnosticLog.SHOWN_LINE_LIMIT).joinToString("\n") }
 
     if (state.connection == SessionState.READY) {
         CompanionSection(stringResource(R.string.section_watch)) {
@@ -79,6 +82,9 @@ internal fun DiagnosticsScreen(model: WatchRuntime, state: LabState, onShare: ()
             enabled = state.connection == SessionState.DISCONNECTED && !state.busy && !state.scanning,
         )
         state.exportMessage?.let { Text(it) }
+        if (logLines.size > DiagnosticLog.SHOWN_LINE_LIMIT) {
+            Text(stringResource(R.string.log_shown_end, DiagnosticLog.SHOWN_LINE_LIMIT, logLines.size))
+        }
         SelectionContainer {
             Text(
                 log,

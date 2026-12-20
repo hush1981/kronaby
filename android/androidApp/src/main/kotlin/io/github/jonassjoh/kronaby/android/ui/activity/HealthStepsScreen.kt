@@ -27,16 +27,24 @@ internal fun HealthStepsScreen(model: WatchRuntime) {
     val state by model.healthSteps.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     fun openManage() {
-        if (Build.VERSION.SDK_INT >= 34) {
+        if (Build.VERSION.SDK_INT < 34) return
+        // Android 17 keeps the per-app page to the system (SecurityException); Health Connect's own page stays open.
+        val pages = listOf(
+            Intent(HealthConnectManager.ACTION_MANAGE_HEALTH_PERMISSIONS)
+                .putExtra(Intent.EXTRA_PACKAGE_NAME, context.packageName),
+            Intent(HEALTH_CONNECT_HOME_ACTION),
+        )
+        for (page in pages) {
             try {
-                context.startActivity(
-                    Intent(HealthConnectManager.ACTION_MANAGE_HEALTH_PERMISSIONS)
-                        .putExtra(Intent.EXTRA_PACKAGE_NAME, context.packageName),
-                )
+                context.startActivity(page)
+                return
             } catch (_: ActivityNotFoundException) {
-                Toast.makeText(context, R.string.health_unavailable, Toast.LENGTH_SHORT).show()
+                continue
+            } catch (_: SecurityException) {
+                continue
             }
         }
+        Toast.makeText(context, R.string.health_unavailable, Toast.LENGTH_SHORT).show()
     }
     // Android 17's permission dialog can crash for Health Connect; fall back to its access page when not granted.
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -58,18 +66,11 @@ internal fun HealthStepsScreen(model: WatchRuntime) {
             Toast.makeText(context, R.string.health_unavailable, Toast.LENGTH_SHORT).show()
         }
     })
-    CompanionRow(stringResource(R.string.health_manage), onClick = {
-        if (Build.VERSION.SDK_INT >= 34) {
-            try {
-                context.startActivity(
-                    Intent(HealthConnectManager.ACTION_MANAGE_HEALTH_PERMISSIONS)
-                        .putExtra(Intent.EXTRA_PACKAGE_NAME, context.packageName),
-                )
-            } catch (_: ActivityNotFoundException) {
-                Toast.makeText(context, R.string.health_unavailable, Toast.LENGTH_SHORT).show()
-            }
-        }
-    }, trailing = { CompanionIcon(CompanionSymbol.CHEVRON) })
+    CompanionRow(
+        stringResource(R.string.health_manage),
+        onClick = ::openManage,
+        trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
+    )
     val snapshot = activity.observations.maxByOrNull { it.date }
     snapshot?.let { Text(stringResource(R.string.health_reading, it.date.toString(), it.count)) }
     CompanionRow(
@@ -80,3 +81,6 @@ internal fun HealthStepsScreen(model: WatchRuntime) {
     if (state.busy) Text(stringResource(R.string.health_sending))
     state.message?.let { Text(stringResource(it)) }
 }
+
+// Health Connect's main page; the platform SDK has no constant for it.
+private const val HEALTH_CONNECT_HOME_ACTION = "android.health.connect.action.HEALTH_HOME_SETTINGS"

@@ -175,6 +175,9 @@ internal class DiagnosticLog(
     companion object {
         const val SHORT_LINE_LIMIT = 1000
         const val DAY_LINE_LIMIT = 30_000
+
+        /** Lines the Diagnostics page shows; saving and sharing carry all of them. */
+        const val SHOWN_LINE_LIMIT = 300
         private const val REWRITE_SLACK_LINES = 500
         private val KEEP_DAY: Duration = Duration.ofHours(24)
         private val WATCH_TRAFFIC_PREFIXES = listOf("TX ", "RX ", "GATT write completed", "Event: ")

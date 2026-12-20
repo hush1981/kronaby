@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,15 +53,20 @@ import io.github.jonassjoh.kronaby.android.ui.settings.LicencesScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.LostWatchScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.NoticeDocument
 import io.github.jonassjoh.kronaby.android.ui.settings.NoticeScreen
+import io.github.jonassjoh.kronaby.android.ui.settings.PermissionsScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.PrivacyScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.ProfilesScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.SettingsScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.WatchDetailScreen
 import io.github.jonassjoh.kronaby.android.ui.settings.WatchProfilesScreen
 import io.github.jonassjoh.kronaby.android.ui.shell.CompanionShell
+import io.github.jonassjoh.kronaby.android.ui.shell.LocalUndo
 import io.github.jonassjoh.kronaby.android.ui.shell.MainMenu
 import io.github.jonassjoh.kronaby.android.ui.shell.PageSaveAction
+import io.github.jonassjoh.kronaby.android.ui.shell.UndoOffers
 import io.github.jonassjoh.kronaby.android.ui.shell.WatchProfilePicker
+import io.github.jonassjoh.kronaby.android.ui.watch.clockTime
+import io.github.jonassjoh.kronaby.android.ui.watch.dayAndTime
 import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.connection.SessionState
@@ -95,6 +101,7 @@ private enum class Destination {
     HEALTH_STEPS,
     PROFILES,
     WATCH_PROFILES,
+    PERMISSIONS,
 }
 
 @Composable
@@ -185,6 +192,8 @@ fun KronabyScreen(
     val unsaved = (destination == Destination.MODULE && dirty) || faceEditor?.dirty == true ||
         pageEditor?.dirty == true
     var discardArmedAt by remember { mutableStateOf<Long?>(null) }
+    val undo = remember { UndoOffers() }
+    val resources = LocalResources.current
 
     fun showSaved() = Toast.makeText(context, R.string.saved, Toast.LENGTH_SHORT).show()
 
@@ -208,6 +217,7 @@ fun KronabyScreen(
             Destination.HEALTH_STEPS,
             Destination.PROFILES,
             Destination.WATCH_PROFILES,
+            Destination.PERMISSIONS,
             -> Destination.SETTINGS
 
             else -> Destination.MENU
@@ -343,7 +353,7 @@ fun KronabyScreen(
             null
         }
         val moduleTitles by model.moduleTitles.collectAsStateWithLifecycle()
-        CompositionLocalProvider(LocalModuleTitles provides moduleTitles) {
+        CompositionLocalProvider(LocalModuleTitles provides moduleTitles, LocalUndo provides undo) {
             if (mirrorReplaces.isNotEmpty()) {
                 val lines = mirrorReplaces.map { (profile, action) ->
                     profile + ": " + (model.modules.firstOrNull { it.action == action }?.let { moduleTitle(it) } ?: "")
@@ -366,7 +376,7 @@ fun KronabyScreen(
                     },
                 )
             }
-            CompanionShell(saveAction = saveAction) { shellHeader ->
+            CompanionShell(saveAction = saveAction, undo = undo) { shellHeader ->
                 // A message stands at the top of whatever page is open and goes once it has been seen: after
                 // a tap, a while on screen, or when the page is left.
                 val message = state.message
@@ -437,13 +447,43 @@ fun KronabyScreen(
 
                                 null -> null
                             }
+                            val forwarding by model.notifications.settings.collectAsStateWithLifecycle()
+                            val alerts by model.phoneAlerts.settings.collectAsStateWithLifecycle()
+                            // Redrawn when a pause runs out, so its line goes by itself.
+                            var pauseChecked by remember { mutableStateOf(System.currentTimeMillis()) }
+                            LaunchedEffect(forwarding.pausedUntil) {
+                                pauseChecked = System.currentTimeMillis()
+                                val left = forwarding.pausedUntil - pauseChecked
+                                if (left > 0) {
+                                    delay(left + PAUSE_END_MARGIN_MILLIS)
+                                    pauseChecked = System.currentTimeMillis()
+                                }
+                            }
+                            val seen = if (state.connection == SessionState.READY) {
+                                state.readySince?.let {
+                                    stringResource(R.string.status_connected_since, dayAndTime(context, it))
+                                }
+                            } else {
+                                state.lastSeen?.let {
+                                    stringResource(R.string.status_last_seen, dayAndTime(context, it))
+                                }
+                            }
                             io.github.jonassjoh.kronaby.android.ui.shell.WatchPreview(
                                 faceState,
                                 watchName,
                                 listOfNotNull(
-                                    io.github.jonassjoh.kronaby.android.ui.watch.connectionLabel(state.connection),
-                                    battery?.let { stringResource(R.string.watch_battery_title) + ": " + it },
-                                ).joinToString(" · "),
+                                    listOfNotNull(
+                                        io.github.jonassjoh.kronaby.android.ui.watch.connectionLabel(state.connection),
+                                        battery?.let { stringResource(R.string.watch_battery_title) + ": " + it },
+                                    ).joinToString(" · "),
+                                    seen,
+                                    stringResource(
+                                        R.string.status_notifications_paused,
+                                        clockTime(context, forwarding.pausedUntil),
+                                    ).takeIf { forwarding.enabled && forwarding.paused(pauseChecked) },
+                                    stringResource(R.string.status_out_of_range_paused)
+                                        .takeIf { alerts.phoneOutOfRange && state.phoneOutOfRangePaused },
+                                ).joinToString("\n"),
                             )
                         },
                     )
@@ -485,6 +525,8 @@ fun KronabyScreen(
 
                                 Destination.PROFILES -> ProfilesScreen(model)
 
+                                Destination.PERMISSIONS -> PermissionsScreen(state) { onBackgroundChange(true) }
+
                                 Destination.WATCH_PROFILES -> WatchProfilesScreen(model)
 
                                 Destination.WATCH_DETAIL -> WatchDetailScreen(
@@ -525,47 +567,51 @@ fun KronabyScreen(
                                     )
                                 }
 
-                                Destination.MODULE -> ModuleScreen(
-                                    module,
-                                    editor,
-                                    draft,
-                                    previous,
-                                    state,
-                                    onChange = { draft = it },
-                                    onOpenMode = { destination = Destination.MODE },
-                                    needsSave = dirty,
-                                    onDuplicate = {
-                                        model.duplicateModule(selectedAction)?.let { openModule(it, null) }
-                                    },
-                                    onTitle = { model.setModuleTitle(selectedAction, it) },
-                                    onTest = { model.testAction(selectedAction) },
-                                    taken = (draftProfile?.assignments ?: state.assignments)
-                                        .filter { it.action != selectedAction }
-                                        .mapNotNull { assignment ->
-                                            model.modules.firstOrNull { it.action == assignment.action }
-                                                ?.let { assignment.trigger to moduleTitle(it) }
-                                        }.toMap(),
-                                    profiles = buttonProfiles.map { it.name },
-                                    inUse = { profilesInUse.of(it) },
-                                    onRemove = {
-                                        val removed = if (selectedAction.number == 1) {
-                                            model.saveModuleConfiguration(selectedAction, null, previous, draft.enabled)
-                                        } else {
-                                            model.removeModule(selectedAction)
-                                        }
-                                        if (removed) {
-                                            // A copy another profile still uses stays, and so does its title.
-                                            if (model.modules.none { it.action == selectedAction } ||
-                                                selectedAction.number == 1
-                                            ) {
-                                                model.setModuleTitle(selectedAction, "")
+                                Destination.MODULE -> {
+                                    val openTitle = moduleTitle(module)
+                                    ModuleScreen(
+                                        module,
+                                        editor,
+                                        draft,
+                                        previous,
+                                        state,
+                                        onChange = { draft = it },
+                                        onOpenMode = { destination = Destination.MODE },
+                                        needsSave = dirty,
+                                        onDuplicate = {
+                                            model.duplicateModule(selectedAction)?.let { openModule(it, null) }
+                                        },
+                                        onTitle = { model.setModuleTitle(selectedAction, it) },
+                                        onTest = { model.testAction(selectedAction) },
+                                        taken = (draftProfile?.assignments ?: state.assignments)
+                                            .filter { it.action != selectedAction }
+                                            .mapNotNull { assignment ->
+                                                model.modules.firstOrNull { it.action == assignment.action }
+                                                    ?.let { assignment.trigger to moduleTitle(it) }
+                                            }.toMap(),
+                                        profiles = buttonProfiles.map { it.name },
+                                        inUse = { profilesInUse.of(it) },
+                                        onRemove = {
+                                            val restore =
+                                                model.removeModuleWithUndo(selectedAction, previous, draft.enabled)
+                                            if (restore != null) {
+                                                undo.offer(resources.getString(R.string.undo_removed, openTitle)) {
+                                                    if (!restore()) {
+                                                        Toast.makeText(
+                                                            context,
+                                                            R.string.undo_failed,
+                                                            Toast.LENGTH_SHORT,
+                                                        )
+                                                            .show()
+                                                    }
+                                                }
+                                                selectedActionName = selectedAction.base.name
+                                                editorGeneration++
+                                                destination = Destination.PUSHERS
                                             }
-                                            selectedActionName = selectedAction.base.name
-                                            editorGeneration++
-                                            destination = Destination.PUSHERS
-                                        }
-                                    },
-                                )
+                                        },
+                                    )
+                                }
 
                                 Destination.MODE -> module.Mode()
 
@@ -596,6 +642,7 @@ fun KronabyScreen(
                                     },
                                     onLicences = { destination = Destination.LICENCES },
                                     onLostWatch = { destination = Destination.LOST_WATCH },
+                                    onPermissions = { destination = Destination.PERMISSIONS },
                                     onProfiles = { destination = Destination.PROFILES },
                                     onWatchProfiles = { destination = Destination.WATCH_PROFILES },
                                     onHealth = { destination = Destination.HEALTH_STEPS },
@@ -612,3 +659,4 @@ fun KronabyScreen(
 }
 
 private const val MESSAGE_MILLIS = 15_000L
+private const val PAUSE_END_MARGIN_MILLIS = 500L

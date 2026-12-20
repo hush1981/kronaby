@@ -165,3 +165,11 @@ Stand: Upstream 0.7.0. Seine Nachbesserungen an den übernommenen PRs 15, 16 und
 - [ ] Diagnose: Protokoll wahlweise 24 Stunden aufbewahren (übersteht Neustart), Datenverkehr mit der Uhr abschaltbar
 - [ ] Eigene Hinweise der Uhr: Vibrationsplatz 1–3 wählbar (Bewegung, Schrittziel, Handy außer Reichweite, Wecker); Handy außer Reichweite pausiert bei Dauerabbrüchen; Hinweis bei schwacher Uhrenbatterie mit Zeigerstellung
 - [ ] Benachrichtigungsregeln: regulärer Ausdruck statt Name/Stichwort, Suchbereich je Regel (Name, Text, beides), Abschnitt heißt „Regeln“
+- [ ] Benachrichtigungen pausieren (30 min bis 8 h oder bis 6 Uhr) auf der Seite, per Drücker-Aktion (1 Impuls = pausiert, 2 = wieder an) und über die Schnelleinstellungs-Kachel beenden
+- [ ] Benachrichtigungen je App: „Letzte Benachrichtigung“ mit Grund, „Jetzt an die Uhr senden“, Regeln mit erfundenem Namen/Text ausprobieren
+- [ ] Anrufe: Zeigerstellung während des Klingelns, Regeln nach Anrufername (aus der Anruf-Benachrichtigung der Telefon-App) für den Minutenzeiger
+- [ ] Hauptmenü: „Verbunden seit“ / „Zuletzt gesehen“, laufende Pause, pausierter Hinweis „Handy außer Reichweite“
+- [ ] Berechtigungen auf einer Seite (Einstellungen → Werkzeuge)
+- [ ] Akku-Verlauf der Uhr mit Datum des Batteriewechsels (von Hand oder erkannt: wieder normal nach niedrig/kritisch)
+- [ ] Verbindungsstatistik in der Diagnose: Abbrüche und Verbindungen je Tag, häufigster Status
+- [ ] Rückgängig-Leiste nach dem Entfernen von Aktion, Profil, Uhrenprofil, App oder Regel

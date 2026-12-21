@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import io.github.jonassjoh.kronaby.android.alerts.ChimeAlarm
+import io.github.jonassjoh.kronaby.android.alerts.ReminderAlarm
 import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.android.persistence.RememberedWatchStore
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +25,7 @@ class BackgroundRestoreReceiver : BroadcastReceiver() {
         val application = context.applicationContext as KronabyApplication
         // Android drops alarms on a restart and on an update; the hourly chime is armed again.
         if (ChimeAlarm.wanted(application)) ChimeAlarm.schedule(application)
+        ReminderAlarm.schedule(application)
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {

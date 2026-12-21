@@ -1,6 +1,7 @@
 package io.github.jonassjoh.kronaby.android.alerts
 
 import android.content.Context
+import android.content.SharedPreferences
 import io.github.jonassjoh.kronaby.core.schedules.TimedReminder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -16,21 +17,25 @@ import java.time.LocalDateTime
 enum class ReminderKind(val key: String) { DRINK("drink"), MOVE("move") }
 
 /**
- * Drink and move reminders, timed on the phone and shared by all watch slots. The timer stands still while the
- * phone sleeps; a reminder that would come more than a few minutes late is left out instead.
+ * Drink and move reminders, timed on the phone and shared by all watch slots. With the "Alarms & reminders"
+ * consent an exact alarm wakes the phone for each one ([ReminderAlarm]). Without it only the timer in here is
+ * left, which stands still while the phone sleeps; a reminder that would come more than a few minutes late is
+ * left out instead.
  */
 class Reminders(
-    context: Context,
+    private val context: Context,
     scope: CoroutineScope,
     private val log: (String) -> Unit = {},
     private val remind: (ReminderKind, TimedReminder) -> Unit,
 ) {
     private val preferences = context.getSharedPreferences("reminders", Context.MODE_PRIVATE)
     private val mutableSettings = sharedSettings
-        ?: MutableStateFlow(ReminderKind.entries.associateWith(::load)).also { sharedSettings = it }
+        ?: MutableStateFlow(ReminderKind.entries.associateWith { loadReminder(preferences, it) })
+            .also { sharedSettings = it }
     val settings = mutableSettings.asStateFlow()
 
     init {
+        ReminderAlarm.schedule(context)
         ReminderKind.entries.forEach { kind ->
             scope.launch {
                 settings.map { it.getValue(kind) }.distinctUntilChanged().collectLatest { reminder ->
@@ -40,7 +45,9 @@ class Reminders(
                         val due = now.withSecond(0).withNano(0).plusMinutes(minutes.toLong())
                         delay(Duration.between(now, due).toMillis().coerceAtLeast(MINIMUM_WAIT_MILLIS))
                         val late = Duration.between(due, LocalDateTime.now()).toMillis()
-                        if (late in 0..TOLERANCE_MILLIS) {
+                        if (ReminderAlarm.exactAllowed(context)) {
+                            // The exact alarm brings this one (fire); it also arrives while the phone sleeps.
+                        } else if (late in 0..TOLERANCE_MILLIS) {
                             remind(kind, reminder)
                         } else {
                             log("${kind.key} reminder skipped: the phone slept through it")
@@ -49,6 +56,11 @@ class Reminders(
                 }
             }
         }
+    }
+
+    /** The exact alarm for [minuteOfDay] went off: every reminder that falls on that minute is sent. */
+    fun fire(minuteOfDay: Int) {
+        settings.value.forEach { (kind, reminder) -> if (reminder.dueAt(minuteOfDay)) remind(kind, reminder) }
     }
 
     fun configure(kind: ReminderKind, value: TimedReminder) {
@@ -60,28 +72,32 @@ class Reminders(
             .putInt("${kind.key}.pulses", value.pulses)
             .putInt("${kind.key}.hour_hand", value.hourHand)
             .putInt("${kind.key}.minute_hand", value.minuteHand)
+            .putInt("${kind.key}.offset", value.offsetMinutes)
             .apply()
         mutableSettings.value = settings.value + (kind to value)
+        ReminderAlarm.schedule(context)
     }
-
-    // Stored values that no longer make a valid reminder fall back to the defaults instead of failing the start.
-    private fun load(kind: ReminderKind): TimedReminder = runCatching {
-        val defaults = TimedReminder()
-        TimedReminder(
-            preferences.getBoolean("${kind.key}.enabled", false),
-            preferences.getInt("${kind.key}.interval", defaults.intervalMinutes),
-            preferences.getInt("${kind.key}.from", defaults.fromHour),
-            preferences.getInt("${kind.key}.to", defaults.toHour),
-            preferences.getInt("${kind.key}.pulses", if (kind == ReminderKind.MOVE) MOVE_PULSES else defaults.pulses),
-            preferences.getInt("${kind.key}.hour_hand", 0),
-            preferences.getInt("${kind.key}.minute_hand", 0),
-        )
-    }.getOrDefault(TimedReminder())
 
     private companion object {
         const val MINIMUM_WAIT_MILLIS = 1_000L
         const val TOLERANCE_MILLIS = 5 * 60_000L
-        const val MOVE_PULSES = 3
         var sharedSettings: MutableStateFlow<Map<ReminderKind, TimedReminder>>? = null
     }
 }
+
+private const val MOVE_PULSES = 3
+
+// Stored values that no longer make a valid reminder fall back to the defaults instead of failing the start.
+internal fun loadReminder(preferences: SharedPreferences, kind: ReminderKind): TimedReminder = runCatching {
+    val defaults = TimedReminder()
+    TimedReminder(
+        preferences.getBoolean("${kind.key}.enabled", false),
+        preferences.getInt("${kind.key}.interval", defaults.intervalMinutes),
+        preferences.getInt("${kind.key}.from", defaults.fromHour),
+        preferences.getInt("${kind.key}.to", defaults.toHour),
+        preferences.getInt("${kind.key}.pulses", if (kind == ReminderKind.MOVE) MOVE_PULSES else defaults.pulses),
+        preferences.getInt("${kind.key}.hour_hand", 0),
+        preferences.getInt("${kind.key}.minute_hand", 0),
+        preferences.getInt("${kind.key}.offset", 0),
+    )
+}.getOrDefault(TimedReminder())

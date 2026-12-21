@@ -34,6 +34,8 @@ data class PhoneAlertSettings(
     val chimeTo: Int = 22,
     // The watch itself vibrates when it loses the phone (its own firmware alert).
     val phoneOutOfRange: Boolean = false,
+    // The chime vibrates the hour in Morse code instead of one pulse.
+    val chimeMorse: Boolean = false,
 )
 
 /**
@@ -49,6 +51,7 @@ class PhoneAlerts(
     private val phoneDnd: () -> Boolean = { false },
     private val watchQuiet: () -> Boolean = { false },
     private val log: (String) -> Unit = {},
+    private val morseWatch: (hour: Int) -> Unit = {},
     private val pulseWatch: (Int) -> Unit,
 ) {
     private val preferences = context.getSharedPreferences("phone-alerts", Context.MODE_PRIVATE)
@@ -63,6 +66,7 @@ class PhoneAlerts(
             preferences.getInt("chime_from", 8).coerceIn(HOURS),
             preferences.getInt("chime_to", 22).coerceIn(HOURS),
             preferences.getBoolean("phone_out_of_range", false),
+            preferences.getBoolean("chime_morse", false),
         ),
     ).also { sharedSettings = it }
     val settings = mutableSettings.asStateFlow()
@@ -128,7 +132,7 @@ class PhoneAlerts(
         }
     }
 
-    /** One chime pulse now, unless the watch's quiet hours or the phone's Do Not Disturb forbid it. */
+    /** The chime now (one pulse, or the hour in Morse code), unless the watch's quiet hours or the phone's Do Not Disturb forbid it. */
     fun chime() {
         if (!settings.value.hourlyChime) return
         val reason = when {
@@ -137,11 +141,15 @@ class PhoneAlerts(
             watchQuiet() -> "watch quiet hours"
             else -> null
         }
-        if (reason == null) {
+        if (reason != null) {
+            log("Hourly chime skipped: $reason")
+        } else if (settings.value.chimeMorse) {
+            val hour = LocalDateTime.now().hour
+            log("Hourly chime sent: $hour in Morse code")
+            morseWatch(hour)
+        } else {
             log("Hourly chime sent")
             pulseWatch(CHIME_PULSES)
-        } else {
-            log("Hourly chime skipped: $reason")
         }
     }
 
@@ -159,6 +167,7 @@ class PhoneAlerts(
             .putInt("chime_from", value.chimeFrom)
             .putInt("chime_to", value.chimeTo)
             .putBoolean("phone_out_of_range", value.phoneOutOfRange)
+            .putBoolean("chime_morse", value.chimeMorse)
             .apply()
         mutableSettings.value = value
     }

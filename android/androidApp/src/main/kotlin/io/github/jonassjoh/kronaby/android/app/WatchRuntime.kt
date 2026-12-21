@@ -29,6 +29,7 @@ import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.activity.ActivityController
 import io.github.jonassjoh.kronaby.android.alarm.PhoneAlarm
 import io.github.jonassjoh.kronaby.android.alerts.PhoneAlerts
+import io.github.jonassjoh.kronaby.android.alerts.ReminderAlarm
 import io.github.jonassjoh.kronaby.android.alerts.ReminderKind
 import io.github.jonassjoh.kronaby.android.alerts.Reminders
 import io.github.jonassjoh.kronaby.android.bluetooth.AndroidWatchTransport
@@ -78,6 +79,7 @@ import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
 import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.actions.FeatureRegistry
 import io.github.jonassjoh.kronaby.core.actions.ModuleEnablement
+import io.github.jonassjoh.kronaby.core.actions.MorseTime
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.actions.updateActionAssignment
 import io.github.jonassjoh.kronaby.core.automation.AutomationRequest
@@ -318,6 +320,7 @@ class WatchRuntime(
                 NotificationManager.INTERRUPTION_FILTER_ALL
         },
         watchQuiet = { watchQuietActive() },
+        morseWatch = ::morseChime,
     ) { pulses ->
         val target = session ?: return@PhoneAlerts
         if (state.value.connection == SessionState.READY && target.hasCommand(WatchCommand.VIBRATOR_START)) {
@@ -328,6 +331,21 @@ class WatchRuntime(
             }
         }
     }
+    private var chimeJob: Job? = null
+
+    /** The hourly chime as Morse code: the hour's digits one after the other, like the Morse time action. */
+    private fun morseChime(hour: Int) {
+        val target = session ?: return
+        if (state.value.connection != SessionState.READY || !target.hasCommand(WatchCommand.VIBRATOR_START)) return
+        chimeJob?.cancel()
+        chimeJob = runtimeScope.launch {
+            for (pattern in MorseTime.hourPatterns(hour)) {
+                if (!sendWatchPattern(target, pattern, { session === target }, {})) break
+                delay(MorseTime.digitGapMillis())
+            }
+        }
+    }
+
     val healthAccess = AndroidHealthSteps(context)
     val healthSteps = HealthStepsExport(runtimeScope, healthAccess::permitted, healthAccess::write)
     val lostWatch = LostWatchController(
@@ -410,7 +428,7 @@ class WatchRuntime(
         return when {
             target == null || target !== session || !connected -> "watch not connected"
 
-            !alarmWanted() -> "another watch is the worn one"
+            !notificationsWanted() -> "another watch is the worn one"
 
             phoneDndActive() -> "phone is in Do Not Disturb"
 
@@ -1413,6 +1431,7 @@ class WatchRuntime(
     fun onForeground() {
         reconnectPolicy.enterForeground()
         phoneAlerts.refreshChime()
+        ReminderAlarm.schedule(context)
         refreshBackgroundState()
         ensureBackgroundObservation()
         if (BluetoothPermissions.canConnect(context)) refreshKnownDevices()

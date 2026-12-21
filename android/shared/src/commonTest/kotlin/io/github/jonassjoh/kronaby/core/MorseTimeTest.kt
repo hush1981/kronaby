@@ -28,4 +28,12 @@ class MorseTimeTest {
             assertTrue((0..9).all { VibrationPattern.valid(MorseTime.digit(it, dot)) })
         }
     }
+
+    @Test
+    fun theChimePlaysTheHourWithoutALeadingZero() {
+        assertEquals(listOf(MorseTime.digit(8)), MorseTime.hourPatterns(8))
+        assertEquals(listOf(MorseTime.digit(1), MorseTime.digit(4)), MorseTime.hourPatterns(14))
+        assertEquals(listOf(MorseTime.digit(0)), MorseTime.hourPatterns(0))
+        assertEquals(listOf(MorseTime.digit(2), MorseTime.digit(0)), MorseTime.hourPatterns(20))
+    }
 }

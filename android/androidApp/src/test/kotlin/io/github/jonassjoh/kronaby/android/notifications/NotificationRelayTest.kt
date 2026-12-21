@@ -2,6 +2,7 @@ package io.github.jonassjoh.kronaby.android.notifications
 
 import io.github.jonassjoh.kronaby.android.persistence.TestPreferences
 import io.github.jonassjoh.kronaby.core.connection.WatchCommandClient
+import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.notifications.NotificationEvent
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
 import io.github.jonassjoh.kronaby.core.notifications.QuietHours
@@ -18,6 +19,7 @@ import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -262,7 +264,7 @@ class NotificationRelayTest {
         val apps = TestPreferences()
         apps.values["chat"] = 3
         apps.values["long"] = 9
-        apps.values["bad"] = 10
+        apps.values["bad"] = 13
         val options = TestPreferences()
         val store = NotificationSettingsStore(apps.instance, options.instance)
         assertEquals(mapOf("chat" to 3, "long" to 9), store.load().apps)
@@ -281,6 +283,47 @@ class NotificationRelayTest {
         options.values["quiet.start"] = -1
         options.values["quiet.end"] = 5000
         assertEquals(QuietHours(true), store.load().quietHours)
+    }
+
+    @Test
+    fun oldPulsesBecomeTheNumberAndAppsWithoutHandsGoOnShowingNone() {
+        val apps = TestPreferences()
+        apps.values["beer"] = 1
+        apps.values["mail"] = 2
+        apps.values["plain"] = 3
+        val options = TestPreferences()
+        // Settings from before the app number: pulses and hour hand apart, rules with an hour of their own.
+        options.values["hands.v1"] = "beer\t11,11\nmail\t12,0\ngone\t4,4"
+        options.values["people.v1"] = "beer\tLater\t5,7\nbeer\tCheers\t11,2\ngone\tAnna\t4,1"
+        val store = NotificationSettingsStore(apps.instance, options.instance)
+        val loaded = store.load()
+        // The watch pulses as often as before; the hour hands of old are gone.
+        assertEquals(mapOf("beer" to 1, "mail" to 2, "plain" to 3), loaded.apps)
+        assertEquals(mapOf("beer" to HandTarget(1, 11)), loaded.hands)
+        assertEquals(mapOf("beer" to mapOf("Later" to HandTarget(1, 7), "Cheers" to HandTarget(1, 2))), loaded.people)
+        // "plain" had neither hands nor rules and still only pulses; "mail" had an hour hand and shows its number.
+        assertEquals(setOf("plain"), loaded.handsOff)
+        assertNull(loaded.handsFor("plain", emptyList()))
+        assertEquals(HandTarget(hour = 2), loaded.handsFor("mail", emptyList()))
+        // Saved in the order of the minute hand, and read back the same.
+        store.save(loaded)
+        assertEquals("beer\tCheers\t1,2\nbeer\tLater\t1,7", options.values["people.v1"])
+        assertEquals(listOf("Cheers", "Later"), store.load().people.getValue("beer").keys.toList())
+        assertEquals(loaded.copy(people = store.load().people), store.load())
+        // Saved with the app number, an app without a minute hand or rules keeps showing its number.
+        store.save(loaded.copy(handsOff = emptySet()))
+        assertTrue(store.load().handsOff.isEmpty())
+    }
+
+    @Test
+    fun aNumberAboveOnePatternIsSentAsTwo() = runTest {
+        val f = Fixture(this)
+        f.relay.configure(selected.copy(apps = mapOf("chat" to 11)))
+        f.relay.listenerConnected(emptyList())
+        f.relay.posted(event())
+        advanceUntilIdle()
+        val pulses = f.first.packets.map { ((MessagePack.decode(it) as Map<*, *>)[201L] as List<*>).size / 2 + 1 }
+        assertEquals(listOf(6, 5), pulses)
     }
 
     @Test

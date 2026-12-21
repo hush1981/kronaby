@@ -143,6 +143,17 @@ object WatchProtocol {
         return packet(commandId, pattern)
     }
 
+    /**
+     * More pulses than one pattern holds are sent as two patterns of nearly equal length, the longer first
+     * (11 = 6 + 5). The pause between them is [feedbackGroupPauseMillis].
+     */
+    fun pulseGroups(count: Int): List<Int> {
+        require(count in 1..MAX_VIBRATION_PULSES * 2)
+        return if (count <= MAX_VIBRATION_PULSES) listOf(count) else listOf(count - count / 2, count / 2)
+    }
+
+    val feedbackGroupPauseMillis: Long get() = pauseMillis.toLong()
+
     fun feedbackDurationMillis(count: Int): Long {
         require(count in 1..MAX_VIBRATION_PULSES)
         return (count * pulseMillis + (count - 1) * pauseMillis).toLong()

@@ -50,6 +50,15 @@ class WatchProtocolTest {
     }
 
     @Test
+    fun morePulsesThanOnePatternHoldsAreSplitInTwo() {
+        assertEquals(listOf(9), WatchProtocol.pulseGroups(9))
+        assertEquals(listOf(5, 5), WatchProtocol.pulseGroups(10))
+        assertEquals(listOf(6, 5), WatchProtocol.pulseGroups(11))
+        assertEquals(listOf(6, 6), WatchProtocol.pulseGroups(12))
+        assertFails { WatchProtocol.pulseGroups(19) }
+    }
+
+    @Test
     fun capturedStartAndBootstrapPackets() {
         assertContentEquals(hex("92 00 d2 00 00 00 02"), WatchProtocol.mapRequest(2))
         assertContentEquals(hex("81 48 91 cc 96"), WatchProtocol.vibration(72))

@@ -97,7 +97,7 @@ Writes (`{id: value}`):
 
 `comp_def` modes: 0 date, 1 world time (from `timezone`), 3 remote main, 4 step progress, 5 normal time, 10 remote subdial 1, 28 weekday, 36 remote subdial 2.
 
-`remote_data` pairs: main, subdial 1, subdial 2, then a 4th slot (mode 37, crown double-press complication) the app never writes. Any non-empty even-length prefix is accepted; one pair updates only main.
+`remote_data` pairs: main, subdial 1, subdial 2, then a 4th slot (mode 37, crown double-press complication) the app never writes. Any non-empty even-length prefix is accepted; one pair updates only main (assumed; on the Apex the right small dial's hand was on 0 after it, so remote small dials are repeated in the same write).
 
 A `comp_def` list shorter than the face count is assumed to change only the listed faces (prefix), based on the tally's single-entry `[3]`/`[5]` on the Sekel. Unverified for 2-entry lists and other models. The dial lock (`DialWriter`) depends on it.
 

@@ -35,7 +35,7 @@
     </string-array>
     <string name="privacy_diagnostics_title">Diagnostics and sharing</string>
     <string-array name="privacy_diagnostics_points">
-        <item>The diagnostic log is kept in memory and shared only when you choose to.</item>
+        <item>The diagnostic log is kept in memory, or for 24 hours in the app\'s storage if you switch that on, and shared only when you choose to.</item>
         <item>Watch names and Bluetooth addresses are left out. Check it before sharing.</item>
     </string-array>
     <string name="privacy_delete_title">Control and deletion</string>

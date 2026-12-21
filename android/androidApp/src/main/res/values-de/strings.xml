@@ -851,6 +851,11 @@
     </plurals>
     <string name="notification_rule_regex">Regulärer Ausdruck</string>
     <string name="notification_rule_slow">Ein regulärer Ausdruck hat zu lange gebraucht. Die regulären Ausdrücke dieser App bleiben außen vor, bis eine Regel geändert wird.</string>
+    <string name="log_keep_day">Protokoll 24 Stunden aufbewahren</string>
+    <string name="log_keep_day_description">Wird im Speicher der App abgelegt, auch über Neustarts hinweg. Aus: nur die letzten 1000 Zeilen im Arbeitsspeicher.</string>
+    <string name="log_watch_traffic">Datenverkehr mit der Uhr protokollieren</string>
+    <string name="log_watch_traffic_description">Jeder gesendete Befehl und jedes empfangene Ereignis. Aus: ein viel kürzeres Protokoll, das weiter zurückreicht.</string>
+    <string name="log_shown_end">Angezeigt werden die letzten %1$d von %2$d Zeilen. Alle stehen in der gespeicherten oder geteilten Datei.</string>
     <string name="undo">Rückgängig</string>
     <string name="undo_removed">Entfernt: %1$s</string>
     <string name="undo_failed">Ließ sich nicht wiederherstellen.</string>

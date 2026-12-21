@@ -851,6 +851,11 @@
     </plurals>
     <string name="notification_rule_regex">Regular expression</string>
     <string name="notification_rule_slow">A regular expression took too long. This app\'s regular expressions are left out until a rule is changed.</string>
+    <string name="log_keep_day">Keep the log for 24 hours</string>
+    <string name="log_keep_day_description">Saved in the app\'s storage, also across restarts. Off: only the last 1000 lines, in memory.</string>
+    <string name="log_watch_traffic">Log the traffic with the watch</string>
+    <string name="log_watch_traffic_description">Every command sent and every event received. Off: a much shorter log that reaches back further.</string>
+    <string name="log_shown_end">Showing the last %1$d of %2$d lines. Save or share for all of them.</string>
     <string name="undo">Undo</string>
     <string name="undo_removed">Removed: %1$s</string>
     <string name="undo_failed">Could not be put back.</string>

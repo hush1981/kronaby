@@ -205,7 +205,7 @@ class DepartureDisplayTest {
         val finish = CompletableDeferred<Unit>()
         val commands = mutableListOf<WatchCommand>()
         var closed = false
-        override fun hasCommand(command: WatchCommand) = true
+        override fun hasCommand(command: WatchCommand) = command != WatchCommand.REMOTE_DATA_CONFIG
         override suspend fun send(command: WatchCommand, encode: (Int) -> ByteArray) {
             check(!closed)
             encode(200)

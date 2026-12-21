@@ -175,4 +175,5 @@ Stand: Upstream 0.7.0. Seine Nachbesserungen an den übernommenen PRs 15, 16 und
 - [ ] Diagnose öffnet auch mit 24-Stunden-Protokoll sofort (Seite zeigt die letzten 300 Zeilen); Health Connect „Zugriff verwalten“ stürzt unter Android 17 nicht mehr ab
 - [ ] Diagnose „Teilen“ schickt das Protokoll als Datei und stürzt bei großem Protokoll nicht mehr ab
 - [ ] Zifferblatt: nach verspäteter Auffrischung (> 38 s) werden ferngesteuerte Zifferblätter kurz auf Uhrzeit und zurück geschaltet (Temperaturzeiger blieb sonst auf 0)
+- [ ] Zifferblatt: Auffrischung alle 30 s schreibt nur noch die Werte, `comp_def` nur bei geändertem Modus; Hauptzeiger-Anzeigen (Benachrichtigung) wiederholen die Werte der kleinen Zifferblätter
 - [ ] Rückgängig-Leiste nach dem Entfernen von Aktion, Profil, Uhrenprofil, App oder Regel

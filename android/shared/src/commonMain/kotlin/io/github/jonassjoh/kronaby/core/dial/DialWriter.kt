@@ -68,7 +68,17 @@ class DialWriter(private val watch: WatchCommandClient, private val writableFace
         watch.send(WatchCommand.DATETIME) { WatchProtocol.clockTime(it, fields, utcOffset) }
     }
 
-    suspend fun show(modes: List<Int>, hands: List<HandAngles>?, timezone: Pair<Int, Int>?): Boolean {
+    /**
+     * [modesOnWatch]: the watch already shows these modes and only the remote values are refreshed. `comp_def` is
+     * then left out: on the Apex, repeating it with unchanged modes put the right small dial's hand on 0 within
+     * seconds of every refresh (reported 2026-12-21; the hand was right only after a mode change).
+     */
+    suspend fun show(
+        modes: List<Int>,
+        hands: List<HandAngles>?,
+        timezone: Pair<Int, Int>?,
+        modesOnWatch: Boolean = false,
+    ): Boolean {
         reset()
         require(modes.size in 1..MAX_FACES)
         require(hands == null || hands.size in 1..modes.size)
@@ -89,7 +99,9 @@ class DialWriter(private val watch: WatchCommandClient, private val writableFace
         if (allowedHands != null) {
             watch.send(WatchCommand.REMOTE_DATA) { WatchProtocol.remoteDials(it, allowedHands) }
         }
-        watch.send(WatchCommand.DEFAULT_COMPLICATIONS) { WatchProtocol.defaultDials(it, allowedModes) }
+        if (!modesOnWatch || allowedHands == null) {
+            watch.send(WatchCommand.DEFAULT_COMPLICATIONS) { WatchProtocol.defaultDials(it, allowedModes) }
+        }
         return true
     }
 

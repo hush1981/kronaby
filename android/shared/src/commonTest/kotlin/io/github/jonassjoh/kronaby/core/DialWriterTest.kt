@@ -62,6 +62,13 @@ class DialWriterTest {
     }
 
     @Test
+    fun refreshOfUnchangedModesWritesOnlyTheRemoteValues() = runTest {
+        val watch = Watch()
+        assertTrue(DialWriter(watch) { 3 }.show(listOf(5, 10, 28), threeHands.take(2), null, modesOnWatch = true))
+        assertEquals<List<Any?>>(listOf(mapOf(201L to listOf(0L, 0L, 50L, 60L))), watch.packets)
+    }
+
+    @Test
     fun lockTruncatesModesAndHandPairsToTheWritablePrefix() = runTest {
         val two = Watch()
         assertTrue(DialWriter(two) { 2 }.show(listOf(5, 10, 36), threeHands, null))

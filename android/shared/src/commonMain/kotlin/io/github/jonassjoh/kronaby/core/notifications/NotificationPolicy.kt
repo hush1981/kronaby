@@ -109,8 +109,20 @@ data class NotificationSettings(
     // A forwarded notification that stays unread on the phone vibrates again every so many minutes; 0 = never.
     val remindMinutes: Int = 0,
     val remindTimes: Int = DEFAULT_REMIND_TIMES,
+    // Nothing is forwarded before this moment (epoch milliseconds); 0 = not paused.
+    val pausedUntil: Long = 0,
+    // Where the main hands point while the phone rings; 0 leaves a hand out.
+    val callHourHand: Int = 0,
+    val callMinuteHand: Int = 0,
+    // Rules for calls: the caller's name or number moves the minute hand.
+    val callRules: Map<String, Int> = emptyMap(),
+    // The call rules read as regular expressions; every other one is plain text.
+    val callRegexRules: Set<String> = emptySet(),
 ) {
     init {
+        require(pausedUntil >= 0)
+        require(callHourHand in CALL_HAND_RANGE && callMinuteHand in CALL_HAND_RANGE)
+        require(callRules.all { (rule, minute) -> rule.isNotBlank() && minute in HandTarget.NUMBERS })
         require(remindMinutes == 0 || remindMinutes in REMIND_MINUTES_RANGE)
         require(remindTimes in REMIND_TIMES_RANGE)
         require(apps.all { (name, number) -> name.isNotBlank() && number in NUMBER_RANGE })
@@ -168,14 +180,44 @@ data class NotificationSettings(
     fun hasRegexRules(packageName: String): Boolean = packageName !in handsOff &&
         people[packageName].orEmpty().keys.any { it in regexRules[packageName].orEmpty() }
 
+    /** The caller's name is read from the phone app's call notification only while a call rule needs it. */
+    val wantsCaller: Boolean get() = callsEnabled && callRules.isNotEmpty()
+
+    /**
+     * The call rule that fits one of [caller] (name, number): one equal to it before the others. A call rule is
+     * plain text or a regular expression, like an app's rule; without [regex] the regular expressions are left out.
+     */
+    fun callRuleFor(caller: List<String>, regex: Boolean = true): String? {
+        val known = caller.map { it.trim() }.filter { it.isNotEmpty() }
+        val rules = sortedCallRules(callRules).keys.filter { regex || it !in callRegexRules }
+        return rules.firstOrNull { rule -> known.any { it.equals(rule.trim(), ignoreCase = true) } }
+            ?: rules.firstOrNull { rule -> known.any(ruleMatcher(rule, rule in callRegexRules)) }
+    }
+
+    /** Whether [callRuleFor] has a regular expression to try. */
+    val hasCallRegexRules: Boolean get() = callRules.keys.any { it in callRegexRules }
+
+    /** Where the hands point while the phone rings: the minute hand from the first call rule that fits. */
+    fun callHands(caller: List<String>): HandTarget? = callHandsWith(callRuleFor(caller))
+
+    /** [callHands] for a call whose rule is known already; [rule] is null when none fits. */
+    fun callHandsWith(rule: String?): HandTarget? {
+        val minute = rule?.let(callRules::get) ?: callMinuteHand
+        return HandTarget.of(callHourHand.takeIf { it != 0 }, minute.takeIf { it != 0 })
+    }
+
+    fun paused(nowMillis: Long): Boolean = nowMillis < pausedUntil
+
     /** The lowest number no selected app uses yet, for a newly added app. */
     fun freeNumber(): Int = NUMBER_RANGE.firstOrNull { it !in apps.values } ?: NUMBER_RANGE.first
 
-    fun permits(minute: Int, isoDayOfWeek: Int, phoneDnd: Boolean): Boolean =
-        enabled && !(followPhoneDnd && phoneDnd) && !quietHours.contains(minute, isoDayOfWeek)
+    /** [nowMillis] is the wall clock for a pause; left out, a pause is not looked at. */
+    fun permits(minute: Int, isoDayOfWeek: Int, phoneDnd: Boolean, nowMillis: Long = Long.MAX_VALUE): Boolean =
+        enabled && !paused(nowMillis) && !(followPhoneDnd && phoneDnd) && !quietHours.contains(minute, isoDayOfWeek)
 
-    fun permitsCalls(minute: Int, isoDayOfWeek: Int, phoneDnd: Boolean): Boolean =
-        callsEnabled && !(followPhoneDnd && phoneDnd) && !quietHours.contains(minute, isoDayOfWeek)
+    fun permitsCalls(minute: Int, isoDayOfWeek: Int, phoneDnd: Boolean, nowMillis: Long = Long.MAX_VALUE): Boolean =
+        callsEnabled && !paused(nowMillis) && !(followPhoneDnd && phoneDnd) &&
+            !quietHours.contains(minute, isoDayOfWeek)
 
     companion object {
         // One vibrator_start pattern; no artificial cap below what the watch accepts.
@@ -208,6 +250,17 @@ data class NotificationSettings(
             val used = rules.values.map { it.minute ?: 12 } + (own?.minute ?: 12)
             return HandTarget.NUMBERS.firstOrNull { it !in used } ?: 12
         }
+
+        /** Call rules in the order of the minute hand, then by name. */
+        fun sortedCallRules(rules: Map<String, Int>): Map<String, Int> =
+            rules.entries.sortedWith(compareBy({ it.value }, { it.key.lowercase() })).associate { it.key to it.value }
+
+        /** The lowest minute number no call rule uses yet. */
+        fun freeCallMinute(rules: Map<String, Int>, own: Int): Int =
+            HandTarget.NUMBERS.firstOrNull { it !in rules.values && it != own } ?: 12
+
+        // A hand of the call's position: a dial number, or 0 to leave the hand out.
+        val CALL_HAND_RANGE = 0..12
         val HAND_SECONDS_RANGE = 3..60
         const val DEFAULT_HAND_SECONDS = 8
         val REMIND_MINUTES_RANGE = 1..30
@@ -239,7 +292,17 @@ data class NotificationEvent(
 }
 
 /** Why a notification from a selected app was not forwarded; never carries anything about the notification. */
-enum class NotificationSkip { PHONE_DND, QUIET_HOURS, PHONE_IN_USE, SILENT, TEXT_FILTER, NOT_READY, TOO_SOON }
+enum class NotificationSkip {
+    FORWARDING_OFF,
+    PAUSED,
+    PHONE_DND,
+    QUIET_HOURS,
+    PHONE_IN_USE,
+    SILENT,
+    TEXT_FILTER,
+    NOT_READY,
+    TOO_SOON,
+}
 
 /** Main-thread policy: no queue, no replay, bounded duplicate history and a monotonic flood limit. */
 class NotificationPolicy(private val ownPackage: String) {
@@ -247,8 +310,8 @@ class NotificationPolicy(private val ownPackage: String) {
     private var lastAccepted: Long? = null
 
     /**
-     * Set by [select] when it turns down a notification the user would expect on the watch: a new one from a
-     * selected app with forwarding on. Null after an accepted one and for everything that is never forwarded.
+     * Set by [select] when it turns down a new notification from a selected app. Null after an accepted one and
+     * for everything that is never forwarded (updates, ongoing ones, group summaries, other apps).
      */
     var skipped: NotificationSkip? = null
         private set
@@ -279,6 +342,7 @@ class NotificationPolicy(private val ownPackage: String) {
         phoneDnd: Boolean,
         ready: Boolean,
         phoneInUse: Boolean = false,
+        paused: Boolean = false,
     ): Int? {
         skipped = null
         val previous = recent[event.key]
@@ -290,7 +354,8 @@ class NotificationPolicy(private val ownPackage: String) {
             return null
         }
         val pulses = settings.apps[event.packageName] ?: return null
-        if (!settings.enabled) return null
+        if (!settings.enabled) return skip(NotificationSkip.FORWARDING_OFF)
+        if (paused) return skip(NotificationSkip.PAUSED)
         if (settings.followPhoneDnd && phoneDnd) return skip(NotificationSkip.PHONE_DND)
         if (settings.quietHours.contains(minute, isoDayOfWeek)) return skip(NotificationSkip.QUIET_HOURS)
         if (settings.skipWhilePhoneInUse && phoneInUse) return skip(NotificationSkip.PHONE_IN_USE)

@@ -12,8 +12,10 @@ import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.core.notifications.NotificationEvent
 
 /**
- * Never logs notification metadata (the relay logs only why something was not forwarded, without naming it). Extras are read only for apps with rules or a text filter (title, conversation title, account line
- * and text, to match them); nothing else. Android invokes callbacks on Main (API 24+).
+ * Never logs notification metadata (the relay logs only why something was not forwarded, without naming it). Extras
+ * are read only for apps with rules or a text filter (title, conversation title, account line and text, to match
+ * them) and, while a call rule is set, for a call notification (the caller's name); nothing else. Android invokes
+ * callbacks on Main (API 24+).
  */
 class WatchNotificationListener : NotificationListenerService() {
     // One relay per watch slot; every connected watch gets the notification.
@@ -45,6 +47,11 @@ class WatchNotificationListener : NotificationListenerService() {
         // Missing ranking is treated as silent rather than bypassing the user's silent-notification preference.
         val silent =
             !rankingMap.getRanking(sbn.key, ranking) || ranking.importance < NotificationManager.IMPORTANCE_DEFAULT
+        // The phone app names the caller on its call notification; read only while a call rule asks for it.
+        if (sbn.notification.category == Notification.CATEGORY_CALL && controller.settings.value.wantsCaller) {
+            val caller = senders(sbn)
+            relays.forEach { it.callerNamed(sbn.key, caller) }
+        }
         val senders = if (controller.settings.value.wantsSender(sbn.packageName)) senders(sbn) else emptyList()
         val text = if (controller.settings.value.wantsText(sbn.packageName)) text(sbn) else ""
         val event = notificationEvent(sbn, silent).copy(

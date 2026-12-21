@@ -1,5 +1,7 @@
 package io.github.jonassjoh.kronaby.android.ui.settings
 
+import android.app.DatePickerDialog
+import android.content.DialogInterface
 import android.widget.Toast
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -14,7 +16,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.android.app.LabState
@@ -27,8 +31,13 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSymbol
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.android.ui.designsystem.copyOnLongPress
 import io.github.jonassjoh.kronaby.android.ui.watch.connectionLabel
+import io.github.jonassjoh.kronaby.android.ui.watch.dayAndTime
+import io.github.jonassjoh.kronaby.android.ui.watch.mediumDate
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.protocol.BatteryLevel
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 @Composable
 internal fun savedWatchName(watch: SavedWatch): String =
@@ -91,6 +100,8 @@ internal fun WatchDetailScreen(
     } else if (selected) {
         CompanionRow(stringResource(R.string.cancel_connection), onClick = model::disconnect)
     }
+
+    if (selected) BatterySection(model)
 
     CompanionSection(stringResource(R.string.saved_watches_manage)) {
         CompanionRow(stringResource(R.string.saved_watches_rename), enabled = !state.busy, onClick = {
@@ -159,6 +170,74 @@ internal fun WatchDetailScreen(
         )
     }
 }
+
+/** When the battery was replaced (set by hand, or seen as normal again after a low level) and its readings. */
+@Composable
+private fun BatterySection(model: WatchRuntime) {
+    val history by model.batteryHistory.collectAsStateWithLifecycle()
+    val clearLabel = stringResource(R.string.battery_replaced_clear)
+    val context = LocalContext.current
+    val zone = ZoneId.systemDefault()
+    CompanionSection(stringResource(R.string.battery_history_heading)) {
+        val replaced = history.replacedAtMillis
+        val days = history.daysSinceReplaced(System.currentTimeMillis(), zone)
+        CompanionRow(
+            stringResource(R.string.battery_replaced),
+            subtitle = if (replaced == null) {
+                stringResource(R.string.battery_replaced_unknown)
+            } else {
+                listOfNotNull(
+                    mediumDate(context, replaced),
+                    days?.let { pluralStringResource(R.plurals.battery_replaced_days, it.toInt(), it.toInt()) },
+                ).joinToString(" · ")
+            },
+            onClick = {
+                val shown = Instant.ofEpochMilli(replaced ?: System.currentTimeMillis()).atZone(zone).toLocalDate()
+                DatePickerDialog(
+                    context,
+                    { _, year, month, day ->
+                        val picked = LocalDate.of(year, month + 1, day).atTime(NOON, 0).atZone(zone).toInstant()
+                        model.setBatteryReplaced(picked.toEpochMilli())
+                    },
+                    shown.year,
+                    shown.monthValue - 1,
+                    shown.dayOfMonth,
+                ).apply {
+                    datePicker.maxDate = System.currentTimeMillis()
+                    setButton(DialogInterface.BUTTON_NEUTRAL, clearLabel) {
+                            _,
+                            _,
+                        ->
+                        model.setBatteryReplaced(null)
+                    }
+                }.show()
+            },
+            trailing = { CompanionIcon(CompanionSymbol.CHEVRON_DOWN) },
+        )
+        if (history.samples.isEmpty()) {
+            CompanionRow(stringResource(R.string.battery_history_empty), muted = true)
+        }
+        history.samples.takeLast(SHOWN_SAMPLES).reversed().forEach { sample ->
+            val level = sample.level?.let {
+                stringResource(
+                    when (it) {
+                        BatteryLevel.NORMAL -> R.string.watch_battery_normal
+                        BatteryLevel.LOW -> R.string.battery_level_low
+                        BatteryLevel.CRITICAL -> R.string.battery_level_critical
+                    },
+                )
+            }
+            CompanionRow(
+                listOfNotNull(sample.percent?.let { stringResource(R.string.watch_battery_percent, it) }, level)
+                    .joinToString(" · "),
+                subtitle = dayAndTime(context, sample.atMillis),
+            )
+        }
+    }
+}
+
+private const val SHOWN_SAMPLES = 10
+private const val NOON = 12
 
 @Composable
 private fun BatteryRow(state: LabState) {

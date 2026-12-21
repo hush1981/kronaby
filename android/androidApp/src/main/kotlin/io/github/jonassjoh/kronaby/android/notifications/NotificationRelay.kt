@@ -4,6 +4,7 @@ import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchPattern
 import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchPulses
 import io.github.jonassjoh.kronaby.core.connection.WatchCommandClient
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
+import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.notifications.NotificationEvent
 import io.github.jonassjoh.kronaby.core.notifications.NotificationPolicy
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
@@ -20,6 +21,33 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
+
+/** What became of a notification from a selected app. */
+enum class NotificationResult {
+    FORWARDED,
+    FORWARDING_OFF,
+    PAUSED,
+    PHONE_DND,
+    QUIET_HOURS,
+    PHONE_IN_USE,
+    SILENT,
+    TEXT_FILTER,
+    TOO_SOON,
+    NOT_CONNECTED,
+    NOT_WORN,
+    WATCH_PROFILE,
+    NO_VIBRATION,
+    NO_ACCESS,
+    NO_LISTENER,
+    WATCH_BUSY,
+    CONNECTION_CHANGED,
+}
+
+/**
+ * The last notification of a selected app: when it came and what became of it, with the user's own rule that moved
+ * the minute hand. Nothing of the notification itself; held in memory only.
+ */
+data class NotificationOutcome(val result: NotificationResult, val atMillis: Long, val rule: String? = null)
 
 /**
  * Captured notifications are ephemeral; this controller never connects a watch or queues a backlog. While the
@@ -49,6 +77,10 @@ class NotificationRelay(
     private val phoneInUse: () -> Boolean = { false },
     // Rules that are regular expressions are searched under a time limit.
     private val rules: RuleSearch = RuleGuard(),
+    // Wall clock, for a pause and for when a notification came.
+    private val epochMillis: () -> Long = System::currentTimeMillis,
+    // The ringing caller's number, where Android reports it.
+    callerNumber: () -> String? = { null },
 ) {
     private val policy = NotificationPolicy(ownPackage)
 
@@ -61,6 +93,14 @@ class NotificationRelay(
     // Apps whose regular expressions took too long: left out until the app's rules change. Shared like the settings.
     private val mutableSlowRules = sharedSlowRules
     val slowRules = mutableSlowRules.asStateFlow()
+
+    // The same for the call rules.
+    private val mutableSlowCallRules = sharedSlowCallRules
+    val slowCallRules = mutableSlowCallRules.asStateFlow()
+    private val mutableOutcomes = MutableStateFlow<Map<String, NotificationOutcome>>(emptyMap())
+
+    /** Per selected app, what became of its last notification. */
+    val outcomes = mutableOutcomes.asStateFlow()
     private var job: Job? = null
     private var held: Job? = null
     private var heldKey: String? = null
@@ -79,10 +119,48 @@ class NotificationRelay(
         phoneDnd,
         elapsedMillis,
         failed,
+        epochMillis,
+        showHands,
+        restoreHands,
+        callerNumber,
+        ::callRuleFor,
     )
     val working get() = job?.isActive == true || calls.working
 
     fun callStateChanged(ringing: Boolean) = calls.changed(ringing)
+
+    /** The caller as the phone app's call notification names it; forgotten with that notification. */
+    fun callerNamed(key: String, names: List<String>) = calls.named(key, names)
+
+    val paused: Boolean get() = settings.value.paused(epochMillis())
+
+    /** Nothing is forwarded for [minutes]: no notifications, no call pulses, no reminders. */
+    fun pause(minutes: Int) {
+        configure(settings.value.copy(pausedUntil = epochMillis() + minutes * MILLIS_PER_MINUTE))
+        log("Notification forwarding paused for $minutes min")
+    }
+
+    fun resume() {
+        if (settings.value.pausedUntil == 0L) return
+        configure(settings.value.copy(pausedUntil = 0))
+        log("Notification forwarding resumed")
+    }
+
+    /**
+     * Sends an app's vibration and hands once, as a notification of it would arrive, whatever Do Not Disturb, quiet
+     * hours or a pause say. [minute] is a rule's minute hand; without one the app's own. False when the watch is
+     * away or busy.
+     */
+    fun test(packageName: String, minute: Int? = null): Boolean {
+        val target = watch() ?: return false
+        val number = settings.value.apps[packageName] ?: return false
+        if (!free() || !target.hasCommand(WatchCommand.VIBRATOR_START)) return false
+        // An app that only pulses is tested without hands.
+        val hands = HandTarget(number, minute ?: settings.value.hands[packageName]?.minute)
+            .takeIf { packageName !in settings.value.handsOff }
+        job = scope.launch { send(target, packageName, number, hands) { watch() === target && eligible() } }
+        return true
+    }
 
     fun configure(settings: NotificationSettings) {
         val before = mutableSettings.value
@@ -93,6 +171,9 @@ class NotificationRelay(
             before.people[app] == settings.people[app] && before.regexRules[app] == settings.regexRules[app] &&
                 before.ruleScopes[app] == settings.ruleScopes[app]
         }.toSet()
+        if (before.callRules != settings.callRules || before.callRegexRules != settings.callRegexRules) {
+            mutableSlowCallRules.value = false
+        }
         cancelPending()
         cancelReminders()
     }
@@ -117,6 +198,7 @@ class NotificationRelay(
     }
 
     fun removed(key: String) {
+        calls.forgotten(key)
         policy.removed(key)
         reminders.remove(key)?.cancel()
         // Dismissed or read on the phone before the watch was free.
@@ -148,28 +230,80 @@ class NotificationRelay(
         log("Notification from a selected app not forwarded: $reason")
     }
 
-    private fun describe(skip: NotificationSkip, target: WatchCommandClient?): String = when (skip) {
-        NotificationSkip.PHONE_DND -> "phone is in Do Not Disturb"
+    private fun result(skip: NotificationSkip, target: WatchCommandClient?): NotificationResult = when (skip) {
+        NotificationSkip.FORWARDING_OFF -> NotificationResult.FORWARDING_OFF
 
-        NotificationSkip.QUIET_HOURS -> "quiet hours"
+        NotificationSkip.PAUSED -> NotificationResult.PAUSED
 
-        NotificationSkip.PHONE_IN_USE -> "phone is in use"
+        NotificationSkip.PHONE_DND -> NotificationResult.PHONE_DND
 
-        NotificationSkip.SILENT -> "silent notification"
+        NotificationSkip.QUIET_HOURS -> NotificationResult.QUIET_HOURS
 
-        NotificationSkip.TEXT_FILTER -> "text filter"
+        NotificationSkip.PHONE_IN_USE -> NotificationResult.PHONE_IN_USE
 
-        NotificationSkip.TOO_SOON ->
-            "less than ${NotificationPolicy.MIN_INTERVAL_MILLIS / MILLIS_PER_SECOND} s after the last one"
+        NotificationSkip.SILENT -> NotificationResult.SILENT
+
+        NotificationSkip.TEXT_FILTER -> NotificationResult.TEXT_FILTER
+
+        NotificationSkip.TOO_SOON -> NotificationResult.TOO_SOON
 
         NotificationSkip.NOT_READY -> when {
-            target == null -> "watch not connected"
-            !worn() -> "another watch is the worn one"
-            profile() != ProfileNotifications.ALL -> "the watch profile in use lets no notifications through"
-            !target.hasCommand(WatchCommand.VIBRATOR_START) -> "watch has no vibration command"
-            !accessGranted() -> "notification access missing"
-            else -> "Android has not connected the notification listener"
+            target == null -> NotificationResult.NOT_CONNECTED
+            !worn() -> NotificationResult.NOT_WORN
+            profile() != ProfileNotifications.ALL -> NotificationResult.WATCH_PROFILE
+            !target.hasCommand(WatchCommand.VIBRATOR_START) -> NotificationResult.NO_VIBRATION
+            !accessGranted() -> NotificationResult.NO_ACCESS
+            else -> NotificationResult.NO_LISTENER
         }
+    }
+
+    /** The reason for the log; null for what needs no line there. */
+    private fun describe(result: NotificationResult): String? = when (result) {
+        NotificationResult.FORWARDED, NotificationResult.FORWARDING_OFF -> null
+
+        NotificationResult.PAUSED -> "forwarding is paused"
+
+        NotificationResult.PHONE_DND -> "phone is in Do Not Disturb"
+
+        NotificationResult.QUIET_HOURS -> "quiet hours"
+
+        NotificationResult.PHONE_IN_USE -> "phone is in use"
+
+        NotificationResult.SILENT -> "silent notification"
+
+        NotificationResult.TEXT_FILTER -> "text filter"
+
+        NotificationResult.TOO_SOON ->
+            "less than ${NotificationPolicy.MIN_INTERVAL_MILLIS / MILLIS_PER_SECOND} s after the last one"
+
+        NotificationResult.NOT_CONNECTED -> "watch not connected"
+
+        NotificationResult.NOT_WORN -> "another watch is the worn one"
+
+        NotificationResult.WATCH_PROFILE -> "the watch profile in use lets no notifications through"
+
+        NotificationResult.NO_VIBRATION -> "watch has no vibration command"
+
+        NotificationResult.NO_ACCESS -> "notification access missing"
+
+        NotificationResult.NO_LISTENER -> "Android has not connected the notification listener"
+
+        NotificationResult.WATCH_BUSY -> "watch stayed busy for ${HOLD_MILLIS / MILLIS_PER_SECOND} s"
+
+        NotificationResult.CONNECTION_CHANGED -> "watch connection changed while waiting"
+    }
+
+    /** Remembers what became of the app's notification and writes the reason to the log. */
+    private fun record(
+        event: NotificationEvent,
+        result: NotificationResult,
+        rule: String? = null,
+        reason: String? = describe(result),
+    ) {
+        mutableOutcomes.value =
+            (outcomes.value + (event.packageName to NotificationOutcome(result, epochMillis(), rule)))
+                .filterKeys { it in settings.value.apps }
+        reason?.let(::note)
     }
 
     fun posted(event: NotificationEvent) {
@@ -185,9 +319,10 @@ class NotificationRelay(
             target != null && target.hasCommand(WatchCommand.VIBRATOR_START) && connected.value && accessGranted() &&
                 worn() && profile() == ProfileNotifications.ALL,
             inUseSkips(),
+            paused,
         )
         if (pulses == null) {
-            policy.skipped?.let { note(describe(it, target)) }
+            policy.skipped?.let { record(event, result(it, target)) }
             return
         }
         if (target == null) return
@@ -204,18 +339,18 @@ class NotificationRelay(
             while (!free()) {
                 if (polls++ >= HOLD_MILLIS / HOLD_POLL_MILLIS || elapsedMillis() >= deadline) {
                     heldKey = null
-                    note("watch stayed busy for ${HOLD_MILLIS / MILLIS_PER_SECOND} s")
+                    record(event, NotificationResult.WATCH_BUSY)
                     return@launch
                 }
                 delay(HOLD_POLL_MILLIS)
             }
             heldKey = null
             if (watch() !== target || !connected.value || !accessGranted()) {
-                note("watch connection changed while waiting")
+                record(event, NotificationResult.CONNECTION_CHANGED)
                 return@launch
             }
             if (inUseSkips()) {
-                note("phone came into use while waiting")
+                record(event, NotificationResult.PHONE_IN_USE, reason = "phone came into use while waiting")
                 return@launch
             }
             log("Notification waited for the watch to finish another write")
@@ -224,61 +359,79 @@ class NotificationRelay(
     }
 
     /**
-     * The rule that fits the notification. Regular expressions are the user's own and may take long, so they are
-     * searched under [rules]' time limit. An app whose search was given up on goes on with its plain-text rules
-     * only, until its rules are changed.
+     * The rule that fits a notification of [app] with these names and this text. Regular expressions are the
+     * user's own and may take long, so they are searched under [rules]' time limit. An app whose search was given
+     * up on goes on with its plain-text rules only, until its rules are changed.
      */
-    private suspend fun ruleOf(event: NotificationEvent): String? {
+    suspend fun ruleFor(app: String, names: List<String>, text: String): String? {
         val current = settings.value
-        val app = event.packageName
         if (current.hasRegexRules(app) && app !in slowRules.value) {
-            val search = rules.search { current.ruleFor(app, event.senders, event.body) }
+            val search = rules.search { current.ruleFor(app, names, text) }
             if (!search.givenUp) return search.rule
             mutableSlowRules.value += app
             log("A notification rule took too long: the app's regular expressions are left out until its rules change")
         }
-        return current.ruleFor(app, event.senders, event.body, regex = false)
+        return current.ruleFor(app, names, text, regex = false)
+    }
+
+    /** [ruleFor] for the call rules and the names of a caller. */
+    suspend fun callRuleFor(caller: List<String>): String? {
+        val current = settings.value
+        if (current.hasCallRegexRules && !slowCallRules.value) {
+            val search = rules.search { current.callRuleFor(caller) }
+            if (!search.givenUp) return search.rule
+            mutableSlowCallRules.value = true
+            log("A call rule took too long: the regular expressions for calls are left out until a call rule changes")
+        }
+        return current.callRuleFor(caller, regex = false)
     }
 
     private fun deliver(target: WatchCommandClient, event: NotificationEvent, pulses: Int) {
-        val seconds = settings.value.handSeconds
-        val pattern = settings.value.patterns[event.packageName]?.let(VibrationPattern::parse)
         log("Notification forwarded to the watch")
         remind(target, event, pulses)
         job = scope.launch {
-            val hands = settings.value.handsWith(event.packageName, ruleOf(event))
-            if (pattern != null) {
-                sendWatchPattern(
-                    target,
-                    pattern,
-                    eligible = { watch() === target && connected.value && accessGranted() && eligible() },
-                    failed = { failed(target) },
-                )
-            } else {
-                sendWatchPulses(
-                    target,
-                    pulses,
-                    eligible = {
-                        val current = localTime()
-                        watch() === target && connected.value && accessGranted() && eligible() &&
-                            settings.value.apps[event.packageName] == pulses &&
-                            settings.value.permits(
-                                current.hour * 60 + current.minute,
-                                current.dayOfWeek.value,
-                                phoneDnd(),
-                            )
-                    },
-                    failed = { failed(target) },
-                )
+            val rule = ruleFor(event.packageName, event.senders, event.body)
+            record(event, NotificationResult.FORWARDED, rule)
+            send(target, event.packageName, pulses, settings.value.handsWith(event.packageName, rule)) {
+                val current = localTime()
+                watch() === target && connected.value && accessGranted() && eligible() &&
+                    settings.value.permits(
+                        current.hour * 60 + current.minute,
+                        current.dayOfWeek.value,
+                        phoneDnd(),
+                        epochMillis(),
+                    )
             }
-            if (hands == null || watch() !== target || !connected.value) return@launch
-            var shown = false
-            try {
-                shown = showHands(hands.angles())
-                if (shown) delay(seconds * MILLIS_PER_SECOND)
-            } finally {
-                if (shown) withContext(NonCancellable) { restoreHands() }
-            }
+        }
+    }
+
+    /** The app's pattern or pulses, then its hands for as long as they are to show. */
+    private suspend fun send(
+        target: WatchCommandClient,
+        packageName: String,
+        pulses: Int,
+        hands: HandTarget?,
+        wanted: () -> Boolean,
+    ) {
+        val seconds = settings.value.handSeconds
+        val pattern = settings.value.patterns[packageName]?.let(VibrationPattern::parse)
+        if (pattern != null) {
+            sendWatchPattern(target, pattern, eligible = wanted, failed = { failed(target) })
+        } else {
+            sendWatchPulses(
+                target,
+                pulses,
+                eligible = { wanted() && settings.value.apps[packageName] == pulses },
+                failed = { failed(target) },
+            )
+        }
+        if (hands == null || watch() !== target) return
+        var shown = false
+        try {
+            shown = showHands(hands.angles())
+            if (shown) delay(seconds * MILLIS_PER_SECOND)
+        } finally {
+            if (shown) withContext(NonCancellable) { restoreHands() }
         }
     }
 
@@ -299,7 +452,7 @@ class NotificationRelay(
                 val now = localTime()
                 val wanted = settings.value.apps[event.packageName] != null && worn() &&
                     profile() == ProfileNotifications.ALL && !inUseSkips() &&
-                    settings.value.permits(now.hour * 60 + now.minute, now.dayOfWeek.value, phoneDnd())
+                    settings.value.permits(now.hour * 60 + now.minute, now.dayOfWeek.value, phoneDnd(), epochMillis())
                 if (wanted && free()) {
                     log("Reminder of an unread notification sent to the watch")
                     sendWatchPulses(
@@ -322,5 +475,6 @@ class NotificationRelay(
         const val NOTE_INTERVAL_MILLIS = 60_000L
         var sharedSettings: MutableStateFlow<NotificationSettings>? = null
         val sharedSlowRules = MutableStateFlow(emptySet<String>())
+        val sharedSlowCallRules = MutableStateFlow(false)
     }
 }

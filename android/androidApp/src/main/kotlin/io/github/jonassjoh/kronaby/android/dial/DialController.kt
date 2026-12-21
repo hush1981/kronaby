@@ -94,7 +94,6 @@ class DialController(
     private val disconnecting: () -> Boolean,
     private val failConnection: () -> Unit,
     private val blocked: () -> Boolean = { false },
-    private val log: (String) -> Unit = {},
 ) : WatchHandDisplay {
     private val mutableState = MutableStateFlow(DialState())
     val state = mutableState.asStateFlow()

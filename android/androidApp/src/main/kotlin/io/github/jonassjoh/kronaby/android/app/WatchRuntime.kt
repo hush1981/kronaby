@@ -638,7 +638,6 @@ class WatchRuntime(
             modulesDisconnected()
         },
         blocked = { calibration.working },
-        log = { log(it) },
     )
     val connected get() = state.value.connection == SessionState.READY
 
@@ -2254,32 +2253,6 @@ class WatchRuntime(
 
     fun automationLog(message: String) = log(message)
 
-    /**
-     * Diagnostics for a hand that misbehaves: a raw packet to the watch ([hex], bytes separated by spaces) and/or a
-     * read of a command by wire name. Reached through the Automation token only; results go to the log.
-     */
-    fun lab(hex: String?, read: String?) {
-        val target = session
-        if (target == null || state.value.connection != SessionState.READY) {
-            log("Lab skipped: watch not ready")
-            return
-        }
-        runtimeScope.launch {
-            try {
-                if (hex != null) {
-                    val bytes = hex.split(' ').filter { it.isNotBlank() }.map { it.toInt(16).toByte() }.toByteArray()
-                    target.raw(bytes)
-                    log("Lab wrote: $hex")
-                }
-                if (read != null) log("Lab read $read: ${target.probe(read) ?: "not available"}")
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                log("Lab failed: ${error.javaClass.simpleName}: ${error.message}")
-            }
-        }
-    }
-
     /** Requests from other apps (Tasker & co.), already authorised and validated by AutomationReceiver. */
     fun automation(request: AutomationRequest) {
         val name = request.kind.name
@@ -2769,8 +2742,6 @@ class WatchRuntime(
 
     private fun log(message: String) {
         if (diagnosticLog.add(message)) mutableLogRevision.update { it + 1 }
-        // Temporary: lets the log be followed over adb while the small-dial hand is investigated.
-        runCatching { android.util.Log.i("KronabyLab", message) }
     }
 
     fun logSnapshot(): List<String> = diagnosticLog.snapshot()

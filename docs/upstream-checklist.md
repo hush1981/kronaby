@@ -177,4 +177,4 @@ Stand: Upstream 0.7.0. Seine Nachbesserungen an den übernommenen PRs 15, 16 und
 - [ ] Zifferblatt: nach verspäteter Auffrischung (> 38 s) werden ferngesteuerte Zifferblätter kurz auf Uhrzeit und zurück geschaltet (Temperaturzeiger blieb sonst auf 0)
 - [ ] Zifferblatt: Auffrischung alle 30 s schreibt nur noch die Werte, `comp_def` nur bei geändertem Modus; Hauptzeiger-Anzeigen (Benachrichtigung) wiederholen die Werte der kleinen Zifferblätter
 - [ ] Rückgängig-Leiste nach dem Entfernen von Aktion, Profil, Uhrenprofil, App oder Regel
-- [ ] Apex: Temperatur auf dem rechten kleinen Zifferblatt bleibt stehen (`remote_data_config` vor den Werten, 0.7.53; von Hand geschrieben blieb der Zeiger richtig)
+- [x] Apex: Temperatur auf dem rechten kleinen Zifferblatt bleibt stehen (`remote_data_config` vor den Werten, 0.7.53)

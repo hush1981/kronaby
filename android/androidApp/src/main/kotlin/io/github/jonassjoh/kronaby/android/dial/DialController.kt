@@ -603,7 +603,8 @@ class DialController(
                 val lastRemote = modes.indexOfLast { it in REMOTE_MODES }
                 val frame = DialFrame(modes, hands.take(lastRemote + 1).takeIf { remote }, timezone)
                 if (modes.isNotEmpty() && (frame != lastFrame || remote)) {
-                    // Remote values refresh before the watch's remote-data timeout, even when unchanged.
+                    // Remote values are refreshed well within their validity on the watch (REMOTE_DATA_MINUTES),
+                    // even when unchanged.
                     writer.show(frame.modes, frame.hands, frame.timezone)
                     lastFrame = frame
                 }

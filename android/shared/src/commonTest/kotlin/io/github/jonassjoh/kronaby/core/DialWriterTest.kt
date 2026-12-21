@@ -47,6 +47,24 @@ class DialWriterTest {
     }
 
     @Test
+    fun remoteSlotsGetTheirValidityOncePerConnectionBeforeTheFirstValues() = runTest {
+        val watch = Watch(config = true)
+        val writer = DialWriter(watch) { 3 }
+        assertTrue(writer.show(listOf(5, 10, 28), threeHands.take(2), null))
+        assertTrue(writer.show(listOf(5, 10, 28), threeHands.take(2), null))
+        assertEquals<List<Any?>>(
+            listOf(
+                mapOf(203L to listOf(120L, 0L, 0L, 120L, 0L, 0L)),
+                mapOf(201L to listOf(0L, 0L, 50L, 60L)),
+                mapOf(200L to listOf(5L, 10L, 28L)),
+                mapOf(201L to listOf(0L, 0L, 50L, 60L)),
+                mapOf(200L to listOf(5L, 10L, 28L)),
+            ),
+            watch.packets,
+        )
+    }
+
+    @Test
     fun lockTruncatesModesAndHandPairsToTheWritablePrefix() = runTest {
         val two = Watch()
         assertTrue(DialWriter(two) { 2 }.show(listOf(5, 10, 36), threeHands, null))
@@ -123,10 +141,11 @@ class DialWriterTest {
         assertEquals(listOf(DialAccess.ALL, DialAccess.NONE), DialAccess.options(1))
     }
 
-    private class Watch(private val fail: Boolean = false) : WatchCommandClient {
+    private class Watch(private val fail: Boolean = false, private val config: Boolean = false) :
+        WatchCommandClient {
         val commands = mutableListOf<WatchCommand>()
         val packets = mutableListOf<Any?>()
-        override fun hasCommand(command: WatchCommand) = true
+        override fun hasCommand(command: WatchCommand) = config || command != WatchCommand.REMOTE_DATA_CONFIG
         override suspend fun send(command: WatchCommand, encode: (Int) -> ByteArray) {
             commands += command
             packets += MessagePack.decode(

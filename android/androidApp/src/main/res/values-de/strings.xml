@@ -805,7 +805,7 @@
     <string name="temporary_reason_content">Temporäre Anzeige: Dieses Zifferblatt kann diesen Inhalt nicht zeigen.</string>
     <string name="notification_block_vibration">Vibration</string>
     <string name="notification_block_hands">Zeiger</string>
-    <string name="notification_block_people">Personen, Konten und Stichwörter</string>
+    <string name="notification_block_people">Regeln</string>
     <string name="notification_block_filter">Textfilter</string>
     <string name="sync_time">Uhrzeit jetzt stellen</string>
     <string name="sync_time_done">Uhrzeit gestellt.</string>
@@ -833,7 +833,12 @@
         <item quantity="one">Stundenzeiger auf %1$d, %2$d Impuls</item>
         <item quantity="other">Stundenzeiger auf %1$d, %2$d Impulse</item>
     </plurals>
-    <string name="notification_rules_guide">Name eines Absenders, Chats oder Mailkontos oder ein Wort aus dem Text. Die erste passende Regel stellt den Minutenzeiger; der Stundenzeiger bleibt auf der Zahl der App.</string>
+    <string name="notification_rules_guide">Name eines Absenders, Chats oder Mailkontos oder ein Wort aus dem Text; Groß-/Kleinschreibung egal. Die erste passende Regel stellt den Minutenzeiger; der Stundenzeiger bleibt auf der Zahl der App.</string>
+    <string name="notification_rule_scope">Suchen in</string>
+    <string name="notification_rule_scope_both">Name und Text</string>
+    <string name="notification_rule_scope_name">Nur Name</string>
+    <string name="notification_rule_scope_text">Nur Text</string>
+    <string name="notification_rule_invalid">Kein gültiger regulärer Ausdruck.</string>
     <string name="alerts_chime_morse">Gong als Morsecode</string>
     <string name="alerts_chime_morse_description">Vibriert die Stunde als Morse-Ziffern statt eines einzelnen Impulses.</string>
     <string name="reminders_offset">Erste nach (Minuten)</string>
@@ -844,4 +849,6 @@
         <item quantity="one">%1$d Impuls</item>
         <item quantity="other">%1$d Impulse</item>
     </plurals>
+    <string name="notification_rule_regex">Regulärer Ausdruck</string>
+    <string name="notification_rule_slow">Ein regulärer Ausdruck hat zu lange gebraucht. Die regulären Ausdrücke dieser App bleiben außen vor, bis eine Regel geändert wird.</string>
 </resources>

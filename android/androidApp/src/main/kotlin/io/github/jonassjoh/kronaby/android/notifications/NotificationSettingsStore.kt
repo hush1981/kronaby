@@ -6,6 +6,7 @@ import androidx.core.content.edit
 import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
 import io.github.jonassjoh.kronaby.core.notifications.QuietHours
+import io.github.jonassjoh.kronaby.core.notifications.RuleScope
 import io.github.jonassjoh.kronaby.core.notifications.TextFilter
 
 /** Keep the existing app selections; forwarding remains opt-in after upgrading from draft-only UI. */
@@ -34,6 +35,16 @@ class NotificationSettingsStore internal constructor(
         } else {
             numbers.keys.filter { it !in storedHands && storedPeople[it].isNullOrEmpty() }.toSet()
         }
+        // Rules saved before they could be regular expressions are all plain text. Since then a rule is a regular
+        // expression unless it is listed as plain text.
+        val plainRules = decodePlainRules(options.getString("people.text.v1", null))
+        val regexRules = if (options.getBoolean("people.regex", false)) {
+            storedPeople.filterKeys { it in numbers }
+                .mapValues { (app, rules) -> rules.keys - plainRules[app].orEmpty() }
+                .filterValues { it.isNotEmpty() }
+        } else {
+            emptyMap()
+        }
         return NotificationSettings(
             enabled = options.getBoolean("enabled", false),
             apps = numbers,
@@ -58,6 +69,8 @@ class NotificationSettingsStore internal constructor(
                 val number = numbers[app] ?: return@mapNotNull null
                 app to rules.mapValues { (_, target) -> HandTarget(number, target.minute) }
             }.toMap(),
+            ruleScopes = decodeScopes(options.getString("people.scope.v1", null)),
+            regexRules = regexRules,
             remindMinutes = options.getInt("remind.minutes", 0)
                 .takeIf { it in NotificationSettings.REMIND_MINUTES_RANGE } ?: 0,
             remindTimes = options.getInt("remind.times", NotificationSettings.DEFAULT_REMIND_TIMES)
@@ -108,6 +121,22 @@ class NotificationSettingsStore internal constructor(
                     }
                 }.joinToString("\n"),
             )
+            putBoolean("people.regex", true)
+            putString(
+                "people.text.v1",
+                settings.people.entries.flatMap { (app, rules) ->
+                    val expressions = settings.regexRules[app].orEmpty()
+                    rules.keys.filter { it !in expressions }.map { "$app\t${clean(it)}" }
+                }.joinToString("\n"),
+            )
+            putString(
+                "people.scope.v1",
+                settings.ruleScopes.entries.flatMap { (app, scopes) ->
+                    val rules = settings.people[app].orEmpty()
+                    scopes.filter { (rule, scope) -> rule in rules && scope != RuleScope.BOTH }
+                        .map { (rule, scope) -> "$app\t${clean(rule)}\t${scope.name}" }
+                }.joinToString("\n"),
+            )
             putInt("hands.seconds", settings.handSeconds)
             putInt("remind.minutes", settings.remindMinutes)
             putInt("remind.times", settings.remindTimes)
@@ -139,6 +168,19 @@ class NotificationSettingsStore internal constructor(
         if (parts.size != 2 || parts[0].isBlank()) return@mapNotNull null
         target(parts[1])?.let { parts[0] to it }
     }.toMap()
+
+    private fun decodeScopes(text: String?): Map<String, Map<String, RuleScope>> =
+        text.orEmpty().lines().mapNotNull { row ->
+            val parts = row.split('\t')
+            if (parts.size != 3 || parts[0].isBlank() || parts[1].isBlank()) return@mapNotNull null
+            RuleScope.entries.firstOrNull { it.name == parts[2] }?.let { Triple(parts[0], parts[1], it) }
+        }.groupBy({ it.first }, { it.second to it.third }).mapValues { it.value.toMap() }
+
+    // "package<TAB>rule" per line: the rules that are plain text.
+    private fun decodePlainRules(text: String?): Map<String, Set<String>> = text.orEmpty().lines().mapNotNull { row ->
+        val parts = row.split('\t')
+        if (parts.size != 2 || parts[0].isBlank() || parts[1].isBlank()) null else parts[0] to parts[1]
+    }.groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() }
 
     private fun decodePeople(text: String?): Map<String, Map<String, HandTarget>> =
         text.orEmpty().lines().mapNotNull { row ->

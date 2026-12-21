@@ -47,6 +47,8 @@ class NotificationRelay(
     private val profile: () -> ProfileNotifications = { ProfileNotifications.ALL },
     // The phone's screen is on and unlocked.
     private val phoneInUse: () -> Boolean = { false },
+    // Rules that are regular expressions are searched under a time limit.
+    private val rules: RuleSearch = RuleGuard(),
 ) {
     private val policy = NotificationPolicy(ownPackage)
 
@@ -55,6 +57,10 @@ class NotificationRelay(
     val settings = mutableSettings.asStateFlow()
     private val mutableConnected = MutableStateFlow(false)
     val connected = mutableConnected.asStateFlow()
+
+    // Apps whose regular expressions took too long: left out until the app's rules change. Shared like the settings.
+    private val mutableSlowRules = sharedSlowRules
+    val slowRules = mutableSlowRules.asStateFlow()
     private var job: Job? = null
     private var held: Job? = null
     private var heldKey: String? = null
@@ -79,8 +85,14 @@ class NotificationRelay(
     fun callStateChanged(ringing: Boolean) = calls.changed(ringing)
 
     fun configure(settings: NotificationSettings) {
+        val before = mutableSettings.value
         store.save(settings)
         mutableSettings.value = settings
+        // A changed rule gets a new chance.
+        mutableSlowRules.value = slowRules.value.filter { app ->
+            before.people[app] == settings.people[app] && before.regexRules[app] == settings.regexRules[app] &&
+                before.ruleScopes[app] == settings.ruleScopes[app]
+        }.toSet()
         cancelPending()
         cancelReminders()
     }
@@ -211,13 +223,30 @@ class NotificationRelay(
         }
     }
 
+    /**
+     * The rule that fits the notification. Regular expressions are the user's own and may take long, so they are
+     * searched under [rules]' time limit. An app whose search was given up on goes on with its plain-text rules
+     * only, until its rules are changed.
+     */
+    private suspend fun ruleOf(event: NotificationEvent): String? {
+        val current = settings.value
+        val app = event.packageName
+        if (current.hasRegexRules(app) && app !in slowRules.value) {
+            val search = rules.search { current.ruleFor(app, event.senders, event.body) }
+            if (!search.givenUp) return search.rule
+            mutableSlowRules.value += app
+            log("A notification rule took too long: the app's regular expressions are left out until its rules change")
+        }
+        return current.ruleFor(app, event.senders, event.body, regex = false)
+    }
+
     private fun deliver(target: WatchCommandClient, event: NotificationEvent, pulses: Int) {
-        val hands = settings.value.handsFor(event.packageName, event.senders, event.text)
         val seconds = settings.value.handSeconds
         val pattern = settings.value.patterns[event.packageName]?.let(VibrationPattern::parse)
         log("Notification forwarded to the watch")
         remind(target, event, pulses)
         job = scope.launch {
+            val hands = settings.value.handsWith(event.packageName, ruleOf(event))
             if (pattern != null) {
                 sendWatchPattern(
                     target,
@@ -292,5 +321,6 @@ class NotificationRelay(
         const val HOLD_POLL_MILLIS = 250L
         const val NOTE_INTERVAL_MILLIS = 60_000L
         var sharedSettings: MutableStateFlow<NotificationSettings>? = null
+        val sharedSlowRules = MutableStateFlow(emptySet<String>())
     }
 }

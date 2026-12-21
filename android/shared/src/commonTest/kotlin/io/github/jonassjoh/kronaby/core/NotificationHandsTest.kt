@@ -3,6 +3,7 @@ package io.github.jonassjoh.kronaby.core
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
+import io.github.jonassjoh.kronaby.core.notifications.RuleScope
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -115,5 +116,53 @@ class VibrationPatternTest {
         assertNull(v.parse("5000"))
         assertNull(v.parse("abc"))
         assertTrue(v.PRESETS.values.all(v::valid))
+    }
+
+    @Test
+    fun rulesAreRegularExpressionsOnlyWhereSwitchedOnAndLimitedToTheirScope() {
+        val rules = NotificationSettings(
+            apps = mapOf("chat" to 4),
+            people = mapOf(
+                "chat" to mapOf(
+                    "^Anna( S.*)?$" to HandTarget(4, 1),
+                    "urgent|asap" to HandTarget(4, 2),
+                    "Bob" to HandTarget(4, 3),
+                    "[broken" to HandTarget(4, 5),
+                    "[JIRA]" to HandTarget(4, 6),
+                ),
+            ),
+            ruleScopes = mapOf("chat" to mapOf("urgent|asap" to RuleScope.TEXT, "Bob" to RuleScope.NAME)),
+            regexRules = mapOf("chat" to setOf("^Anna( S.*)?$", "urgent|asap", "[broken")),
+        )
+        assertEquals(HandTarget(4, 1), rules.handsFor("chat", listOf("anna schmidt"), "hi"))
+        assertEquals(HandTarget(hour = 4), rules.handsFor("chat", listOf("Annabel"), "hi"))
+        assertEquals(HandTarget(4, 2), rules.handsFor("chat", listOf("Carl"), "This is URGENT"))
+        // A text-only rule ignores the names, a name-only rule the text.
+        assertEquals(HandTarget(hour = 4), rules.handsFor("chat", listOf("Urgent news"), "hi"))
+        assertEquals(HandTarget(hour = 4), rules.handsFor("chat", listOf("Carl"), "Bob said so"))
+        assertEquals(HandTarget(4, 3), rules.handsFor("chat", listOf("Bobby"), "hi"))
+        // An expression that is not valid never fits.
+        assertEquals(HandTarget(hour = 4), rules.handsFor("chat", listOf("a [broken one"), "[broken too"))
+        assertNull(NotificationSettings.ruleRegex("(open"))
+        // Plain text is taken as written: brackets are no character class.
+        assertEquals(HandTarget(4, 6), rules.handsFor("chat", listOf("Carl"), "[jira] ticket moved"))
+        assertEquals(HandTarget(hour = 4), rules.handsFor("chat", listOf("Carl"), "just an I"))
+    }
+
+    @Test
+    fun withoutRegularExpressionsOnlyThePlainTextRulesAreTried() {
+        val rules = NotificationSettings(
+            apps = mapOf("chat" to 4),
+            people = mapOf("chat" to mapOf("An+a" to HandTarget(4, 1), "Bob" to HandTarget(4, 3))),
+            regexRules = mapOf("chat" to setOf("An+a")),
+        )
+        assertEquals("An+a", rules.ruleFor("chat", listOf("Annna"), "from Bob"))
+        assertEquals("Bob", rules.ruleFor("chat", listOf("Annna"), "from Bob", regex = false))
+        assertNull(rules.ruleFor("chat", listOf("Annna"), "hi", regex = false))
+        assertTrue(rules.hasRegexRules("chat"))
+        assertFalse(rules.copy(regexRules = emptyMap()).hasRegexRules("chat"))
+        assertFalse(rules.copy(handsOff = setOf("chat")).hasRegexRules("chat"))
+        assertEquals(HandTarget(4, 3), rules.handsWith("chat", "Bob"))
+        assertEquals(HandTarget(hour = 4), rules.handsWith("chat", null))
     }
 }

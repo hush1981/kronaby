@@ -78,6 +78,9 @@ data class TextFilter(val include: List<String> = emptyList(), val exclude: List
     }
 }
 
+/** Where a rule's regular expression is looked for: the names (sender, chat, account line), the text, or both. */
+enum class RuleScope { BOTH, NAME, TEXT }
+
 data class NotificationSettings(
     val enabled: Boolean = false,
     // The app's number 1–12: the hour hand points to it and the watch pulses that many times.
@@ -95,6 +98,10 @@ data class NotificationSettings(
     val handsOff: Set<String> = emptySet(),
     // Rules per app: a name or word found in the notification moves the minute hand.
     val people: Map<String, Map<String, HandTarget>> = emptyMap(),
+    // Per app and rule; a rule without an entry looks in both.
+    val ruleScopes: Map<String, Map<String, RuleScope>> = emptyMap(),
+    // Per app, the rules read as regular expressions; every other rule is plain text.
+    val regexRules: Map<String, Set<String>> = emptyMap(),
     val handSeconds: Int = DEFAULT_HAND_SECONDS,
     val textFilters: Map<String, TextFilter> = emptyMap(),
     // Per-app vibration pattern (preset name or "on,off,on" ms); replaces the plain pulses when set.
@@ -123,22 +130,43 @@ data class NotificationSettings(
     fun wantsText(packageName: String): Boolean = textFilters[packageName]?.empty == false || wantsSender(packageName)
 
     /**
-     * The hour hand always points to the app's number. The minute hand comes from the first rule that matches,
-     * else from the app's own setting. Rules are matched case-insensitively: first a name that equals one of
-     * [names] (sender, chat, account line), then a name contained in one ("Anna" also matches "Anna Schmidt"),
-     * then a word contained in [text]. Null for an app that is not selected or that only pulses.
+     * The hour hand always points to the app's number. The minute hand comes from the rule that fits ([ruleFor]),
+     * else from the app's own setting. Null for an app that is not selected or that only pulses.
      */
-    fun handsFor(packageName: String, names: List<String>, text: String = ""): HandTarget? {
+    fun handsFor(packageName: String, names: List<String>, text: String = ""): HandTarget? =
+        handsWith(packageName, ruleFor(packageName, names, text))
+
+    /** [handsFor] for a notification whose rule is known already; [rule] is null when none fits. */
+    fun handsWith(packageName: String, rule: String?): HandTarget? {
         val number = apps[packageName] ?: return null
         if (packageName in handsOff) return null
-        val rules = people[packageName].orEmpty()
-        val known = names.map { it.trim().lowercase() }.filter { it.isNotEmpty() }
-        val body = text.lowercase()
-        val rule = rules.entries.firstOrNull { (name, _) -> name.trim().lowercase() in known }
-            ?: rules.entries.firstOrNull { (name, _) -> known.any { it.contains(name.trim().lowercase()) } }
-            ?: rules.entries.firstOrNull { (name, _) -> body.contains(name.trim().lowercase()) }
-        return HandTarget(number, (rule?.value ?: hands[packageName])?.minute)
+        return HandTarget(number, (rule?.let { people[packageName].orEmpty()[it] } ?: hands[packageName])?.minute)
     }
+
+    /**
+     * The first rule of [packageName] that fits. A rule is plain text or, where the user said so, a regular
+     * expression; both are found case-insensitively anywhere in the value. Rules are tried first on [names]
+     * (sender, chat, account line) — a rule that equals a name before the others — and then on [text] (the message
+     * without its title), each rule only where its scope allows. Without [regex] the regular expressions are left
+     * out. Null when no rule fits.
+     */
+    fun ruleFor(packageName: String, names: List<String>, text: String = "", regex: Boolean = true): String? {
+        if (packageName in handsOff) return null
+        val expressions = regexRules[packageName].orEmpty()
+        val scopes = ruleScopes[packageName].orEmpty()
+        val known = names.map { it.trim() }.filter { it.isNotEmpty() }
+        val rules = people[packageName].orEmpty().keys.filter { regex || it !in expressions }
+        val inNames = rules.filter { (scopes[it] ?: RuleScope.BOTH) != RuleScope.TEXT }
+        val inText = rules.filter { (scopes[it] ?: RuleScope.BOTH) != RuleScope.NAME }
+        val found = rules.associateWith { ruleMatcher(it, it in expressions) }
+        return inNames.firstOrNull { rule -> known.any { it.equals(rule.trim(), ignoreCase = true) } }
+            ?: inNames.firstOrNull { rule -> known.any(found.getValue(rule)) }
+            ?: inText.firstOrNull { rule -> found.getValue(rule)(text) }
+    }
+
+    /** Whether [ruleFor] has a regular expression to try for [packageName]. */
+    fun hasRegexRules(packageName: String): Boolean = packageName !in handsOff &&
+        people[packageName].orEmpty().keys.any { it in regexRules[packageName].orEmpty() }
 
     /** The lowest number no selected app uses yet, for a newly added app. */
     fun freeNumber(): Int = NUMBER_RANGE.firstOrNull { it !in apps.values } ?: NUMBER_RANGE.first
@@ -155,6 +183,20 @@ data class NotificationSettings(
 
         // An app's number is a number on the dial; more pulses than one pattern holds go out as two.
         val NUMBER_RANGE = HandTarget.NUMBERS
+
+        /** The rule as a case-insensitive regular expression; null when it is not a valid one. */
+        fun ruleRegex(rule: String): Regex? = runCatching { Regex(rule.trim(), RegexOption.IGNORE_CASE) }.getOrNull()
+
+        /**
+         * Tells whether [rule] is found in a value, case-insensitively: as plain text, or as a regular expression
+         * when [regex]. An expression that is not valid, or that the engine fails on, is never found.
+         */
+        fun ruleMatcher(rule: String, regex: Boolean): (String) -> Boolean {
+            val words = rule.trim()
+            if (!regex) return { it.contains(words, ignoreCase = true) }
+            val expression = ruleRegex(words) ?: return { false }
+            return { value -> runCatching { expression.containsMatchIn(value) }.getOrDefault(false) }
+        }
 
         /** Rules in the order of the minute hand (unset = 12), then by name. */
         fun sorted(rules: Map<String, HandTarget>): Map<String, HandTarget> =
@@ -190,6 +232,8 @@ data class NotificationEvent(
     val senders: List<String> = emptyList(),
     // Title and message text, read only for apps with a text filter or rules; kept in memory, never logged.
     val text: String = "",
+    // The message text without its title, for rules that look in the text only; kept in memory, never logged.
+    val body: String = "",
 ) {
     override fun toString(): String = "NotificationEvent(redacted)"
 }

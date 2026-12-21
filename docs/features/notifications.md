@@ -54,10 +54,18 @@ Unverified on hardware: delivery, pulse feel, listener lifecycle, SIM setups, `d
   added app takes the lowest free number. Numbers above 9 go out as two patterns one after the other (11 = 6 + 5).
 - After the pulses the main hands show the number for *Show hands for* seconds (3–60, default 8) and then return.
   The minute hand is the app's own (0 = 12) unless a rule sets it.
-- Rules per app: a name or word with a minute-hand number. Matched case-insensitively, first against the
-  notification's title, conversation title and sub text (mail apps name the account there) — exact, then
-  "contains" — and then as a word in the text. The first rule that fits moves the minute hand. Listed and stored by
-  minute-hand number; a new rule takes the lowest free one.
+- Rules per app: a name or word with a minute-hand number and a scope (name and text, name only, text only),
+  read as plain text or, with *Regular expression* switched on for the rule, as a regular expression. Found
+  case-insensitively anywhere in the value, first in the notification's title, conversation title and sub text
+  (mail apps name the account there) — a rule equal to one of them before the others — and then in the message
+  text without its title. The first rule that fits moves the minute hand. Listed and stored by minute-hand number;
+  a new rule takes the lowest free one and is plain text.
+- Regular expressions are searched on a thread of their own and given up on after 500 ms (`RuleGuard`), so one
+  that backtracks without end cannot hold up the app. The engine cannot be stopped: that search goes on at the
+  lowest priority, and the app's regular expressions are left out (its plain-text rules still count) until one of
+  its rules is changed. An expression that is not valid is refused when switched on and never fits.
+- Rules saved before they could be regular expressions stay plain text.
+- Selected apps are listed by their number, lowest first; the order stands still while an app's block is open.
 - *Hands point to the app number* (per app, on for a newly added app): switched off, the app only pulses, the
   hands stay on the time and nothing of its notifications is read for rules.
 - Settings from before the app number: the pulses are the number, so the watch vibrates as often as before. An app

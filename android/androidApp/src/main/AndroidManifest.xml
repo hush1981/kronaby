@@ -79,6 +79,7 @@
                 <action android:name="de.paul42.kronaby.WATCH_DND" />
                 <action android:name="de.paul42.kronaby.SHOW" />
                 <action android:name="de.paul42.kronaby.ALARM" />
+                <action android:name="de.paul42.kronaby.LAB" />
             </intent-filter>
         </receiver>
         <service android:name=".tile.WatchTileService"

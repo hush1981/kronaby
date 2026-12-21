@@ -12,6 +12,9 @@ object AutomationContract {
 
     // Incoming commands; extras are in core AutomationExtras. Every command needs the token.
     const val EXTRA_TOKEN = "token"
+
+    // Temporary diagnostics: extras `hex` (raw packet) and `read` (command name), first saved watch only.
+    const val ACTION_LAB = "de.paul42.kronaby.LAB"
     val actions: Map<String, AutomationKind> = mapOf(
         "de.paul42.kronaby.VIBRATE" to AutomationKind.VIBRATE,
         "de.paul42.kronaby.WATCH_DND" to AutomationKind.WATCH_DND,

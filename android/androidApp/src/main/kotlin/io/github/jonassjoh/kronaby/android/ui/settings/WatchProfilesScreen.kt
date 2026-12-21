@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.R
@@ -28,6 +29,7 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.TimeSetting
 import io.github.jonassjoh.kronaby.android.ui.designsystem.WeekdaySetting
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.buttonLabel
 import io.github.jonassjoh.kronaby.android.ui.dial.DialChoice
+import io.github.jonassjoh.kronaby.android.ui.shell.LocalUndo
 import io.github.jonassjoh.kronaby.core.profiles.ProfileNotifications
 import io.github.jonassjoh.kronaby.core.profiles.ProfilePart
 import io.github.jonassjoh.kronaby.core.profiles.ProfilePlace
@@ -40,6 +42,8 @@ internal fun WatchProfilesScreen(model: WatchRuntime) {
     val active by model.activeWatchProfile.collectAsStateWithLifecycle()
     val pusherProfiles by model.profiles.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val undo = LocalUndo.current
+    val resources = LocalResources.current
     var name by rememberSaveable { mutableStateOf("") }
     val location = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
     PageTitle(stringResource(R.string.watch_profiles_title))
@@ -175,7 +179,12 @@ internal fun WatchProfilesScreen(model: WatchRuntime) {
             }
             CompanionRow(
                 stringResource(R.string.profiles_delete),
-                onClick = { model.deleteWatchProfile(profile.name) },
+                onClick = {
+                    undo.offer(
+                        resources.getString(R.string.undo_removed, profile.name),
+                        model.deleteWatchProfileWithUndo(profile.name),
+                    )
+                },
                 divider = false,
             )
         }

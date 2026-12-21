@@ -44,6 +44,10 @@ import io.github.jonassjoh.kronaby.android.bluetooth.PresenceSignal
 import io.github.jonassjoh.kronaby.android.bluetooth.WatchDiscovery
 import io.github.jonassjoh.kronaby.android.bluetooth.mergeDeviceListings
 import io.github.jonassjoh.kronaby.android.calibration.CalibrationController
+import io.github.jonassjoh.kronaby.android.diagnostics.BatteryHistory
+import io.github.jonassjoh.kronaby.android.diagnostics.LinkEvent
+import io.github.jonassjoh.kronaby.android.diagnostics.LinkHistory
+import io.github.jonassjoh.kronaby.android.diagnostics.WatchHistoryStore
 import io.github.jonassjoh.kronaby.android.diagnostics.writeDiagnosticText
 import io.github.jonassjoh.kronaby.android.dial.DialClock
 import io.github.jonassjoh.kronaby.android.dial.DialController
@@ -58,6 +62,7 @@ import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchFeedback
 import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchPattern
 import io.github.jonassjoh.kronaby.android.modules.installedModules
 import io.github.jonassjoh.kronaby.android.modules.location.AndroidBookmarkLocation
+import io.github.jonassjoh.kronaby.android.notifications.IncomingCall
 import io.github.jonassjoh.kronaby.android.notifications.NotificationAccess
 import io.github.jonassjoh.kronaby.android.notifications.NotificationRelay
 import io.github.jonassjoh.kronaby.android.notifications.NotificationSettingsStore
@@ -172,6 +177,9 @@ data class LabState(
     val companionOffered: Boolean = false,
     val savedWatches: List<SavedWatch> = emptyList(),
     val selectedWatchAddress: String? = null,
+    // Wall-clock times: since when the watch is ready, and when it last was (also while it is).
+    val readySince: Long? = null,
+    val lastSeen: Long? = null,
 )
 
 /**
@@ -201,6 +209,15 @@ class WatchRuntime(
     /** Changes with every log line; the lines are read with [logSnapshot] only where they are shown or exported. */
     val logRevision = mutableLogRevision.asStateFlow()
     private val devices = mutableMapOf<String, BluetoothDevice>()
+    private val history = WatchHistoryStore(application)
+    private val mutableBatteryHistory = MutableStateFlow(BatteryHistory())
+
+    /** Battery readings of the shown watch and the day its battery was replaced. */
+    val batteryHistory = mutableBatteryHistory.asStateFlow()
+    private val mutableLinkHistory = MutableStateFlow(LinkHistory())
+
+    /** Connections and losses of the shown watch over the last days. */
+    val linkHistory = mutableLinkHistory.asStateFlow()
     private var session: WatchSession? = null
     private var lastSteps: Long? = null
     private var lastStepRiseAt = 0L
@@ -597,6 +614,7 @@ class WatchRuntime(
         },
         restoreHands = { watchFace.restore(WatchAction.NOTIFICATION) },
         ringingWithPermission = { phoneIsRinging(context) },
+        callerNumber = { IncomingCall.number },
         log = ::log,
         worn = { notificationsWanted() },
         profile = ::profileNotifications,
@@ -696,6 +714,16 @@ class WatchRuntime(
         profiles = { profiles.value.map { it.name } },
         switchWatchProfile = ::switchWatchProfileFromButton,
         watchProfiles = { watchProfiles.value.map { it.name } },
+        notificationsPaused = { notifications.paused },
+        pauseNotifications = { minutes ->
+            if (minutes ==
+                null
+            ) {
+                notifications.resume()
+            } else {
+                notifications.pause(minutes)
+            }
+        },
     )
     var modules by mutableStateOf(installedModules(context, moduleEnvironment, watchFace))
         private set
@@ -833,6 +861,28 @@ class WatchRuntime(
         return true
     }
 
+    /** Deletes a pusher profile and returns how to bring it back. */
+    fun deleteProfileWithUndo(name: String): () -> Unit {
+        val index = profiles.value.indexOfFirst { it.name == name }
+        val profile = profiles.value.getOrNull(index)
+        val activeBefore = activeProfiles.value
+        val watchProfilesBefore = watchProfiles.value
+        deleteProfile(name)
+        val activeAfter = activeProfiles.value
+        val watchProfilesAfter = watchProfiles.value
+        return undo@{
+            if (profile == null || profiles.value.any { it.name == name }) return@undo
+            mutableProfiles.value = profiles.value.toMutableList().apply { add(index.coerceAtMost(size), profile) }
+            // Only what the deletion itself changed is put back, not what was edited since.
+            if (activeProfiles.value == activeAfter) mutableActiveProfiles.value = activeBefore
+            persistProfiles()
+            if (watchProfiles.value == watchProfilesAfter) {
+                mutableWatchProfiles.value = watchProfilesBefore
+                persistWatchProfiles()
+            }
+        }
+    }
+
     fun deleteProfile(name: String) {
         mutableProfiles.value = profiles.value.filterNot { it.name == name }
         mutableActiveProfiles.value = dropActive(name)
@@ -859,6 +909,22 @@ class WatchRuntime(
     fun updateWatchProfile(profile: WatchProfile) {
         mutableWatchProfiles.value = watchProfiles.value.map { if (it.name == profile.name) profile else it }
         persistWatchProfiles()
+    }
+
+    /** Deletes a watch profile and returns how to bring it back. */
+    fun deleteWatchProfileWithUndo(name: String): () -> Unit {
+        val index = watchProfiles.value.indexOfFirst { it.name == name }
+        val profile = watchProfiles.value.getOrNull(index)
+        val wasInUse = activeWatchProfile.value == name
+        deleteWatchProfile(name)
+        return undo@{
+            if (profile == null || watchProfiles.value.any { it.name == name }) return@undo
+            mutableWatchProfiles.value =
+                watchProfiles.value.toMutableList().apply { add(index.coerceAtMost(size), profile) }
+            if (wasInUse && activeWatchProfile.value == null) mutableActiveWatchProfile.value = name
+            persistWatchProfiles()
+            syncProfileParts()
+        }
     }
 
     fun deleteWatchProfile(name: String) {
@@ -1240,6 +1306,71 @@ class WatchRuntime(
         }
     }
 
+    /**
+     * Takes [action] away like Remove on its page (an original only leaves its pusher, a copy goes with its
+     * settings) and returns how to put it back; null when nothing was removed.
+     */
+    fun removeModuleWithUndo(action: WatchAction, previous: ActionTrigger?, enabled: Boolean): (() -> Boolean)? {
+        val store = actionStore ?: return null
+        val triggers = state.value.assignments.filter { it.action == action }
+        val title = moduleTitles.value[action.name]
+        val wasMirrored = action in mirrored.value
+        val wasEnabled = state.value.moduleEnablement.isEnabled(action)
+        val settings = if (action.number > 1) store.copySettings(action) else emptyMap()
+        val removed = if (action.number == 1) {
+            saveModuleConfiguration(action, null, previous, enabled)
+        } else {
+            removeModule(action)
+        }
+        if (!removed) return null
+        // A copy another profile still uses stays, and so does its title.
+        val dropped = modules.none { it.action == action }
+        if (dropped || action.number == 1) setModuleTitle(action, "")
+        return { restoreModule(store, action, triggers, title, wasMirrored, wasEnabled, settings.takeIf { dropped }) }
+    }
+
+    /** [settings] is set for a copy that was dropped altogether and has to be created again. */
+    private fun restoreModule(
+        store: WatchActionStore,
+        action: WatchAction,
+        triggers: List<ActionAssignment>,
+        title: String?,
+        wasMirrored: Boolean,
+        wasEnabled: Boolean,
+        settings: Map<String, Any?>?,
+    ): Boolean {
+        if (actionStore !== store || state.value.busy || state.value.activeAction != null || disconnecting ||
+            modules.any { it.working }
+        ) {
+            return false
+        }
+        return try {
+            if (settings != null) {
+                // The number went to a new copy meanwhile.
+                if (modules.any { it.action == action }) return false
+                store.restoreCopy(action, settings, wasEnabled)
+                val module = newCopy(action)
+                module.load(store.forModule(action))
+                session?.let(module::bind)
+                modules = modules + module
+                rebuildFeatures()
+            }
+            if (wasMirrored && action !in mirrored.value) {
+                mutableMirrored.value = mirrored.value + action
+                store.saveMirroredActions(mirrored.value)
+            }
+            val taken = state.value.assignments.map { it.trigger }.toSet()
+            val assignments = state.value.assignments + triggers.filter { it.trigger !in taken }
+            store.saveAssignments(assignments)
+            mutableState.update { it.copy(assignments = assignments, moduleEnablement = store.moduleEnablement()) }
+            title?.let { setModuleTitle(action, it) }
+            true
+        } catch (_: Exception) {
+            report(context.getString(R.string.module_change_failed))
+            false
+        }
+    }
+
     fun removeModule(action: WatchAction): Boolean {
         if (action.number == 1 || state.value.busy || state.value.activeAction != null || disconnecting ||
             modules.any { it.working }
@@ -1608,6 +1739,31 @@ class WatchRuntime(
         modules.forEach { it.load(store.forModule(it.action)) }
         watchFace.load(store)
         loadProfiles(store)
+        mutableBatteryHistory.value = history.battery(deviceKey)
+        mutableLinkHistory.value = history.links(deviceKey)
+        mutableState.update { it.copy(readySince = null, lastSeen = history.lastSeen(deviceKey)) }
+    }
+
+    /** The watch became ready or stopped being so: kept for "connected since" and "last seen". */
+    private fun readyChanged(address: String, ready: Boolean) {
+        val now = System.currentTimeMillis()
+        history.saveLastSeen(address, now)
+        if (ready) recordLink(address, LinkEvent(now, ready = true))
+        mutableState.update { it.copy(readySince = now.takeIf { ready }, lastSeen = now) }
+    }
+
+    private fun recordLink(address: String, event: LinkEvent) {
+        val links = linkHistory.value.with(event)
+        mutableLinkHistory.value = links
+        history.saveLinks(address, links)
+    }
+
+    /** The day the shown watch's battery was replaced, set by hand; null when it is not known. */
+    fun setBatteryReplaced(atMillis: Long?) {
+        val address = state.value.selectedWatchAddress ?: return
+        val readings = batteryHistory.value.copy(replacedAtMillis = atMillis)
+        mutableBatteryHistory.value = readings
+        history.saveBattery(address, readings)
     }
 
     /** Address of this slot's connected or remembered watch, for keeping two slots off the same watch. */
@@ -1631,11 +1787,14 @@ class WatchRuntime(
             context,
             device,
             onEvent = { event -> owner?.takeIf { it === session }?.onEvent(event) },
-            onDisconnected = { reason ->
+            onDisconnected = { reason, status ->
                 owner?.takeIf { it === session }?.let {
                     // Only a link loss reported by Bluetooth can mean "left behind"; app-side closes never do.
                     phoneAlerts.disconnected()
-                    if (state.value.connection == SessionState.READY) linkDrops.dropped(SystemClock.elapsedRealtime())
+                    if (state.value.connection == SessionState.READY) {
+                        linkDrops.dropped(SystemClock.elapsedRealtime())
+                        recordLink(device.address, LinkEvent(System.currentTimeMillis(), ready = false, status))
+                    }
                     it.disconnect()
                     modulesDisconnected()
                     log("Disconnected: $reason")
@@ -1672,6 +1831,11 @@ class WatchRuntime(
             if (session === newSession) {
                 mutableState.update { it.copy(battery = battery) }
                 if (state.value.connection == SessionState.READY) phoneAlerts.watchBatteryReported(slot, battery)
+                val readings = batteryHistory.value.with(battery, System.currentTimeMillis())
+                if (readings != batteryHistory.value) {
+                    mutableBatteryHistory.value = readings
+                    history.saveBattery(device.address, readings)
+                }
             }
         }
         loadActions(device.address)
@@ -1705,10 +1869,16 @@ class WatchRuntime(
         }
         session = newSession
         stateJob?.cancel()
+        var wasReady = false
         stateJob = runtimeScope.launch {
             newSession.state.collect { connection ->
                 if (session !== newSession) return@collect
                 if (connection == SessionState.DISCONNECTED) modulesDisconnected()
+                val ready = connection == SessionState.READY
+                if (ready != wasReady) {
+                    wasReady = ready
+                    readyChanged(device.address, ready)
+                }
                 mutableState.update {
                     it.copy(
                         connection = connection,
@@ -1903,8 +2073,12 @@ class WatchRuntime(
                 buttonExploration = ButtonExploration(),
                 assignments = emptyList(),
                 moduleEnablement = ModuleEnablement(),
+                readySince = null,
+                lastSeen = null,
             )
         }
+        mutableBatteryHistory.value = BatteryHistory()
+        mutableLinkHistory.value = LinkHistory()
     }
 
     fun vibrate() = perform { checkNotNull(session).vibrate() }

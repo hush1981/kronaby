@@ -24,6 +24,7 @@ import io.github.jonassjoh.kronaby.android.modules.phone.EmergencyModule
 import io.github.jonassjoh.kronaby.android.modules.phone.FindPhoneModule
 import io.github.jonassjoh.kronaby.android.modules.phone.FlashlightModule
 import io.github.jonassjoh.kronaby.android.modules.phone.MutePhoneModule
+import io.github.jonassjoh.kronaby.android.modules.phone.PauseNotificationsModule
 import io.github.jonassjoh.kronaby.android.modules.phone.PhoneDndModule
 import io.github.jonassjoh.kronaby.android.modules.phone.QuietCallModule
 import io.github.jonassjoh.kronaby.android.modules.phone.SnoozeAlarmModule
@@ -64,6 +65,7 @@ private fun moduleFactories(
     WatchAction.IFTTT to { IftttModule(context, environment, it) },
     WatchAction.MQTT to { MqttModule(context, environment, it) },
     WatchAction.PHONE_DND to { PhoneDndModule(context, environment, it) },
+    WatchAction.PAUSE_NOTIFICATIONS to { PauseNotificationsModule(environment, it) },
     WatchAction.INTENT_BROADCAST to { IntentBroadcastModule(context, environment, it) },
     WatchAction.STOPWATCH to { StopwatchModule(context, environment, dials, it) },
     WatchAction.TIMER to { TimerModule(context, environment, dials, it) },

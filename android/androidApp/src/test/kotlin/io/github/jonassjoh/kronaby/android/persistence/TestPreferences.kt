@@ -25,7 +25,7 @@ internal class TestPreferences {
 
             "getAll" -> values.toMap()
 
-            "getString", "getStringSet", "getBoolean", "getInt" -> values[args[0]] ?: args[1]
+            "getString", "getStringSet", "getBoolean", "getInt", "getLong" -> values[args[0]] ?: args[1]
 
             else -> error("Unexpected preference operation: ${method.name}")
         }
@@ -45,7 +45,7 @@ internal class TestPreferences {
                     proxy
                 }
 
-                "putStringSet", "putString", "putBoolean", "putInt" -> {
+                "putStringSet", "putString", "putBoolean", "putInt", "putLong" -> {
                     pending[args[0] as String] = args[1]
                     proxy
                 }

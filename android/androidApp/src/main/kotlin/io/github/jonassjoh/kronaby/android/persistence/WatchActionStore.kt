@@ -225,6 +225,33 @@ class WatchActionStore internal constructor(
         check(edit.commit()) { "Could not remove module copy" }
     }
 
+    /** A copy's own settings, to bring it back with [restoreCopy] after [removeCopy]. */
+    fun copySettings(action: WatchAction): Map<String, Any?> {
+        require(action.number > 1)
+        return preferences.all.filterKeys { it.startsWith(modulePrefix(action)) }
+    }
+
+    /** Puts a removed copy back under its old identity; its pushers are assigned by the caller. */
+    fun restoreCopy(action: WatchAction, settings: Map<String, Any?>, enabled: Boolean) {
+        require(action.number > 1 && action !in copies())
+        val edit = preferences.edit()
+        preferences.all.keys.filter { it.startsWith(modulePrefix(action)) }.forEach(edit::remove)
+        settings.filterKeys { it.startsWith(modulePrefix(action)) }.forEach { (key, value) ->
+            when (value) {
+                is Boolean -> edit.putBoolean(key, value)
+                is Int -> edit.putInt(key, value)
+                is Long -> edit.putLong(key, value)
+                is Float -> edit.putFloat(key, value)
+                is String -> edit.putString(key, value)
+                is Set<*> -> edit.putStringSet(key, value.map { it.toString() }.toSet())
+            }
+        }
+        edit.putStringSet(COPIED_MODULES, (copies() + action).map { it.name }.toSet())
+        val disabled = preferences.getStringSet(DISABLED_MODULES, emptySet()).orEmpty()
+        edit.putStringSet(DISABLED_MODULES, if (enabled) disabled - action.name else disabled + action.name)
+        check(edit.commit()) { "Could not restore module copy" }
+    }
+
     fun migrateCopies(action: WatchAction, migration: ModuleMigration) {
         val marker = "modules.instances.v1.${action.name}"
         if (preferences.getBoolean(marker, false)) return

@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,25 +34,46 @@ import androidx.compose.ui.unit.dp
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionActionButton
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionStyle
+import kotlinx.coroutines.delay
 
 /** When saving is not possible, [blockedReason] explains why instead of a silently greyed-out button. */
 internal data class PageSaveAction(val enabled: Boolean, val onSave: () -> Unit, val blockedReason: Int? = null)
 
 private val HEADER_SPACE = 32.dp
 
-/** Shared page header spacing and a bottom Save bar for unsaved changes; there is deliberately no navigation bar. */
+/**
+ * Shared page header spacing, a bottom Save bar for unsaved changes and above it the offer to undo a removal; there
+ * is deliberately no navigation bar.
+ */
 @Composable
 internal fun CompanionShell(
     saveAction: PageSaveAction? = null,
+    undo: UndoOffers? = null,
     content: @Composable (header: @Composable () -> Unit) -> Unit,
 ) {
     // Keep the last action while the bar slides out so its label does not disappear mid-animation.
     var shownAction by remember { mutableStateOf(saveAction) }
     if (saveAction != null) shownAction = saveAction
+    val offer = undo?.current
+    var shownOffer by remember { mutableStateOf(offer) }
+    if (offer != null) shownOffer = offer
+    LaunchedEffect(offer?.id) {
+        if (offer != null) {
+            delay(UNDO_MILLIS)
+            undo.clear()
+        }
+    }
 
     Surface(color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Box(Modifier.weight(1f)) { content { Spacer(Modifier.height(HEADER_SPACE)) } }
+            AnimatedVisibility(
+                visible = offer != null,
+                enter = slideInVertically { it } + expandVertically(expandFrom = Alignment.Top),
+                exit = slideOutVertically { it } + shrinkVertically(shrinkTowards = Alignment.Top),
+            ) {
+                shownOffer?.let { shown -> UndoBar(shown) { undo?.clear() } }
+            }
             AnimatedVisibility(
                 visible = saveAction != null,
                 // Animate the reserved height together with the slide, so content above never jumps.

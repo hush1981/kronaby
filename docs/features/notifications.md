@@ -11,11 +11,25 @@
 - One alert per 5 s globally; extras dropped. No replay after reconnect, restart or quiet hours.
 - Delivery: one `vibrator_start` pattern (150 ms pulses, 100 ms gaps). Session, access, DND and quiet hours rechecked before writing; busy states (module, calibration, schedule write) suppress. Failed write → normal disconnect, no retry.
 
+## Pause
+
+- Pause on the Notifications page (30 min, 1, 2, 4, 8 hours, or until 6 in the morning), by the Pause notifications action, ended there, by the action or by the Quick Settings tile. The page, the main menu and the tile show a pause while notifications or calls are forwarded. Stored as an end time (`paused.until`), so it survives a restart and ends by itself.
+- While paused: no notifications (reason `PAUSED`), no call pulses or hands, no reminder rounds. Phone alerts and drink/move reminders are not affected.
+
+## Check per app
+
+- Last notification: when it came and what became of it (forwarded, or why not), with the user's rule that moved the minute hand. In memory only, per watch slot; nothing of the notification itself. Updates of a card already seen, ongoing notifications and group summaries are not counted.
+- Send to the watch now: the app's pattern or pulses and hands once, ignoring Do Not Disturb, quiet hours, a pause and the phone being in use; refused while the watch is away or busy.
+- Try the rules: a made-up name and text show which rule fits (`ruleFor`), the minute hand, and whether the text filter would hold it back; a tap sends that result to the watch. What is typed is not saved.
+
 ## Incoming calls
 
 - Off by default; requests `READ_PHONE_STATE`. Own 1–9 pulses (at most 2.15 s, within the 3 s repeat); shares quiet hours and DND.
 - On ringing: pulse every 3 s, max 30 within 90 s, each rechecking state. Stops on answer, end, lost permission, DND, quiet hours, settings change, disconnect. Duplicate broadcasts don't restart it; no catch-up after suspension.
 - Doesn't silence calls; see [Quiet ringing calls](phone-controls.md#quiet-ringing-calls).
+- Hands: hour and minute hand 1–12 each (0 = off). Shown after the first pulses and kept while the phone rings (display owner `NOTIFICATION`), put back when ringing ends or after 90 s. None while the watch is busy or the display is taken.
+- Call rules: plain text or, switched on per rule, a regular expression, with a minute-hand number; found case-insensitively like app rules in the caller's names (a rule equal to a name first), regular expressions under the same time limit. The name comes from the phone app's call notification (category `call`: title, conversation title, sub text), read only while calls are forwarded and a call rule exists; needs notification access. The number is matched too where Android reports it (call-log permission, asked for by Decline call). A name that arrives after ringing started moves the hands with the next pulses. Held in memory until that notification goes; never stored or logged.
+- **Not yet verified on hardware**: the hands during a call, and that the phone app's call notification reaches the listener in time.
 
 ## Phone quiet hours
 
@@ -34,8 +48,9 @@ Start days + start/end time. A period belongs to its start day and crosses midni
 |---|---|
 | App notifications | `BIND_NOTIFICATION_LISTENER_SERVICE` |
 | Incoming calls | `READ_PHONE_STATE` |
+| Call rules | `BIND_NOTIFICATION_LISTENER_SERVICE`; `READ_CALL_LOG` for the number |
 
-Listener reads only package, key, post time, flags, ranking; never content or contacts. No call logs read; numbers only for the Decline call SMS reply (see more-features). Keys in memory only, not logged.
+Listener reads only package, key, post time, flags, ranking; never content or contacts, except as stated for rules, text filters and call rules. No call logs read; numbers only for the Decline call SMS reply (see more-features). Keys in memory only, not logged.
 
 ## Limits
 

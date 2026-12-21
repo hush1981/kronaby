@@ -631,8 +631,11 @@ class DialController(
                         writer.show(frame.modes.map { if (it in REMOTE_MODES) TIME_MODE else it }, null, frame.timezone)
                         delay(REENGAGE_PAUSE_MILLIS)
                     }
-                    // Remote values refresh before the watch's remote-data timeout, even when unchanged.
-                    writer.show(frame.modes, frame.hands, frame.timezone)
+                    // Remote values refresh before the watch's remote-data timeout, even when unchanged. The modes
+                    // are written only when they changed or were switched away just above.
+                    val modesOnWatch = !(late || anew) && lastFrame?.modes == frame.modes &&
+                        lastFrame?.timezone == frame.timezone
+                    writer.show(frame.modes, frame.hands, frame.timezone, modesOnWatch)
                     lastFrame = frame
                     smallDialsKept = false
                     if (temporary == null) savedFrame = frame

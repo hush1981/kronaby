@@ -15,8 +15,16 @@ class AutomationReceiver : BroadcastReceiver() {
         val app = context.applicationContext as? KronabyApplication ?: return
         val runtime = app.watchRuntime
         val all = app.runtimes
-        val kind = AutomationContract.actions[intent.action] ?: return
         fun extra(name: String): String? = intent.extras?.get(name)?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+        if (intent.action == AutomationContract.ACTION_LAB) {
+            if (AutomationPreferences(app).accepts(extra(AutomationContract.EXTRA_TOKEN))) {
+                runtime.lab(extra("hex"), extra("read"))
+            } else {
+                runtime.automationLog("Lab rejected: disabled or wrong token")
+            }
+            return
+        }
+        val kind = AutomationContract.actions[intent.action] ?: return
 
         if (!AutomationPreferences(app).accepts(extra(AutomationContract.EXTRA_TOKEN))) {
             runtime.automationLog("Automation ${kind.name} rejected: disabled or wrong token")

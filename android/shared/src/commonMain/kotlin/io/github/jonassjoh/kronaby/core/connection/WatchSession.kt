@@ -313,6 +313,18 @@ class WatchSession(
         decode(id, response)
     }
 
+    /**
+     * Diagnostics only: asks the watch what it holds for a command (the read form `cap` uses, which writes nothing)
+     * and returns the decoded reply as text. Null when the watch is not ready or lacks the command.
+     */
+    suspend fun probe(wireName: String): String? = queue.withLock {
+        if (state.value != SessionState.READY || !transport.isConnected) return@withLock null
+        val id = commands.entries.singleOrNull { it.value == wireName }?.key ?: return@withLock null
+        transport.writeCommand(WatchProtocol.informationRequest(id))
+        val response = transport.readCommand()
+        runCatching { MessagePack.decodeLenient(response).first.toString() }.getOrElse { response.toHex() }
+    }
+
     // The Apex reports its battery level ({error: 22}) once, right after connecting and before the command map is
     // known. Keep such early events and evaluate them once IDs can be resolved.
     private val earlyEvents = mutableListOf<Map<*, *>>()

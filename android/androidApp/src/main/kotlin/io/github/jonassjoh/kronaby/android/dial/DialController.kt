@@ -114,6 +114,7 @@ class DialController(
     // The saved face as last written, kept while hands are shown on the main dial; its small dials were repeated
     // with those hands when [smallDialsKept].
     private var savedFrame: DialFrame? = null
+    private var configProbed = false
     private var smallDialsKept = false
     private var override: Triple<Int, DialSettings, WatchAction>? = null
     private var temporaryHands: Map<Int, HandAngles> = emptyMap()
@@ -185,6 +186,7 @@ class DialController(
         writer = DialWriter(target) { state.value.writableFaces }
         lastClockWrite = 0
         lastFrame = null
+        configProbed = false
     }
 
     fun ready() {
@@ -631,6 +633,14 @@ class DialController(
                         writer.show(frame.modes.map { if (it in REMOTE_MODES) TIME_MODE else it }, null, frame.timezone)
                         delay(REENGAGE_PAUSE_MILLIS)
                     }
+                    // Temporary, for the small-dial hand that drops to 0 on the Apex: what the watch holds itself.
+                    if (remote && temporary == null) {
+                        probe(target, "remote_data", "before the refresh")
+                        if (!configProbed) {
+                            configProbed = true
+                            probe(target, "remote_data_config", "after connecting")
+                        }
+                    }
                     // Remote values refresh before the watch's remote-data timeout, even when unchanged. The modes
                     // are written only when they changed or were switched away just above.
                     val modesOnWatch = !(late || anew) && lastFrame?.modes == frame.modes &&
@@ -681,6 +691,16 @@ class DialController(
             } finally {
                 mutableState.value = state.value.copy(busy = false)
             }
+        }
+    }
+
+    private suspend fun probe(target: WatchSession, wireName: String, moment: String) {
+        try {
+            log("Watch holds $wireName $moment: ${target.probe(wireName) ?: "not available"}")
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            log("Reading $wireName failed: ${error.javaClass.simpleName}")
         }
     }
 

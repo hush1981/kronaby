@@ -553,7 +553,7 @@
     <string name="alerts_left_behind_title">Watch connection lost</string>
     <string name="alerts_left_behind_text">Did you leave your watch or your phone behind?</string>
     <string name="alerts_phone_out_of_range">Phone out of range</string>
-    <string name="alerts_phone_out_of_range_description">The watch vibrates twice when the Bluetooth connection disconnects.</string>
+    <string name="alerts_phone_out_of_range_description">The watch vibrates when the Bluetooth connection disconnects.</string>
     <string name="alerts_phone_out_of_range_unsupported">This watch doesn’t support it.</string>
     <string name="alerts_low_battery">Low phone battery on the watch</string>
     <string name="alerts_low_battery_threshold">Threshold (%)</string>
@@ -820,6 +820,14 @@
     <string name="switch_watch_profile_guide">The watch confirms with one pulse per number of the profile in the list. A time or place rule takes over again only when its result changes.</string>
     <string name="action_switch_watch_profile_description">Changes which watch profile is in use.</string>
     <string name="action_switch_watch_profile">Switch watch profile</string>
+    <string name="alerts_phone_out_of_range_paused">Paused: the connection keeps dropping.</string>
+    <string name="alerts_slot">Pulses and hand number</string>
+    <string name="alerts_watch_battery">Low watch battery</string>
+    <string name="alerts_watch_battery_description">The watch pulses when it reports a low or critical battery.</string>
+    <string name="alerts_own_heading">Watch’s own alerts</string>
+    <string name="alerts_own_get_moving">Get moving: pulses and hand number</string>
+    <string name="alerts_own_step_goal">Step goal: pulses and hand number</string>
+    <string name="alerts_own_alarm">Alarm: pulses and hand number</string>
     <string name="notification_number_label">App number</string>
     <plurals name="notification_number">
         <item quantity="one">Hour hand to %1$d, %2$d pulse</item>

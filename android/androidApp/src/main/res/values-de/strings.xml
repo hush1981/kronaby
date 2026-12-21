@@ -553,7 +553,7 @@
     <string name="alerts_left_behind_title">Verbindung zur Uhr verloren</string>
     <string name="alerts_left_behind_text">Hast du deine Uhr oder dein Handy liegen lassen?</string>
     <string name="alerts_phone_out_of_range">Handy außer Reichweite</string>
-    <string name="alerts_phone_out_of_range_description">Die Uhr vibriert zweimal, wenn die Bluetooth-Verbindung getrennt wird.</string>
+    <string name="alerts_phone_out_of_range_description">Die Uhr vibriert, wenn die Bluetooth-Verbindung getrennt wird.</string>
     <string name="alerts_phone_out_of_range_unsupported">Diese Uhr unterstützt das nicht.</string>
     <string name="alerts_low_battery">Handy-Akku niedrig an der Uhr melden</string>
     <string name="alerts_low_battery_threshold">Schwelle (%)</string>
@@ -820,6 +820,14 @@
     <string name="switch_watch_profile_guide">Die Uhr bestätigt mit einem Puls pro Nummer des Profils in der Liste. Eine Zeit- oder Ortsregel übernimmt erst wieder, wenn sich ihr Ergebnis ändert.</string>
     <string name="action_switch_watch_profile_description">Ändert, welches Uhr-Profil verwendet wird.</string>
     <string name="action_switch_watch_profile">Uhr-Profil wechseln</string>
+    <string name="alerts_phone_out_of_range_paused">Pausiert: Die Verbindung bricht immer wieder ab.</string>
+    <string name="alerts_slot">Impulse und Zeigerzahl</string>
+    <string name="alerts_watch_battery">Uhrenbatterie schwach</string>
+    <string name="alerts_watch_battery_description">Die Uhr pulsiert, wenn sie eine schwache oder kritische Batterie meldet.</string>
+    <string name="alerts_own_heading">Eigene Hinweise der Uhr</string>
+    <string name="alerts_own_get_moving">Bewegungserinnerung: Impulse und Zeigerzahl</string>
+    <string name="alerts_own_step_goal">Schrittziel: Impulse und Zeigerzahl</string>
+    <string name="alerts_own_alarm">Wecker: Impulse und Zeigerzahl</string>
     <string name="notification_number_label">Zahl der App</string>
     <plurals name="notification_number">
         <item quantity="one">Stundenzeiger auf %1$d, %2$d Impuls</item>

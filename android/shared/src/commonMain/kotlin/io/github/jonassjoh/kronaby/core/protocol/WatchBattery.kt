@@ -26,3 +26,23 @@ data class WatchBattery(val percent: Int? = null, val charging: Boolean? = null,
         }
     }
 }
+
+/** When the watch is to warn about its own battery: once per step down, again only after a normal level. */
+object WatchBatteryAlert {
+    private const val LOW_PERCENT = 15
+    private const val NORMAL_PERCENT = 25
+
+    /** The level to judge by: the watch's own warning level, else one derived from a reported percentage. */
+    fun level(battery: WatchBattery): BatteryLevel? = battery.level ?: battery.percent?.let { percent ->
+        when {
+            battery.charging == true -> null
+            percent <= LOW_PERCENT -> BatteryLevel.LOW
+            percent >= NORMAL_PERCENT -> BatteryLevel.NORMAL
+            else -> null
+        }
+    }
+
+    /** [alerted] is the level last warned about, null after a normal level. */
+    fun due(level: BatteryLevel, alerted: BatteryLevel?): Boolean =
+        level != BatteryLevel.NORMAL && level.ordinal > (alerted ?: BatteryLevel.NORMAL).ordinal
+}

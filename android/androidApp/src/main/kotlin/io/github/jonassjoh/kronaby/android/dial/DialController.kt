@@ -94,6 +94,7 @@ class DialController(
     private val disconnecting: () -> Boolean,
     private val failConnection: () -> Unit,
     private val blocked: () -> Boolean = { false },
+    private val log: (String) -> Unit = {},
 ) : WatchHandDisplay {
     private val mutableState = MutableStateFlow(DialState())
     val state = mutableState.asStateFlow()
@@ -108,6 +109,7 @@ class DialController(
     private var lastClockWrite = 0L
     private var clockSignature = ""
     private var lastFrame: DialFrame? = null
+    private var lastRemoteWrite = 0L
     private var override: Triple<Int, DialSettings, WatchAction>? = null
     private var temporaryHands: Map<Int, HandAngles> = emptyMap()
     private val ownership = DisplayOwnership()
@@ -603,9 +605,17 @@ class DialController(
                 val lastRemote = modes.indexOfLast { it in REMOTE_MODES }
                 val frame = DialFrame(modes, hands.take(lastRemote + 1).takeIf { remote }, timezone)
                 if (modes.isNotEmpty() && (frame != lastFrame || remote)) {
+                    // Seen on the Apex: after a late refresh the hand stays on 0 although the same values and modes
+                    // keep arriving, until the dial is switched away and back. Do that switch here.
+                    val sinceRemote = now.epochSecond - lastRemoteWrite
+                    if (remote && frame == lastFrame && sinceRemote > REMOTE_LATE_SECONDS) {
+                        log("Dial refresh was $sinceRemote s late; remote dials switched to time and back")
+                        writer.show(frame.modes.map { if (it in REMOTE_MODES) TIME_MODE else it }, null, frame.timezone)
+                    }
                     // Remote values refresh before the watch's remote-data timeout, even when unchanged.
                     writer.show(frame.modes, frame.hands, frame.timezone)
                     lastFrame = frame
+                    if (remote) lastRemoteWrite = Instant.now().epochSecond
                 }
                 // The preview works out clock-driven faces itself; only remote data and fixed hands are kept as hands.
                 val shownModes = modes.mapIndexed { index, mode ->
@@ -768,6 +778,10 @@ class DialController(
         const val HA_REFRESH_SECONDS = 59L
         const val SHOWN_STORE_SECONDS = 600L
         val REMOTE_MODES = listOf(3, 10, 36)
+        const val TIME_MODE = 5
+
+        // The loop refreshes every 30 s; refreshes 41–72 s apart preceded the hand being reported on 0.
+        const val REMOTE_LATE_SECONDS = 38L
     }
 }
 

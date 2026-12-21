@@ -618,32 +618,22 @@ class DialController(
                 val lastRemote = modes.indexOfLast { it in REMOTE_MODES }
                 val frame = DialFrame(modes, hands.take(lastRemote + 1).takeIf { remote }, timezone)
                 if (modes.isNotEmpty() && (frame != lastFrame || remote)) {
-                    // Seen on the Apex: a small dial's hand drops to 0 and stays there although the same values and
-                    // modes keep arriving, until another content is chosen and the old one again. Do that switch
-                    // after a late refresh and when the face is written anew, with a pause: without one it did not help.
-                    // Not after main-dial hands that repeated the small dials; nothing changed on those.
+                    // Apex, right small dial (2026-12-21, read back over the lab broadcast): the watch keeps remote
+                    // values and modes, but shows a value only when the dial is switched into its remote mode. Every
+                    // later write, of values alone or with the same modes, left the hand on 0. So a face with remote
+                    // small dials is written only when it changed, and then from time mode.
+                    val smallRemote = remote && temporary == null && frame.modes.drop(1).any { it in REMOTE_MODES }
+                    if (smallRemote && frame == lastFrame) return@withLock true
                     val sinceRemote = now.epochSecond - lastRemoteWrite
                     val late = lastRemoteWrite != 0L && sinceRemote > REMOTE_LATE_SECONDS
-                    val anew = lastFrame?.modes != frame.modes && !(smallDialsKept && savedFrame?.modes == frame.modes)
-                    if (remote && temporary == null && (late || anew)) {
-                        log(
-                            "Remote dials switched to time and back: " +
-                                if (late) "refresh was $sinceRemote s late" else "face was written anew",
-                        )
+                    if (smallRemote) {
+                        log("Remote small dials written from time mode")
                         writer.show(frame.modes.map { if (it in REMOTE_MODES) TIME_MODE else it }, null, frame.timezone)
                         delay(REENGAGE_PAUSE_MILLIS)
                     }
-                    // Temporary, for the small-dial hand that drops to 0 on the Apex: what the watch holds itself.
-                    if (remote && temporary == null) {
-                        probe(target, "remote_data", "before the refresh")
-                        if (!configProbed) {
-                            configProbed = true
-                            probe(target, "remote_data_config", "after connecting")
-                        }
-                    }
-                    // Remote values refresh before the watch's remote-data timeout, even when unchanged. The modes
-                    // are written only when they changed or were switched away just above.
-                    val modesOnWatch = !(late || anew) && lastFrame?.modes == frame.modes &&
+                    // Without remote small dials: values refresh before the watch's remote-data timeout, even when
+                    // unchanged, and the modes are written only when they changed.
+                    val modesOnWatch = !smallRemote && !late && lastFrame?.modes == frame.modes &&
                         lastFrame?.timezone == frame.timezone
                     writer.show(frame.modes, frame.hands, frame.timezone, modesOnWatch)
                     lastFrame = frame

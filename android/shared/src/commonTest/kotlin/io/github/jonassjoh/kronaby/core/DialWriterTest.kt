@@ -47,6 +47,21 @@ class DialWriterTest {
     }
 
     @Test
+    fun mainHandsRepeatRemoteSmallDialsOfTheShownFace() = runTest {
+        val watch = Watch()
+        val faceHands = listOf(HandAngles(0, 0), HandAngles(60, 60))
+        assertTrue(DialWriter(watch) { 3 }.showMain(HandAngles(330, 30), listOf(5, 10, 28), faceHands))
+        assertEquals<List<Any?>>(
+            listOf(mapOf(201L to listOf(330L, 30L, 60L, 60L)), mapOf(200L to listOf(3L, 10L, 28L))),
+            watch.packets,
+        )
+
+        val mainOnly = Watch()
+        assertTrue(DialWriter(mainOnly) { 1 }.showMain(HandAngles(330, 30), listOf(5, 10, 28), faceHands))
+        assertEquals<List<Any?>>(listOf(mapOf(201L to listOf(330L, 30L)), mapOf(200L to listOf(3L))), mainOnly.packets)
+    }
+
+    @Test
     fun lockTruncatesModesAndHandPairsToTheWritablePrefix() = runTest {
         val two = Watch()
         assertTrue(DialWriter(two) { 2 }.show(listOf(5, 10, 36), threeHands, null))

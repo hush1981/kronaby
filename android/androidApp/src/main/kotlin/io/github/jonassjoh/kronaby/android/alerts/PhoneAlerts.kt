@@ -14,6 +14,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.core.notifications.HandTarget
+import io.github.jonassjoh.kronaby.core.protocol.AlertSlots
+import io.github.jonassjoh.kronaby.core.protocol.BatteryLevel
+import io.github.jonassjoh.kronaby.core.protocol.WatchBattery
+import io.github.jonassjoh.kronaby.core.protocol.WatchBatteryAlert
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -42,9 +46,17 @@ data class PhoneAlertSettings(
     val lowBatteryMinuteHand: Int = 0,
     val chimeHourHand: Int = 0,
     val chimeMinuteHand: Int = 0,
+    // The vibration slots (1–3 buzzes) of the watch's own alerts.
+    val alertSlots: AlertSlots = AlertSlots(),
+    // The watch pulses when it reports a low or critical battery of its own.
+    val watchBattery: Boolean = false,
+    val watchBatteryPulses: Int = 4,
+    val watchBatteryHourHand: Int = 0,
+    val watchBatteryMinuteHand: Int = 0,
 ) {
     val lowBatteryHands: HandTarget? get() = handTarget(lowBatteryHourHand, lowBatteryMinuteHand)
     val chimeHands: HandTarget? get() = handTarget(chimeHourHand, chimeMinuteHand)
+    val watchBatteryHands: HandTarget? get() = handTarget(watchBatteryHourHand, watchBatteryMinuteHand)
 
     private fun handTarget(hourHand: Int, minuteHand: Int): HandTarget? =
         HandTarget.of(hourHand.takeIf { it != 0 }, minuteHand.takeIf { it != 0 })
@@ -83,6 +95,16 @@ class PhoneAlerts(
             preferences.getInt("low_battery_minute_hand", 0).coerceIn(HANDS),
             preferences.getInt("chime_hour_hand", 0).coerceIn(HANDS),
             preferences.getInt("chime_minute_hand", 0).coerceIn(HANDS),
+            AlertSlots(
+                getMoving = preferences.getInt("slot_get_moving", 1).coerceIn(AlertSlots.RANGE),
+                stepGoal = preferences.getInt("slot_step_goal", 2).coerceIn(AlertSlots.RANGE),
+                phoneOutOfRange = preferences.getInt("slot_phone_out_of_range", 2).coerceIn(AlertSlots.RANGE),
+                alarm = preferences.getInt("slot_alarm", 3).coerceIn(AlertSlots.RANGE),
+            ),
+            preferences.getBoolean("watch_battery", false),
+            preferences.getInt("watch_battery_pulses", 4).coerceIn(PULSES),
+            preferences.getInt("watch_battery_hour_hand", 0).coerceIn(HANDS),
+            preferences.getInt("watch_battery_minute_hand", 0).coerceIn(HANDS),
         ),
     ).also { sharedSettings = it }
     val settings = mutableSettings.asStateFlow()
@@ -188,6 +210,14 @@ class PhoneAlerts(
             .putInt("low_battery_minute_hand", value.lowBatteryMinuteHand)
             .putInt("chime_hour_hand", value.chimeHourHand)
             .putInt("chime_minute_hand", value.chimeMinuteHand)
+            .putInt("slot_get_moving", value.alertSlots.getMoving)
+            .putInt("slot_step_goal", value.alertSlots.stepGoal)
+            .putInt("slot_phone_out_of_range", value.alertSlots.phoneOutOfRange)
+            .putInt("slot_alarm", value.alertSlots.alarm)
+            .putBoolean("watch_battery", value.watchBattery)
+            .putInt("watch_battery_pulses", value.watchBatteryPulses)
+            .putInt("watch_battery_hour_hand", value.watchBatteryHourHand)
+            .putInt("watch_battery_minute_hand", value.watchBatteryMinuteHand)
             .apply()
         mutableSettings.value = value
     }
@@ -219,6 +249,27 @@ class PhoneAlerts(
                 runCatching { if (graceLock?.isHeld == true) graceLock.release() }
             }
         }
+    }
+
+    /**
+     * The ready watch in [slot] reported its own battery. It is warned about once per step down; the level warned
+     * about is kept, because a watch with a weak battery reconnects (and reports) again and again.
+     */
+    fun watchBatteryReported(slot: Int, battery: WatchBattery) {
+        val level = WatchBatteryAlert.level(battery) ?: return
+        val key = "watch_battery_alerted_$slot"
+        val alerted = preferences.getString(key, null)?.let { name ->
+            BatteryLevel.entries.firstOrNull { it.name == name }
+        }
+        if (level == BatteryLevel.NORMAL) {
+            if (alerted != null) preferences.edit().remove(key).apply()
+            return
+        }
+        val current = settings.value
+        if (!current.watchBattery || !WatchBatteryAlert.due(level, alerted) || !connected()) return
+        preferences.edit().putString(key, level.name).apply()
+        log("Low watch battery alert sent: ${level.name.lowercase()}")
+        pulseWatch("Low watch battery", current.watchBatteryPulses, current.watchBatteryHands)
     }
 
     private fun batteryChanged(percent: Int, charging: Boolean) {
@@ -270,6 +321,7 @@ class PhoneAlerts(
         val THRESHOLDS = 5..50
         val HOURS = 0..23
         val HANDS = 0..12
+        val PULSES = 1..5
         private const val CHIME_PULSES = 1
         private const val CHANNEL = "left_behind"
         private const val LEFT_BEHIND_ID = 4201

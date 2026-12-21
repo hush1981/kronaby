@@ -4,6 +4,7 @@ import io.github.jonassjoh.kronaby.core.connection.GattStatusException
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.connection.WatchSession
 import io.github.jonassjoh.kronaby.core.connection.WatchTransport
+import io.github.jonassjoh.kronaby.core.protocol.AlertSlots
 import io.github.jonassjoh.kronaby.core.protocol.MessagePack
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
@@ -28,6 +29,21 @@ class WatchProtocolTest {
             mapOf(51L to listOf(2L, 20L, 0L)),
             MessagePack.decode(WatchProtocol.alertAssign(51, true, alarm = false)),
         )
+    }
+
+    @Test
+    fun alertSlotsCanBeMovedAndShared() {
+        val slots = AlertSlots(getMoving = 3, stepGoal = 3, phoneOutOfRange = 1, alarm = 2)
+        assertEquals(
+            mapOf(51L to listOf(16L, 1L, 6L)),
+            MessagePack.decode(WatchProtocol.alertAssign(51, true, slots = slots)),
+        )
+        assertEquals(
+            mapOf(51L to listOf(0L, 0L, 6L)),
+            MessagePack.decode(WatchProtocol.alertAssign(51, false, alarm = false, slots = slots)),
+        )
+        assertFailsWith<IllegalArgumentException> { AlertSlots(phoneOutOfRange = 4) }
+        assertFailsWith<IllegalArgumentException> { AlertSlots(alarm = 0) }
     }
 
     @Test

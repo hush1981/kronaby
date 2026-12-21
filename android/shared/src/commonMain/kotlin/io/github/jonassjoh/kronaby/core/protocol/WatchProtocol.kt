@@ -118,18 +118,24 @@ object WatchProtocol {
 
     /**
      * Which of the watch's three vibration slots its own alerts use (victorcrimea/kronaby, alert_assign). A
-     * type without a slot stays silent, and nothing sets them on a watch that never met the official app. Slot 1
-     * (one buzz): get moving. Slot 2 (two): step goal, and the phone out of range when [phoneOutOfRange]. Slot 3
-     * (three): alarm.
+     * type without a slot stays silent, and nothing sets them on a watch that never met the official app. By
+     * default slot 1 (one buzz): get moving. Slot 2 (two): step goal, and the phone out of range when
+     * [phoneOutOfRange]. Slot 3 (three): alarm. [slots] moves them.
      */
-    fun alertAssign(commandId: Int, phoneOutOfRange: Boolean, alarm: Boolean = true): ByteArray = packet(
+    fun alertAssign(
+        commandId: Int,
+        phoneOutOfRange: Boolean,
+        alarm: Boolean = true,
+        slots: AlertSlots = AlertSlots(),
+    ): ByteArray = packet(
         commandId,
-        listOf(
-            ALERT_STILLNESS,
-            ALERT_STEP_GOAL or (if (phoneOutOfRange) ALERT_DISCONNECT else 0),
-            // Without a slot a ringing alarm goes on silently; that is how its vibration is ended from the phone.
-            if (alarm) ALERT_ALARM else 0,
-        ),
+        AlertSlots.RANGE.map { slot ->
+            (if (slots.getMoving == slot) ALERT_STILLNESS else 0) or
+                (if (slots.stepGoal == slot) ALERT_STEP_GOAL else 0) or
+                (if (phoneOutOfRange && slots.phoneOutOfRange == slot) ALERT_DISCONNECT else 0) or
+                // Without a slot a ringing alarm goes on silently; that is how its vibration is ended from the phone.
+                (if (alarm && slots.alarm == slot) ALERT_ALARM else 0)
+        },
     )
 
     private const val ALERT_ALARM = 0x01

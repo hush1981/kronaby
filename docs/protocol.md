@@ -80,6 +80,7 @@ Writes (`{id: value}`):
 | `vibrator_end` | `0` (diagnostics only) |
 | `comp_def` | One mode per face, face order |
 | `remote_data` | Flat `[hour, minute, …]` angles 0–359 |
+| `remote_data_config` | Flat `[minutes, hour, minute, …]`, one triple per remote slot: how long a value stays shown, then the hand angles shown instead |
 | `datetime` | `[y, mo, d, h, mi, s, weekday]` local, Monday = 0; + negated UTC offset (min) if `cap` 37 |
 | `timezone` | `[hours, minutes]`, world-time offset forward mod 24 h |
 | `alarm` | Flat `[hour, minute, weekdayMask, …]`, ≤ 8; bit 1 = Mon … bit 7 = Sun |
@@ -97,7 +98,9 @@ Writes (`{id: value}`):
 
 `comp_def` modes: 0 date, 1 world time (from `timezone`), 3 remote main, 4 step progress, 5 normal time, 10 remote subdial 1, 28 weekday, 36 remote subdial 2.
 
-`remote_data` pairs: main, subdial 1, subdial 2, then a 4th slot (mode 37, crown double-press complication) the app never writes. Any non-empty even-length prefix is accepted; one pair updates only main (assumed; on the Apex the right small dial's hand was on 0 after it, so remote small dials are repeated in the same write).
+`remote_data` pairs: main, subdial 1, subdial 2, then a 4th slot (mode 37, crown double-press complication) the app never writes. Any non-empty even-length prefix is accepted; one pair updates only main (assumed).
+
+`remote_data_config` (official app 12.15.2: `WatchIO.REMOTE_DATA_CONFIG_*`, `RemoteComplicationBehaviour`): per slot `[timeout minutes, fallback hour angle, fallback minute angle]`; the official app sends `[120, 0, 0]` for temperature, UV and rain and `[60, 0, 0]` by default, before `remote_data`. A watch that never got it reads back zeros, and the Apex (firmware 20180911.01.03) then put a small dial's hand on 0 seconds after showing the value, while still reporting the value and the mode. Read form `[id, []]` returns four triples.
 
 A `comp_def` list shorter than the face count is assumed to change only the listed faces (prefix), based on the tally's single-entry `[3]`/`[5]` on the Sekel. Unverified for 2-entry lists and other models. The dial lock (`DialWriter`) depends on it.
 

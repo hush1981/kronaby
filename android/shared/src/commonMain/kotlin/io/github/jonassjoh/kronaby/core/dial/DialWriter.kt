@@ -15,6 +15,9 @@ import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
 class DialWriter(private val watch: WatchCommandClient, private val writableFaces: () -> Int) {
     private var mainEngaged = false
 
+    // Remote slots that got their validity on this connection; a writer lives for one connection.
+    private var configuredSlots = 0
+
     /** Faces this app may change now, from the main dial onwards. */
     val writable: Int get() = writableFaces().coerceIn(0, MAX_FACES)
 
@@ -69,9 +72,9 @@ class DialWriter(private val watch: WatchCommandClient, private val writableFace
     }
 
     /**
-     * [modesOnWatch]: the watch already shows these modes and only the remote values are refreshed. `comp_def` is
-     * then left out: on the Apex, repeating it with unchanged modes put the right small dial's hand on 0 within
-     * seconds of every refresh (reported 2026-12-21; the hand was right only after a mode change).
+     * [modesOnWatch]: the watch already shows these modes and only the remote values are refreshed; `comp_def` is
+     * then left out. Before the first remote values of a connection the slots get their validity
+     * (`remote_data_config`): without it the Apex showed a small dial's value for seconds only.
      */
     suspend fun show(
         modes: List<Int>,
@@ -97,6 +100,10 @@ class DialWriter(private val watch: WatchCommandClient, private val writableFace
             }
         }
         if (allowedHands != null) {
+            if (allowedHands.size > configuredSlots && watch.hasCommand(WatchCommand.REMOTE_DATA_CONFIG)) {
+                watch.send(WatchCommand.REMOTE_DATA_CONFIG) { WatchProtocol.remoteDataConfig(it, allowedHands.size) }
+                configuredSlots = allowedHands.size
+            }
             watch.send(WatchCommand.REMOTE_DATA) { WatchProtocol.remoteDials(it, allowedHands) }
         }
         if (!modesOnWatch || allowedHands == null) {

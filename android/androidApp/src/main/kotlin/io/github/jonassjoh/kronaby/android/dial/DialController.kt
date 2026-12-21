@@ -109,12 +109,10 @@ class DialController(
     private var lastClockWrite = 0L
     private var clockSignature = ""
     private var lastFrame: DialFrame? = null
-    private var lastRemoteWrite = 0L
 
     // The saved face as last written, kept while hands are shown on the main dial; its small dials were repeated
     // with those hands when [smallDialsKept].
     private var savedFrame: DialFrame? = null
-    private var configProbed = false
     private var smallDialsKept = false
     private var override: Triple<Int, DialSettings, WatchAction>? = null
     private var temporaryHands: Map<Int, HandAngles> = emptyMap()
@@ -186,7 +184,6 @@ class DialController(
         writer = DialWriter(target) { state.value.writableFaces }
         lastClockWrite = 0
         lastFrame = null
-        configProbed = false
     }
 
     fun ready() {
@@ -618,28 +615,13 @@ class DialController(
                 val lastRemote = modes.indexOfLast { it in REMOTE_MODES }
                 val frame = DialFrame(modes, hands.take(lastRemote + 1).takeIf { remote }, timezone)
                 if (modes.isNotEmpty() && (frame != lastFrame || remote)) {
-                    // Apex, right small dial (2026-12-21, read back over the lab broadcast): the watch keeps remote
-                    // values and modes, but shows a value only when the dial is switched into its remote mode. Every
-                    // later write, of values alone or with the same modes, left the hand on 0. So a face with remote
-                    // small dials is written only when it changed, and then from time mode.
-                    val smallRemote = remote && temporary == null && frame.modes.drop(1).any { it in REMOTE_MODES }
-                    if (smallRemote && frame == lastFrame) return@withLock true
-                    val sinceRemote = now.epochSecond - lastRemoteWrite
-                    val late = lastRemoteWrite != 0L && sinceRemote > REMOTE_LATE_SECONDS
-                    if (smallRemote) {
-                        log("Remote small dials written from time mode")
-                        writer.show(frame.modes.map { if (it in REMOTE_MODES) TIME_MODE else it }, null, frame.timezone)
-                        delay(REENGAGE_PAUSE_MILLIS)
-                    }
-                    // Without remote small dials: values refresh before the watch's remote-data timeout, even when
-                    // unchanged, and the modes are written only when they changed.
-                    val modesOnWatch = !smallRemote && !late && lastFrame?.modes == frame.modes &&
-                        lastFrame?.timezone == frame.timezone
+                    // Remote values are refreshed well within their validity on the watch (REMOTE_DATA_MINUTES),
+                    // even when unchanged; the modes are written only when they changed.
+                    val modesOnWatch = lastFrame?.modes == frame.modes && lastFrame?.timezone == frame.timezone
                     writer.show(frame.modes, frame.hands, frame.timezone, modesOnWatch)
                     lastFrame = frame
                     smallDialsKept = false
                     if (temporary == null) savedFrame = frame
-                    if (remote) lastRemoteWrite = Instant.now().epochSecond
                 }
                 // The preview works out clock-driven faces itself; only remote data and fixed hands are kept as hands.
                 val shownModes = modes.mapIndexed { index, mode ->
@@ -681,16 +663,6 @@ class DialController(
             } finally {
                 mutableState.value = state.value.copy(busy = false)
             }
-        }
-    }
-
-    private suspend fun probe(target: WatchSession, wireName: String, moment: String) {
-        try {
-            log("Watch holds $wireName $moment: ${target.probe(wireName) ?: "not available"}")
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            log("Reading $wireName failed: ${error.javaClass.simpleName}")
         }
     }
 
@@ -812,13 +784,6 @@ class DialController(
         const val HA_REFRESH_SECONDS = 59L
         const val SHOWN_STORE_SECONDS = 600L
         val REMOTE_MODES = listOf(3, 10, 36)
-        const val TIME_MODE = 5
-
-        // The loop refreshes every 30 s; refreshes 41–72 s apart preceded the hand being reported on 0.
-        const val REMOTE_LATE_SECONDS = 38L
-
-        // Connecting leaves 2–4 s between time mode and the remote face, and the hand is right afterwards.
-        const val REENGAGE_PAUSE_MILLIS = 3_000L
     }
 }
 

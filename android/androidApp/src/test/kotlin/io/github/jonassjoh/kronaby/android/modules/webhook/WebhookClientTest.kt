@@ -129,7 +129,7 @@ class WebhookClientTest {
         var writes = 0
         var eligible = true
         val watch = object : WatchCommandClient {
-            override fun hasCommand(command: WatchCommand) = true
+            override fun hasCommand(command: WatchCommand) = command != WatchCommand.REMOTE_DATA_CONFIG
             override suspend fun send(command: WatchCommand, encode: (Int) -> ByteArray) {
                 writes++
             }

@@ -2,6 +2,7 @@ package io.github.jonassjoh.kronaby.android.notifications
 
 import io.github.jonassjoh.kronaby.android.persistence.TestPreferences
 import io.github.jonassjoh.kronaby.core.connection.WatchCommandClient
+import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.notifications.NotificationEvent
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
@@ -313,6 +314,62 @@ class NotificationRelayTest {
         // Saved with the app number, an app without a minute hand or rules keeps showing its number.
         store.save(loaded.copy(handsOff = emptySet()))
         assertTrue(store.load().handsOff.isEmpty())
+    }
+
+    @Test
+    fun rulesAreKeptAsPlainTextOrRegularExpression() {
+        val apps = TestPreferences()
+        apps.values["chat"] = 2
+        val options = TestPreferences()
+        // Saved before rules could be regular expressions: all plain text, special characters and all.
+        options.values["hands.number"] = true
+        options.values["people.v1"] = "chat\t[JIRA]\t2,1\nchat\tAnna\t2,2"
+        val store = NotificationSettingsStore(apps.instance, options.instance)
+        assertTrue(store.load().regexRules.isEmpty())
+        assertEquals(setOf("[JIRA]", "Anna"), store.load().people.getValue("chat").keys)
+        val mixed = store.load().copy(regexRules = mapOf("chat" to setOf("Anna")))
+        store.save(mixed)
+        assertEquals("chat\t[JIRA]", options.values["people.text.v1"])
+        assertEquals(mixed, store.load())
+        // Once saved, a rule that is not listed as plain text is a regular expression.
+        options.values.remove("people.text.v1")
+        assertEquals(mapOf("chat" to setOf("[JIRA]", "Anna")), store.load().regexRules)
+    }
+
+    @Test
+    fun aRegularExpressionGivenUpOnLeavesThePlainTextRulesUntilTheRulesChange() = runTest {
+        val watch = Watch()
+        val shown = mutableListOf<HandAngles>()
+        val log = mutableListOf<String>()
+        val relay = NotificationRelay(
+            NotificationSettingsStore(TestPreferences().instance, TestPreferences().instance),
+            "self", this, { watch }, { true }, { true }, { 0L },
+            { LocalDate.of(2026, 11, 9).atTime(12, 0) },
+            { false }, {},
+            showHands = {
+                shown += it
+                true
+            },
+            log = { log += it },
+            // Every search with a regular expression in it takes too long here.
+            rules = { RuleSearchResult(null, givenUp = true) },
+        )
+        val rules = selected.copy(
+            people = mapOf("chat" to mapOf("An+a" to HandTarget(2, 5), "Bob" to HandTarget(2, 7))),
+            regexRules = mapOf("chat" to setOf("An+a")),
+        )
+        relay.configure(rules)
+        relay.listenerConnected(emptyList())
+        relay.posted(NotificationEvent("chat", "one", 1, senders = listOf("Bob"), body = "Anna"))
+        advanceUntilIdle()
+        assertEquals(listOf(HandTarget(2, 7).angles()), shown)
+        assertEquals(setOf("chat"), relay.slowRules.value)
+        assertEquals(1, log.count { "took too long" in it })
+        // An unrelated change keeps the expressions out, a changed rule lets them in again.
+        relay.configure(rules.copy(handSeconds = 5))
+        assertEquals(setOf("chat"), relay.slowRules.value)
+        relay.configure(rules.copy(regexRules = emptyMap()))
+        assertTrue(relay.slowRules.value.isEmpty())
     }
 
     @Test

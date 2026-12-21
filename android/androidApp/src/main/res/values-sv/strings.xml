@@ -736,7 +736,7 @@
     <string name="temporary_reason_content">Tillfällig urtavla: den här urtavlan kan inte visa det innehållet.</string>
     <string name="notification_block_vibration">Vibration</string>
     <string name="notification_block_hands">Visare</string>
-    <string name="notification_block_people">Personer, konton och ord</string>
+    <string name="notification_block_people">Regler</string>
     <string name="notification_block_filter">Textfilter</string>
     <string name="sync_time">Ställ klockans tid nu</string>
     <string name="sync_time_done">Klockans tid ställd.</string>
@@ -835,7 +835,12 @@
         <item quantity="one">Timvisare till %1$d, %2$d puls</item>
         <item quantity="other">Timvisare till %1$d, %2$d pulser</item>
     </plurals>
-    <string name="notification_rules_guide">Namn på en avsändare, chatt eller ett e-postkonto, eller ett ord i texten. Den första regeln som passar ställer minutvisaren; timvisaren stannar på appens nummer.</string>
+    <string name="notification_rules_guide">Namn på en avsändare, chatt eller ett e-postkonto, eller ett ord i texten; stora och små bokstäver spelar ingen roll. Den första regeln som passar ställer minutvisaren; timvisaren stannar på appens nummer.</string>
+    <string name="notification_rule_scope">Sök i</string>
+    <string name="notification_rule_scope_both">Namn och text</string>
+    <string name="notification_rule_scope_name">Endast namn</string>
+    <string name="notification_rule_scope_text">Endast text</string>
+    <string name="notification_rule_invalid">Inget giltigt reguljärt uttryck.</string>
     <string name="alerts_chime_morse">Timsignal som morsekod</string>
     <string name="alerts_chime_morse_description">Vibrerar timmen som morsesiffror i stället för en puls.</string>
     <string name="reminders_offset">Första efter (minuter)</string>
@@ -845,4 +850,6 @@
         <item quantity="one">%1$d puls</item>
         <item quantity="other">%1$d pulser</item>
     </plurals>
+    <string name="notification_rule_regex">Reguljärt uttryck</string>
+    <string name="notification_rule_slow">Ett reguljärt uttryck tog för lång tid. Appens reguljära uttryck hoppas över tills en regel ändras.</string>
 </resources>

@@ -852,6 +852,11 @@
     </plurals>
     <string name="notification_rule_regex">Reguljärt uttryck</string>
     <string name="notification_rule_slow">Ett reguljärt uttryck tog för lång tid. Appens reguljära uttryck hoppas över tills en regel ändras.</string>
+    <string name="log_keep_day">Spara loggen i 24 timmar</string>
+    <string name="log_keep_day_description">Sparas i appens lagring, även över omstarter. Av: bara de senaste 1000 raderna, i minnet.</string>
+    <string name="log_watch_traffic">Logga trafiken med klockan</string>
+    <string name="log_watch_traffic_description">Varje skickat kommando och varje mottagen händelse. Av: en mycket kortare logg som når längre bakåt.</string>
+    <string name="log_shown_end">Visar de senaste %1$d av %2$d raderna. Spara eller dela för alla.</string>
     <string name="undo">Ångra</string>
     <string name="undo_removed">Borttagen: %1$s</string>
     <string name="undo_failed">Kunde inte återställas.</string>

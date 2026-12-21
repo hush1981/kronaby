@@ -35,7 +35,7 @@
     </string-array>
     <string name="privacy_diagnostics_title">Diagnose und Teilen</string>
     <string-array name="privacy_diagnostics_points">
-        <item>Das Diagnose-Log liegt im Arbeitsspeicher und wird nur geteilt, wenn du das willst.</item>
+        <item>Das Diagnose-Log liegt im Arbeitsspeicher, oder 24 Stunden lang im Speicher der App, wenn du das einschaltest, und wird nur geteilt, wenn du das willst.</item>
         <item>Uhrnamen und Bluetooth-Adressen werden weggelassen. Vor dem Teilen durchsehen.</item>
     </string-array>
     <string name="privacy_delete_title">Kontrolle und Löschen</string>

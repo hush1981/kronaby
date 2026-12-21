@@ -35,7 +35,7 @@
     </string-array>
     <string name="privacy_diagnostics_title">Diagnostik och delning</string>
     <string-array name="privacy_diagnostics_points">
-        <item>Diagnostikloggen sparas i minnet och delas bara när du väljer det.</item>
+        <item>Diagnostikloggen sparas i minnet, eller i 24 timmar i appens lagring om du slår på det, och delas bara när du väljer det.</item>
         <item>Klocknamn och Bluetooth-adresser utelämnas. Granska loggen innan du delar.</item>
     </string-array>
     <string name="privacy_delete_title">Kontroll och radering</string>

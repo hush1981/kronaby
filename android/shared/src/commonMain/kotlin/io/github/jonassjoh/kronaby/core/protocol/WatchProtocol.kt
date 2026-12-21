@@ -53,6 +53,17 @@ object WatchProtocol {
         return packet(commandId, hands.flatMap { listOf(it.hour, it.minute) })
     }
 
+    /**
+     * One triple per remote slot (main, small dial 1, small dial 2): minutes a value stays shown after it was
+     * written, then the hour and minute hand positions shown instead. From the official app (12.15.2,
+     * `RemoteComplicationBehaviour`, `WatchIO.REMOTE_DATA_CONFIG_*`), which sends `[120, 0, 0]` for temperature.
+     * A watch that never got it reports zeros; the Apex then drops a value to 0 seconds after showing it.
+     */
+    fun remoteDataConfig(commandId: Int, slots: Int): ByteArray {
+        require(slots in 1..3)
+        return packet(commandId, List(slots) { listOf(REMOTE_DATA_MINUTES, 0, 0) }.flatten())
+    }
+
     fun timezone(commandId: Int, hours: Int, minutes: Int): ByteArray {
         require(hours in 0..23 && minutes in 0..59)
         return packet(commandId, listOf(hours, minutes))
@@ -226,6 +237,9 @@ object WatchProtocol {
         return MessagePack.encode(mapOf(commandId to payload))
     }
 }
+
+/** How long the watch keeps showing a remote value without a refresh; the official app's value for weather. */
+const val REMOTE_DATA_MINUTES = 120
 
 fun ByteArray.toHex(): String = joinToString(" ") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
 

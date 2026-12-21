@@ -19,6 +19,7 @@ enum class WatchCommand(val wireName: String) {
     CAPABILITIES("cap"),
     DEFAULT_COMPLICATIONS("comp_def"),
     REMOTE_DATA("remote_data"),
+    REMOTE_DATA_CONFIG("remote_data_config"),
     DATETIME("datetime"),
     TIMEZONE("timezone"),
     RECALIBRATE("recalibrate"),

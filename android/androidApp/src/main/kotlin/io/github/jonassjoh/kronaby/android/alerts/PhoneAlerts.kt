@@ -285,7 +285,8 @@ class PhoneAlerts(
             batteryWarned = false
             return
         }
-        if (!batteryWarned && percent <= current.batteryThreshold) {
+        // Without a ready watch nothing pulses, so the warning stays due for the next battery report.
+        if (!batteryWarned && percent <= current.batteryThreshold && connected()) {
             batteryWarned = true
             pulseWatch("Low phone battery", LOW_BATTERY_PULSES, current.lowBatteryHands)
         }

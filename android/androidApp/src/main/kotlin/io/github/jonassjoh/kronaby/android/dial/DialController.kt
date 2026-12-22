@@ -575,18 +575,21 @@ class DialController(
         if (!state.value.configuration.syncPlan(trigger).face) return false
         val savedDials = state.value.configuration.writtenDials().take(state.value.writableFaces)
         val wantedDials = savedDials + listOfNotNull(override?.second)
-        if (!cleanup && wantedDials.any { dialFeature(it.content).usesWeather }) {
+        // A restore writes what is cached: hands shown for a notification do not stay until a slow network answers.
+        // The next background sync fetches what is due.
+        val refresh = !cleanup && trigger != DialSyncTrigger.RESTORE
+        if (refresh && wantedDials.any { dialFeature(it.content).usesWeather }) {
             // Network requests do not hold the display lock or block unrelated phone actions.
             refreshWeather(target, withAirQuality = wantedDials.any { it.content == DialContent.AIR_QUALITY })
         }
-        if (!cleanup && wantedDials.any { it.content == DialContent.NEXT_EVENT }) {
+        if (refresh && wantedDials.any { it.content == DialContent.NEXT_EVENT }) {
             calendar.refresh(Instant.now().epochSecond)
         }
         val haEntities = wantedDials
             .filter {
                 dialFeature(it.content).usesHomeAssistant && it.haEntity.isNotBlank()
             }.map { it.haEntity }.toSet()
-        if (!cleanup && haEntities.isNotEmpty()) refreshHomeAssistant(haEntities)
+        if (refresh && haEntities.isNotEmpty()) refreshHomeAssistant(haEntities)
         return mutex.withLock {
             if (!eligible(target, owner, cleanup)) return@withLock false
             val saved = state.value.configuration

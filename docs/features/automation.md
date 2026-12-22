@@ -11,8 +11,11 @@ Tasker: Event → System → Intent Received, action `io.github.jonassjoh.kronab
 ## Other apps → watch
 
 Broadcast with **Package `io.github.jonassjoh.kronaby`** (Android only delivers manifest broadcasts to a named package)
-and the extra `token` from the settings page. Extras may be text. Watch must be connected. Wrong token, Automation off or
-invalid extras: nothing happens; Diagnostics logs why.
+and the extra `token` from the settings page. Extras may be text. Watch must be connected.
+
+- Automation off: the broadcast is dropped unread; nothing is logged.
+- Wrong token: nothing happens. Diagnostics logs it, at most one line a minute, and only while the app already runs.
+- Invalid extras, also ones the app cannot read: nothing happens; Diagnostics logs it.
 
 `WATCH_DND` and `ALARM` only change a setting this app manages on that watch (**Manage … in this app**, see
 [alarms](alarms.md)). Otherwise the command is refused and logged: a save would replace what the watch has.

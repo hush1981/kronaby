@@ -109,6 +109,33 @@ class NotificationRelayCheckTest {
     }
 
     @Test
+    fun aWatchSlotAddedWhileTheListenerIsConnectedIsSeededAndToldFromThenOn() = runTest {
+        val first = Fixture(this)
+        val added = Fixture(this)
+        first.relay.configure(selected)
+        first.relay.listenerConnected(emptyList())
+        val old = NotificationEvent("chat", "old", 1)
+        // Not connected: nothing to follow, nobody is asked for the cards.
+        assertTrue(followSlots(emptyList(), listOf(first.relay)) { error("not asked") }.isEmpty())
+
+        val both = followSlots(listOf(first.relay), listOf(first.relay, added.relay)) { listOf(old) }
+        assertEquals(listOf(first.relay, added.relay), both)
+        assertTrue(added.relay.connected.value)
+        // The card that was already there is not forwarded to the new watch, the next one is.
+        added.relay.posted(old)
+        advanceUntilIdle()
+        assertEquals(0, added.watch.writes)
+        added.post("new")
+        advanceUntilIdle()
+        assertEquals(1, added.watch.writes)
+
+        // A removed slot is let go.
+        assertEquals(listOf(added.relay), followSlots(both, listOf(added.relay)) { error("not asked") })
+        assertFalse(first.relay.connected.value)
+        assertTrue(added.relay.connected.value)
+    }
+
+    @Test
     fun aPauseHoldsNotificationsBackUntilItEndsOrIsEnded() = runTest {
         val f = Fixture(this)
         f.relay.configure(selected)

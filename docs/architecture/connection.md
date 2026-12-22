@@ -38,6 +38,7 @@ Reconnect replays nothing (tally stays off, with Return to time if cleanup faile
 - Only `onStop` counts as leaving the app; system dialogs (permissions, companion consent) don't drop the connection.
 - Background requires Android 12+ (API 31), a saved watch, Bluetooth permission and a companion-device association. Android 8–11: foreground only.
 - `CompanionDeviceService` presence binding only: no foreground service, alarms, WorkManager or scan.
+- A presence event goes to the watch slot whose saved (reconnect) watch it names, also while another watch is selected there after a failed connection.
 - A live connection is kept on focus loss even before presence is reported (watches stop advertising while connected).
 - `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED` receiver restores presence observation within 8 s; doesn't connect.
 - Best effort: not after force-stop or before first unlock; vendor battery limits apply; needs Android to bind the service.

@@ -32,6 +32,7 @@ import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.actions.WatchFeature
 import io.github.jonassjoh.kronaby.core.actions.displayTemporaryDial
 import io.github.jonassjoh.kronaby.core.actions.durationHands
+import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.connection.WatchSession
 import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
 import kotlinx.coroutines.Job
@@ -129,7 +130,9 @@ class TimerModule(
             running = false
             display.cleanup()
             val session = target
-            if (session == null || environment.disconnecting()) {
+            // The session object outlives its connection, so its state is asked: without this a timer that ended
+            // while the watch was away sent nothing and said nothing.
+            if (session == null || environment.disconnecting() || session.state.value != SessionState.READY) {
                 environment.report(context.getString(R.string.timer_done_disconnected))
                 return@launch
             }

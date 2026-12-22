@@ -2656,6 +2656,8 @@ class WatchRuntime(
             try {
                 calibration.cleanup()
                 for (module in modules) module.cleanup()
+                // Hands still shown for a notification, a reminder or an automation go back before the link closes.
+                watchFace.cleanup()
             } finally {
                 session?.disconnect()
                 modulesDisconnected()

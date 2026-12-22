@@ -7,19 +7,41 @@ Off by default: Settings → Automation (Tasker).
 Button module **Tasker / intent** sends the broadcast `de.paul42.kronaby.BUTTON` with extras
 `button` (`top`, `crown`, `bottom`), `gesture` (`press`, `double_press`, `long_press` …) and `copy` (module copy number).
 Tasker: Event → System → Intent Received, action `de.paul42.kronaby.BUTTON`. Any app can receive it.
+Run as a step of a Macro, it reports the pusher and gesture the instance itself is on, not the macro's (`top` and
+`press` when it is on none).
+
+Limit: the broadcast carries no proof of origin. Any app can send the same one, and the receiving app cannot tell it
+from a real press. Don't bind anything to it that other apps must not trigger. Telling them apart would need a chosen
+target app and a secret extra that the profile checks; the module offers neither.
 
 ## Other apps → watch
 
 Broadcast with **Package `de.paul42.kronaby`** (Android only delivers manifest broadcasts to a named package)
-and the extra `token` from the settings page. Extras may be text. Watch must be connected. Wrong token, Automation off or
-invalid extras: nothing happens; Diagnostics logs why.
+and the extra `token` from the settings page. Extras may be text. Watch must be connected.
+
+- Automation off: the broadcast is dropped unread.
+- Wrong token: nothing happens.
+- Diagnostics logs both, together at most one line a minute, and only while the app already runs.
+- Invalid extras, also ones the app cannot read: nothing happens; Diagnostics logs it.
+- Sent without the package (the field is optional in the sending app): the broadcast does not reach this app, but
+  every app that listens for the action can read the token. Set a new token afterwards (**New token**); the settings
+  page says so.
+
+`WATCH_DND` and `ALARM` only change a setting this app manages on that watch (**Manage … in this app**, see
+[alarms](alarms.md)). Otherwise the command is refused and logged: a save would replace what the watch has.
 
 | Action | Extras |
 |---|---|
 | `de.paul42.kronaby.VIBRATE` | `pulses` 1–9 (default 1) |
 | `de.paul42.kronaby.WATCH_DND` | `enabled` true/false, optional `start`/`end` `HH:MM` (default: saved times). Saves watch quiet hours. |
 | `de.paul42.kronaby.SHOW` | `hour`/`minute` main-dial positions as minute marks 0–59 (0 = 12 o'clock), `value1`/`value2` 0–100 % on subdial 1/2, `seconds` 1–60 (default 10). Needs Temporary displays on the watch face. Unset main hands show the current time; writing `value2` also sets subdial 1 (`value1`, default 0). |
-| `de.paul42.kronaby.ALARM` | `slot` 1–8, `time` `HH:MM`, `days` `daily`/`weekdays`/`weekend`/`mon,tue,…`, `enabled` (default true). `enabled=false` keeps the slot but switches it off. |
+| `de.paul42.kronaby.ALARM` | `slot` 1–8, `time` `HH:MM`, `days` `daily`/`weekdays`/`weekend`/`mon,tue,…` (a day is its English name or the first letters of it, at least two; other words are refused), `enabled` (default true). `enabled=false` keeps the slot but switches it off. |
+
+## Settings import
+
+The author of a settings file knows its token, so an import never makes the phone accept a token it did not accept
+before. Automation stays on only if it is on with the same token already. Otherwise the token is taken over with the
+switch off; the import says so, and the user switches it on again in Settings.
 
 ## Phone Do Not Disturb
 

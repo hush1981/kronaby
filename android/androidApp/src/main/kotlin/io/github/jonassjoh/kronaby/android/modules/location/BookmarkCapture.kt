@@ -17,6 +17,8 @@ internal class BookmarkCapture(
     private val fetch: suspend () -> SavedPlace,
     private val execute: (() -> Unit) -> Boolean,
     private val failed: () -> Unit,
+    /** The host refused the save (busy watch): the fetched place is dropped, and not without a word. */
+    private val refused: () -> Unit = failed,
 ) {
     private val mutablePlace = MutableStateFlow<SavedPlace?>(null)
     private val mutableBusy = MutableStateFlow(false)
@@ -61,12 +63,13 @@ internal class BookmarkCapture(
             try {
                 val value = fetch()
                 if (token != generation || store !== preferences || !allowed()) return@launch
-                execute {
+                val accepted = execute {
                     if (token == generation && store === preferences && allowed()) {
                         preferences.edit(durable = true) { it.string(KEY, value.encode()) }
                         mutablePlace.value = value
                     }
                 }
+                if (!accepted) refused()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {

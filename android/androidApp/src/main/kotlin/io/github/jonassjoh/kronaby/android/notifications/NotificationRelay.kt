@@ -12,13 +12,18 @@ import io.github.jonassjoh.kronaby.core.notifications.NotificationSkip
 import io.github.jonassjoh.kronaby.core.profiles.ProfileNotifications
 import io.github.jonassjoh.kronaby.core.protocol.VibrationPattern
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 
@@ -52,6 +57,7 @@ data class NotificationOutcome(val result: NotificationResult, val atMillis: Lon
 /**
  * Captured notifications are ephemeral; this controller never connects a watch or queues a backlog. While the
  * watch is busy with another write, the newest notification waits for a few seconds instead of being dropped.
+ * Hands that an earlier notification still shows are no such write: the newer one replaces them.
  * [log] gets reasons only, never anything about the notification or its app.
  */
 class NotificationRelay(
@@ -81,6 +87,8 @@ class NotificationRelay(
     private val epochMillis: () -> Long = System::currentTimeMillis,
     // The ringing caller's number, where Android reports it.
     callerNumber: () -> String? = { null },
+    // The watch's session is ready. One that lost its link stays the session until the next connection.
+    private val watchReady: () -> Boolean = { true },
 ) {
     private val policy = NotificationPolicy(ownPackage)
 
@@ -101,18 +109,31 @@ class NotificationRelay(
 
     /** Per selected app, what became of its last notification. */
     val outcomes = mutableOutcomes.asStateFlow()
+
+    // The newest notification or test: its pulses, then its hands.
     private var job: Job? = null
     private var held: Job? = null
     private var heldKey: String? = null
+
+    // A test that waits for the watch to finish another write.
+    private var heldTest: Job? = null
     private var lastNote: String? = null
     private var lastNoteAt = 0L
+
+    // Notifications and calls show their hands as one display owner, so one of them putting the dial back would
+    // take the other's hands with it. Whoever showed last puts it back: [holder] is the notification or test whose
+    // hands are on the dial, [callShown] says a ringing call's are; while those show, a notification only pulses.
+    // Hand writes take turns, so that hands never go out while the dial is still being put back.
+    private val handWrites = Mutex()
+    private var holder: Job? = null
+    private var callShown = false
 
     // Forwarded notifications that are reminded of while they stay on the phone, by notification key.
     private val reminders = linkedMapOf<String, Job>()
     private val calls = CallAlertRelay(
         scope,
         watch,
-        { eligible() && job?.isActive != true && worn() && profile() != ProfileNotifications.NONE },
+        { eligible() && !pulsing && !handWrites.isLocked && worn() && profile() != ProfileNotifications.NONE },
         ringingWithPermission,
         { settings.value },
         localTime,
@@ -120,12 +141,20 @@ class NotificationRelay(
         elapsedMillis,
         failed,
         epochMillis,
-        showHands,
-        restoreHands,
+        ::showCallHands,
+        ::restoreCallHands,
         callerNumber,
         ::callRuleFor,
     )
-    val working get() = job?.isActive == true || calls.working
+
+    /** The pulses or the hands write of a notification or test are under way; hands that only show do not count. */
+    private val pulsing get() = job.let { it != null && it.isActive && it !== holder }
+
+    /**
+     * Notification work is under way, shown hands included: the rest of the app leaves the watch alone meanwhile.
+     * The next notification, call or test waits only for pulses and hand writes ([free]).
+     */
+    val working get() = job?.isActive == true || holder != null || handWrites.isLocked || calls.working
 
     fun callStateChanged(ringing: Boolean) = calls.changed(ringing)
 
@@ -148,22 +177,77 @@ class NotificationRelay(
 
     /**
      * Sends an app's vibration and hands once, as a notification of it would arrive, whatever Do Not Disturb, quiet
-     * hours or a pause say. [minute] is a rule's minute hand; without one the app's own. False when the watch is
-     * away or busy.
+     * hours or a pause say. [minute] is a rule's minute hand; without one the app's own. While the watch is busy
+     * with another write the test waits, like a notification does. When nothing was sent, [refused] gets the reason
+     * (not connected, no vibration, or busy), which can be seconds after the tap, and the log one line.
      */
-    fun test(packageName: String, minute: Int? = null): Boolean {
-        val target = watch() ?: return false
-        val number = settings.value.apps[packageName] ?: return false
-        if (!free() || !target.hasCommand(WatchCommand.VIBRATOR_START)) return false
-        // An app that only pulses is tested without hands.
-        val hands = HandTarget(number, minute ?: settings.value.hands[packageName]?.minute)
-            .takeIf { packageName !in settings.value.handsOff }
-        job = scope.launch { send(target, packageName, number, hands) { watch() === target && eligible() } }
+    fun test(packageName: String, minute: Int? = null, refused: (NotificationResult) -> Unit = {}) {
+        if (packageName !in settings.value.apps) return
+        // One slot, like the notification that waits: another tap replaces a test still waiting.
+        heldTest?.cancel()
+        val deadline = elapsedMillis() + HOLD_MILLIS
+        heldTest = scope.launch {
+            fun refuse(result: NotificationResult, reason: String? = describe(result)) {
+                log("Test not sent to the watch: $reason")
+                refused(result)
+            }
+            // A watch that is away is not waited for.
+            val free = waitUntilFree(deadline) { unreachable(watch()) != null }
+            val target = watch()
+            val obstacle = unreachable(target) ?: NotificationResult.WATCH_BUSY.takeUnless { free }
+            if (target == null || obstacle != null) {
+                refuse(obstacle ?: NotificationResult.NOT_CONNECTED)
+                return@launch
+            }
+            // The app as it is set by now; taken off the list during the wait, there is nothing to test.
+            val number = settings.value.apps[packageName] ?: return@launch
+            // An app that only pulses is tested without hands.
+            val hands = HandTarget(number, minute ?: settings.value.hands[packageName]?.minute)
+                .takeIf { packageName !in settings.value.handsOff }
+            job = scope.launch {
+                send(
+                    target,
+                    packageName,
+                    number,
+                    hands,
+                    wanted = { watch() === target && eligible() },
+                    written = { log("Test sent to the watch") },
+                    dropped = { writeFailed ->
+                        if (writeFailed) {
+                            refuse(NotificationResult.NOT_CONNECTED, "the write to the watch failed")
+                        } else {
+                            refuse(NotificationResult.WATCH_BUSY, "the watch became busy before the write")
+                        }
+                    },
+                )
+            }
+        }
+    }
+
+    /** Why a test cannot go to [target] however long it waits; null when only a busy watch can stand in its way. */
+    private fun unreachable(target: WatchCommandClient?): NotificationResult? = when {
+        target == null || !watchReady() -> NotificationResult.NOT_CONNECTED
+        !target.hasCommand(WatchCommand.VIBRATOR_START) -> NotificationResult.NO_VIBRATION
+        else -> null
+    }
+
+    /**
+     * Waits while the watch is busy with another write, until [deadline] at most. False when it stayed busy, or
+     * when [pointless] says there is nothing to wait for any more.
+     */
+    private suspend fun waitUntilFree(deadline: Long, pointless: () -> Boolean = { false }): Boolean {
+        var polls = 0
+        while (!free()) {
+            if (pointless() || polls++ >= HOLD_MILLIS / HOLD_POLL_MILLIS || elapsedMillis() >= deadline) return false
+            delay(HOLD_POLL_MILLIS)
+        }
         return true
     }
 
     fun configure(settings: NotificationSettings) {
         val before = mutableSettings.value
+        // A text field that only loses the focus saves, too: without a change, pending work goes on.
+        if (settings == before) return
         store.save(settings)
         mutableSettings.value = settings
         // A changed rule gets a new chance.
@@ -175,7 +259,11 @@ class NotificationRelay(
             mutableSlowCallRules.value = false
         }
         cancelPending()
-        cancelReminders()
+        // Reminders of unread notifications go on, each round by the settings of then, unless they were changed
+        // themselves.
+        if (before.remindMinutes != settings.remindMinutes || before.remindTimes != settings.remindTimes) {
+            cancelReminders()
+        }
     }
 
     private fun cancelReminders() {
@@ -207,6 +295,7 @@ class NotificationRelay(
 
     fun cancelPending() {
         job?.cancel()
+        holder?.cancel()
         dropHeld()
         calls.cancel()
     }
@@ -217,7 +306,8 @@ class NotificationRelay(
         heldKey = null
     }
 
-    private fun free() = eligible() && !working
+    /** Nothing writes to the watch: no other feature, and neither pulses nor a hands write of ours. */
+    private fun free() = eligible() && !pulsing && !handWrites.isLocked && !calls.working
 
     private fun inUseSkips() = settings.value.skipWhilePhoneInUse && phoneInUse()
 
@@ -248,7 +338,7 @@ class NotificationRelay(
         NotificationSkip.TOO_SOON -> NotificationResult.TOO_SOON
 
         NotificationSkip.NOT_READY -> when {
-            target == null -> NotificationResult.NOT_CONNECTED
+            target == null || !watchReady() -> NotificationResult.NOT_CONNECTED
             !worn() -> NotificationResult.NOT_WORN
             profile() != ProfileNotifications.ALL -> NotificationResult.WATCH_PROFILE
             !target.hasCommand(WatchCommand.VIBRATOR_START) -> NotificationResult.NO_VIBRATION
@@ -335,16 +425,12 @@ class NotificationRelay(
         heldKey = event.key
         val deadline = elapsedMillis() + HOLD_MILLIS
         held = scope.launch {
-            var polls = 0
-            while (!free()) {
-                if (polls++ >= HOLD_MILLIS / HOLD_POLL_MILLIS || elapsedMillis() >= deadline) {
-                    heldKey = null
-                    record(event, NotificationResult.WATCH_BUSY)
-                    return@launch
-                }
-                delay(HOLD_POLL_MILLIS)
-            }
+            val free = waitUntilFree(deadline)
             heldKey = null
+            if (!free) {
+                record(event, NotificationResult.WATCH_BUSY)
+                return@launch
+            }
             if (watch() !== target || !connected.value || !accessGranted()) {
                 record(event, NotificationResult.CONNECTION_CHANGED)
                 return@launch
@@ -387,59 +473,157 @@ class NotificationRelay(
     }
 
     private fun deliver(target: WatchCommandClient, event: NotificationEvent, pulses: Int) {
-        log("Notification forwarded to the watch")
-        remind(target, event, pulses)
         job = scope.launch {
             val rule = ruleFor(event.packageName, event.senders, event.body)
-            record(event, NotificationResult.FORWARDED, rule)
-            send(target, event.packageName, pulses, settings.value.handsWith(event.packageName, rule)) {
-                val current = localTime()
-                watch() === target && connected.value && accessGranted() && eligible() &&
-                    settings.value.permits(
-                        current.hour * 60 + current.minute,
-                        current.dayOfWeek.value,
-                        phoneDnd(),
-                        epochMillis(),
-                    )
-            }
+            send(
+                target,
+                event.packageName,
+                pulses,
+                settings.value.handsWith(event.packageName, rule),
+                wanted = {
+                    val current = localTime()
+                    watch() === target && connected.value && accessGranted() && eligible() &&
+                        settings.value.permits(
+                            current.hour * 60 + current.minute,
+                            current.dayOfWeek.value,
+                            phoneDnd(),
+                            epochMillis(),
+                        )
+                },
+                // Forwarded is said only now: the write can fail, or come too late to be wanted.
+                written = {
+                    log("Notification forwarded to the watch")
+                    record(event, NotificationResult.FORWARDED, rule)
+                    remind(event)
+                },
+                dropped = { writeFailed ->
+                    if (writeFailed) {
+                        record(event, NotificationResult.NOT_CONNECTED, reason = "the write to the watch failed")
+                    } else {
+                        val reason = "the watch or the settings changed before the write"
+                        record(event, NotificationResult.CONNECTION_CHANGED, reason = reason)
+                    }
+                },
+            )
         }
     }
 
-    /** The app's pattern or pulses, then its hands for as long as they are to show. */
+    /**
+     * The app's pattern or pulses, then its hands for as long as they are to show. [written] is told as soon as the
+     * watch has taken the first write; [dropped] when it took none, because the write failed (true) or because the
+     * pulses were no longer [wanted].
+     */
     private suspend fun send(
         target: WatchCommandClient,
         packageName: String,
         pulses: Int,
         hands: HandTarget?,
         wanted: () -> Boolean,
+        written: () -> Unit,
+        dropped: (writeFailed: Boolean) -> Unit,
     ) {
         val seconds = settings.value.handSeconds
         val pattern = settings.value.patterns[packageName]?.let(VibrationPattern::parse)
-        if (pattern != null) {
-            sendWatchPattern(target, pattern, eligible = wanted, failed = { failed(target) })
+        var taken = false
+        val reporting = object : WatchCommandClient by target {
+            override suspend fun send(command: WatchCommand, encode: (Int) -> ByteArray) {
+                target.send(command, encode)
+                if (!taken) {
+                    taken = true
+                    written()
+                }
+            }
+        }
+        val sent = if (pattern != null) {
+            sendWatchPattern(reporting, pattern, eligible = wanted, failed = { failed(target) })
         } else {
             sendWatchPulses(
-                target,
+                reporting,
                 pulses,
                 eligible = { wanted() && settings.value.apps[packageName] == pulses },
                 failed = { failed(target) },
             )
         }
-        if (hands == null || watch() !== target) return
-        var shown = false
+        if (!taken) dropped(!sent)
+        // No hands for what did not reach the watch, nor after a write that ended the connection.
+        if (!taken || !sent || hands == null || watch() !== target) return
+        val sender = currentCoroutineContext().job
         try {
-            shown = showHands(hands.angles())
-            if (shown) delay(seconds * MILLIS_PER_SECOND)
+            // Cancelling a GATT write half way closes the link (see WatchFeedback), so a stop takes effect after it.
+            withContext(NonCancellable) {
+                handWrites.withLock {
+                    if (!callShown && shows(target, hands.angles())) {
+                        // Hands shown before end here without the dial going back: that is this one's part now.
+                        val earlier = holder
+                        holder = sender
+                        earlier?.cancel()
+                    }
+                }
+            }
+            if (holder === sender) delay(seconds * MILLIS_PER_SECOND)
         } finally {
-            if (shown) withContext(NonCancellable) { restoreHands() }
+            if (holder === sender) {
+                withContext(NonCancellable) {
+                    handWrites.withLock {
+                        // Still the last one to have shown hands once the lock is free.
+                        if (holder === sender) {
+                            holder = null
+                            putBack(target)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * The hands of a ringing call. They take the place of a notification's and stay until [restoreCallHands],
+     * whatever is forwarded meanwhile.
+     */
+    private suspend fun showCallHands(angles: HandAngles): Boolean = handWrites.withLock {
+        showHands(angles).also { shown ->
+            if (shown) {
+                callShown = true
+                // The notification whose hands these replace no longer puts the dial back: the call does.
+                val earlier = holder
+                holder = null
+                earlier?.cancel()
+            }
+        }
+    }
+
+    private suspend fun restoreCallHands() = handWrites.withLock {
+        callShown = false
+        restoreHands()
+    }
+
+    /** Writes the hands; false when they are not on the dial. A failed write ends the connection, like a pulse's. */
+    private suspend fun shows(target: WatchCommandClient, angles: HandAngles): Boolean = try {
+        showHands(angles)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        failed(target)
+        false
+    }
+
+    /** Puts the dial back after the hands; a failed write ends the connection. */
+    private suspend fun putBack(target: WatchCommandClient) {
+        try {
+            restoreHands()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            failed(target)
         }
     }
 
     /**
      * Vibrates again while the notification stays on the phone. A round is left out, not postponed, when
-     * forwarding would not happen at that moment (quiet hours, another watch worn, the watch busy).
+     * forwarding would not happen at that moment (quiet hours, another watch worn, the watch busy or away). It
+     * goes to the watch as it is connected then, with the app's number of then.
      */
-    private fun remind(target: WatchCommandClient, event: NotificationEvent, pulses: Int) {
+    private fun remind(event: NotificationEvent) {
         val minutes = settings.value.remindMinutes
         if (minutes == 0) return
         reminders.remove(event.key)?.cancel()
@@ -448,10 +632,13 @@ class NotificationRelay(
         reminders[event.key] = scope.launch {
             repeat(times) {
                 delay(minutes * MILLIS_PER_MINUTE)
-                if (watch() !== target || !connected.value || !accessGranted()) return@launch
+                if (!connected.value || !accessGranted()) return@launch
+                // An app taken off the list is not reminded of any more.
+                val pulses = settings.value.apps[event.packageName] ?: return@launch
+                // Every connection is a new session, so the one the notification went to may be gone by now.
+                val target = watch() ?: return@repeat
                 val now = localTime()
-                val wanted = settings.value.apps[event.packageName] != null && worn() &&
-                    profile() == ProfileNotifications.ALL && !inUseSkips() &&
+                val wanted = worn() && profile() == ProfileNotifications.ALL && !inUseSkips() &&
                     settings.value.permits(now.hour * 60 + now.minute, now.dayOfWeek.value, phoneDnd(), epochMillis())
                 if (wanted && free()) {
                     log("Reminder of an unread notification sent to the watch")

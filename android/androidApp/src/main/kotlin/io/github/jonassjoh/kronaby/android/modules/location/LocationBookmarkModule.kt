@@ -67,6 +67,7 @@ class LocationBookmarkModule(
             }
         },
         { environment.report(context.getString(R.string.bookmark_failed)) },
+        { environment.report(context.getString(R.string.bookmark_busy)) },
     )
     override val working get() = capture.working
     override fun load(store: WatchActionStore?) = capture.load(store)

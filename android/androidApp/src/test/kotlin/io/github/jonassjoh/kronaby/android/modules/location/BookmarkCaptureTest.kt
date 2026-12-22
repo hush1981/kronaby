@@ -50,13 +50,14 @@ class BookmarkCaptureTest {
     }
 
     @Test
-    fun disabledHostOrBackgroundAndFailurePreserveOldBookmarkWithoutRetry() = runTest {
+    fun refusingHostBackgroundAndFailurePreserveOldBookmarkWithoutRetryAndOnlyBackgroundIsSilent() = runTest {
         for (failure in listOf("background", "host", "fetch", "storage")) {
             val store = FeatureMemory()
             store.values[BookmarkCapture.KEY] = place.encode()
             val gate = CompletableDeferred<Unit>()
             var foreground = true
             var failures = 0
+            var refusals = 0
             var requests = 0
             val capture = BookmarkCapture(
                 this,
@@ -76,6 +77,7 @@ class BookmarkCaptureTest {
                     }
                 },
                 { failures++ },
+                { refusals++ },
             )
             capture.load(store)
             capture.capture()
@@ -88,6 +90,8 @@ class BookmarkCaptureTest {
             assertEquals(place, SavedPlace.decode(store.string(BookmarkCapture.KEY)))
             assertEquals(1, requests)
             assertEquals(if (failure in listOf("fetch", "storage")) 1 else 0, failures)
+            // A watch that is busy when the place arrives costs the place: that is said, not passed over.
+            assertEquals(if (failure == "host") 1 else 0, refusals)
         }
     }
 

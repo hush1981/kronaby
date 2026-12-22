@@ -633,6 +633,9 @@
     <string name="emergency_call_blocked">Android lässt Apps keine Notrufnummern wie 112 anrufen. Stattdessen öffnet sich die Telefon-App mit der Nummer: den Anruf dort starten.</string>
     <string name="emergency_message">Nachricht (optional)</string>
     <string name="emergency_default_message">Notfall! Bitte hilf mir. Mein Standort:</string>
+    <string name="emergency_position_old">(letzter bekannter Standort, %1$s)</string>
+    <string name="emergency_position_unknown">(Standort unbekannt)</string>
+    <string name="emergency_background">Standort auch bei geschlossener App senden</string>
     <string name="emergency_allow">SMS / Anrufe und Standort erlauben</string>
     <string name="emergency_guide">Eine Geste wählen, die du nicht versehentlich drückst. Einmal testen.</string>
     <string name="emergency_no_number">Erst eine Telefonnummer eingeben.</string>

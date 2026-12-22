@@ -473,15 +473,7 @@ class DialController(
         ) {
             return false
         }
-        val target = session ?: return false
-        val claimed = mutex.withLock {
-            if (!eligible(target, owner, false) || !ownership.claim(owner)) return@withLock false
-            override = Triple(index, settings, owner)
-            temporaryHands = if (hands == null) emptyMap() else mapOf(index to hands)
-            true
-        }
-        if (!claimed) return false
-        return sync(owner, trigger = DialSyncTrigger.TEMPORARY)
+        return showOverride(Triple(index, settings, owner), if (hands == null) emptyMap() else mapOf(index to hands))
     }
 
     /** Generic fixed-hand override; slots after the supplied prefix keep their saved content. */
@@ -491,15 +483,44 @@ class DialController(
         ) {
             return false
         }
+        return showOverride(
+            Triple(0, DialSettings(content = DialContent.WORLD_TIME), owner),
+            hands.withIndex().associate { it.index to it.value },
+        )
+    }
+
+    private suspend fun showOverride(
+        wanted: Triple<Int, DialSettings, WatchAction>,
+        hands: Map<Int, HandAngles>,
+    ): Boolean {
         val target = session ?: return false
+        val owner = wanted.third
+        var ownedBefore = false
         val claimed = mutex.withLock {
-            if (!eligible(target, owner, false) || !ownership.claim(owner)) return@withLock false
-            override = Triple(0, DialSettings(content = DialContent.WORLD_TIME), owner)
-            temporaryHands = hands.withIndex().associate { it.index to it.value }
+            if (!eligible(target, owner, false)) return@withLock false
+            ownedBefore = ownership.owner == owner
+            if (!ownership.claim(owner)) return@withLock false
+            override = wanted
+            temporaryHands = hands
             true
         }
         if (!claimed) return false
-        return sync(owner, trigger = DialSyncTrigger.TEMPORARY)
+        val shown = sync(owner, trigger = DialSyncTrigger.TEMPORARY)
+        // A caller told "not shown" (watch busy, face not supported) may not restore. Unless an earlier display of
+        // its own is still up, the claim goes back, or the display would stay taken until the connection ends.
+        if (!shown && !ownedBefore) mutex.withLock { abandon(target, owner) }
+        return shown
+    }
+
+    /**
+     * Gives up [owner]'s claim without a restore. Whatever it had written stays marked as pending, so a background
+     * sync puts the face back once the watch is free.
+     */
+    private fun abandon(target: WatchSession, owner: WatchAction) {
+        if (session !== target || ownership.owner != owner) return
+        override = null
+        temporaryHands = emptyMap()
+        ownership.release(owner)
     }
 
     /** Acquired only once a temporary result has been written, never for ordinary/tally displays. */
@@ -512,7 +533,12 @@ class DialController(
             val restoresFace =
                 state.value.canSetDials && state.value.configuration.syncPlan(DialSyncTrigger.RESTORE).face
             val prepared = mutex.withLock {
-                if (!eligible(target, owner, cleanup)) return@withLock false
+                if (!eligible(target, owner, cleanup)) {
+                    // Not possible now (calibration, another mode, disconnecting): the display is not kept taken
+                    // for good, and what it shows is put back later.
+                    abandon(target, owner)
+                    return@withLock false
+                }
                 override = null
                 temporaryHands = emptyMap()
                 lastFrame = null

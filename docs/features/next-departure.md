@@ -28,6 +28,7 @@ Origin and destination stops; allowed modes (commuter train, metro, tram/local t
 ## Network and data
 
 - Internet only; no key or location. Sends search text and stop IDs to SL. No caching or polling. HTTP failures never disconnect Bluetooth. Credits SL via Trafiklab.
+- A request ends after 30 s at the latest. Stop, disable and disconnect end it at once instead of waiting for the network.
 - [Journey-planner v2](https://www.trafiklab.se/api/other-apis/sl/journey-planner-2/) `/v2/stop-finder`, `/v2/trips`; [licence](https://www.trafiklab.se/api/other-apis/sl/licence/).
 - `TransitService` isolates the provider. Alternatives (ResRobot, Entur, Google Routes) need keys/billing or cover other regions.
 

@@ -44,6 +44,7 @@ Shared features depend on `WatchCommandClient` and small platform interfaces. `C
 - `core/dial/DisplayOwnership.kt`: only the current owner may change or restore. Restore checks ownership before clearing overrides and releases only after writes succeed. Cleanup uses cached weather.
 - `ModuleTask`: cancellable temporary mode; restoration is non-cancellable; no new job until cleanup finishes.
 - `syncModuleDisplay`: writes a recovery marker before the first display write, restores the full face before clearing it (tally).
+- `DialController` keeps its own marker (`dial.shown.pending`) for every other temporary face and main-hand display; while it is set and nothing owns the display, a background sync makes the restore ([watch face](../features/watch-face.md#how-it-works)).
 - `DialController.keepTemporaryDisplayAwake`: bounded wake lock, see [connection](connection.md#temporary-displays-and-cpu-sleep).
 - Temporary features have a saved duration (1–300 s, NumberStepper) per watch and copy, counted from the result write. Tally exits manually.
 - `DialFeature` (`core/dial/`): settings → angles or modes. Previews: `android/dial/DialPresentation.kt`.

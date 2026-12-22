@@ -120,6 +120,9 @@ class DialController(
     private var storedShown: ShownFace? = null
     private var shownStoredAt = 0L
     private var showingTemporary = false
+
+    // A temporary face or main hands were written and not yet put back; kept per watch, see DialPreferences.
+    private var displayPending = false
     val working get() = mutex.isLocked
 
     init {
@@ -145,7 +148,7 @@ class DialController(
             while (true) {
                 delay(30_000)
                 // Remote clock hands and sunrise/sunset selection are refreshed while the connection is retained.
-                sync(override?.third)
+                backgroundSync()
             }
         }
     }
@@ -165,6 +168,7 @@ class DialController(
         storedShown = preferences?.shown()
         shownStoredAt = 0
         showingTemporary = false
+        displayPending = preferences?.displayPending() ?: false
         mutableState.value = DialState(
             configuration = preferences?.load() ?: DialConfiguration(),
             location = location,
@@ -364,9 +368,69 @@ class DialController(
         requestSync()
     }
 
-    /** Background sync: connect, save, finished actions, time broadcasts. Only Managed writes for these. */
+    /**
+     * Background sync: connect, save, finished actions, time broadcasts. Only Managed writes for these, except for
+     * a display that was cut off.
+     */
     fun requestSync() {
-        scope.launch { sync(override?.third) }
+        scope.launch { backgroundSync() }
+    }
+
+    private suspend fun backgroundSync() {
+        // A display was never put back and nothing owns it any more: the connection was lost or the app closed.
+        val cutOff = displayPending && ownership.owner == null && override == null
+        if (!cutOff || !recoverDisplay()) sync(override?.third)
+    }
+
+    /**
+     * Puts back a display that was cut off, with the write its own restore makes in this mode: the saved or
+     * return-to face, or main-dial time without one. A busy watch is tried again with the next background sync.
+     * True when that write was a sync of the face, which leaves nothing for a background sync to add.
+     */
+    private suspend fun recoverDisplay(cleanup: Boolean = false): Boolean {
+        val target = session ?: return false
+        // Another write is under way, perhaps this very one.
+        if (working && !cleanup) return false
+        if (state.value.canSetDials && state.value.configuration.syncPlan(DialSyncTrigger.RESTORE).face) {
+            return sync(cleanup = cleanup, trigger = DialSyncTrigger.RESTORE)
+        }
+        if (host.value.busy && !cleanup) return false
+        mutex.withLock {
+            if (!displayPending || !eligible(target, null, cleanup)) return@withLock
+            lastFrame = null
+            val returned = displayWrite(failed = { writeFailed(target) }) {
+                checkNotNull(writer).returnToTime()
+                true
+            }
+            if (returned) displayRestored()
+        }
+        return false
+    }
+
+    /** Before an app-side disconnect: whatever a notification, reminder or automation still shows is put back. */
+    suspend fun cleanup() {
+        val owner = ownership.owner
+        if (owner != null) {
+            restore(owner, cleanup = true)
+        } else if (displayPending) {
+            recoverDisplay(cleanup = true)
+        }
+    }
+
+    /**
+     * Kept before the first write of a temporary face or of main hands, so that their restore is still owed after a
+     * lost connection or a new start of the app. Failing to keep it must not stop the display.
+     */
+    private fun markDisplayPending() {
+        if (displayPending) return
+        displayPending = true
+        runCatching { preferences?.saveDisplayPending(true) }
+    }
+
+    private fun displayRestored() {
+        if (!displayPending) return
+        displayPending = false
+        runCatching { preferences?.saveDisplayPending(false) }
     }
 
     private fun eligible(target: WatchSession, owner: WatchAction?, cleanup: Boolean): Boolean =
@@ -386,6 +450,8 @@ class DialController(
         return mutex.withLock {
             if (!eligible(target, owner, false) || !ownership.claim(owner)) return@withLock false
             lastFrame = null
+            // The tally has its own marker and is put back by the user (Return to time).
+            if (owner.base != WatchAction.TALLY_COUNTER) markDisplayPending()
             displayWrite(failed = { writeFailed(target) }) { checkNotNull(writer).showMain(hands) }
         }
     }
@@ -460,7 +526,10 @@ class DialController(
             if (!prepared) return false
             // Keep ownership until the complete saved or return-to face is written, not just main-dial time.
             val restored = !restoresFace || sync(owner, cleanup, DialSyncTrigger.RESTORE)
-            if (restored && session === target) ownership.release(owner)
+            if (restored && session === target) {
+                ownership.release(owner)
+                displayRestored()
+            }
             if (!restored && session === target && target.state.value == SessionState.READY) failConnection()
             return restored
         } finally {
@@ -616,6 +685,7 @@ class DialController(
                 if (modes.isNotEmpty() && (frame != lastFrame || remote)) {
                     // Remote values are refreshed well within their validity on the watch (REMOTE_DATA_MINUTES),
                     // even when unchanged.
+                    if (temporary != null) markDisplayPending()
                     writer.show(frame.modes, frame.hands, frame.timezone)
                     lastFrame = frame
                 }
@@ -649,6 +719,8 @@ class DialController(
                 )
                 showingTemporary = temporary != null
                 if (!showingTemporary) storeShown()
+                // The complete saved or return-to face is on the watch again.
+                if (temporary == null) displayRestored()
                 true
             } catch (cancelled: CancellationException) {
                 throw cancelled

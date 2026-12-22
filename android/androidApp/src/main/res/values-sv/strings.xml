@@ -884,7 +884,8 @@
     <string name="notification_last">Senaste notisen</string>
     <string name="notification_last_none">Ingen sedan appen startade</string>
     <string name="notification_test">Skicka till klockan nu</string>
-    <string name="notification_test_failed">Klockan är inte ansluten eller upptagen.</string>
+    <string name="notification_test_not_connected">Klockan är inte ansluten.</string>
+    <string name="notification_test_busy">Klockan är upptagen. Inte skickat.</string>
     <string name="notification_tester">Prova reglerna</string>
     <string name="notification_tester_name">Namn (avsändare, chatt, konto)</string>
     <string name="notification_tester_text">Text</string>

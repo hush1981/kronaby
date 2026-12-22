@@ -2,6 +2,7 @@ package io.github.jonassjoh.kronaby.android.ui.notifications
 
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
@@ -438,11 +439,7 @@ internal fun NotificationsScreen(
                 )
                 CompanionRow(
                     stringResource(R.string.notification_test),
-                    onClick = {
-                        if (!relay.test(app.packageName)) {
-                            Toast.makeText(context, R.string.notification_test_failed, Toast.LENGTH_SHORT).show()
-                        }
-                    },
+                    onClick = { relay.test(app.packageName, refused = testRefused(context)) },
                 )
                 CompanionRow(
                     stringResource(R.string.notification_remove, app.label),
@@ -691,13 +688,19 @@ private fun RuleTester(app: InstalledApp, number: Int, settings: NotificationSet
             stringResource(R.string.notification_person_hands, hands.minute ?: 12),
             stringResource(R.string.notification_tester_filtered).takeIf { blocked },
         ).joinToString(" · "),
-        onClick = {
-            if (!relay.test(app.packageName, hands.minute ?: 12)) {
-                Toast.makeText(context, R.string.notification_test_failed, Toast.LENGTH_SHORT).show()
-            }
-        },
+        onClick = { relay.test(app.packageName, hands.minute ?: 12, testRefused(context)) },
         trailing = { HandsPreview(HandTarget(number, hands.minute)) },
     )
+}
+
+/** Says why a test did not reach the watch. A busy watch is waited for first, so this can come seconds later. */
+private fun testRefused(context: Context): (NotificationResult) -> Unit = { result ->
+    val reason = when (result) {
+        NotificationResult.NOT_CONNECTED -> R.string.notification_test_not_connected
+        NotificationResult.NO_VIBRATION -> R.string.outcome_no_vibration
+        else -> R.string.notification_test_busy
+    }
+    Toast.makeText(context, reason, Toast.LENGTH_SHORT).show()
 }
 
 /** Forwarding paused for a while, or the choice of how long to pause it. */

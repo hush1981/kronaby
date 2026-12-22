@@ -620,6 +620,7 @@
     <string name="emergency_mode">What to do</string>
     <string name="emergency_mode_sms">Send SMS with position</string>
     <string name="emergency_mode_call">Call</string>
+    <string name="emergency_call_blocked">Android doesn’t let apps call emergency numbers such as 112. The phone app opens with the number instead: start the call there.</string>
     <string name="emergency_message">Message (optional)</string>
     <string name="emergency_default_message">Emergency! Please help. My position:</string>
     <string name="emergency_allow">Allow SMS / calls and location</string>

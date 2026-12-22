@@ -8,7 +8,9 @@ import android.net.Uri
 import android.os.Build
 import android.provider.ContactsContract
 import android.telecom.TelecomManager
+import android.telephony.PhoneNumberUtils
 import android.telephony.SmsManager
+import android.telephony.TelephonyManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,7 +48,8 @@ enum class EmergencyMode { SMS, CALL }
 
 /**
  * Emergency gesture. SMS sends the configured text plus a map link to the phone's position; Call dials the
- * number directly. The watch pulses three times when the SMS was handed to Android or the call was placed.
+ * number directly. The watch pulses three times when the SMS or the call was handed to Android, but never for an
+ * emergency number: Android only lets the phone app call those and opens that app with the number instead.
  */
 class EmergencyModule(
     private val context: Context,
@@ -87,16 +90,31 @@ class EmergencyModule(
         }
         // Not through environment.execute: the SMS or call only uses the phone, so a watch busy with a notification
         // must not swallow the press. Pushers, Test now and macros check that the action is enabled.
+        val call = mode == EmergencyMode.CALL
+        val callBlocked = call && emergencyNumber(number)
         environment.scope.launch {
-            val ok = runCatching {
-                when (mode) {
-                    EmergencyMode.SMS -> sendSms()
-                    EmergencyMode.CALL -> placeCall()
-                }
-            }.getOrElse { false }
-            if (ok) confirm(session) else environment.report(context.getString(R.string.emergency_failed))
+            val ok = runCatching { if (call) placeCall() else sendSms() }.getOrElse { false }
+            when {
+                !ok -> environment.report(context.getString(R.string.emergency_failed))
+
+                // No call was placed, so the watch must not confirm one.
+                callBlocked -> environment.report(context.getString(R.string.emergency_call_blocked))
+
+                else -> confirm(session)
+            }
         }
     }
+
+    /** Whether Android treats [candidate] as an emergency number, which only the phone app may call. */
+    private fun emergencyNumber(candidate: String): Boolean = runCatching {
+        val dialled = PhoneNumberUtils.stripSeparators(candidate)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            context.getSystemService(TelephonyManager::class.java).isEmergencyNumber(dialled)
+        } else {
+            @Suppress("DEPRECATION")
+            PhoneNumberUtils.isEmergencyNumber(dialled)
+        }
+    }.getOrDefault(false)
 
     /** The pulses are a watch write: they wait for a watch that is busy, for example with a notification's hands. */
     private suspend fun confirm(session: WatchSession) {
@@ -176,6 +194,9 @@ class EmergencyModule(
                 number = numberDraft.trim()
                 mode = modeDraft
                 message = messageDraft
+                if (mode == EmergencyMode.CALL && emergencyNumber(number)) {
+                    environment.report(context.getString(R.string.emergency_call_blocked))
+                }
             }
 
             @Composable
@@ -210,6 +231,7 @@ class EmergencyModule(
                     editable,
                     { modeDraft = it },
                 )
+                if (modeDraft == EmergencyMode.CALL) Text(stringResource(R.string.emergency_call_blocked))
                 if (modeDraft == EmergencyMode.SMS) {
                     OutlinedTextField(
                         value = messageDraft,

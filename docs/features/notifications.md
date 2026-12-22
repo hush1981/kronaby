@@ -73,8 +73,8 @@ Unverified on hardware: delivery, pulse feel, listener lifecycle, SIM setups, `d
   read as plain text or, with *Regular expression* switched on for the rule, as a regular expression. Found
   case-insensitively anywhere in the value, first in the notification's title, conversation title and sub text
   (mail apps name the account there) — a rule equal to one of them before the others — and then in the message
-  text without its title. The first rule that fits moves the minute hand. Listed and stored by minute-hand number;
-  a new rule takes the lowest free one and is plain text.
+  text without its title. The first rule that fits moves the minute hand. Listed, stored and tried by minute-hand
+  number; a new rule takes the lowest free one and is plain text.
 - Regular expressions are searched on a thread of their own and given up on after 500 ms (`RuleGuard`), so one
   that backtracks without end cannot hold up the app. The engine cannot be stopped: that search goes on at the
   lowest priority, and the app's regular expressions are left out (its plain-text rules still count) until one of

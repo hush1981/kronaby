@@ -15,6 +15,8 @@ import io.github.jonassjoh.kronaby.core.protocol.WatchGesture
 import io.github.jonassjoh.kronaby.core.schedules.WeeklyAlarm
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class ProfileCodecTest {
     private val light = ActionAssignment(ActionTrigger(WatchButton.TOP, WatchGesture.PRESS), WatchAction.FLASHLIGHT)
@@ -97,21 +99,16 @@ class ProfileCodecTest {
     }
 
     @Test
-    fun aNameGivenWithControlCharactersIsTheNameReadBack() {
-        val name = ProfileCodec.cleanName("Night\rshift\tA\nB\u0085C")
-        assertEquals("Night shift A B C", name)
-
-        val profiles = listOf(ButtonProfile(name, listOf(light)))
-        assertEquals(profiles, ProfileCodec.decode(ProfileCodec.encode(profiles)))
-        val watch = listOf(WatchProfile(name, mapOf(WatchButton.TOP to name)))
-        assertEquals(watch, ProfileCodec.decodeWatch(ProfileCodec.encodeWatch(watch)))
-        val active = ActiveProfiles(mapOf(WatchButton.TOP to name))
-        assertEquals(active.buttons, ProfileCodec.decodeActiveButtons(ProfileCodec.encodeActiveButtons(active)))
+    fun aNameWithAControlCharacterIsNotValid() {
+        assertTrue(ProfileCodec.validName("Night shift"))
+        listOf("Night\rshift", "Night\tshift", "Night\nshift", "Night\u0085shift").forEach { name ->
+            assertFalse(ProfileCodec.validName(name))
+        }
     }
 
     @Test
     fun aCarriageReturnInANameDoesNotSplitTheProfile() {
-        // A name still held from before names were cleaned when given.
+        // Such a name is refused when it is given; one that got in all the same must not cost the profile.
         val profiles = listOf(ButtonProfile("Night\rshift", listOf(light)), ButtonProfile("Day", listOf(dice)))
         assertEquals(listOf("Night shift", "Day"), ProfileCodec.decode(ProfileCodec.encode(profiles)).map { it.name })
         val watch = listOf(WatchProfile("Night\rshift", mapOf(WatchButton.TOP to "Night\rshift")))

@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
+import io.github.jonassjoh.kronaby.android.persistence.ProfileCodec
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
@@ -50,7 +51,9 @@ internal fun ProfilesScreen(model: WatchRuntime) {
             modifier = Modifier.fillMaxWidth(),
         )
         CompanionRow(stringResource(R.string.profiles_save_current), enabled = name.isNotBlank(), onClick = {
-            if (model.saveCurrentAsProfile(name)) {
+            if (!ProfileCodec.validName(name.trim())) {
+                Toast.makeText(context, R.string.profiles_name_invalid, Toast.LENGTH_SHORT).show()
+            } else if (model.saveCurrentAsProfile(name)) {
                 name = ""
             } else {
                 Toast.makeText(context, R.string.profiles_name_taken, Toast.LENGTH_SHORT).show()

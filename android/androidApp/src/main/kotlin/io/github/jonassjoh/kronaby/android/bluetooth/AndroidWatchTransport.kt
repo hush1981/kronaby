@@ -118,7 +118,10 @@ class AndroidWatchTransport(
             characteristic: BluetoothGattCharacteristic,
             status: Int,
         ) {
-            if (Build.VERSION.SDK_INT < 33) onCharacteristicRead(client, characteristic, characteristic.value, status)
+            // Android sets the value only for a successful read, so after a failed first read it can still be null.
+            if (Build.VERSION.SDK_INT < 33) {
+                onCharacteristicRead(client, characteristic, characteristic.value ?: byteArrayOf(), status)
+            }
         }
 
         override fun onCharacteristicWrite(

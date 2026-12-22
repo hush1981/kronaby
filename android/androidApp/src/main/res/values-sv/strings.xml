@@ -665,6 +665,7 @@
     <string name="presentation_unsupported">Kräver Android 9 eller senare.</string>
     <string name="presentation_enable">Telefonen som presentationstangentbord</string>
     <string name="presentation_enable_description">Parkoppla datorn med telefonen som ett Bluetooth-tangentbord. Alla telefoner stöder inte detta.</string>
+    <string name="presentation_start_failed">Det gick inte att starta presentationstangentbordet. Telefonen kanske inte stöder det.</string>
     <string name="presentation_waiting">Väntar på en dator. Parkoppla den eller anslut en parkopplad dator nedan.</string>
     <string name="presentation_connected">Ansluten till %1$s</string>
     <string name="presentation_discoverable">Gör telefonen synlig för parkoppling (2 minuter)</string>

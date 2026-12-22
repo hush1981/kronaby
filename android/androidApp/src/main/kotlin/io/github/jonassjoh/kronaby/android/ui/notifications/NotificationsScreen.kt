@@ -816,7 +816,8 @@ internal fun NotificationSettings.withAppFrom(saved: NotificationSettings, name:
 
 /**
  * Rules for calls: the caller's name (or number), as plain text or as a regular expression, with its own minute
- * hand, and a field to try a name on them.
+ * hand, and a field to try a name on them. Listed by the minute hand's number; like an app's rules they keep
+ * their order while they are on screen.
  */
 @Composable
 private fun CallRulesEditor(settings: NotificationSettings, relay: NotificationRelay, accessGranted: Boolean) {
@@ -825,6 +826,7 @@ private fun CallRulesEditor(settings: NotificationSettings, relay: NotificationR
     val slow by relay.slowCallRules.collectAsStateWithLifecycle()
     var rule by rememberSaveable { mutableStateOf("") }
     var caller by rememberSaveable { mutableStateOf("") }
+    var order by remember { mutableStateOf(NotificationSettings.sortedCallRules(rules).keys.toList()) }
     val context = LocalContext.current
     val undo = LocalUndo.current
     val resources = LocalResources.current
@@ -841,7 +843,8 @@ private fun CallRulesEditor(settings: NotificationSettings, relay: NotificationR
             color = MaterialTheme.colorScheme.error,
         )
     }
-    NotificationSettings.sortedCallRules(rules).forEach { (expression, minute) ->
+    (order.filter { it in rules } + (rules.keys - order.toSet())).forEach { expression ->
+        val minute = rules.getValue(expression)
         OutlinedBlock(nested = true) {
             CompanionRow(
                 expression,
@@ -904,7 +907,9 @@ private fun CallRulesEditor(settings: NotificationSettings, relay: NotificationR
             // A new rule is plain text; its switch makes it a regular expression.
             if (trimmed.isNotEmpty() && trimmed !in rules) {
                 val minute = NotificationSettings.freeCallMinute(rules, settings.callMinuteHand)
-                relay.configure(settings.copy(callRules = rules + (trimmed to minute)))
+                val updated = rules + (trimmed to minute)
+                relay.configure(settings.copy(callRules = updated))
+                order = NotificationSettings.sortedCallRules(updated).keys.toList()
                 rule = ""
             }
         }

@@ -13,7 +13,7 @@
 
 ## Pause
 
-- Pause on the Notifications page (30 min, 1, 2, 4, 8 hours, or until 6 in the morning), by the Pause notifications action, ended there, by the action or by the Quick Settings tile. Stored as an end time (`paused.until`), so it survives a restart and ends by itself.
+- Pause on the Notifications page (30 min, 1, 2, 4, 8 hours, or until 6 in the morning), by the Pause notifications action, ended there, by the action or by the Quick Settings tile. The page, the main menu and the tile show a pause while notifications or calls are forwarded. Stored as an end time (`paused.until`), so it survives a restart and ends by itself.
 - While paused: no notifications (reason `PAUSED`), no call pulses or hands, no reminder rounds. Phone alerts and drink/move reminders are not affected.
 
 ## Check per app
@@ -28,7 +28,7 @@
 - On ringing: pulse every 3 s, max 30 within 90 s, each rechecking state. Stops on answer, end, lost permission, DND, quiet hours, settings change, disconnect. Duplicate broadcasts don't restart it; no catch-up after suspension.
 - Doesn't silence calls; see [Quiet ringing calls](phone-controls.md#quiet-ringing-calls).
 - Hands: hour and minute hand 1–12 each (0 = off). Shown after the first pulses and kept while the phone rings (display owner `NOTIFICATION`), put back when ringing ends or after 90 s. None while the watch is busy or the display is taken.
-- Call rules: a case-insensitive regular expression with a minute-hand number, matched like app rules against the caller's names (a rule equal to a name first). The name comes from the phone app's call notification (category `call`: title, conversation title, sub text), read only while calls are forwarded and a call rule exists; needs notification access. The number is matched too where Android reports it (call-log permission, asked for by Decline call). A name that arrives after ringing started moves the hands with the next pulses. Held in memory until that notification goes; never stored or logged.
+- Call rules: plain text or, switched on per rule, a regular expression, with a minute-hand number; found case-insensitively like app rules in the caller's names (a rule equal to a name first), regular expressions under the same time limit. The name comes from the phone app's call notification (category `call`: title, conversation title, sub text), read only while calls are forwarded and a call rule exists; needs notification access. The number is matched too where Android reports it (call-log permission, asked for by Decline call). A name that arrives after ringing started moves the hands with the next pulses. Held in memory until that notification goes; never stored or logged.
 - **Not yet verified on hardware**: the hands during a call, and that the phone app's call notification reaches the listener in time.
 
 ## Phone quiet hours
@@ -69,13 +69,21 @@ Unverified on hardware: delivery, pulse feel, listener lifecycle, SIM setups, `d
   added app takes the lowest free number. Numbers above 9 go out as two patterns one after the other (11 = 6 + 5).
 - After the pulses the main hands show the number for *Show hands for* seconds (3–60, default 8) and then return.
   The minute hand is the app's own (0 = 12) unless a rule sets it.
-- Rules per app: a regular expression with a minute-hand number and a scope (name and text, name only, text
-  only). Found case-insensitively anywhere in the value, first in the notification's title, conversation title
-  and sub text (mail apps name the account there) — a rule equal to one of them as plain text before the others
-  — and then in the message text without its title. The first rule that fits moves the minute hand. An invalid
-  expression is refused when added and never matches. Listed and stored by minute-hand number; a new rule takes
-  the lowest free one.
-- Rules from before regular expressions were plain text: their special characters are escaped once, when loaded.
+- Rules per app: a name or word with a minute-hand number and a scope (name and text, name only, text only),
+  read as plain text or, with *Regular expression* switched on for the rule, as a regular expression. Found
+  case-insensitively anywhere in the value, first in the notification's title, conversation title and sub text
+  (mail apps name the account there) — a rule equal to one of them before the others — and then in the message
+  text without its title. The first rule that fits moves the minute hand. Listed and stored by minute-hand number;
+  a new rule takes the lowest free one and is plain text.
+- Regular expressions are searched on a thread of their own and given up on after 500 ms (`RuleGuard`), so one
+  that backtracks without end cannot hold up the app. The engine cannot be stopped: that search goes on at the
+  lowest priority, and the app's regular expressions are left out (its plain-text rules still count) until one of
+  its rules is changed. An expression that is not valid is refused when switched on and never fits.
+- Rules saved before they could be regular expressions stay plain text.
 - Selected apps are listed by their number, lowest first; the order stands still while an app's block is open.
-- Settings from before the app number: an app's hour hand, where set, became its number.
+- *Hands point to the app number* (per app, on for a newly added app): switched off, the app only pulses, the
+  hands stay on the time and nothing of its notifications is read for rules.
+- Settings from before the app number: the pulses are the number, so the watch vibrates as often as before. A
+  rule's own hour hand is gone. Settings saved before the switch existed keep the hands on for every app, as this
+  fork showed them (upstream switches them off for an app with neither hands nor rules set).
 - Titles, sub text and text are read only for apps with rules or a text filter, held in memory, never logged.

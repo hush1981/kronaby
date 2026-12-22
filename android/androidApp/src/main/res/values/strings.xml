@@ -258,7 +258,7 @@
     <string name="notification_hour_hand">Hour hand to (0 = off)</string>
     <string name="notification_minute_hand">Minute hand to (0 = off)</string>
     <string name="notification_hand_seconds">Show hands for (seconds)</string>
-    <string name="notification_person_add">Regular expression</string>
+    <string name="notification_person_add">Name, account or word</string>
     <string name="notification_person_hands">Minute hand %1$d</string>
     <string name="save_changes">Save</string>
     <string name="unsaved_changes">Unsaved changes</string>
@@ -834,7 +834,7 @@
         <item quantity="one">Hour hand to %1$d, %2$d pulse</item>
         <item quantity="other">Hour hand to %1$d, %2$d pulses</item>
     </plurals>
-    <string name="notification_rules_guide">A regular expression (case-insensitive) for the name of a sender, chat or mail account, for the text, or both. Plain text works too: Anna matches Anna Schmidt. The first rule that fits moves the minute hand; the hour hand stays on the app\'s number.</string>
+    <string name="notification_rules_guide">A name of a sender, chat or mail account, or a word in the text; upper and lower case are the same. The first rule that fits moves the minute hand; the hour hand stays on the app\'s number.</string>
     <string name="notification_rule_scope">Look in</string>
     <string name="notification_rule_scope_both">Name and text</string>
     <string name="notification_rule_scope_name">Name only</string>
@@ -845,6 +845,13 @@
     <string name="reminders_offset">First one after (minutes)</string>
     <string name="reminders_offset_description">Minutes after the start hour; 0 = one interval after it. Hourly with 50 reminds at ten to every hour.</string>
     <string name="notification_minute_number">Minute hand to (0 = 12)</string>
+    <string name="notification_show_hands">Hands point to the app number</string>
+    <plurals name="notification_number_pulses">
+        <item quantity="one">%1$d pulse</item>
+        <item quantity="other">%1$d pulses</item>
+    </plurals>
+    <string name="notification_rule_regex">Regular expression</string>
+    <string name="notification_rule_slow">A regular expression took too long. This app\'s regular expressions are left out until a rule is changed.</string>
     <string name="log_keep_day">Keep the log for 24 hours</string>
     <string name="log_keep_day_description">Saved in the app\'s storage, also across restarts. Off: only the last 1000 lines, in memory.</string>
     <string name="log_watch_traffic">Log the traffic with the watch</string>
@@ -889,7 +896,7 @@
     <string name="outcome_watch_profile">Held back by the watch profile</string>
     <string name="outcome_no_vibration">Watch cannot vibrate</string>
     <string name="outcome_busy">Watch was busy</string>
-    <string name="notification_call_rules_guide">A regular expression for the caller\'s name as the phone app shows it. The first rule that fits moves the minute hand.</string>
+    <string name="notification_call_rules_guide">The caller\'s name as the phone app shows it, or a part of it. The first rule that fits moves the minute hand.</string>
     <string name="notification_call_rules_access">Rules need notification access: the caller\'s name is read from the phone app\'s call notification.</string>
     <string name="action_pause_notifications">Pause notifications</string>
     <string name="action_pause_notifications_description">Nothing is forwarded for a while. Press again to end the pause. 1 pulse = paused, 2 = forwarding.</string>
@@ -952,4 +959,5 @@
         <item quantity="one">%1$d day ago</item>
         <item quantity="other">%1$d days ago</item>
     </plurals>
+    <string name="notification_call_rule_slow">A regular expression took too long. The regular expressions for calls are left out until a call rule is changed.</string>
 </resources>

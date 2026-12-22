@@ -172,6 +172,7 @@ class NotificationRelayCheckTest {
             callHourHand = 12,
             callMinuteHand = 6,
             callRules = mapOf("schmidt" to 4, """^\+49""" to 2),
+            callRegexRules = setOf("""^\+49"""),
         )
         NotificationSettingsStore(apps.instance, options.instance).save(saved)
         val loaded = NotificationSettingsStore(apps.instance, options.instance).load()
@@ -180,6 +181,11 @@ class NotificationRelayCheckTest {
         assertEquals(6, loaded.callMinuteHand)
         assertEquals(saved.callRules, loaded.callRules)
         assertEquals(listOf("""^\+49""", "schmidt"), loaded.callRules.keys.toList())
+        assertEquals(saved.callRegexRules, loaded.callRegexRules)
+        // A call rule that is not listed as plain text is a regular expression.
+        options.values.remove("calls.rules.text.v1")
+        val unlisted = NotificationSettingsStore(apps.instance, options.instance).load()
+        assertEquals(saved.callRules.keys, unlisted.callRegexRules)
     }
 
     @Test

@@ -5,6 +5,7 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.KronabyApplication
+import io.github.jonassjoh.kronaby.android.notifications.NotificationRelay
 import io.github.jonassjoh.kronaby.android.ui.watch.clockTime
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 
@@ -23,7 +24,7 @@ class WatchTileService : TileService() {
     override fun onClick() {
         super.onClick()
         val relay = app.watchRuntime.notifications
-        if (relay.settings.value.enabled && relay.paused) {
+        if (pauseShown(relay)) {
             relay.resume()
         } else {
             relay.configure(relay.settings.value.copy(enabled = !relay.settings.value.enabled))
@@ -31,11 +32,15 @@ class WatchTileService : TileService() {
         refresh()
     }
 
+    /** A pause holds notifications and calls back, so it counts while either is forwarded. */
+    private fun pauseShown(relay: NotificationRelay): Boolean =
+        relay.paused && (relay.settings.value.enabled || relay.settings.value.callsEnabled)
+
     private fun refresh() {
         val tile = qsTile ?: return
         val relay = app.watchRuntime.notifications
         val enabled = relay.settings.value.enabled
-        val paused = enabled && relay.paused
+        val paused = pauseShown(relay)
         val connected = app.runtimes.count { it.state.value.connection == SessionState.READY }
         tile.state = if (enabled && !paused) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.label = getString(R.string.tile_label)

@@ -258,7 +258,7 @@
     <string name="notification_hour_hand">Timvisare till (0 = av)</string>
     <string name="notification_minute_hand">Minutvisare till (0 = av)</string>
     <string name="notification_hand_seconds">Visa visarna i (sekunder)</string>
-    <string name="notification_person_add">Reguljärt uttryck</string>
+    <string name="notification_person_add">Namn, konto eller ord</string>
     <string name="notification_person_hands">Minutvisare %1$d</string>
     <string name="save_changes">Spara</string>
     <string name="unsaved_changes">Osparade ändringar</string>
@@ -835,7 +835,7 @@
         <item quantity="one">Timvisare till %1$d, %2$d puls</item>
         <item quantity="other">Timvisare till %1$d, %2$d pulser</item>
     </plurals>
-    <string name="notification_rules_guide">Ett reguljärt uttryck (skiftlägesokänsligt) för namnet på en avsändare, chatt eller ett e-postkonto, för texten eller båda. Vanlig text fungerar också: Anna matchar Anna Schmidt. Den första regeln som passar ställer minutvisaren; timvisaren stannar på appens nummer.</string>
+    <string name="notification_rules_guide">Namn på en avsändare, chatt eller ett e-postkonto, eller ett ord i texten; stora och små bokstäver spelar ingen roll. Den första regeln som passar ställer minutvisaren; timvisaren stannar på appens nummer.</string>
     <string name="notification_rule_scope">Sök i</string>
     <string name="notification_rule_scope_both">Namn och text</string>
     <string name="notification_rule_scope_name">Endast namn</string>
@@ -845,6 +845,13 @@
     <string name="alerts_chime_morse_description">Vibrerar timmen som morsesiffror i stället för en puls.</string>
     <string name="reminders_offset">Första efter (minuter)</string>
     <string name="reminders_offset_description">Minuter efter starttimmen; 0 = ett intervall efter den. Varje timme med 50 påminner tio i varje timme.</string>
+    <string name="notification_show_hands">Visarna pekar på appens nummer</string>
+    <plurals name="notification_number_pulses">
+        <item quantity="one">%1$d puls</item>
+        <item quantity="other">%1$d pulser</item>
+    </plurals>
+    <string name="notification_rule_regex">Reguljärt uttryck</string>
+    <string name="notification_rule_slow">Ett reguljärt uttryck tog för lång tid. Appens reguljära uttryck hoppas över tills en regel ändras.</string>
     <string name="log_keep_day">Spara loggen i 24 timmar</string>
     <string name="log_keep_day_description">Sparas i appens lagring, även över omstarter. Av: bara de senaste 1000 raderna, i minnet.</string>
     <string name="log_watch_traffic">Logga trafiken med klockan</string>
@@ -889,7 +896,7 @@
     <string name="outcome_watch_profile">Stoppad av klockprofilen</string>
     <string name="outcome_no_vibration">Klockan kan inte vibrera</string>
     <string name="outcome_busy">Klockan var upptagen</string>
-    <string name="notification_call_rules_guide">Ett reguljärt uttryck för uppringarens namn så som telefonappen visar det. Den första regeln som passar flyttar minutvisaren.</string>
+    <string name="notification_call_rules_guide">Uppringarens namn så som telefonappen visar det, eller en del av det. Den första regeln som passar flyttar minutvisaren.</string>
     <string name="notification_call_rules_access">Regler kräver notisåtkomst: uppringarens namn läses från telefonappens samtalsnotis.</string>
     <string name="action_pause_notifications">Pausa notiser</string>
     <string name="action_pause_notifications_description">Inget vidarebefordras under en stund. Tryck igen för att avsluta pausen. 1 puls = pausad, 2 = vidarebefordran.</string>
@@ -952,4 +959,5 @@
         <item quantity="one">för %1$d dag sedan</item>
         <item quantity="other">för %1$d dagar sedan</item>
     </plurals>
+    <string name="notification_call_rule_slow">Ett reguljärt uttryck tog för lång tid. De reguljära uttrycken för samtal hoppas över tills en samtalsregel ändras.</string>
 </resources>

@@ -32,6 +32,8 @@ internal class CallAlertRelay(
     private val showHands: suspend (HandAngles) -> Boolean = { false },
     private val restoreHands: suspend () -> Unit = {},
     private val callerNumber: () -> String? = { null },
+    // The call rule that fits these names; the notification relay searches regular expressions under its time limit.
+    private val callRule: suspend (List<String>) -> String? = { settings().callRuleFor(it) },
 ) {
     private var ringing = false
     private var job: Job? = null
@@ -108,7 +110,7 @@ internal class CallAlertRelay(
                         if (token == generation) pulsing = false
                     }
                     // After the pulses, like a notification's hands. A caller named later moves them.
-                    val wanted = settings().callHands(caller + listOfNotNull(callerNumber()))
+                    val wanted = settings().callHandsWith(callRule(caller + listOfNotNull(callerNumber())))
                     if (wanted != null && wanted != shown && token == generation && watch() === target &&
                         showHands(wanted.angles())
                     ) {

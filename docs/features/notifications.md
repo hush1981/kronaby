@@ -18,7 +18,7 @@
 
 ## Check per app
 
-- Last notification: when it came and what became of it (forwarded, or why not), with the user's rule that moved the minute hand. In memory only, per watch slot; nothing of the notification itself. Updates of a card already seen, ongoing notifications and group summaries are not counted.
+- Last notification: when it came and what became of it (forwarded, or why not), with the user's rule that moved the minute hand. Forwarded is said once the watch has taken the pulses; a failed write and a watch out of range show as not connected. In memory only, per watch slot; nothing of the notification itself. Updates of a card already seen, ongoing notifications and group summaries are not counted.
 - Send to the watch now: the app's pattern or pulses and hands once, ignoring Do Not Disturb, quiet hours, a pause and the phone being in use; refused while the watch is away or busy.
 - Try the rules: a made-up name and text show which rule fits (`ruleFor`), the minute hand, and whether the text filter would hold it back; a tap sends that result to the watch. What is typed is not saved.
 

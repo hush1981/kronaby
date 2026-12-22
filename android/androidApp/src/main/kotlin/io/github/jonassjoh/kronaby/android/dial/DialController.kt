@@ -701,7 +701,10 @@ class DialController(
                             alarmSeconds,
                             eventSeconds,
                             now.atZone(DialClock.watchZone(configuration)).toLocalDate(),
-                        ).copy(uvScale = uvDialScale(state.value.capabilities, index))
+                        ).copy(
+                            uvScale = uvDialScale(state.value.capabilities, index),
+                            twentyFourHourOnly = index in state.value.capabilities.twentyFourHourDials,
+                        )
                         // A face that only offers 0–24 always shows world time 24-hour.
                         val effective = if (index in state.value.capabilities.twentyFourHourDials) {
                             dial.copy(twentyFourHour = true)

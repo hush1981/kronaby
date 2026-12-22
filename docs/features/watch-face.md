@@ -53,6 +53,7 @@ Button module: dial, content, duration (1–300 s, default 10). Needs Managed wi
 - `remote_data`: angle pairs up to the last visible remote dial, preserving slot 4 (crown double-press complication).
 - `datetime`: local time, plus UTC offset if `cap` field 37. `timezone`: native world-time offset.
 - Managed only: the 30 s loop also catches DST; DST changes while disconnected apply on reconnect.
+- A restore writes cached data only (no weather, calendar or Home Assistant request), so hands shown for a few seconds are not held by a slow network; the next 30 s sync fetches what is due.
 - Cut-off displays: before the first write of a temporary face or of main hands (notification, reminder, automation, stopwatch, timer, dice, profile switch) `dial.shown.pending` is saved durably; a completed restore clears it. While it is set and nothing owns the display (connection lost, app closed or killed), the next background sync, at the latest the one after connecting, makes the restore's own write once: the saved face (Managed), the Return-to face with the time if set (Only after temporary displays), or main dial time (Off, no saved face). The tally keeps its own marker and **Return to time**.
 - An app-side disconnect (Disconnect, app closed without a background connection) first puts back hands still shown for a notification, a reminder or an automation.
 - Only legacy `complications` command → clock sync only (Managed). Unknown layouts → no dial writes.

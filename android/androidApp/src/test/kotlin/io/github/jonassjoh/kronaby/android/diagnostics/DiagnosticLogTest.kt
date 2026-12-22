@@ -98,16 +98,31 @@ class DiagnosticLogTest {
     }
 
     @Test
-    fun aClosedLogRemovesItsFileAndTakesNoMoreLines() {
+    fun aFewLinesADayStillLeaveTheFileWithinADay() {
+        settings = DiagnosticLogSettings(keepDay = true)
+        val log = newLog()
+        log.add("first")
+        repeat(30) {
+            time = time.plus(Duration.ofHours(1))
+            log.add("hour $it")
+        }
+
+        assertFalse(file.readLines().any { it.endsWith("first") })
+        assertFalse(file.readLines().any { it.endsWith("hour 0") })
+        assertTrue(file.readLines().last().endsWith("hour 29"))
+    }
+
+    @Test
+    fun aClosedLogRemovesItsFileAndKeepsNothingMore() {
         settings = DiagnosticLogSettings(keepDay = true)
         val log = newLog()
         log.add("before")
-        assertTrue(file.exists())
-
+        File(file.path + ".new").writeText("draft")
         log.close()
+
         assertFalse(file.exists())
+        assertFalse(File(file.path + ".new").exists())
         assertFalse(log.add("after"))
-        log.settingsChanged()
         assertFalse(file.exists())
         assertTrue(log.snapshot().isEmpty())
     }
@@ -218,5 +233,53 @@ class DiagnosticLogTest {
             fileReadable.countDown()
             worker.shutdown()
         }
+    }
+
+    @Test
+    fun aClosedLogDoesNotWriteItsFileAgainWhenTheSettingsChange() {
+        settings = DiagnosticLogSettings(keepDay = true)
+        val log = newLog()
+        log.add("before")
+        log.close()
+        settings = DiagnosticLogSettings()
+        log.settingsChanged()
+        file.writeText("a new slot's line\n")
+        settings = DiagnosticLogSettings(keepDay = true)
+        log.settingsChanged()
+
+        assertEquals(listOf("a new slot's line"), file.readLines())
+    }
+
+    @Test
+    fun logsOfRemovedSlotsAreRemovedAndOthersKept() {
+        val kept = listOf(DiagnosticLog.slotFile(directory, 0), DiagnosticLog.slotFile(directory, 2))
+        val gone = listOf(
+            DiagnosticLog.slotFile(directory, 1),
+            File(DiagnosticLog.slotFile(directory, 1).path + ".new"),
+            DiagnosticLog.slotFile(directory, 3),
+        )
+        val other = File(directory, "last-crash.txt")
+        (kept + gone + other).forEach { it.writeText("x") }
+
+        DiagnosticLog.removeOrphans(directory, setOf(0, 2))
+
+        kept.forEach { assertTrue(it.exists(), it.name) }
+        gone.forEach { assertFalse(it.exists(), it.name) }
+        assertTrue(other.exists())
+    }
+
+    @Test
+    fun sharedCopiesGoOnceTheyAreOld() {
+        val shared = File(directory, "shared").apply { mkdirs() }
+        val old = File(shared, "old.txt").apply { writeText("x") }
+        val fresh = File(shared, "fresh.txt").apply { writeText("x") }
+        val now = 10_000_000L
+        old.setLastModified(now - Duration.ofHours(2).toMillis())
+        fresh.setLastModified(now - Duration.ofMinutes(5).toMillis())
+
+        DiagnosticLog.removeSharedCopies(shared, now, Duration.ofHours(1))
+
+        assertFalse(old.exists())
+        assertTrue(fresh.exists())
     }
 }

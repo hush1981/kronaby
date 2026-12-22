@@ -283,7 +283,7 @@ class WatchSession(
 
     suspend fun stopVibration() = send(WatchCommand.VIBRATOR_END, WatchProtocol::stopVibration)
 
-    override suspend fun send(command: WatchCommand, encode: (Int) -> ByteArray) = queue.withLock {
+    override suspend fun send(command: WatchCommand, encode: (Int) -> ByteArray) = queued(command) {
         check(state.value == SessionState.READY && transport.isConnected) { "Watch is not ready" }
         val name = command.wireName
         val id = commandId(command) ?: error("Command unavailable: $name")
@@ -301,7 +301,7 @@ class WatchSession(
         command: WatchCommand,
         encode: (Int) -> ByteArray,
         decode: (Int, ByteArray) -> T,
-    ): T = queue.withLock {
+    ): T = queued(command) {
         check(state.value == SessionState.READY && transport.isConnected) { "Watch is not ready" }
         val id = commandId(command) ?: error("Command unavailable: ${command.wireName}")
         val request = encode(id)
@@ -311,6 +311,22 @@ class WatchSession(
         // Activity and future personal data must not enter exported diagnostics.
         log("RX ${command.wireName}: ${response.size} bytes; payload omitted")
         decode(id, response)
+    }
+
+    /**
+     * One command at a time. The transport closes the link by itself when an operation times out or is cancelled half
+     * way, and a caller may ignore that error: the session ends here instead of staying ready over a closed link.
+     */
+    private suspend inline fun <T> queued(command: WatchCommand, operation: () -> T): T = queue.withLock {
+        try {
+            operation()
+        } catch (error: Throwable) {
+            if (!closing && !transport.isConnected && state.value != SessionState.DISCONNECTED) {
+                log("Link closed during ${command.wireName}; session ended")
+                disconnect()
+            }
+            throw error
+        }
     }
 
     // The Apex reports its battery level ({error: 22}) once, right after connecting and before the command map is
@@ -382,8 +398,16 @@ class WatchSession(
         )
     }
 
+    // Closing the transport fails a command still under way. That is this cleanup, not a link that closed by itself.
+    private var closing = false
+
     fun disconnect() {
-        transport.close()
+        closing = true
+        try {
+            transport.close()
+        } finally {
+            closing = false
+        }
         battery = WatchBattery()
         onBatteryChanged?.invoke(battery)
         commands = emptyMap()

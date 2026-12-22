@@ -421,6 +421,7 @@
     <string name="action_phone_dnd">„Bitte nicht stören“ am Handy an / aus</string>
     <string name="action_phone_dnd_description">Ein Puls: an. Zwei Pulse: aus.</string>
     <string name="phone_dnd_failed">„Bitte nicht stören“ am Handy konnte nicht geändert werden.</string>
+    <string name="phone_dnd_still_on">„Bitte nicht stören“ ist noch an. Android lässt diese App nur ausschalten, was sie selbst eingeschaltet hat.</string>
     <string name="action_intent_broadcast">Tasker / Intent</string>
     <string name="action_intent_broadcast_description">Für Tasker, Automate oder MacroDroid. Andere Apps sehen die Knopfdrücke auch und können sie vortäuschen.</string>
     <string name="intent_broadcast_guide_title">In Tasker empfangen</string>

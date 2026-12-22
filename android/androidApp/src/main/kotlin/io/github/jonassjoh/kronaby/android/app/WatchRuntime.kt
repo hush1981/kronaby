@@ -820,7 +820,7 @@ class WatchRuntime(
         }
         val store = actionStore ?: return null
         return try {
-            val copy = store.addCopy(action.base)
+            val copy = store.addCopy(action.base, reserved = modules.flatMap { it.references })
             val module = newCopy(copy)
             module.load(store.forModule(copy))
             session?.let(module::bind)
@@ -1348,9 +1348,15 @@ class WatchRuntime(
             .filter { it.base != WatchAction.MACRO }.distinct()
     }
 
-    private fun describeAction(action: WatchAction): String =
-        moduleTitles.value[action.name]?.takeIf { it.isNotBlank() }
-            ?: modules.firstOrNull { it.action == action }?.let { context.getString(it.title) } ?: action.name
+    private fun describeAction(action: WatchAction): String {
+        val module = modules.firstOrNull { it.action == action }
+        if (module == null) {
+            // A macro step whose instance was removed: named after its type, so the list says what is missing.
+            val type = modules.firstOrNull { it.action == action.base }?.let { context.getString(it.title) }
+            return context.getString(R.string.macro_step_removed, type ?: action.name)
+        }
+        return moduleTitles.value[action.name]?.takeIf { it.isNotBlank() } ?: context.getString(module.title)
+    }
 
     /** A fresh, unconfigured instance of an action type with no title (the catalogue is a list of templates). */
     fun newModuleInstance(action: WatchAction): WatchAction? {

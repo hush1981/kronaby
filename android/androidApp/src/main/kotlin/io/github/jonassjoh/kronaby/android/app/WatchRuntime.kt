@@ -73,6 +73,7 @@ import io.github.jonassjoh.kronaby.android.notifications.phoneIsRinging
 import io.github.jonassjoh.kronaby.android.permissions.BluetoothPermissions
 import io.github.jonassjoh.kronaby.android.persistence.FileWatchMetadataCache
 import io.github.jonassjoh.kronaby.android.persistence.ModuleConfiguration
+import io.github.jonassjoh.kronaby.android.persistence.ProfileCodec
 import io.github.jonassjoh.kronaby.android.persistence.RememberedWatch
 import io.github.jonassjoh.kronaby.android.persistence.RememberedWatchStore
 import io.github.jonassjoh.kronaby.android.persistence.SavedWatch
@@ -882,7 +883,7 @@ class WatchRuntime(
 
     /** Saves the current buttons as a new profile [name] and puts it in use on all buttons; false if the name is taken. */
     fun saveCurrentAsProfile(name: String): Boolean {
-        val clean = name.trim().take(MAX_TITLE_LENGTH).ifEmpty { return false }
+        val clean = ProfileCodec.cleanName(name).trim().take(MAX_TITLE_LENGTH).ifEmpty { return false }
         if (profiles.value.any { it.name == clean }) return false
         mutableProfiles.value = profiles.value + ButtonProfile(clean, state.value.assignments)
         mutableActiveProfiles.value = ActiveProfiles.everywhere(clean)
@@ -934,7 +935,7 @@ class WatchRuntime(
 
     /** A new watch profile that gives each pusher the pusher profile it uses now; false if the name is taken. */
     fun createWatchProfile(name: String): Boolean {
-        val clean = name.trim().take(MAX_TITLE_LENGTH).ifEmpty { return false }
+        val clean = ProfileCodec.cleanName(name).trim().take(MAX_TITLE_LENGTH).ifEmpty { return false }
         if (watchProfiles.value.any { it.name == clean }) return false
         mutableWatchProfiles.value = watchProfiles.value + WatchProfile(clean, activeProfiles.value.buttons)
         persistWatchProfiles()

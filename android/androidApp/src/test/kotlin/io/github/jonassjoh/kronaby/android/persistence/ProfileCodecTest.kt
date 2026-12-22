@@ -97,6 +97,31 @@ class ProfileCodecTest {
     }
 
     @Test
+    fun aNameGivenWithControlCharactersIsTheNameReadBack() {
+        val name = ProfileCodec.cleanName("Night\rshift\tA\nB\u0085C")
+        assertEquals("Night shift A B C", name)
+
+        val profiles = listOf(ButtonProfile(name, listOf(light)))
+        assertEquals(profiles, ProfileCodec.decode(ProfileCodec.encode(profiles)))
+        val watch = listOf(WatchProfile(name, mapOf(WatchButton.TOP to name)))
+        assertEquals(watch, ProfileCodec.decodeWatch(ProfileCodec.encodeWatch(watch)))
+        val active = ActiveProfiles(mapOf(WatchButton.TOP to name))
+        assertEquals(active.buttons, ProfileCodec.decodeActiveButtons(ProfileCodec.encodeActiveButtons(active)))
+    }
+
+    @Test
+    fun aCarriageReturnInANameDoesNotSplitTheProfile() {
+        // A name still held from before names were cleaned when given.
+        val profiles = listOf(ButtonProfile("Night\rshift", listOf(light)), ButtonProfile("Day", listOf(dice)))
+        assertEquals(listOf("Night shift", "Day"), ProfileCodec.decode(ProfileCodec.encode(profiles)).map { it.name })
+        val watch = listOf(WatchProfile("Night\rshift", mapOf(WatchButton.TOP to "Night\rshift")))
+        assertEquals(
+            listOf(WatchProfile("Night shift", mapOf(WatchButton.TOP to "Night shift"))),
+            ProfileCodec.decodeWatch(ProfileCodec.encodeWatch(watch)),
+        )
+    }
+
+    @Test
     fun aTabInADialDoesNotLoseTheWatchProfile() {
         val face = listOf(DialSettings(haEntity = "sensor.a\tb\nc|d"), DialSettings(), DialSettings())
         val decoded = ProfileCodec.decodeWatch(ProfileCodec.encodeWatch(listOf(WatchProfile("Office", face = face))))

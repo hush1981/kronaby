@@ -465,6 +465,76 @@ class ScheduleControllerTest {
     }
 
     @Test
+    fun releasedAlarmsAreNotWrittenForThePhoneAlarmAnyMore() = runTest {
+        var next = java.time.LocalDateTime.of(2026, 11, 30, 7, 30)
+        val now = java.time.LocalDateTime.of(2026, 11, 29, 6, 0)
+        val store = Preferences()
+        val watch = Watch()
+        val controller = ScheduleController(this, { true }, {}, nextPhoneAlarm = { next }, now = { now })
+        controller.load(store, "watch")
+        controller.bind(watch)
+        controller.ready()
+        controller.setMirrorPhoneAlarm(true)
+        advanceUntilIdle()
+        assertEquals(1, mirrored(controller).size)
+        val written = watch.packets.size
+
+        // The alarms are left to another app: the copying ends with them, and nothing is written for that.
+        assertTrue(controller.release(ManagedSchedule.ALARMS))
+        assertEquals(R.string.alarm_mirror_released, controller.state.value.message)
+        assertFalse(controller.state.value.mirrorPhoneAlarm)
+        assertFalse(SchedulePreferences(store).mirrorPhoneAlarm())
+        // Neither a new phone alarm nor a new connection, also after a restart, touches the watch's list.
+        next = java.time.LocalDateTime.of(2026, 11, 30, 8, 0)
+        controller.phoneAlarmChanged()
+        controller.disconnected()
+        controller.bind(watch)
+        controller.ready()
+        advanceUntilIdle()
+        val restarted = ScheduleController(this, { true }, {}, nextPhoneAlarm = { next }, now = { now })
+        restarted.load(store, "watch")
+        restarted.bind(watch)
+        restarted.ready()
+        advanceUntilIdle()
+        assertEquals(written, watch.packets.size)
+        assertFalse(restarted.state.value.manages(ManagedSchedule.ALARMS))
+        assertFalse(SchedulePreferences(store).managed(ManagedSchedule.ALARMS))
+
+        // Slot 8 stays the phone's: the next save of the alarms, managed again, takes the copy off the watch.
+        assertTrue(restarted.state.value.mirrorRemoving)
+        assertTrue(restarted.saveAlarms(restarted.state.value.alarms.filterNot { it.id == 8 }))
+        advanceUntilIdle()
+        assertEquals(written + 1, watch.packets.size)
+        assertFalse(restarted.state.value.mirrorRemoving)
+        assertTrue(mirrored(restarted).isEmpty())
+    }
+
+    @Test
+    fun aRemovalThatStillWaitsForTheWatchIsDroppedWhenTheAlarmsAreReleased() = runTest {
+        val next = java.time.LocalDateTime.of(2026, 11, 30, 7, 30)
+        val now = java.time.LocalDateTime.of(2026, 11, 29, 6, 0)
+        val watch = Watch()
+        val controller = ScheduleController(this, { true }, {}, nextPhoneAlarm = { next }, now = { now })
+        controller.load(Preferences(), "watch")
+        controller.bind(watch)
+        controller.ready()
+        controller.setMirrorPhoneAlarm(true)
+        advanceUntilIdle()
+        val written = watch.packets.size
+        // Away: copying is switched off, then the alarms are released before the watch is back.
+        controller.disconnected()
+        controller.setMirrorPhoneAlarm(false)
+        assertTrue(controller.release(ManagedSchedule.ALARMS))
+        assertEquals(R.string.schedule_sent, controller.state.value.message)
+        controller.bind(watch)
+        controller.ready()
+        advanceUntilIdle()
+        assertEquals(written, watch.packets.size)
+        assertTrue(controller.state.value.mirrorRemoving)
+        assertEquals(1, mirrored(controller).size)
+    }
+
+    @Test
     fun aCopyTheWatchTakesButThatCannotBeStoredIsNotWrittenOverAndOver() = runTest {
         val next = java.time.LocalDateTime.of(2026, 11, 30, 7, 30)
         val now = java.time.LocalDateTime.of(2026, 11, 29, 6, 0)

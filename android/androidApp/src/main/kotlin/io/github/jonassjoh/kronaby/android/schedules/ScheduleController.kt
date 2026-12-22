@@ -110,8 +110,9 @@ class ScheduleController(
         if (state.value.mirrorPhoneAlarm) {
             phoneAlarmChanged()
         } else if (state.value.mirrorRemoving) {
-            // Switched off while the watch was away (or the removal gave up): the copy still has to go.
-            applyPhoneAlarm(null)
+            // Switched off while the watch was away (or the removal gave up): the copy still has to go. Released
+            // alarms are never written, so their copy waits until they are managed again.
+            if (state.value.manages(ManagedSchedule.ALARMS)) applyPhoneAlarm(null) else removed()
         }
     }
 
@@ -328,14 +329,28 @@ class ScheduleController(
     fun release(setting: ManagedSchedule): Boolean {
         val store = preferences ?: return false
         if (working) return false
+        // Released alarms are never written, so the phone's alarm is no longer copied either. Nothing is written
+        // for that: a copy on the watch stays the phone's until the alarms are managed and saved again.
+        val alarmsReleased = setting == ManagedSchedule.ALARMS
+        val mirrorEnds = alarmsReleased && state.value.mirrorPhoneAlarm
+        val removing = state.value.mirrorRemoving ||
+            (mirrorEnds && state.value.alarms.any { it.id == MIRROR_ALARM_ID })
         try {
-            store.saveManaged(setting, false)
+            if (alarmsReleased) store.releaseAlarms(removing) else store.saveManaged(setting, false)
         } catch (_: Exception) {
             mutableState.value = state.value.copy(message = R.string.schedule_release_failed)
             return false
         }
-        mutableState.value =
-            state.value.copy(released = state.value.released + setting, message = R.string.schedule_sent)
+        if (alarmsReleased) {
+            alarmMirrorJob?.cancel()
+            alarmMirrorJob = null
+        }
+        mutableState.value = state.value.copy(
+            released = state.value.released + setting,
+            mirrorPhoneAlarm = state.value.mirrorPhoneAlarm && !mirrorEnds,
+            mirrorRemoving = removing,
+            message = if (mirrorEnds) R.string.alarm_mirror_released else R.string.schedule_sent,
+        )
         return true
     }
 

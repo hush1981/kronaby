@@ -20,6 +20,7 @@ class AutomationVerdictTest {
     @Test
     fun aTokenThatCannotBeReadIsAWrongToken() {
         assertEquals(AutomationVerdict.WrongToken, verdict { throw IllegalStateException("Unknown class") })
+        assertEquals(AutomationVerdict.WrongToken, verdict { throw StackOverflowError() })
     }
 
     @Test
@@ -34,8 +35,10 @@ class AutomationVerdictTest {
     @Test
     fun anExtraThatCannotBeReadMakesTheCommandInvalid() {
         fun unreadable(name: String): String? = if (name == "token") token else throw IllegalStateException(name)
+        fun tooDeep(name: String): String? = if (name == "token") token else throw StackOverflowError()
 
         assertEquals(AutomationVerdict.InvalidExtras, verdict(extra = ::unreadable))
+        assertEquals(AutomationVerdict.InvalidExtras, verdict(extra = ::tooDeep))
         assertEquals(AutomationVerdict.InvalidExtras, verdict { name -> if (name == "token") token else "ten" })
     }
 

@@ -16,8 +16,9 @@ internal sealed interface AutomationVerdict {
 
     companion object {
         /**
-         * Any app can send these broadcasts, so [extra] may throw: an extra can hold an object of a class this app
-         * does not have. Such a broadcast is turned away like any other bad one instead of ending the process.
+         * Any app can send these broadcasts, so [extra] may fail: an extra can hold an object of a class this app
+         * does not have, or data built to break the reading in another way. Whatever is thrown, errors included,
+         * such a broadcast is turned away like any other bad one instead of ending the process.
          */
         fun of(
             kind: AutomationKind,
@@ -27,18 +28,10 @@ internal sealed interface AutomationVerdict {
         ): AutomationVerdict {
             if (!enabled) return Off
 
-            val token = try {
-                extra(AutomationContract.EXTRA_TOKEN)
-            } catch (_: Exception) {
-                null
-            }
+            val token = runCatching { extra(AutomationContract.EXTRA_TOKEN) }.getOrNull()
             if (!accepts(token)) return WrongToken
 
-            val request = try {
-                AutomationRequest.parse(kind, extra)
-            } catch (_: Exception) {
-                null
-            }
+            val request = runCatching { AutomationRequest.parse(kind, extra) }.getOrNull()
             return if (request == null) InvalidExtras else Accepted(request)
         }
     }

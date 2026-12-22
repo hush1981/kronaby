@@ -213,8 +213,7 @@ class ScheduleController(
         }
     }
 
-    private fun withinAWeek(alarm: java.time.LocalDateTime): Boolean =
-        alarm.isBefore(now().plusDays(MIRROR_AHEAD_DAYS))
+    private fun withinAWeek(alarm: java.time.LocalDateTime): Boolean = alarm.isBefore(now().plusDays(MIRROR_AHEAD_DAYS))
 
     // Slot 8 holds no copy any more: once mirroring is off, it is an alarm like the others.
     private fun removed() {

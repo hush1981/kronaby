@@ -622,6 +622,9 @@
     <string name="emergency_call_blocked">Android doesn’t let apps call emergency numbers such as 112. The phone app opens with the number instead: start the call there.</string>
     <string name="emergency_message">Message (optional)</string>
     <string name="emergency_default_message">Emergency! Please help. My position:</string>
+    <string name="emergency_position_old">(last known position, %1$s)</string>
+    <string name="emergency_position_unknown">(position unknown)</string>
+    <string name="emergency_background">Also send the position with the app closed</string>
     <string name="emergency_allow">Allow SMS / calls and location</string>
     <string name="emergency_guide">Use a gesture you won’t press by accident. Test it once.</string>
     <string name="emergency_no_number">Enter a phone number first.</string>

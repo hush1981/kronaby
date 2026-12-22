@@ -24,7 +24,7 @@ Watch step count, daily goal, local history and Health Connect export. Dial disp
 
 ## Data
 
-Per-watch private prefs; excluded from diagnostics (`steps_target` payloads not logged). Reading needs no health permission.
+Per-watch private prefs; excluded from diagnostics (`steps_target` payloads and step replies not logged; a `steps_now` event only with name and size, once the command map is known). Reading needs no health permission.
 
 ## Limits
 

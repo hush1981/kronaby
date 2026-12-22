@@ -354,8 +354,17 @@ class WatchSession(
     }
 
     fun onEvent(bytes: ByteArray) {
-        log("RX event: ${bytes.toHex()}")
-        runCatching { MessagePack.decode(bytes) }.fold(
+        val decodedEvent = runCatching { MessagePack.decode(bytes) }
+        // A step count is activity data and stays out of the diagnostics; the event itself is still listed.
+        val carriesSteps = commandId(WatchCommand.STEPS_NOW)?.toLong()?.let { stepsId ->
+            (decodedEvent.getOrNull() as? Map<*, *>)?.containsKey(stepsId)
+        } == true
+        if (carriesSteps) {
+            log("RX event: ${WatchCommand.STEPS_NOW.wireName}, ${bytes.size} bytes; payload omitted")
+        } else {
+            log("RX event: ${bytes.toHex()}")
+        }
+        decodedEvent.fold(
             onSuccess = { event ->
                 val envelope = event as? Map<*, *>
                 if (commands.isEmpty() && envelope != null && earlyEvents.size < MAX_EARLY_EVENTS) {
@@ -380,7 +389,7 @@ class WatchSession(
                 val buttonId = commands.entries.firstOrNull { it.value == WatchCommand.BUTTON.wireName }?.key?.toLong()
                 val button = (event as? Map<*, *>)?.get(buttonId)
                 if (button == null) {
-                    log("Event: $event")
+                    if (!carriesSteps) log("Event: $event")
                 } else {
                     runCatching { WatchButtonEvent.decode(button) }.fold(
                         onSuccess = { decoded ->

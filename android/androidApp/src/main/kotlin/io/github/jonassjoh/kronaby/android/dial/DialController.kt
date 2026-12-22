@@ -10,6 +10,7 @@ import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.persistence.WatchActionStore
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
+import io.github.jonassjoh.kronaby.core.actions.durationHourHand
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.connection.WatchSession
 import io.github.jonassjoh.kronaby.core.dial.DialCapabilities
@@ -23,7 +24,6 @@ import io.github.jonassjoh.kronaby.core.dial.DialWriter
 import io.github.jonassjoh.kronaby.core.dial.DisplayOwnership
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.dial.WatchFaceMode
-import io.github.jonassjoh.kronaby.core.dial.WatchHandDisplay
 import io.github.jonassjoh.kronaby.core.dial.WeatherSnapshot
 import io.github.jonassjoh.kronaby.core.dial.dateDialAvailable
 import io.github.jonassjoh.kronaby.core.dial.dateDialSlotAvailable
@@ -100,7 +100,7 @@ class DialController(
     private val disconnecting: () -> Boolean,
     private val failConnection: () -> Unit,
     private val blocked: () -> Boolean = { false },
-) : WatchHandDisplay {
+) : TimingDisplay {
     private val mutableState = MutableStateFlow(DialState())
     val state = mutableState.asStateFlow()
     private var session: WatchSession? = null
@@ -127,7 +127,7 @@ class DialController(
 
     // A temporary face or main hands were written and not yet put back; kept per watch, see DialPreferences.
     private var displayPending = false
-    val working get() = mutex.isLocked
+    override val working get() = mutex.isLocked
 
     init {
         val filter = IntentFilter().apply {
@@ -442,7 +442,20 @@ class DialController(
     override val mainDialWritable: Boolean get() = state.value.writableFaces >= 1
 
     /** Fixed main-hand display also works before the user has configured a saved watch face. */
-    override suspend fun showMainHands(hands: HandAngles, owner: WatchAction): Boolean {
+    override suspend fun showMainHands(hands: HandAngles, owner: WatchAction): Boolean = showHands(listOf(hands), owner)
+
+    override fun hourHand(millis: Long): HandAngles? {
+        val dial = state.value
+        // Without a face to return to, the small dial could not get back what it showed.
+        if (!dial.canSetWeather || dial.writableFaces <= HOUR_DIAL || !dial.configuration.temporaryDisplays ||
+            !supported(dial.configuration)
+        ) {
+            return null
+        }
+        return durationHourHand(millis, dial.capabilities, HOUR_DIAL)
+    }
+
+    override suspend fun showHands(hands: List<HandAngles>, owner: WatchAction): Boolean {
         val target = session ?: return false
         // Without these commands the hands cannot be moved (DialWriter.showMain would fail after claiming).
         val commands = target.hasCommand(WatchCommand.DEFAULT_COMPLICATIONS) &&
@@ -453,7 +466,7 @@ class DialController(
             lastFrame = null
             // The tally has its own marker and is put back by the user (Return to time).
             if (owner.base != WatchAction.TALLY_COUNTER) markDisplayPending()
-            displayWrite(failed = { writeFailed(target) }) { checkNotNull(writer).showMain(hands) }
+            displayWrite(failed = { writeFailed(target) }) { checkNotNull(writer).showHands(hands) }
         }
     }
 
@@ -525,7 +538,7 @@ class DialController(
     }
 
     /** Acquired only once a temporary result has been written, never for ordinary/tally displays. */
-    fun keepTemporaryDisplayAwake(owner: WatchAction, seconds: Int): Boolean =
+    override fun keepTemporaryDisplayAwake(owner: WatchAction, seconds: Int): Boolean =
         ownership.owner == owner && temporaryPower.hold(owner, seconds)
 
     override suspend fun restore(owner: WatchAction, cleanup: Boolean): Boolean {
@@ -900,7 +913,10 @@ class DialController(
         const val SECONDS_PER_DAY = 86_400L
         const val HA_REFRESH_SECONDS = 59L
         const val SHOWN_STORE_SECONDS = 600L
-        val REMOTE_MODES = listOf(3, 10, 36)
+        val REMOTE_MODES = DialWriter.REMOTE_MODES
+
+        // Whole hours of the stopwatch: small dial 1, the right one on the Apex.
+        const val HOUR_DIAL = 1
     }
 }
 

@@ -22,12 +22,6 @@ object WatchProtocol {
     private const val STOP_VIBRATION_ARGUMENT = 0
 
     // Verified mode table in firmware 20180515.01: main remote1=3, normal time=5.
-    private const val MAIN_REMOTE_MODE = 3
-    private const val NORMAL_TIME_MODE = 5
-
-    fun mainRemoteDisplay(commandId: Int): ByteArray = packet(commandId, listOf(MAIN_REMOTE_MODE))
-
-    fun normalTimeDisplay(commandId: Int): ByteArray = packet(commandId, listOf(NORMAL_TIME_MODE))
 
     fun defaultDials(commandId: Int, modes: List<Int>): ByteArray {
         require(modes.size in 1..3 && modes.all { it in setOf(0, 1, 3, 4, 5, 10, 28, 36) })
@@ -82,11 +76,6 @@ object WatchProtocol {
         require(fields[2] <= days)
         if (utcOffset) require(fields[7] in -1080..1080)
         return packet(commandId, fields)
-    }
-
-    fun remoteHandAngles(commandId: Int, hours: Int, minutes: Int): ByteArray {
-        require(hours in 0..359 && minutes in 0..359)
-        return packet(commandId, listOf(hours, minutes))
     }
 
     // Bootstrap GET format observed on the Sekel: [command ID, page as int32].

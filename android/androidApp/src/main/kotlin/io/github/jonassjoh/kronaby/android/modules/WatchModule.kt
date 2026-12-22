@@ -3,6 +3,7 @@ package io.github.jonassjoh.kronaby.android.modules
 import androidx.compose.runtime.Composable
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.LabState
+import io.github.jonassjoh.kronaby.android.modules.timing.StopwatchGroup
 import io.github.jonassjoh.kronaby.android.persistence.ModuleConfiguration
 import io.github.jonassjoh.kronaby.android.persistence.WatchActionStore
 import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
@@ -108,11 +109,13 @@ class ModuleEnvironment(
     val pauseNotifications: (Int?) -> Unit = {},
     // Like report, for a message that must stay out of the log.
     val show: (String) -> Unit = {},
+    // Reset stopwatch: the stopwatches of this watch. One group for originals and copies.
+    val stopwatches: StopwatchGroup = StopwatchGroup(),
 ) {
     fun withScope(scope: CoroutineScope): ModuleEnvironment = ModuleEnvironment(
         state, scope, busy, disconnecting, execute, changed, report, reportResource, log, failConnection, foreground,
         runAction, macroChoices, describeAction, phoneAlarmEnded, switchProfile, profiles, switchWatchProfile,
-        watchProfiles, notificationsPaused, pauseNotifications, show,
+        watchProfiles, notificationsPaused, pauseNotifications, show, stopwatches,
     )
 }
 

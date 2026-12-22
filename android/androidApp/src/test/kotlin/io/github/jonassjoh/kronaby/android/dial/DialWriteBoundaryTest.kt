@@ -12,7 +12,7 @@ class DialWriteBoundaryTest {
         val roots = listOf(File("src/main/kotlin"), File("../shared/src/commonMain/kotlin"))
         assertTrue(roots.all(File::isDirectory), "Run from the androidApp module directory")
         val dialPacket = Regex("""send\(\s*WatchCommand\.(DEFAULT_COMPLICATIONS|REMOTE_DATA)\b""")
-        val encoders = "defaultDials|remoteDials|remoteHandAngles|mainRemoteDisplay|normalTimeDisplay"
+        val encoders = "defaultDials|remoteDials|remoteDataConfig"
         val dialEncoder = Regex("""WatchProtocol(\.|::)($encoders)\b""")
         val senders = roots.flatMap { root -> root.walkTopDown().filter { it.extension == "kt" }.toList() }
             .filter { file ->

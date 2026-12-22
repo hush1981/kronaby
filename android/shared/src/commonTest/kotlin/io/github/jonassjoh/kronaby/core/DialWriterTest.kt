@@ -129,6 +129,34 @@ class DialWriterTest {
     }
 
     @Test
+    fun handsWithASmallDialSendModesAndValidityOnceAndReturnBothToTime() = runTest {
+        val watch = Watch(config = true)
+        val writer = DialWriter(watch) { 3 }
+        assertTrue(writer.showHands(listOf(HandAngles(6, 6), HandAngles(12, 12))))
+        assertTrue(writer.showHands(listOf(HandAngles(6, 12), HandAngles(12, 12))))
+        // Main hands alone, as when the small dial is no longer available: it is still owed its way back.
+        assertTrue(writer.showMain(HandAngles(6, 18)))
+        assertTrue(writer.returnToTime())
+        assertTrue(writer.returnToTime())
+        assertEquals<List<Any?>>(
+            listOf(
+                mapOf(203L to listOf(120L, 0L, 0L, 120L, 0L, 0L)),
+                mapOf(201L to listOf(6L, 6L, 12L, 12L)),
+                mapOf(200L to listOf(3L, 10L)),
+                mapOf(201L to listOf(6L, 12L, 12L, 12L)),
+                mapOf(201L to listOf(6L, 18L)),
+                mapOf(200L to listOf(5L, 5L)),
+                mapOf(200L to listOf(5L)),
+            ),
+            watch.packets,
+        )
+
+        val locked = Watch()
+        assertTrue(DialWriter(locked) { 1 }.showHands(listOf(HandAngles(6, 6), HandAngles(12, 12))))
+        assertEquals<List<Any?>>(listOf(mapOf(201L to listOf(6L, 6L)), mapOf(200L to listOf(3L))), locked.packets)
+    }
+
+    @Test
     fun mainDisplayAndReturnToTimeOnlyTouchTheMainDial() = runTest {
         val watch = Watch()
         val writer = DialWriter(watch) { 1 }

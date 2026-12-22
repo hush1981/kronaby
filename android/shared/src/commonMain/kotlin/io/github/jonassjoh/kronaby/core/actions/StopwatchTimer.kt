@@ -1,7 +1,9 @@
 package io.github.jonassjoh.kronaby.core.actions
 
 import io.github.jonassjoh.kronaby.core.connection.WatchCommandClient
+import io.github.jonassjoh.kronaby.core.dial.DialCapabilities
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
+import io.github.jonassjoh.kronaby.core.dial.uvDialScale
 
 /**
  * Phone-side stopwatch. The watch's own `stopwatch` command is undocumented, so timing runs on the phone and
@@ -9,29 +11,42 @@ import io.github.jonassjoh.kronaby.core.dial.HandAngles
  */
 class Stopwatch {
     private var startedAt: Long? = null
+
+    // What a resumed run had before its pause.
+    private var before = 0L
     var lastElapsed: Long = 0
         private set
     val running: Boolean get() = startedAt != null
 
-    /** Starts a new run when stopped; stops and returns the elapsed time when running. */
-    fun toggle(now: Long): Long? {
-        val start = startedAt
-        if (start == null) {
+    /**
+     * Starts when stopped: from zero, or with [resume] from the time it was stopped at. Stops and returns the
+     * elapsed time when running.
+     */
+    fun toggle(now: Long, resume: Boolean = false): Long? {
+        if (!running) {
+            before = if (resume) lastElapsed else 0
             startedAt = now
             return null
         }
+        lastElapsed = elapsed(now)
         startedAt = null
-        lastElapsed = (now - start).coerceAtLeast(0)
         return lastElapsed
     }
 
-    fun elapsed(now: Long): Long = startedAt?.let { (now - it).coerceAtLeast(0) } ?: lastElapsed
+    fun elapsed(now: Long): Long = startedAt?.let { before + (now - it).coerceAtLeast(0) } ?: lastElapsed
 
-    fun reset() {
+    /** Stops at zero and returns the time it had. */
+    fun reset(now: Long): Long {
+        val elapsed = elapsed(now)
         startedAt = null
+        before = 0
         lastElapsed = 0
+        return elapsed
     }
 }
+
+/** What a press does while the stopwatch runs. After a pause the next press goes on, after a stop it starts anew. */
+enum class StopwatchPressAction { STOP, PAUSE }
 
 /** Phone-side countdown timer. */
 class Countdown {
@@ -69,7 +84,26 @@ fun durationHands(millis: Long): HandAngles {
     return HandAngles(minutes * DEGREES_PER_MARK, seconds * DEGREES_PER_MARK)
 }
 
+/**
+ * The whole hours of a duration on small dial [index], by the scale printed there: 0–12, 0–24, 0–30 (the date
+ * scale) or 0–100. Null where the watch reports none of them.
+ */
+fun durationHourHand(millis: Long, capabilities: DialCapabilities, index: Int): HandAngles? {
+    val hours = millis.coerceAtLeast(0) / MILLIS_PER_HOUR
+    val scale = uvDialScale(capabilities, index)
+    val degrees = when {
+        scale != null -> hours % scale.divisor.toInt() * (360 / scale.divisor.toInt())
+
+        // 100 is at minute 50.
+        index in capabilities.hundredScaleDials -> hours % 100 * 3
+
+        else -> return null
+    }.toInt()
+    return HandAngles(degrees, degrees)
+}
+
 private const val DEGREES_PER_MARK = 6
+private const val MILLIS_PER_HOUR = 3_600_000L
 
 class StopwatchFeature(watch: WatchCommandClient, action: WatchAction = WatchAction.STOPWATCH) :
     ButtonActionFeature(watch, action)

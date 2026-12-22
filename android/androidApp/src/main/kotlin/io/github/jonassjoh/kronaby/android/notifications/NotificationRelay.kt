@@ -20,6 +20,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 
@@ -98,6 +100,12 @@ class NotificationRelay(
     private var lastNote: String? = null
     private var lastNoteAt = 0L
 
+    // Notifications and calls show their hands as one display owner, so a notification putting the dial back would
+    // take a ringing call's hands with it: while those show, a notification only pulses. Hand writes take turns, so
+    // that hands never go out while the dial is still being put back.
+    private val handWrites = Mutex()
+    private var callShown = false
+
     // Forwarded notifications that are reminded of while they stay on the phone, by notification key.
     private val reminders = linkedMapOf<String, Job>()
     private val calls = CallAlertRelay(
@@ -111,8 +119,8 @@ class NotificationRelay(
         elapsedMillis,
         failed,
         epochMillis,
-        showHands,
-        restoreHands,
+        ::showCallHands,
+        ::restoreCallHands,
         callerNumber,
         ::callRuleFor,
     )
@@ -389,11 +397,23 @@ class NotificationRelay(
         var shown = false
         try {
             // Cancelling a GATT write half way closes the link (see WatchFeedback), so a stop takes effect after it.
-            withContext(NonCancellable) { shown = shows(target, hands.angles()) }
+            withContext(NonCancellable) {
+                handWrites.withLock { if (!callShown) shown = shows(target, hands.angles()) }
+            }
             if (shown) delay(seconds * MILLIS_PER_SECOND)
         } finally {
-            if (shown) withContext(NonCancellable) { putBack(target) }
+            if (shown) withContext(NonCancellable) { handWrites.withLock { putBack(target) } }
         }
+    }
+
+    /** The hands of a ringing call. They stay until [restoreCallHands], whatever is forwarded meanwhile. */
+    private suspend fun showCallHands(angles: HandAngles): Boolean = handWrites.withLock {
+        showHands(angles).also { shown -> if (shown) callShown = true }
+    }
+
+    private suspend fun restoreCallHands() = handWrites.withLock {
+        callShown = false
+        restoreHands()
     }
 
     /** Writes the hands; false when they are not on the dial. A failed write ends the connection, like a pulse's. */

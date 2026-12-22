@@ -49,6 +49,20 @@ class TimedReminderTest {
     }
 
     @Test
+    fun aWindowUntilMidnightHasItsLastReminderAtMinuteZero() {
+        // 8 to 24 hourly: the alarm armed at 23:00 goes off at 00:00, which the clock reports as minute 0.
+        val drink = TimedReminder(true, intervalMinutes = 60, fromHour = 8, toHour = 24)
+        assertEquals(60, drink.minutesUntilNext(23 * 60))
+        assertEquals(true, drink.dueAt(0))
+        assertEquals(true, drink.dueAt(23 * 60))
+        assertEquals(false, drink.dueAt(1))
+        assertEquals(false, drink.copy(enabled = false).dueAt(0))
+        // Midnight is not on the grid of every window that ends at 24, and never in one that ends earlier.
+        assertEquals(false, drink.copy(offsetMinutes = 50).dueAt(0))
+        assertEquals(false, drink.copy(toHour = 23).dueAt(0))
+    }
+
+    @Test
     fun handsAreOptional() {
         assertNull(TimedReminder().hands)
         assertEquals(HandTarget(3, null), TimedReminder(hourHand = 3).hands)

@@ -48,7 +48,9 @@ data class TimedReminder(
     fun dueAt(minuteOfDay: Int): Boolean {
         require(minuteOfDay in 0 until MINUTES_PER_DAY)
         val first = first()
-        return enabled && minuteOfDay in first..toHour * 60 && (minuteOfDay - first) % intervalMinutes == 0
+        // A window that ends at 24 has its last reminder at midnight, which a clock reports as minute 0.
+        val minute = if (minuteOfDay == 0 && toHour == 24) MINUTES_PER_DAY else minuteOfDay
+        return enabled && minute in first..toHour * 60 && (minute - first) % intervalMinutes == 0
     }
 
     private fun first(): Int = fromHour * 60 + if (offsetMinutes > 0) offsetMinutes else intervalMinutes

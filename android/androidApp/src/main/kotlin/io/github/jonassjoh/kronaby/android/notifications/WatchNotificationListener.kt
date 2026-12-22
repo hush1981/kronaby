@@ -12,8 +12,10 @@ import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.core.notifications.NotificationEvent
 
 /**
- * Never logs notification metadata (the relay logs only why something was not forwarded, without naming it). Extras are read only for apps with person rules (title and conversation title,
- * to match a sender); nothing else. Android invokes callbacks on Main (API 24+).
+ * Never logs notification metadata (the relay logs only why something was not forwarded, without naming it). Extras
+ * are read only for apps with rules or a text filter (title, conversation title, account line and text, to match
+ * them) and, while a call rule is set, for a call notification (the caller's name); nothing else. Android invokes
+ * callbacks on Main (API 24+).
  */
 class WatchNotificationListener : NotificationListenerService() {
     // One relay per watch slot; every connected watch gets the notification.
@@ -45,6 +47,11 @@ class WatchNotificationListener : NotificationListenerService() {
         // Missing ranking is treated as silent rather than bypassing the user's silent-notification preference.
         val silent =
             !rankingMap.getRanking(sbn.key, ranking) || ranking.importance < NotificationManager.IMPORTANCE_DEFAULT
+        // The phone app names the caller on its call notification; read only while a call rule asks for it.
+        if (sbn.notification.category == Notification.CATEGORY_CALL && controller.settings.value.wantsCaller) {
+            val caller = senders(sbn)
+            relays.forEach { it.callerNamed(sbn.key, caller) }
+        }
         val senders = if (controller.settings.value.wantsSender(sbn.packageName)) senders(sbn) else emptyList()
         val text = if (controller.settings.value.wantsText(sbn.packageName)) text(sbn) else ""
         val event = notificationEvent(sbn, silent).copy(
@@ -52,6 +59,7 @@ class WatchNotificationListener : NotificationListenerService() {
             Build.VERSION.SDK_INT >= 28 && ranking.isSuspended,
             senders = senders,
             text = text,
+            body = if (senders.isEmpty()) "" else body(sbn),
         )
         relays.forEach { it.posted(event) }
     }
@@ -94,6 +102,8 @@ class WatchNotificationListener : NotificationListenerService() {
         return listOfNotNull(
             extras.getCharSequence(Notification.EXTRA_TITLE),
             extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE),
+            // Mail apps name the account here.
+            extras.getCharSequence(Notification.EXTRA_SUB_TEXT),
         ).map { it.toString() }.filter { it.isNotBlank() }.take(MAX_SENDERS)
     }
 
@@ -106,8 +116,15 @@ class WatchNotificationListener : NotificationListenerService() {
         ).joinToString("\n").take(MAX_TEXT)
     }
 
+    private fun body(sbn: StatusBarNotification): String {
+        val extras = sbn.notification.extras ?: return ""
+        val body =
+            extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT)
+        return body?.toString().orEmpty().take(MAX_TEXT)
+    }
+
     private companion object {
-        const val MAX_SENDERS = 2
+        const val MAX_SENDERS = 3
         const val MAX_TEXT = 4_000
     }
 

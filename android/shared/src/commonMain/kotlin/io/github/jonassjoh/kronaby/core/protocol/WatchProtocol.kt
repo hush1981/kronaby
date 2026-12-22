@@ -53,6 +53,17 @@ object WatchProtocol {
         return packet(commandId, hands.flatMap { listOf(it.hour, it.minute) })
     }
 
+    /**
+     * One triple per remote slot (main, small dial 1, small dial 2): minutes a value stays shown after it was
+     * written, then the hour and minute hand positions shown instead. From the official app (12.15.2,
+     * `RemoteComplicationBehaviour`, `WatchIO.REMOTE_DATA_CONFIG_*`), which sends `[120, 0, 0]` for temperature.
+     * A watch that never got it reports zeros; the Apex then drops a value to 0 seconds after showing it.
+     */
+    fun remoteDataConfig(commandId: Int, slots: Int): ByteArray {
+        require(slots in 1..3)
+        return packet(commandId, List(slots) { listOf(REMOTE_DATA_MINUTES, 0, 0) }.flatten())
+    }
+
     fun timezone(commandId: Int, hours: Int, minutes: Int): ByteArray {
         require(hours in 0..23 && minutes in 0..59)
         return packet(commandId, listOf(hours, minutes))
@@ -118,18 +129,24 @@ object WatchProtocol {
 
     /**
      * Which of the watch's three vibration slots its own alerts use (victorcrimea/kronaby, alert_assign). A
-     * type without a slot stays silent, and nothing sets them on a watch that never met the official app. Slot 1
-     * (one buzz): get moving. Slot 2 (two): step goal, and the phone out of range when [phoneOutOfRange]. Slot 3
-     * (three): alarm.
+     * type without a slot stays silent, and nothing sets them on a watch that never met the official app. By
+     * default slot 1 (one buzz): get moving. Slot 2 (two): step goal, and the phone out of range when
+     * [phoneOutOfRange]. Slot 3 (three): alarm. [slots] moves them.
      */
-    fun alertAssign(commandId: Int, phoneOutOfRange: Boolean, alarm: Boolean = true): ByteArray = packet(
+    fun alertAssign(
+        commandId: Int,
+        phoneOutOfRange: Boolean,
+        alarm: Boolean = true,
+        slots: AlertSlots = AlertSlots(),
+    ): ByteArray = packet(
         commandId,
-        listOf(
-            ALERT_STILLNESS,
-            ALERT_STEP_GOAL or (if (phoneOutOfRange) ALERT_DISCONNECT else 0),
-            // Without a slot a ringing alarm goes on silently; that is how its vibration is ended from the phone.
-            if (alarm) ALERT_ALARM else 0,
-        ),
+        AlertSlots.RANGE.map { slot ->
+            (if (slots.getMoving == slot) ALERT_STILLNESS else 0) or
+                (if (slots.stepGoal == slot) ALERT_STEP_GOAL else 0) or
+                (if (phoneOutOfRange && slots.phoneOutOfRange == slot) ALERT_DISCONNECT else 0) or
+                // Without a slot a ringing alarm goes on silently; that is how its vibration is ended from the phone.
+                (if (alarm && slots.alarm == slot) ALERT_ALARM else 0)
+        },
     )
 
     private const val ALERT_ALARM = 0x01
@@ -142,6 +159,17 @@ object WatchProtocol {
         require(VibrationPattern.valid(pattern))
         return packet(commandId, pattern)
     }
+
+    /**
+     * More pulses than one pattern holds are sent as two patterns of nearly equal length, the longer first
+     * (11 = 6 + 5). The pause between them is [feedbackGroupPauseMillis].
+     */
+    fun pulseGroups(count: Int): List<Int> {
+        require(count in 1..MAX_VIBRATION_PULSES * 2)
+        return if (count <= MAX_VIBRATION_PULSES) listOf(count) else listOf(count - count / 2, count / 2)
+    }
+
+    val feedbackGroupPauseMillis: Long get() = pauseMillis.toLong()
 
     fun feedbackDurationMillis(count: Int): Long {
         require(count in 1..MAX_VIBRATION_PULSES)
@@ -209,6 +237,9 @@ object WatchProtocol {
         return MessagePack.encode(mapOf(commandId to payload))
     }
 }
+
+/** How long the watch keeps showing a remote value without a refresh; the official app's value for weather. */
+const val REMOTE_DATA_MINUTES = 120
 
 fun ByteArray.toHex(): String = joinToString(" ") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
 

@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -14,8 +15,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
+import io.github.jonassjoh.kronaby.android.diagnostics.DiagnosticLog
+import io.github.jonassjoh.kronaby.android.diagnostics.LinkHistory
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
+import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.android.ui.designsystem.copyOnLongPress
 import io.github.jonassjoh.kronaby.core.compatibility.CompatibilityReport
@@ -23,14 +27,18 @@ import io.github.jonassjoh.kronaby.core.compatibility.DiagnosticFeature
 import io.github.jonassjoh.kronaby.core.compatibility.IdentificationStatus
 import io.github.jonassjoh.kronaby.core.compatibility.WatchProfile
 import io.github.jonassjoh.kronaby.core.connection.SessionState
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /** Protocol details, cached metadata and the log, for troubleshooting and bug reports. */
 @Composable
 internal fun DiagnosticsScreen(model: WatchRuntime, state: LabState, onShare: () -> Unit, onSave: () -> Unit) {
     PageTitle(stringResource(R.string.diagnostics_title))
     // Only this page follows the log; the text is rebuilt once per new line, not on every redraw.
+    // Laying out a whole day of lines in one text blocks the page for many seconds, so only the end is shown.
     val logRevision by model.logRevision.collectAsStateWithLifecycle()
-    val log = remember(model, logRevision) { model.logSnapshot().joinToString("\n") }
+    val logLines = remember(model, logRevision) { model.logSnapshot() }
+    val log = remember(logLines) { logLines.takeLast(DiagnosticLog.SHOWN_LINE_LIMIT).joinToString("\n") }
 
     if (state.connection == SessionState.READY) {
         CompanionSection(stringResource(R.string.section_watch)) {
@@ -46,7 +54,21 @@ internal fun DiagnosticsScreen(model: WatchRuntime, state: LabState, onShare: ()
         }
     }
 
+    val links by model.linkHistory.collectAsStateWithLifecycle()
+    if (state.hasSelectedWatch) ConnectionStatistics(links)
+
+    val logSettings by model.logSettings.collectAsStateWithLifecycle()
     CompanionSection(stringResource(R.string.log_heading)) {
+        CompanionSwitchRow(
+            stringResource(R.string.log_keep_day),
+            stringResource(R.string.log_keep_day_description),
+            logSettings.keepDay,
+        ) { model.configureLog(logSettings.copy(keepDay = it)) }
+        CompanionSwitchRow(
+            stringResource(R.string.log_watch_traffic),
+            stringResource(R.string.log_watch_traffic_description),
+            logSettings.watchTraffic,
+        ) { model.configureLog(logSettings.copy(watchTraffic = it)) }
         CompanionRow(
             stringResource(if (state.exporting) R.string.saving_log else R.string.save_log),
             subtitle = stringResource(R.string.share_review),
@@ -60,6 +82,9 @@ internal fun DiagnosticsScreen(model: WatchRuntime, state: LabState, onShare: ()
             enabled = state.connection == SessionState.DISCONNECTED && !state.busy && !state.scanning,
         )
         state.exportMessage?.let { Text(it) }
+        if (logLines.size > DiagnosticLog.SHOWN_LINE_LIMIT) {
+            Text(stringResource(R.string.log_shown_end, DiagnosticLog.SHOWN_LINE_LIMIT, logLines.size))
+        }
         SelectionContainer {
             Text(
                 log,
@@ -69,6 +94,42 @@ internal fun DiagnosticsScreen(model: WatchRuntime, state: LabState, onShare: ()
         }
     }
 }
+
+/** Losses of the ready connection per day, and the Bluetooth status most of them carried. */
+@Composable
+private fun ConnectionStatistics(links: LinkHistory) {
+    val zone = ZoneId.systemDefault()
+    val now = System.currentTimeMillis()
+    val locale = LocalConfiguration.current.locales[0]
+    val dayFormat = remember(locale) { DateTimeFormatter.ofPattern("EEE d MMM", locale) }
+    CompanionSection(stringResource(R.string.link_statistics_heading)) {
+        links.commonStatus(now, zone)?.let { (status, count) ->
+            Text(
+                stringResource(R.string.link_statistics_common, status, count) +
+                    (statusMeaning(status)?.let { " · " + stringResource(it) } ?: ""),
+            )
+        }
+        links.days(now, zone).forEach { day ->
+            Text(
+                stringResource(R.string.link_statistics_day, dayFormat.format(day.day), day.losses, day.connections),
+                fontFamily = FontFamily.Monospace,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+/** What Android's Bluetooth stack means by the status codes seen most. */
+private fun statusMeaning(status: Int): Int? = when (status) {
+    GATT_CONNECTION_TIMEOUT -> R.string.link_status_timeout
+    GATT_ENDED_BY_WATCH -> R.string.link_status_watch
+    GATT_ENDED_BY_PHONE -> R.string.link_status_phone
+    else -> null
+}
+
+private const val GATT_CONNECTION_TIMEOUT = 8
+private const val GATT_ENDED_BY_WATCH = 19
+private const val GATT_ENDED_BY_PHONE = 22
 
 @Composable
 private fun CompatibilitySummary(report: CompatibilityReport) {

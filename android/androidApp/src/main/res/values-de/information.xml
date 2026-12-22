@@ -4,7 +4,7 @@
     <string name="privacy_local_title">Daten auf diesem Handy</string>
     <string-array name="privacy_local_points">
         <item>Kein Konto, keine Analyse, keine automatischen Uploads.</item>
-        <item>Einstellungen, gespeicherte Uhren, Schritt- und Gewohnheitszähler und gespeicherte Orte bleiben auf diesem Handy.</item>
+        <item>Einstellungen, gespeicherte Uhren, Schritt- und Gewohnheitszähler, gespeicherte Orte, Akkuwerte und Verbindungszeiten bleiben auf diesem Handy.</item>
         <item>Zugangsdaten für Webhooks, IFTTT, MQTT und Home Assistant werden so gespeichert, wie du sie eingibst.</item>
         <item>Nicht in Android-Backups oder Handy-Umzügen enthalten.</item>
     </string-array>
@@ -12,9 +12,9 @@
     <string-array name="privacy_permissions_points">
         <item>Bluetooth: verbindet sich mit deiner Uhr.</item>
         <item>Hintergrundverbindung: Uhrknöpfe funktionieren auch bei geschlossener App. Keine Dauerbenachrichtigung.</item>
-        <item>Benachrichtigungszugriff: zeigt der App, welche App eine Benachrichtigung gesendet hat, und stoppt den Wecker des Handys. Titel und Text werden nur für Personenregeln und Textfilter gelesen und nie gespeichert oder protokolliert.</item>
+        <item>Benachrichtigungszugriff: zeigt der App, welche App eine Benachrichtigung gesendet hat, und stoppt den Wecker des Handys. Titel und Text werden nur für Regeln und Textfilter gelesen, der Name des Anrufers auf einer Anruf-Benachrichtigung nur für Anrufregeln; nichts davon wird gespeichert oder protokolliert.</item>
         <item>Telefonstatus: erkennt einen eingehenden Anruf. Kontakte werden nicht gelesen.</item>
-        <item>Anrufliste: nur damit Android die Nummer des Anrufers für die SMS-Antwort von „Anruf ablehnen“ meldet. Die Anrufliste wird nicht gelesen, die Nummer nicht gespeichert.</item>
+        <item>Anrufliste: nur damit Android die Nummer des Anrufers für die SMS-Antwort von „Anruf ablehnen“ und für Anrufregeln meldet. Die Anrufliste wird nicht gelesen, die Nummer nicht gespeichert.</item>
         <item>Zugriff auf „Bitte nicht stören“: für „Handy stumm / laut“, die „Bitte nicht stören“-Aktion und „Handy finden“.</item>
         <item>Standort: Ort speichern, Standort nach Verbindungsabbruch, ortsabhängige Profile und die Notfall-SMS. Im Hintergrund nur, wenn du „Immer“ erlaubst. Ältere Android-Versionen brauchen ihn auch für die Uhrensuche.</item>
         <item>Benachrichtigungen: der Alarm „Uhr zurückgelassen“.</item>
@@ -35,7 +35,7 @@
     </string-array>
     <string name="privacy_diagnostics_title">Diagnose und Teilen</string>
     <string-array name="privacy_diagnostics_points">
-        <item>Das Diagnose-Log liegt im Arbeitsspeicher und wird nur geteilt, wenn du das willst.</item>
+        <item>Das Diagnose-Log liegt im Arbeitsspeicher, oder 24 Stunden lang im Speicher der App, wenn du das einschaltest, und wird nur geteilt, wenn du das willst.</item>
         <item>Uhrnamen und Bluetooth-Adressen werden weggelassen. Vor dem Teilen durchsehen.</item>
     </string-array>
     <string name="privacy_delete_title">Kontrolle und Löschen</string>

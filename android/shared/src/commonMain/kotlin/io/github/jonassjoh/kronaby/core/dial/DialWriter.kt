@@ -15,15 +15,40 @@ import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
 class DialWriter(private val watch: WatchCommandClient, private val writableFaces: () -> Int) {
     private var mainEngaged = false
 
+    // Remote slots that got their validity on this connection; a writer lives for one connection.
+    private var configuredSlots = 0
+
     /** Faces this app may change now, from the main dial onwards. */
     val writable: Int get() = writableFaces().coerceIn(0, MAX_FACES)
 
-    suspend fun showMain(hands: HandAngles): Boolean {
-        if (writable < 1) return false
+    /**
+     * Hands on the main dial. [faceModes] and [faceHands] are the face shown until now: when its small dials show
+     * remote values, they are written along, so the small dials do not depend on the watch keeping them through a
+     * main-only write (assumed to be kept; not needed on the Apex once `remote_data_config` was written).
+     */
+    suspend fun showMain(
+        hands: HandAngles,
+        faceModes: List<Int>? = null,
+        faceHands: List<HandAngles>? = null,
+    ): Boolean {
+        val limit = writable
+        if (limit < 1) return false
         check(watch.hasCommand(WatchCommand.DEFAULT_COMPLICATIONS) && watch.hasCommand(WatchCommand.REMOTE_DATA))
-        watch.send(WatchCommand.REMOTE_DATA) { WatchProtocol.remoteHandAngles(it, hands.hour, hands.minute) }
+        val smallHands = faceHands.orEmpty().drop(1).take(limit - 1)
+        val smallModes = faceModes.orEmpty().drop(1).take(limit - 1).takeIf { smallHands.isNotEmpty() }.orEmpty()
+        if (smallHands.isEmpty()) {
+            watch.send(WatchCommand.REMOTE_DATA) { WatchProtocol.remoteHandAngles(it, hands.hour, hands.minute) }
+        } else {
+            watch.send(WatchCommand.REMOTE_DATA) { WatchProtocol.remoteDials(it, listOf(hands) + smallHands) }
+        }
         if (!mainEngaged) {
-            watch.send(WatchCommand.DEFAULT_COMPLICATIONS, WatchProtocol::mainRemoteDisplay)
+            if (smallModes.isEmpty()) {
+                watch.send(WatchCommand.DEFAULT_COMPLICATIONS, WatchProtocol::mainRemoteDisplay)
+            } else {
+                watch.send(WatchCommand.DEFAULT_COMPLICATIONS) {
+                    WatchProtocol.defaultDials(it, listOf(MAIN_REMOTE_MODE) + smallModes)
+                }
+            }
             mainEngaged = true
         }
         return true
@@ -46,7 +71,17 @@ class DialWriter(private val watch: WatchCommandClient, private val writableFace
         watch.send(WatchCommand.DATETIME) { WatchProtocol.clockTime(it, fields, utcOffset) }
     }
 
-    suspend fun show(modes: List<Int>, hands: List<HandAngles>?, timezone: Pair<Int, Int>?): Boolean {
+    /**
+     * [modesOnWatch]: the watch already shows these modes and only the remote values are refreshed; `comp_def` is
+     * then left out. Before the first remote values of a connection the slots get their validity
+     * (`remote_data_config`): without it the Apex showed a small dial's value for seconds only.
+     */
+    suspend fun show(
+        modes: List<Int>,
+        hands: List<HandAngles>?,
+        timezone: Pair<Int, Int>?,
+        modesOnWatch: Boolean = false,
+    ): Boolean {
         reset()
         require(modes.size in 1..MAX_FACES)
         require(hands == null || hands.size in 1..modes.size)
@@ -65,9 +100,15 @@ class DialWriter(private val watch: WatchCommandClient, private val writableFace
             }
         }
         if (allowedHands != null) {
+            if (allowedHands.size > configuredSlots && watch.hasCommand(WatchCommand.REMOTE_DATA_CONFIG)) {
+                watch.send(WatchCommand.REMOTE_DATA_CONFIG) { WatchProtocol.remoteDataConfig(it, allowedHands.size) }
+                configuredSlots = allowedHands.size
+            }
             watch.send(WatchCommand.REMOTE_DATA) { WatchProtocol.remoteDials(it, allowedHands) }
         }
-        watch.send(WatchCommand.DEFAULT_COMPLICATIONS) { WatchProtocol.defaultDials(it, allowedModes) }
+        if (!modesOnWatch || allowedHands == null) {
+            watch.send(WatchCommand.DEFAULT_COMPLICATIONS) { WatchProtocol.defaultDials(it, allowedModes) }
+        }
         return true
     }
 
@@ -77,5 +118,8 @@ class DialWriter(private val watch: WatchCommandClient, private val writableFace
 
         /** `comp_def` world-time mode, driven by the `timezone` offset. */
         const val NATIVE_WORLD_TIME_MODE = 1
+
+        /** `comp_def` mode for hands the phone sets on the main dial. */
+        const val MAIN_REMOTE_MODE = 3
     }
 }

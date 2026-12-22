@@ -26,6 +26,12 @@ object MorseTime {
         return listOf(hour / 10, hour % 10, minute / 10, minute % 10).map { digit(it, dotMillis) }
     }
 
+    /** The hour alone, without a leading zero: what the hourly chime plays (the minutes are always 00). */
+    fun hourPatterns(hour: Int, dotMillis: Int = DEFAULT_DOT_MILLIS): List<List<Int>> {
+        require(hour in 0..23)
+        return listOfNotNull((hour / 10).takeIf { it > 0 }, hour % 10).map { digit(it, dotMillis) }
+    }
+
     /** The silence between two digits: three dots, and a little more so the digits stay apart on a wrist. */
     fun digitGapMillis(dotMillis: Int = DEFAULT_DOT_MILLIS): Long = dotMillis * 5L
 }

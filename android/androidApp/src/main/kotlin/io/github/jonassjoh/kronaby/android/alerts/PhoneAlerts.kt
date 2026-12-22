@@ -13,6 +13,11 @@ import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import io.github.jonassjoh.kronaby.android.R
+import io.github.jonassjoh.kronaby.core.notifications.HandTarget
+import io.github.jonassjoh.kronaby.core.protocol.AlertSlots
+import io.github.jonassjoh.kronaby.core.protocol.BatteryLevel
+import io.github.jonassjoh.kronaby.core.protocol.WatchBattery
+import io.github.jonassjoh.kronaby.core.protocol.WatchBatteryAlert
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -34,7 +39,28 @@ data class PhoneAlertSettings(
     val chimeTo: Int = 22,
     // The watch itself vibrates when it loses the phone (its own firmware alert).
     val phoneOutOfRange: Boolean = false,
-)
+    // The chime vibrates the hour in Morse code instead of one pulse.
+    val chimeMorse: Boolean = false,
+    // Where the main hands point after the pulses, like a notification's; 0 leaves a hand out.
+    val lowBatteryHourHand: Int = 0,
+    val lowBatteryMinuteHand: Int = 0,
+    val chimeHourHand: Int = 0,
+    val chimeMinuteHand: Int = 0,
+    // The vibration slots (1–3 buzzes) of the watch's own alerts.
+    val alertSlots: AlertSlots = AlertSlots(),
+    // The watch pulses when it reports a low or critical battery of its own.
+    val watchBattery: Boolean = false,
+    val watchBatteryPulses: Int = 4,
+    val watchBatteryHourHand: Int = 0,
+    val watchBatteryMinuteHand: Int = 0,
+) {
+    val lowBatteryHands: HandTarget? get() = handTarget(lowBatteryHourHand, lowBatteryMinuteHand)
+    val chimeHands: HandTarget? get() = handTarget(chimeHourHand, chimeMinuteHand)
+    val watchBatteryHands: HandTarget? get() = handTarget(watchBatteryHourHand, watchBatteryMinuteHand)
+
+    private fun handTarget(hourHand: Int, minuteHand: Int): HandTarget? =
+        HandTarget.of(hourHand.takeIf { it != 0 }, minuteHand.takeIf { it != 0 })
+}
 
 /**
  * Phone-side alerts.
@@ -49,7 +75,8 @@ class PhoneAlerts(
     private val phoneDnd: () -> Boolean = { false },
     private val watchQuiet: () -> Boolean = { false },
     private val log: (String) -> Unit = {},
-    private val pulseWatch: (Int) -> Unit,
+    private val morseWatch: (hour: Int, hands: HandTarget?) -> Unit = { _, _ -> },
+    private val pulseWatch: (label: String, pulses: Int, hands: HandTarget?) -> Unit,
 ) {
     private val preferences = context.getSharedPreferences("phone-alerts", Context.MODE_PRIVATE)
 
@@ -63,6 +90,21 @@ class PhoneAlerts(
             preferences.getInt("chime_from", 8).coerceIn(HOURS),
             preferences.getInt("chime_to", 22).coerceIn(HOURS),
             preferences.getBoolean("phone_out_of_range", false),
+            preferences.getBoolean("chime_morse", false),
+            preferences.getInt("low_battery_hour_hand", 0).coerceIn(HANDS),
+            preferences.getInt("low_battery_minute_hand", 0).coerceIn(HANDS),
+            preferences.getInt("chime_hour_hand", 0).coerceIn(HANDS),
+            preferences.getInt("chime_minute_hand", 0).coerceIn(HANDS),
+            AlertSlots(
+                getMoving = preferences.getInt("slot_get_moving", 1).coerceIn(AlertSlots.RANGE),
+                stepGoal = preferences.getInt("slot_step_goal", 2).coerceIn(AlertSlots.RANGE),
+                phoneOutOfRange = preferences.getInt("slot_phone_out_of_range", 2).coerceIn(AlertSlots.RANGE),
+                alarm = preferences.getInt("slot_alarm", 3).coerceIn(AlertSlots.RANGE),
+            ),
+            preferences.getBoolean("watch_battery", false),
+            preferences.getInt("watch_battery_pulses", 4).coerceIn(PULSES),
+            preferences.getInt("watch_battery_hour_hand", 0).coerceIn(HANDS),
+            preferences.getInt("watch_battery_minute_hand", 0).coerceIn(HANDS),
         ),
     ).also { sharedSettings = it }
     val settings = mutableSettings.asStateFlow()
@@ -128,7 +170,7 @@ class PhoneAlerts(
         }
     }
 
-    /** One chime pulse now, unless the watch's quiet hours or the phone's Do Not Disturb forbid it. */
+    /** The chime now (one pulse, or the hour in Morse code), unless the watch's quiet hours or the phone's Do Not Disturb forbid it. */
     fun chime() {
         if (!settings.value.hourlyChime) return
         val reason = when {
@@ -137,11 +179,15 @@ class PhoneAlerts(
             watchQuiet() -> "watch quiet hours"
             else -> null
         }
-        if (reason == null) {
-            log("Hourly chime sent")
-            pulseWatch(CHIME_PULSES)
-        } else {
+        if (reason != null) {
             log("Hourly chime skipped: $reason")
+        } else if (settings.value.chimeMorse) {
+            val hour = LocalDateTime.now().hour
+            log("Hourly chime sent: $hour in Morse code")
+            morseWatch(hour, settings.value.chimeHands)
+        } else {
+            log("Hourly chime sent")
+            pulseWatch("Hourly chime", CHIME_PULSES, settings.value.chimeHands)
         }
     }
 
@@ -159,6 +205,19 @@ class PhoneAlerts(
             .putInt("chime_from", value.chimeFrom)
             .putInt("chime_to", value.chimeTo)
             .putBoolean("phone_out_of_range", value.phoneOutOfRange)
+            .putBoolean("chime_morse", value.chimeMorse)
+            .putInt("low_battery_hour_hand", value.lowBatteryHourHand)
+            .putInt("low_battery_minute_hand", value.lowBatteryMinuteHand)
+            .putInt("chime_hour_hand", value.chimeHourHand)
+            .putInt("chime_minute_hand", value.chimeMinuteHand)
+            .putInt("slot_get_moving", value.alertSlots.getMoving)
+            .putInt("slot_step_goal", value.alertSlots.stepGoal)
+            .putInt("slot_phone_out_of_range", value.alertSlots.phoneOutOfRange)
+            .putInt("slot_alarm", value.alertSlots.alarm)
+            .putBoolean("watch_battery", value.watchBattery)
+            .putInt("watch_battery_pulses", value.watchBatteryPulses)
+            .putInt("watch_battery_hour_hand", value.watchBatteryHourHand)
+            .putInt("watch_battery_minute_hand", value.watchBatteryMinuteHand)
             .apply()
         mutableSettings.value = value
     }
@@ -192,6 +251,27 @@ class PhoneAlerts(
         }
     }
 
+    /**
+     * The ready watch in [slot] reported its own battery. It is warned about once per step down; the level warned
+     * about is kept, because a watch with a weak battery reconnects (and reports) again and again.
+     */
+    fun watchBatteryReported(slot: Int, battery: WatchBattery) {
+        val level = WatchBatteryAlert.level(battery) ?: return
+        val key = "watch_battery_alerted_$slot"
+        val alerted = preferences.getString(key, null)?.let { name ->
+            BatteryLevel.entries.firstOrNull { it.name == name }
+        }
+        if (level == BatteryLevel.NORMAL) {
+            if (alerted != null) preferences.edit().remove(key).apply()
+            return
+        }
+        val current = settings.value
+        if (!current.watchBattery || !WatchBatteryAlert.due(level, alerted) || !connected()) return
+        preferences.edit().putString(key, level.name).apply()
+        log("Low watch battery alert sent: ${level.name.lowercase()}")
+        pulseWatch("Low watch battery", current.watchBatteryPulses, current.watchBatteryHands)
+    }
+
     private fun batteryChanged(percent: Int, charging: Boolean) {
         val current = settings.value
         if (!current.lowBattery) return
@@ -201,7 +281,7 @@ class PhoneAlerts(
         }
         if (!batteryWarned && percent <= current.batteryThreshold) {
             batteryWarned = true
-            pulseWatch(LOW_BATTERY_PULSES)
+            pulseWatch("Low phone battery", LOW_BATTERY_PULSES, current.lowBatteryHands)
         }
     }
 
@@ -240,6 +320,8 @@ class PhoneAlerts(
         private var sharedSettings: MutableStateFlow<PhoneAlertSettings>? = null
         val THRESHOLDS = 5..50
         val HOURS = 0..23
+        val HANDS = 0..12
+        val PULSES = 1..5
         private const val CHIME_PULSES = 1
         private const val CHANNEL = "left_behind"
         private const val LEFT_BEHIND_ID = 4201

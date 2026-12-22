@@ -37,7 +37,7 @@ class AndroidWatchTransport(
     private val context: Context,
     private val device: BluetoothDevice,
     private val onEvent: (ByteArray) -> Unit,
-    private val onDisconnected: (String) -> Unit,
+    private val onDisconnected: (reason: String, status: Int) -> Unit,
     private val log: (String) -> Unit,
     // Someone is waiting for this connection (the app is open), so its setup may use the fast interval.
     private val awaited: () -> Boolean = { false },
@@ -70,7 +70,7 @@ class AndroidWatchTransport(
                     context.getString(R.string.transport_disconnected, status)
                 }
                 closeWithError(reason)
-                onDisconnected(reason)
+                onDisconnected(reason, status)
             } else if (newState == BluetoothProfile.STATE_CONNECTED) {
                 isConnected = true
                 complete("connect", status)

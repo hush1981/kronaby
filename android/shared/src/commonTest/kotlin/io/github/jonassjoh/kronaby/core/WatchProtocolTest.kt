@@ -4,6 +4,7 @@ import io.github.jonassjoh.kronaby.core.connection.GattStatusException
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.connection.WatchSession
 import io.github.jonassjoh.kronaby.core.connection.WatchTransport
+import io.github.jonassjoh.kronaby.core.protocol.AlertSlots
 import io.github.jonassjoh.kronaby.core.protocol.MessagePack
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
@@ -31,6 +32,21 @@ class WatchProtocolTest {
     }
 
     @Test
+    fun alertSlotsCanBeMovedAndShared() {
+        val slots = AlertSlots(getMoving = 3, stepGoal = 3, phoneOutOfRange = 1, alarm = 2)
+        assertEquals(
+            mapOf(51L to listOf(16L, 1L, 6L)),
+            MessagePack.decode(WatchProtocol.alertAssign(51, true, slots = slots)),
+        )
+        assertEquals(
+            mapOf(51L to listOf(0L, 0L, 6L)),
+            MessagePack.decode(WatchProtocol.alertAssign(51, false, alarm = false, slots = slots)),
+        )
+        assertFailsWith<IllegalArgumentException> { AlertSlots(phoneOutOfRange = 4) }
+        assertFailsWith<IllegalArgumentException> { AlertSlots(alarm = 0) }
+    }
+
+    @Test
     fun feedbackPulseSpacingIsEncodedInOneFirmwarePattern() {
         assertEquals(
             mapOf(201L to listOf(150L, 100L, 150L)),
@@ -47,6 +63,15 @@ class WatchProtocolTest {
         assertEquals(2150L, WatchProtocol.feedbackDurationMillis(9))
         assertFails { WatchProtocol.feedbackVibrations(72, 0) }
         assertFails { WatchProtocol.feedbackVibrations(72, 10) }
+    }
+
+    @Test
+    fun morePulsesThanOnePatternHoldsAreSplitInTwo() {
+        assertEquals(listOf(9), WatchProtocol.pulseGroups(9))
+        assertEquals(listOf(5, 5), WatchProtocol.pulseGroups(10))
+        assertEquals(listOf(6, 5), WatchProtocol.pulseGroups(11))
+        assertEquals(listOf(6, 6), WatchProtocol.pulseGroups(12))
+        assertFails { WatchProtocol.pulseGroups(19) }
     }
 
     @Test

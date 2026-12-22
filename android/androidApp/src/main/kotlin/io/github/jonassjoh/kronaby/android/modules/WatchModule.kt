@@ -103,11 +103,14 @@ class ModuleEnvironment(
     val switchWatchProfile: (String?) -> Int? = { null },
     // Every watch profile's name, in list order.
     val watchProfiles: () -> List<String> = { emptyList() },
+    // Pause notifications: whether forwarding is paused, and a pause for so many minutes (null ends it).
+    val notificationsPaused: () -> Boolean = { false },
+    val pauseNotifications: (Int?) -> Unit = {},
 ) {
     fun withScope(scope: CoroutineScope): ModuleEnvironment = ModuleEnvironment(
         state, scope, busy, disconnecting, execute, changed, report, reportResource, log, failConnection, foreground,
         runAction, macroChoices, describeAction, phoneAlarmEnded, switchProfile, profiles, switchWatchProfile,
-        watchProfiles,
+        watchProfiles, notificationsPaused, pauseNotifications,
     )
 }
 

@@ -1,0 +1,197 @@
+package io.github.jonassjoh.kronaby.android.notifications
+
+import io.github.jonassjoh.kronaby.android.persistence.TestPreferences
+import io.github.jonassjoh.kronaby.android.ui.notifications.minutesUntilMorning
+import io.github.jonassjoh.kronaby.core.connection.WatchCommandClient
+import io.github.jonassjoh.kronaby.core.dial.HandAngles
+import io.github.jonassjoh.kronaby.core.notifications.HandTarget
+import io.github.jonassjoh.kronaby.core.notifications.NotificationEvent
+import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
+import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import java.time.LocalDateTime
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Pause, the outcome kept per app and the test send. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class NotificationRelayCheckTest {
+    private val selected = NotificationSettings(
+        enabled = true,
+        apps = mapOf("chat" to 2),
+        hands = mapOf("chat" to HandTarget(2, 7)),
+        people = mapOf("chat" to mapOf("anna" to HandTarget(2, 3))),
+    )
+
+    private class Watch : WatchCommandClient {
+        var writes = 0
+        override fun hasCommand(command: WatchCommand) = command != WatchCommand.REMOTE_DATA_CONFIG
+        override suspend fun send(command: WatchCommand, encode: (Int) -> ByteArray) {
+            writes++
+        }
+    }
+
+    private class Fixture(scope: TestScope) {
+        val watch = Watch()
+        var target: Watch? = watch
+        var ready = true
+        var dnd = false
+        var elapsed = 0L
+        var clock = 1_000_000L
+        val log = mutableListOf<String>()
+        val shown = mutableListOf<HandAngles>()
+        val relay = NotificationRelay(
+            NotificationSettingsStore(TestPreferences().instance, TestPreferences().instance),
+            "self", scope, { target }, { ready }, { true }, { elapsed },
+            { LocalDateTime.of(2026, 12, 20, 12, 0) },
+            { dnd }, {},
+            showHands = {
+                shown += it
+                true
+            },
+            log = { log += it },
+            epochMillis = { clock },
+        )
+
+        fun post(key: String, sender: String = "") {
+            elapsed += 10_000
+            relay.posted(NotificationEvent("chat", key, 1, senders = listOfNotNull(sender.takeIf { it.isNotEmpty() })))
+        }
+    }
+
+    @Test
+    fun theLastOutcomeOfAnAppIsKeptWithItsRule() = runTest {
+        val f = Fixture(this)
+        f.relay.configure(selected)
+        f.relay.listenerConnected(emptyList())
+        assertTrue(f.relay.outcomes.value.isEmpty())
+
+        f.post("one", "Anna Schmidt")
+        advanceUntilIdle()
+        assertEquals(
+            NotificationOutcome(NotificationResult.FORWARDED, 1_000_000, "anna"),
+            f.relay.outcomes.value["chat"],
+        )
+
+        f.clock = 2_000_000
+        f.dnd = true
+        f.post("two")
+        assertEquals(NotificationOutcome(NotificationResult.PHONE_DND, 2_000_000), f.relay.outcomes.value["chat"])
+
+        f.dnd = false
+        f.target = null
+        f.post("three")
+        assertEquals(NotificationResult.NOT_CONNECTED, f.relay.outcomes.value["chat"]?.result)
+
+        // Switched off is shown on the page but is nothing for the log.
+        f.target = f.watch
+        val lines = f.log.size
+        f.relay.configure(selected.copy(enabled = false))
+        f.post("four")
+        assertEquals(NotificationResult.FORWARDING_OFF, f.relay.outcomes.value["chat"]?.result)
+        assertEquals(lines, f.log.size)
+
+        // An app that is no longer selected is forgotten with the next outcome.
+        f.relay.configure(selected.copy(apps = mapOf("mail" to 1), hands = emptyMap(), people = emptyMap()))
+        f.elapsed += 10_000
+        f.relay.posted(NotificationEvent("mail", "five", 1))
+        advanceUntilIdle()
+        assertEquals(setOf("mail"), f.relay.outcomes.value.keys)
+    }
+
+    @Test
+    fun aPauseHoldsNotificationsBackUntilItEndsOrIsEnded() = runTest {
+        val f = Fixture(this)
+        f.relay.configure(selected)
+        f.relay.listenerConnected(emptyList())
+        f.relay.pause(30)
+        assertTrue(f.relay.paused)
+        assertEquals(1_000_000 + 30 * 60_000L, f.relay.settings.value.pausedUntil)
+
+        f.post("held")
+        advanceUntilIdle()
+        assertEquals(0, f.watch.writes)
+        assertEquals(NotificationResult.PAUSED, f.relay.outcomes.value["chat"]?.result)
+        assertTrue(f.log.last().endsWith("forwarding is paused"))
+
+        f.clock += 30 * 60_000L
+        assertFalse(f.relay.paused)
+        f.post("after")
+        advanceUntilIdle()
+        assertEquals(1, f.watch.writes)
+
+        f.relay.pause(60)
+        f.relay.resume()
+        assertFalse(f.relay.paused)
+        assertEquals(0, f.relay.settings.value.pausedUntil)
+        f.post("resumed")
+        advanceUntilIdle()
+        assertEquals(2, f.watch.writes)
+    }
+
+    @Test
+    fun theTestSendIgnoresDoNotDisturbAndAPauseButNotABusyWatch() = runTest {
+        val f = Fixture(this)
+        f.relay.configure(selected.copy(enabled = false))
+        f.dnd = true
+        f.relay.pause(30)
+
+        assertTrue(f.relay.test("chat"))
+        advanceUntilIdle()
+        assertEquals(1, f.watch.writes)
+        assertEquals(HandTarget(2, 7).angles(), f.shown.last())
+        assertNull(f.relay.outcomes.value["chat"])
+
+        // A rule's minute hand instead of the app's own.
+        assertTrue(f.relay.test("chat", minute = 3))
+        advanceUntilIdle()
+        assertEquals(HandTarget(2, 3).angles(), f.shown.last())
+
+        assertFalse(f.relay.test("other"))
+        f.ready = false
+        assertFalse(f.relay.test("chat"))
+        f.ready = true
+        f.target = null
+        assertFalse(f.relay.test("chat"))
+        assertEquals(2, f.watch.writes)
+    }
+
+    @Test
+    fun pauseAndCallSettingsSurviveStorage() {
+        val apps = TestPreferences()
+        val options = TestPreferences()
+        val saved = selected.copy(
+            pausedUntil = 123_456,
+            callsEnabled = true,
+            callHourHand = 12,
+            callMinuteHand = 6,
+            callRules = mapOf("schmidt" to 4, """^\+49""" to 2),
+            callRegexRules = setOf("""^\+49"""),
+        )
+        NotificationSettingsStore(apps.instance, options.instance).save(saved)
+        val loaded = NotificationSettingsStore(apps.instance, options.instance).load()
+        assertEquals(123_456, loaded.pausedUntil)
+        assertEquals(12, loaded.callHourHand)
+        assertEquals(6, loaded.callMinuteHand)
+        assertEquals(saved.callRules, loaded.callRules)
+        assertEquals(listOf("""^\+49""", "schmidt"), loaded.callRules.keys.toList())
+        assertEquals(saved.callRegexRules, loaded.callRegexRules)
+        // A call rule that is not listed as plain text is a regular expression.
+        options.values.remove("calls.rules.text.v1")
+        val unlisted = NotificationSettingsStore(apps.instance, options.instance).load()
+        assertEquals(saved.callRules.keys, unlisted.callRegexRules)
+    }
+
+    @Test
+    fun untilMorningMeansTheNextSixOClock() {
+        assertEquals(60, minutesUntilMorning(LocalDateTime.of(2026, 12, 20, 5, 0)))
+        assertEquals(24 * 60, minutesUntilMorning(LocalDateTime.of(2026, 12, 20, 6, 0)))
+        assertEquals(7 * 60, minutesUntilMorning(LocalDateTime.of(2026, 12, 20, 23, 0)))
+    }
+}

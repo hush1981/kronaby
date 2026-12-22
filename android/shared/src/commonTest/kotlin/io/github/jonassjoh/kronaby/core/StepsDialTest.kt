@@ -73,7 +73,7 @@ class StepsDialTest {
     fun nativeStepsMixWithRemoteDialsAndRestorationWithoutTargetOrButtonWrites() = runTest {
         val packets = mutableListOf<Pair<WatchCommand, Any?>>()
         val watch = object : WatchCommandClient {
-            override fun hasCommand(command: WatchCommand) = true
+            override fun hasCommand(command: WatchCommand) = command != WatchCommand.REMOTE_DATA_CONFIG
             override suspend fun send(command: WatchCommand, encode: (Int) -> ByteArray) {
                 packets += command to MessagePack.decode(encode(if (command == WatchCommand.REMOTE_DATA) 301 else 302))
             }

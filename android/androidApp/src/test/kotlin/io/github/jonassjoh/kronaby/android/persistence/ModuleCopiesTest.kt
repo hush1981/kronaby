@@ -84,6 +84,35 @@ class ModuleCopiesTest {
     }
 
     @Test
+    fun aRemovedCopyComesBackWithItsSettingsUnderItsOldIdentity() {
+        val store = WatchActionStore(TestPreferences().instance)
+        val first = store.addCopy(WatchAction.WEBHOOK)
+        val second = store.addCopy(WatchAction.WEBHOOK)
+        store.forModule(first).edit(write = ModuleConfiguration { it.string("url", "first") })
+        store.forModule(second).edit(
+            write = ModuleConfiguration {
+                it.string("url", "second")
+                it.integer("pulses", 3)
+                it.boolean("feedback", true)
+            },
+        )
+        val settings = store.copySettings(second)
+        store.removeCopy(second)
+        assertEquals("", store.forModule(second).string("url", ""))
+
+        store.restoreCopy(second, settings, enabled = false)
+        assertEquals(listOf(first, second), store.copies())
+        assertEquals("second", store.forModule(second).string("url", ""))
+        assertEquals(3, store.forModule(second).integer("pulses", 0))
+        assertTrue(store.forModule(second).boolean("feedback", false))
+        assertEquals("first", store.forModule(first).string("url", ""))
+        assertEquals(setOf(second), store.moduleEnablement().disabled)
+        // The identity is taken again.
+        assertFails { store.restoreCopy(second, settings, enabled = true) }
+        assertFails { store.copySettings(WatchAction.WEBHOOK) }
+    }
+
+    @Test
     fun legacyProfilesMoveBindingsAndCredentialsExactlyOnce() {
         val prefs = TestPreferences()
         val store = WatchActionStore(prefs.instance)

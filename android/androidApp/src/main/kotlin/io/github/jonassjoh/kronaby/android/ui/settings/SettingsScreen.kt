@@ -36,6 +36,7 @@ import io.github.jonassjoh.kronaby.android.BuildConfig
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.alerts.ChimeAlarm
 import io.github.jonassjoh.kronaby.android.alerts.PhoneAlerts
+import io.github.jonassjoh.kronaby.android.alerts.ReminderAlarm
 import io.github.jonassjoh.kronaby.android.alerts.ReminderKind
 import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.android.app.LabState
@@ -54,6 +55,7 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.DesignPreference
 import io.github.jonassjoh.kronaby.android.ui.designsystem.NumberStepper
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.core.connection.SessionState
+import io.github.jonassjoh.kronaby.core.protocol.AlertSlots
 import io.github.jonassjoh.kronaby.core.protocol.BatteryLevel
 import io.github.jonassjoh.kronaby.core.schedules.TimedReminder
 import kotlinx.coroutines.launch
@@ -74,6 +76,7 @@ internal fun SettingsScreen(
     onPrivacy: () -> Unit,
     onLicences: () -> Unit,
     onLostWatch: () -> Unit,
+    onPermissions: () -> Unit = {},
     onProfiles: () -> Unit = {},
     onWatchProfiles: () -> Unit = {},
     onHealth: () -> Unit,
@@ -180,6 +183,11 @@ internal fun SettingsScreen(
         CompanionRow(
             stringResource(R.string.button_test),
             onClick = onButtonTest,
+            trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
+        )
+        CompanionRow(
+            stringResource(R.string.permissions_title),
+            onClick = onPermissions,
             trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
         )
         CompanionRow(
@@ -386,21 +394,68 @@ private fun PhoneAlertsSection(model: WatchRuntime) {
         CompanionSwitchRow(
             stringResource(R.string.alerts_phone_out_of_range),
             stringResource(
-                if (outOfRangeUnsupported) {
-                    R.string.alerts_phone_out_of_range_unsupported
-                } else {
-                    R.string.alerts_phone_out_of_range_description
+                when {
+                    outOfRangeUnsupported -> R.string.alerts_phone_out_of_range_unsupported
+                    alerts.phoneOutOfRange && state.phoneOutOfRangePaused -> R.string.alerts_phone_out_of_range_paused
+                    else -> R.string.alerts_phone_out_of_range_description
                 },
             ),
             alerts.phoneOutOfRange,
             enabled = !outOfRangeUnsupported || alerts.phoneOutOfRange,
         ) { model.phoneAlerts.configure(alerts.copy(phoneOutOfRange = it)) }
+        if (alerts.phoneOutOfRange) {
+            NumberStepper(
+                stringResource(R.string.alerts_slot),
+                alerts.alertSlots.phoneOutOfRange,
+                AlertSlots.RANGE,
+            ) { model.phoneAlerts.configure(alerts.copy(alertSlots = alerts.alertSlots.copy(phoneOutOfRange = it))) }
+        }
+        CompanionSwitchRow(
+            stringResource(R.string.alerts_watch_battery),
+            stringResource(R.string.alerts_watch_battery_description),
+            alerts.watchBattery,
+        ) { model.phoneAlerts.configure(alerts.copy(watchBattery = it)) }
+        if (alerts.watchBattery) {
+            NumberStepper(
+                stringResource(R.string.reminders_pulses),
+                alerts.watchBatteryPulses,
+                PhoneAlerts.PULSES,
+            ) { model.phoneAlerts.configure(alerts.copy(watchBatteryPulses = it)) }
+            NumberStepper(
+                stringResource(R.string.notification_hour_hand),
+                alerts.watchBatteryHourHand,
+                PhoneAlerts.HANDS,
+            ) { model.phoneAlerts.configure(alerts.copy(watchBatteryHourHand = it)) }
+            NumberStepper(
+                stringResource(R.string.notification_minute_hand),
+                alerts.watchBatteryMinuteHand,
+                PhoneAlerts.HANDS,
+            ) { model.phoneAlerts.configure(alerts.copy(watchBatteryMinuteHand = it)) }
+        }
         CompanionSwitchRow(
             stringResource(R.string.alerts_chime),
             stringResource(R.string.alerts_chime_description),
             alerts.hourlyChime,
         ) { model.phoneAlerts.configure(alerts.copy(hourlyChime = it)) }
-        ChimeConsentRow(model, alerts.hourlyChime)
+        if (alerts.hourlyChime) {
+            CompanionSwitchRow(
+                stringResource(R.string.alerts_chime_morse),
+                stringResource(R.string.alerts_chime_morse_description),
+                alerts.chimeMorse,
+            ) { model.phoneAlerts.configure(alerts.copy(chimeMorse = it)) }
+            NumberStepper(
+                stringResource(R.string.notification_hour_hand),
+                alerts.chimeHourHand,
+                PhoneAlerts.HANDS,
+            ) { model.phoneAlerts.configure(alerts.copy(chimeHourHand = it)) }
+            NumberStepper(
+                stringResource(R.string.notification_minute_hand),
+                alerts.chimeMinuteHand,
+                PhoneAlerts.HANDS,
+            ) { model.phoneAlerts.configure(alerts.copy(chimeMinuteHand = it)) }
+        }
+        val reminders by model.reminders.settings.collectAsStateWithLifecycle()
+        ChimeConsentRow(model, alerts.hourlyChime || reminders.values.any { it.enabled })
         CompanionSwitchRow(
             stringResource(R.string.alerts_low_battery),
             "",
@@ -413,11 +468,39 @@ private fun PhoneAlertsSection(model: WatchRuntime) {
                 PhoneAlerts.THRESHOLDS,
                 step = 5,
             ) { model.phoneAlerts.configure(alerts.copy(batteryThreshold = it)) }
+            NumberStepper(
+                stringResource(R.string.notification_hour_hand),
+                alerts.lowBatteryHourHand,
+                PhoneAlerts.HANDS,
+            ) { model.phoneAlerts.configure(alerts.copy(lowBatteryHourHand = it)) }
+            NumberStepper(
+                stringResource(R.string.notification_minute_hand),
+                alerts.lowBatteryMinuteHand,
+                PhoneAlerts.HANDS,
+            ) { model.phoneAlerts.configure(alerts.copy(lowBatteryMinuteHand = it)) }
             Text(
                 stringResource(R.string.alerts_low_battery_explained, alerts.batteryThreshold),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
+    }
+    CompanionSection(stringResource(R.string.alerts_own_heading)) {
+        val slots = alerts.alertSlots
+        NumberStepper(
+            stringResource(R.string.alerts_own_get_moving),
+            slots.getMoving,
+            AlertSlots.RANGE,
+        ) { model.phoneAlerts.configure(alerts.copy(alertSlots = slots.copy(getMoving = it))) }
+        NumberStepper(
+            stringResource(R.string.alerts_own_step_goal),
+            slots.stepGoal,
+            AlertSlots.RANGE,
+        ) { model.phoneAlerts.configure(alerts.copy(alertSlots = slots.copy(stepGoal = it))) }
+        NumberStepper(
+            stringResource(R.string.alerts_own_alarm),
+            slots.alarm,
+            AlertSlots.RANGE,
+        ) { model.phoneAlerts.configure(alerts.copy(alertSlots = slots.copy(alarm = it))) }
     }
 }
 
@@ -445,7 +528,21 @@ private fun RemindersSection(model: WatchRuntime) {
                     reminder.intervalMinutes,
                     TimedReminder.INTERVAL_MINUTES,
                     step = TimedReminder.INTERVAL_STEP,
-                ) { save(reminder.copy(intervalMinutes = it)) }
+                ) {
+                    save(
+                        reminder.copy(
+                            intervalMinutes = it,
+                            offsetMinutes = reminder.offsetMinutes.coerceAtMost(it - TimedReminder.OFFSET_STEP),
+                        ),
+                    )
+                }
+                NumberStepper(
+                    stringResource(R.string.reminders_offset),
+                    reminder.offsetMinutes,
+                    0..minOf(TimedReminder.OFFSET_MINUTES.last, reminder.intervalMinutes - TimedReminder.OFFSET_STEP),
+                    step = TimedReminder.OFFSET_STEP,
+                    description = stringResource(R.string.reminders_offset_description),
+                ) { save(reminder.copy(offsetMinutes = it)) }
                 NumberStepper(stringResource(R.string.reminders_from), reminder.fromHour, 0..23) {
                     save(reminder.copy(fromHour = it.coerceAtMost(reminder.toHour - 1)))
                 }
@@ -657,7 +754,7 @@ private fun BluetoothSettingsRow() {
 
 private const val SOURCE_CODE_URL = "https://github.com/jonassjoh/kronaby"
 
-/** The chime is on time while the phone sleeps only with Android's "Alarms & reminders" consent. */
+/** The chime and the reminders are on time while the phone sleeps only with Android's "Alarms & reminders" consent. */
 @Composable
 private fun ChimeConsentRow(model: WatchRuntime, chime: Boolean) {
     val context = LocalContext.current
@@ -669,6 +766,7 @@ private fun ChimeConsentRow(model: WatchRuntime, chime: Boolean) {
             if (event == Lifecycle.Event.ON_RESUME) {
                 allowed = ChimeAlarm.exactAllowed(context)
                 model.phoneAlerts.refreshChime()
+                ReminderAlarm.schedule(context)
             }
         }
         lifecycle.addObserver(observer)

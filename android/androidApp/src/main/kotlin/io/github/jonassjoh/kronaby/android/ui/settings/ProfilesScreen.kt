@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -27,6 +28,7 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
 import io.github.jonassjoh.kronaby.android.ui.designsystem.PageTitle
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.buttonLabel
+import io.github.jonassjoh.kronaby.android.ui.shell.LocalUndo
 
 /** Pusher profiles per watch: gestures for the three pushers, chosen per pusher. */
 @Composable
@@ -35,6 +37,8 @@ internal fun ProfilesScreen(model: WatchRuntime) {
     val active by model.activeProfiles.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var name by rememberSaveable { mutableStateOf("") }
+    val undo = LocalUndo.current
+    val resources = LocalResources.current
     PageTitle(stringResource(R.string.profiles_title))
     Text(stringResource(R.string.profiles_description), style = MaterialTheme.typography.bodySmall)
     CompanionSection(stringResource(R.string.profiles_save_heading)) {
@@ -65,7 +69,12 @@ internal fun ProfilesScreen(model: WatchRuntime) {
             )
             CompanionRow(
                 stringResource(R.string.profiles_delete),
-                onClick = { model.deleteProfile(profile.name) },
+                onClick = {
+                    undo.offer(
+                        resources.getString(R.string.undo_removed, profile.name),
+                        model.deleteProfileWithUndo(profile.name),
+                    )
+                },
                 divider = false,
             )
         }

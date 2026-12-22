@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -53,7 +55,9 @@ import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.android.notifications.InstalledApp
 import io.github.jonassjoh.kronaby.android.notifications.InstalledAppRepository
 import io.github.jonassjoh.kronaby.android.notifications.NotificationAccess
+import io.github.jonassjoh.kronaby.android.notifications.NotificationOutcome
 import io.github.jonassjoh.kronaby.android.notifications.NotificationRelay
+import io.github.jonassjoh.kronaby.android.notifications.NotificationResult
 import io.github.jonassjoh.kronaby.android.notifications.phoneStateAccess
 import io.github.jonassjoh.kronaby.android.ui.designsystem.BlockHeading
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionIcon
@@ -69,8 +73,13 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.TimeSetting
 import io.github.jonassjoh.kronaby.android.ui.designsystem.WeekdaySetting
 import io.github.jonassjoh.kronaby.android.ui.designsystem.pageItem
 import io.github.jonassjoh.kronaby.android.ui.designsystem.pageItems
+import io.github.jonassjoh.kronaby.android.ui.dial.DialChoice
+import io.github.jonassjoh.kronaby.android.ui.shell.LocalUndo
+import io.github.jonassjoh.kronaby.android.ui.watch.clockTime
+import io.github.jonassjoh.kronaby.android.ui.watch.dayAndTime
 import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
+import io.github.jonassjoh.kronaby.core.notifications.RuleScope
 import io.github.jonassjoh.kronaby.core.notifications.TextFilter
 import io.github.jonassjoh.kronaby.core.protocol.VibrationPattern
 import kotlinx.coroutines.CancellationException
@@ -90,6 +99,9 @@ internal fun NotificationsScreen(
     var apps by remember { mutableStateOf(repository.cached.orEmpty()) }
     val settings by relay.settings.collectAsStateWithLifecycle()
     val connected by relay.connected.collectAsStateWithLifecycle()
+    val outcomes by relay.outcomes.collectAsStateWithLifecycle()
+    val undo = LocalUndo.current
+    val resources = LocalResources.current
     val drafts = settings.apps
     var granted by remember { mutableStateOf(NotificationAccess.granted(context)) }
     // Set while Android's notification-access screen is open, so forwarding turns on only once access is granted.
@@ -102,6 +114,14 @@ internal fun NotificationsScreen(
     }
     var query by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf(emptySet<String>().toList()) }
+    // Selected apps by their number, lowest first. The order stands still while a block is open, so the app being
+    // edited does not jump away when its number changes.
+    val shownOrder = remember { mutableListOf<String>() }
+    if (expanded.isEmpty() || shownOrder.isEmpty()) {
+        shownOrder.clear()
+        shownOrder += apps.filter { it.packageName in drafts }.sortedBy { drafts.getValue(it.packageName) }
+            .map { it.packageName }
+    }
     var loading by remember { mutableStateOf(apps.isEmpty()) }
     var failed by remember { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -132,16 +152,17 @@ internal fun NotificationsScreen(
             loading = false
         }
     }
-    fun update(app: InstalledApp, pulses: Int?) {
+    fun update(app: InstalledApp, number: Int?) {
         relay.configure(
             settings.copy(
-                apps = if (pulses ==
+                apps = if (number ==
                     null
                 ) {
                     drafts - app.packageName
                 } else {
-                    drafts + (app.packageName to pulses)
+                    drafts + (app.packageName to number)
                 },
+                handsOff = if (number == null) settings.handsOff - app.packageName else settings.handsOff,
             ),
         )
     }
@@ -197,6 +218,8 @@ internal fun NotificationsScreen(
                 forwarding,
                 onChange = ::setForwarding,
             )
+            // A pause holds calls back too, so it shows whenever either is forwarded.
+            if (forwarding || settings.callsEnabled) PauseRow(relay, settings)
             if (forwarding && foregroundOnly) {
                 CompanionRow(
                     stringResource(R.string.notification_foreground_only),
@@ -322,6 +345,18 @@ internal fun NotificationsScreen(
                     value = settings.callPulses,
                     range = NotificationSettings.PULSE_RANGE,
                 ) { relay.configure(settings.copy(callPulses = it)) }
+                NumberStepper(
+                    label = stringResource(R.string.notification_hour_hand),
+                    value = settings.callHourHand,
+                    range = NotificationSettings.CALL_HAND_RANGE,
+                ) { relay.configure(settings.copy(callHourHand = it)) }
+                NumberStepper(
+                    label = stringResource(R.string.notification_minute_hand),
+                    value = settings.callMinuteHand,
+                    range = NotificationSettings.CALL_HAND_RANGE,
+                ) { relay.configure(settings.copy(callMinuteHand = it)) }
+                BlockHeading(stringResource(R.string.notification_block_people))
+                CallRulesEditor(settings, relay, granted)
             }
         }
         pageItem {
@@ -330,11 +365,14 @@ internal fun NotificationsScreen(
                 Modifier.padding(top = CompanionStyle.sectionGap - NotificationItemGap),
             )
         }
-        val selected = apps.filter { it.packageName in drafts }
+        val selected = apps.filter { it.packageName in drafts }.sortedBy { app ->
+            shownOrder.indexOf(app.packageName).takeIf { it >= 0 } ?: Int.MAX_VALUE
+        }
         if (selected.isEmpty()) pageItem { CompanionRow(stringResource(R.string.notification_none), muted = true) }
         pageItems(selected, key = { "selected:${it.packageName}" }) { app ->
             val pulses = drafts.getValue(app.packageName)
             val open = app.packageName in expanded
+            val showsHands = app.packageName !in settings.handsOff
             OutlinedBlock {
                 // Collapsed by default; the row shows hands on a mini dial, pulses as dots and a summary.
                 CompanionRow(
@@ -345,38 +383,78 @@ internal fun NotificationsScreen(
                         expanded = if (open) expanded - app.packageName else expanded + app.packageName
                     },
                     trailing = {
-                        HandsPreview(settings.hands[app.packageName])
+                        if (showsHands) HandsPreview(HandTarget(pulses, settings.hands[app.packageName]?.minute))
                         CompanionIcon(if (open) CompanionSymbol.CLOSE else CompanionSymbol.CHEVRON_DOWN)
                     },
                 )
                 if (!open) return@OutlinedBlock
                 BlockHeading(stringResource(R.string.notification_block_vibration))
+                // One number per app: the watch pulses that many times and, unless switched off, the hour hand
+                // points to it.
                 NumberStepper(
-                    label = stringResource(R.string.notification_pulse_label),
+                    label = stringResource(R.string.notification_number_label),
                     value = pulses,
-                    range = NotificationSettings.PULSE_RANGE,
-                    description = pluralStringResource(R.plurals.notification_pulses, pulses, app.label, pulses),
+                    range = NotificationSettings.NUMBER_RANGE,
+                    description = if (showsHands) {
+                        pluralStringResource(R.plurals.notification_number, pulses, pulses, pulses)
+                    } else {
+                        pluralStringResource(R.plurals.notification_number_pulses, pulses, pulses)
+                    },
                 ) { update(app, it) }
                 PatternEditor(app, settings, relay)
                 BlockHeading(stringResource(R.string.notification_block_hands))
-                HandSteppers(settings.hands[app.packageName]) { target ->
+                CompanionSwitchRow(stringResource(R.string.notification_show_hands), "", showsHands) { shown ->
                     relay.configure(
                         settings.copy(
-                            hands = if (target == null) {
-                                settings.hands - app.packageName
+                            handsOff = if (shown) {
+                                settings.handsOff - app.packageName
                             } else {
-                                settings.hands + (app.packageName to target)
+                                settings.handsOff + app.packageName
                             },
                         ),
                     )
                 }
-                BlockHeading(stringResource(R.string.notification_block_people))
-                PeopleEditor(app, settings, relay)
+                // The minute hand and the rules that move it mean nothing to an app that only pulses.
+                if (showsHands) {
+                    MinuteStepper(settings.hands[app.packageName]?.minute) { minute ->
+                        relay.configure(
+                            settings.copy(
+                                hands = if (minute == null) {
+                                    settings.hands - app.packageName
+                                } else {
+                                    settings.hands + (app.packageName to HandTarget(pulses, minute))
+                                },
+                            ),
+                        )
+                    }
+                    BlockHeading(stringResource(R.string.notification_block_people))
+                    PeopleEditor(app, pulses, settings, relay)
+                }
                 BlockHeading(stringResource(R.string.notification_block_filter))
                 TextFilterEditor(app, settings, relay)
+                BlockHeading(stringResource(R.string.notification_block_check))
+                CompanionRow(
+                    stringResource(R.string.notification_last),
+                    subtitle = outcomes[app.packageName]?.let { outcomeLabel(it) }
+                        ?: stringResource(R.string.notification_last_none),
+                )
+                CompanionRow(
+                    stringResource(R.string.notification_test),
+                    onClick = {
+                        if (!relay.test(app.packageName)) {
+                            Toast.makeText(context, R.string.notification_test_failed, Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                )
                 CompanionRow(
                     stringResource(R.string.notification_remove, app.label),
-                    onClick = { update(app, null) },
+                    onClick = {
+                        val saved = settings
+                        update(app, null)
+                        undo.offer(resources.getString(R.string.undo_removed, app.label)) {
+                            relay.configure(relay.settings.value.withAppFrom(saved, app.packageName))
+                        }
+                    },
                     trailing = { CompanionIcon(CompanionSymbol.CLOSE) },
                 )
             }
@@ -413,7 +491,7 @@ internal fun NotificationsScreen(
                     CompanionRow(
                         app.label,
                         leading = { AppIcon(app) },
-                        onClick = { update(app, 1) },
+                        onClick = { update(app, settings.freeNumber()) },
                         trailing = { CompanionIcon(CompanionSymbol.PLUS) },
                     )
                 }
@@ -433,26 +511,40 @@ internal fun NotificationsScreen(
     }
 }
 
-/** Hour and minute hand numbers 1–12; 0 means the hand is not used. Both 0 = no hand display. */
+/** The minute hand's number 1–12; 0 leaves it on 12. The hour hand always shows the app's number. */
 @Composable
-private fun HandSteppers(target: HandTarget?, onChange: (HandTarget?) -> Unit) {
+private fun MinuteStepper(minute: Int?, onChange: (Int?) -> Unit) {
     NumberStepper(
-        label = stringResource(R.string.notification_hour_hand),
-        value = target?.hour ?: 0,
+        label = stringResource(R.string.notification_minute_number),
+        value = minute ?: 0,
         range = 0..12,
-    ) { onChange(HandTarget.of(it.takeIf { it > 0 }, target?.minute)) }
-    NumberStepper(
-        label = stringResource(R.string.notification_minute_hand),
-        value = target?.minute ?: 0,
-        range = 0..12,
-    ) { onChange(HandTarget.of(target?.hour, it.takeIf { it > 0 })) }
+    ) { value -> onChange(value.takeIf { it > 0 }) }
 }
 
+/**
+ * Rules of one app: a name (sender, chat, mail account) or a word, looked for in the names, the text or both, as
+ * plain text or as a regular expression, each with its own minute hand.
+ * Listed by the minute hand's number; the order is kept while the block is open, so a row does not jump away
+ * from under the finger.
+ */
 @Composable
-private fun PeopleEditor(app: InstalledApp, settings: NotificationSettings, relay: NotificationRelay) {
+private fun PeopleEditor(app: InstalledApp, number: Int, settings: NotificationSettings, relay: NotificationRelay) {
     val people = settings.people[app.packageName].orEmpty()
     var name by rememberSaveable(app.packageName) { mutableStateOf("") }
-    fun save(updated: Map<String, HandTarget>) {
+    var order by remember(app.packageName) { mutableStateOf(NotificationSettings.sorted(people).keys.toList()) }
+    val scopes = settings.ruleScopes[app.packageName].orEmpty()
+    val expressions = settings.regexRules[app.packageName].orEmpty()
+    val slow by relay.slowRules.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val undo = LocalUndo.current
+    val resources = LocalResources.current
+    fun save(
+        updated: Map<String, HandTarget>,
+        updatedScopes: Map<String, RuleScope> = scopes,
+        updatedExpressions: Set<String> = expressions,
+    ) {
+        val kept = updatedScopes.filterKeys { it in updated }
+        val keptExpressions = updatedExpressions.filter { it in updated }.toSet()
         relay.configure(
             settings.copy(
                 people = if (updated.isEmpty()) {
@@ -460,31 +552,89 @@ private fun PeopleEditor(app: InstalledApp, settings: NotificationSettings, rela
                 } else {
                     settings.people + (app.packageName to updated)
                 },
+                ruleScopes = if (kept.isEmpty()) {
+                    settings.ruleScopes - app.packageName
+                } else {
+                    settings.ruleScopes + (app.packageName to kept)
+                },
+                regexRules = if (keptExpressions.isEmpty()) {
+                    settings.regexRules - app.packageName
+                } else {
+                    settings.regexRules + (app.packageName to keptExpressions)
+                },
             ),
         )
     }
-    people.forEach { (person, target) ->
+    Text(stringResource(R.string.notification_rules_guide), style = MaterialTheme.typography.bodySmall)
+    if (app.packageName in slow) {
+        Text(
+            stringResource(R.string.notification_rule_slow),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+    (order.filter { it in people } + (people.keys - order.toSet())).forEach { person ->
+        val target = people.getValue(person)
         OutlinedBlock(nested = true) {
             CompanionRow(
                 person,
-                subtitle = stringResource(R.string.notification_person_hands, target.hour ?: 0, target.minute ?: 0),
+                subtitle = stringResource(R.string.notification_person_hands, target.minute ?: 12),
                 trailing = {
-                    HandsPreview(target)
+                    HandsPreview(HandTarget(number, target.minute))
                     SymbolButton(stringResource(R.string.notification_remove, person), CompanionSymbol.CLOSE) {
+                        val scope = scopes[person]
+                        val regex = person in expressions
                         save(people - person)
+                        undo.offer(resources.getString(R.string.undo_removed, person)) {
+                            val current = relay.settings.value
+                            val name = app.packageName
+                            if (name in current.apps) {
+                                relay.configure(
+                                    current.copy(
+                                        people =
+                                        current.people +
+                                            (name to (current.people[name].orEmpty() + (person to target))),
+                                        ruleScopes = if (scope == null) {
+                                            current.ruleScopes
+                                        } else {
+                                            current.ruleScopes +
+                                                (name to (current.ruleScopes[name].orEmpty() + (person to scope)))
+                                        },
+                                        regexRules = if (regex) {
+                                            current.regexRules +
+                                                (name to (current.regexRules[name].orEmpty() + person))
+                                        } else {
+                                            current.regexRules
+                                        },
+                                    ),
+                                )
+                            }
+                        }
                     }
                 },
             )
-            HandSteppers(target) { changed ->
-                save(
-                    if (changed ==
-                        null
-                    ) {
-                        people - person
-                    } else {
-                        people + (person to changed)
-                    },
-                )
+            MinuteStepper(target.minute) { minute -> save(people + (person to HandTarget(number, minute))) }
+            DialChoice(
+                stringResource(R.string.notification_rule_scope),
+                scopes[person] ?: RuleScope.BOTH,
+                RuleScope.entries,
+                { scope ->
+                    stringResource(
+                        when (scope) {
+                            RuleScope.BOTH -> R.string.notification_rule_scope_both
+                            RuleScope.NAME -> R.string.notification_rule_scope_name
+                            RuleScope.TEXT -> R.string.notification_rule_scope_text
+                        },
+                    )
+                },
+                enabled = true,
+            ) { scope -> save(people, scopes + (person to scope)) }
+            CompanionSwitchRow(stringResource(R.string.notification_rule_regex), "", person in expressions) { regex ->
+                if (regex && NotificationSettings.ruleRegex(person) == null) {
+                    Toast.makeText(context, R.string.notification_rule_invalid, Toast.LENGTH_SHORT).show()
+                } else {
+                    save(people, updatedExpressions = if (regex) expressions + person else expressions - person)
+                }
             }
         }
     }
@@ -498,12 +648,285 @@ private fun PeopleEditor(app: InstalledApp, settings: NotificationSettings, rela
         )
         SymbolButton(stringResource(R.string.notification_person_add), CompanionSymbol.PLUS) {
             val trimmed = name.trim()
+            // A new rule is plain text; its switch makes it a regular expression.
             if (trimmed.isNotEmpty() && trimmed !in people) {
-                save(people + (trimmed to HandTarget(hour = 12)))
+                val minute = NotificationSettings.freeMinute(people, settings.hands[app.packageName])
+                val updated = people + (trimmed to HandTarget(number, minute))
+                save(updated)
+                order = NotificationSettings.sorted(updated).keys.toList()
                 name = ""
             }
         }
     }
+    if (people.isNotEmpty()) RuleTester(app, number, settings, relay)
+}
+
+/**
+ * Tries the app's rules and text filter on a made-up notification: which rule moves the minute hand, and whether
+ * the text filter lets it through. What is typed here is not saved.
+ */
+@Composable
+private fun RuleTester(app: InstalledApp, number: Int, settings: NotificationSettings, relay: NotificationRelay) {
+    var name by rememberSaveable(app.packageName) { mutableStateOf("") }
+    var text by rememberSaveable(app.packageName) { mutableStateOf("") }
+    val context = LocalContext.current
+    BlockHeading(stringResource(R.string.notification_tester))
+    OutlinedTextField(
+        value = name,
+        onValueChange = { name = it.take(MAX_FILTER) },
+        label = { Text(stringResource(R.string.notification_tester_name)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    OutlinedTextField(
+        value = text,
+        onValueChange = { text = it.take(MAX_FILTER) },
+        label = { Text(stringResource(R.string.notification_tester_text)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    if (name.isBlank() && text.isBlank()) return
+    // Searched by the relay: regular expressions under its time limit, not while this is drawn.
+    val rule by produceState<String?>(null, name, text, settings) {
+        value = relay.ruleFor(app.packageName, listOf(name), text)
+    }
+    val hands = settings.handsWith(app.packageName, rule) ?: return
+    val filter = settings.textFilters[app.packageName]
+    val blocked = filter != null && !filter.empty && !filter.allows(name + "\n" + text)
+    CompanionRow(
+        rule?.let { stringResource(R.string.notification_tester_rule, it) }
+            ?: stringResource(R.string.notification_tester_none),
+        subtitle = listOfNotNull(
+            stringResource(R.string.notification_person_hands, hands.minute ?: 12),
+            stringResource(R.string.notification_tester_filtered).takeIf { blocked },
+        ).joinToString(" · "),
+        onClick = {
+            if (!relay.test(app.packageName, hands.minute ?: 12)) {
+                Toast.makeText(context, R.string.notification_test_failed, Toast.LENGTH_SHORT).show()
+            }
+        },
+        trailing = { HandsPreview(HandTarget(number, hands.minute)) },
+    )
+}
+
+/** Forwarding paused for a while, or the choice of how long to pause it. */
+@Composable
+private fun PauseRow(relay: NotificationRelay, settings: NotificationSettings) {
+    val context = LocalContext.current
+    // Redrawn when the pause runs out.
+    var checked by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(settings.pausedUntil) {
+        checked = System.currentTimeMillis()
+        val left = settings.pausedUntil - checked
+        if (left > 0) {
+            kotlinx.coroutines.delay(left + PAUSE_END_MARGIN_MILLIS)
+            checked = System.currentTimeMillis()
+        }
+    }
+    if (settings.paused(checked)) {
+        CompanionRow(
+            stringResource(R.string.notification_paused_until, clockTime(context, settings.pausedUntil)),
+            subtitle = stringResource(R.string.notification_pause_end),
+            onClick = relay::resume,
+        )
+        return
+    }
+    DialChoice(
+        stringResource(R.string.notification_pause),
+        0,
+        listOf(0) + PAUSE_MINUTES + UNTIL_MORNING,
+        { minutes ->
+            when {
+                minutes == 0 -> stringResource(R.string.notification_pause_off)
+
+                minutes == UNTIL_MORNING -> stringResource(R.string.notification_pause_morning)
+
+                minutes < MINUTES_PER_HOUR -> stringResource(R.string.notification_pause_minutes, minutes)
+
+                else -> pluralStringResource(
+                    R.plurals.notification_pause_hours,
+                    minutes / MINUTES_PER_HOUR,
+                    minutes / MINUTES_PER_HOUR,
+                )
+            }
+        },
+        enabled = true,
+    ) { minutes ->
+        when (minutes) {
+            0 -> Unit
+            UNTIL_MORNING -> relay.pause(minutesUntilMorning(java.time.LocalDateTime.now()))
+            else -> relay.pause(minutes)
+        }
+    }
+}
+
+private val PAUSE_MINUTES = listOf(30, 60, 120, 240, 480)
+private const val UNTIL_MORNING = -1
+private const val MORNING_HOUR = 6
+private const val MINUTES_PER_HOUR = 60
+private const val PAUSE_END_MARGIN_MILLIS = 500L
+
+/** Minutes until the next [MORNING_HOUR] o'clock. */
+internal fun minutesUntilMorning(now: java.time.LocalDateTime): Int {
+    val today = now.toLocalDate().atTime(MORNING_HOUR, 0)
+    val morning = if (now.isBefore(today)) today else today.plusDays(1)
+    return java.time.Duration.between(now, morning).toMinutes().toInt().coerceAtLeast(1)
+}
+
+/** "14:32 · Forwarded · rule Anna" */
+@Composable
+private fun outcomeLabel(outcome: NotificationOutcome): String = listOfNotNull(
+    dayAndTime(LocalContext.current, outcome.atMillis),
+    stringResource(
+        when (outcome.result) {
+            NotificationResult.FORWARDED -> R.string.outcome_forwarded
+            NotificationResult.FORWARDING_OFF -> R.string.outcome_off
+            NotificationResult.PAUSED -> R.string.outcome_paused
+            NotificationResult.PHONE_DND -> R.string.outcome_dnd
+            NotificationResult.QUIET_HOURS -> R.string.outcome_quiet_hours
+            NotificationResult.PHONE_IN_USE -> R.string.outcome_in_use
+            NotificationResult.SILENT -> R.string.outcome_silent
+            NotificationResult.TEXT_FILTER -> R.string.outcome_text_filter
+            NotificationResult.TOO_SOON -> R.string.outcome_too_soon
+            NotificationResult.NOT_CONNECTED -> R.string.outcome_not_connected
+            NotificationResult.NOT_WORN -> R.string.outcome_not_worn
+            NotificationResult.WATCH_PROFILE -> R.string.outcome_watch_profile
+            NotificationResult.NO_VIBRATION -> R.string.outcome_no_vibration
+            NotificationResult.NO_ACCESS -> R.string.notification_access_required
+            NotificationResult.NO_LISTENER -> R.string.notification_listener_waiting
+            NotificationResult.WATCH_BUSY, NotificationResult.CONNECTION_CHANGED -> R.string.outcome_busy
+        },
+    ),
+    outcome.rule?.let { stringResource(R.string.notification_tester_rule, it) },
+).joinToString(" · ")
+
+/** [name]'s number and everything set for it, taken from [saved], for undoing its removal. */
+private fun NotificationSettings.withAppFrom(saved: NotificationSettings, name: String): NotificationSettings {
+    val number = saved.apps[name] ?: return this
+    return copy(
+        apps = apps + (name to number),
+        hands = saved.hands[name]?.let { hands + (name to it) } ?: hands,
+        people = saved.people[name]?.let { people + (name to it) } ?: people,
+        handsOff = if (name in saved.handsOff) handsOff + name else handsOff - name,
+        ruleScopes = saved.ruleScopes[name]?.let { ruleScopes + (name to it) } ?: ruleScopes,
+        regexRules = saved.regexRules[name]?.let { regexRules + (name to it) } ?: regexRules,
+        textFilters = saved.textFilters[name]?.let { textFilters + (name to it) } ?: textFilters,
+        patterns = saved.patterns[name]?.let { patterns + (name to it) } ?: patterns,
+    )
+}
+
+/**
+ * Rules for calls: the caller's name (or number), as plain text or as a regular expression, with its own minute
+ * hand, and a field to try a name on them.
+ */
+@Composable
+private fun CallRulesEditor(settings: NotificationSettings, relay: NotificationRelay, accessGranted: Boolean) {
+    val rules = settings.callRules
+    val expressions = settings.callRegexRules
+    val slow by relay.slowCallRules.collectAsStateWithLifecycle()
+    var rule by rememberSaveable { mutableStateOf("") }
+    var caller by rememberSaveable { mutableStateOf("") }
+    val context = LocalContext.current
+    val undo = LocalUndo.current
+    val resources = LocalResources.current
+    Text(
+        stringResource(
+            if (accessGranted) R.string.notification_call_rules_guide else R.string.notification_call_rules_access,
+        ),
+        style = MaterialTheme.typography.bodySmall,
+    )
+    if (slow) {
+        Text(
+            stringResource(R.string.notification_call_rule_slow),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+    NotificationSettings.sortedCallRules(rules).forEach { (expression, minute) ->
+        OutlinedBlock(nested = true) {
+            CompanionRow(
+                expression,
+                subtitle = stringResource(R.string.notification_person_hands, minute),
+                trailing = {
+                    HandsPreview(HandTarget.of(settings.callHourHand.takeIf { it != 0 }, minute))
+                    SymbolButton(stringResource(R.string.notification_remove, expression), CompanionSymbol.CLOSE) {
+                        val regex = expression in expressions
+                        relay.configure(
+                            settings.copy(callRules = rules - expression, callRegexRules = expressions - expression),
+                        )
+                        undo.offer(resources.getString(R.string.undo_removed, expression)) {
+                            val current = relay.settings.value
+                            relay.configure(
+                                current.copy(
+                                    callRules = current.callRules + (expression to minute),
+                                    callRegexRules = if (regex) {
+                                        current.callRegexRules + expression
+                                    } else {
+                                        current.callRegexRules
+                                    },
+                                ),
+                            )
+                        }
+                    }
+                },
+            )
+            NumberStepper(
+                label = stringResource(R.string.notification_minute_number),
+                value = minute,
+                range = HandTarget.NUMBERS,
+            ) { relay.configure(settings.copy(callRules = rules + (expression to it))) }
+            CompanionSwitchRow(
+                stringResource(R.string.notification_rule_regex),
+                "",
+                expression in expressions,
+            ) { regex ->
+                if (regex && NotificationSettings.ruleRegex(expression) == null) {
+                    Toast.makeText(context, R.string.notification_rule_invalid, Toast.LENGTH_SHORT).show()
+                } else {
+                    relay.configure(
+                        settings.copy(
+                            callRegexRules = if (regex) expressions + expression else expressions - expression,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(
+            value = rule,
+            onValueChange = { rule = it },
+            label = { Text(stringResource(R.string.notification_person_add)) },
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
+        SymbolButton(stringResource(R.string.notification_person_add), CompanionSymbol.PLUS) {
+            val trimmed = rule.trim()
+            // A new rule is plain text; its switch makes it a regular expression.
+            if (trimmed.isNotEmpty() && trimmed !in rules) {
+                val minute = NotificationSettings.freeCallMinute(rules, settings.callMinuteHand)
+                relay.configure(settings.copy(callRules = rules + (trimmed to minute)))
+                rule = ""
+            }
+        }
+    }
+    if (rules.isEmpty()) return
+    OutlinedTextField(
+        value = caller,
+        onValueChange = { caller = it.take(MAX_FILTER) },
+        label = { Text(stringResource(R.string.notification_tester_caller)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    if (caller.isBlank()) return
+    val fits by produceState<String?>(null, caller, settings) { value = relay.callRuleFor(listOf(caller)) }
+    val hands = settings.callHandsWith(fits)
+    CompanionRow(
+        fits?.let { stringResource(R.string.notification_tester_rule, it) }
+            ?: stringResource(R.string.notification_tester_none),
+        subtitle = hands?.minute?.let { stringResource(R.string.notification_person_hands, it) },
+        trailing = { HandsPreview(hands) },
+    )
 }
 
 /** A vibration pattern instead of plain pulses — a preset or "on,off,on" in milliseconds. */
@@ -598,7 +1021,7 @@ private const val MAX_FILTER = 300
 private fun appSummary(app: InstalledApp, settings: NotificationSettings, pulses: Int): String {
     val pattern = settings.patterns[app.packageName]
     val parts = mutableListOf(if (pattern.isNullOrBlank()) "●".repeat(pulses) else "∿ $pattern")
-    val people = settings.people[app.packageName].orEmpty().size
+    val people = settings.people[app.packageName].orEmpty().size.takeIf { app.packageName !in settings.handsOff } ?: 0
     if (people > 0) parts += pluralStringResource(R.plurals.notification_summary_people, people, people)
     if (settings.textFilters[app.packageName]?.empty ==
         false

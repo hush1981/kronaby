@@ -5,6 +5,8 @@ import java.nio.file.Files
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -91,5 +93,34 @@ class DiagnosticLogTest {
 
         assertEquals(600, log.snapshot().size)
         assertTrue(file.readLines().size < 1200)
+    }
+
+    @Test
+    fun aClosedLogRemovesItsFileAndTakesNoMoreLines() {
+        settings = DiagnosticLogSettings(keepDay = true)
+        val log = newLog()
+        log.add("before")
+        assertTrue(file.exists())
+
+        log.close()
+        assertFalse(file.exists())
+        assertFalse(log.add("after"))
+        log.settingsChanged()
+        assertFalse(file.exists())
+        assertTrue(log.snapshot().isEmpty())
+    }
+
+    @Test
+    fun closingEndsTheWriterAfterTheLinesStillWaiting() {
+        settings = DiagnosticLogSettings(keepDay = true)
+        val writer = Executors.newSingleThreadExecutor()
+        val log = DiagnosticLog(file, { settings }, { time }, writer)
+        repeat(50) { log.add("line $it") }
+
+        log.close()
+        assertTrue(writer.awaitTermination(5, TimeUnit.SECONDS))
+        assertFalse(file.exists())
+        // A late line from the removed slot is dropped instead of reaching the ended writer.
+        assertFalse(log.add("late"))
     }
 }

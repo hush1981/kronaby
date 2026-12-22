@@ -433,7 +433,7 @@
     <string name="automation_token_copy">Kopiera token</string>
     <string name="automation_token_copied">Token kopierad</string>
     <string name="automation_token_new">Ny token</string>
-    <string name="automation_token_new_description">Den gamla token slutar fungera direkt.</string>
+    <string name="automation_token_new_description">Den gamla token slutar fungera direkt. Behövs om ett kommando har skickats utan paket: andra appar kan ha läst token.</string>
     <string name="action_mute_phone">Telefonens ljud av / på</string>
     <string name="action_mute_phone_description">Media- och larmvolym ändras inte.</string>
     <string name="mute_phone_access">Tillåt styrning av ljudlöst läge i Android-inställningarna.</string>

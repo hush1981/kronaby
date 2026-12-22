@@ -34,6 +34,7 @@ import io.github.jonassjoh.kronaby.android.modules.profiles.SwitchWatchProfileMo
 import io.github.jonassjoh.kronaby.android.modules.tally.TallyCounterModule
 import io.github.jonassjoh.kronaby.android.modules.timing.DiceModule
 import io.github.jonassjoh.kronaby.android.modules.timing.StopwatchModule
+import io.github.jonassjoh.kronaby.android.modules.timing.StopwatchResetModule
 import io.github.jonassjoh.kronaby.android.modules.timing.TimerModule
 import io.github.jonassjoh.kronaby.android.modules.transit.NextDepartureModule
 import io.github.jonassjoh.kronaby.android.modules.webhook.IftttModule
@@ -67,7 +68,8 @@ private fun moduleFactories(
     WatchAction.PHONE_DND to { PhoneDndModule(context, environment, it) },
     WatchAction.PAUSE_NOTIFICATIONS to { PauseNotificationsModule(environment, it) },
     WatchAction.INTENT_BROADCAST to { IntentBroadcastModule(context, environment, it) },
-    WatchAction.STOPWATCH to { StopwatchModule(context, environment, dials, it) },
+    WatchAction.STOPWATCH to { StopwatchModule(environment, dials, it) },
+    WatchAction.STOPWATCH_RESET to { StopwatchResetModule(environment, it) },
     WatchAction.TIMER to { TimerModule(context, environment, dials, it) },
     WatchAction.CYCLE_DIAL to { CycleDialModule(context, environment, dials, it) },
     WatchAction.FLASHLIGHT to { FlashlightModule(context, environment, it) },

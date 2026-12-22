@@ -86,7 +86,7 @@ class TallyDisplayTest {
 
     @Test
     fun invalidAnglesAreRejected() {
-        assertFailsWith<IllegalArgumentException> { WatchProtocol.remoteHandAngles(201, 360, 0) }
+        assertFailsWith<IllegalArgumentException> { HandAngles(360, 0) }
     }
 
     @Test

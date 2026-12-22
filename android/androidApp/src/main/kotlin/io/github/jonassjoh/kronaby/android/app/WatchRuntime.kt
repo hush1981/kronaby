@@ -2325,13 +2325,24 @@ class WatchRuntime(
                 }
             }
 
+            // A save takes the setting over and replaces what the watch has, so only one this app already manages is
+            // changed for another app.
             is AutomationRequest.WatchDnd -> {
+                if (!schedules.state.value.manages(ManagedSchedule.QUIET_HOURS)) {
+                    log("Automation $name refused: this app does not manage the watch's quiet hours")
+                    return
+                }
                 val value = request.applyTo(schedules.state.value.quietHours)
                 if (!value.valid || !schedules.saveQuietHours(value)) log("Automation $name not applied")
             }
 
             is AutomationRequest.Alarm -> {
-                if (!schedules.saveAlarms(request.applyTo(schedules.state.value.alarms))) {
+                val schedule = schedules.state.value
+                if (!schedule.alarmsConfigured || !schedule.manages(ManagedSchedule.ALARMS)) {
+                    log("Automation $name refused: this app does not manage the watch's alarms")
+                    return
+                }
+                if (!schedules.saveAlarms(request.applyTo(schedule.alarms))) {
                     log("Automation $name not applied")
                 }
             }

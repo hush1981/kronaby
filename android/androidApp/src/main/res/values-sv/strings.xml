@@ -428,7 +428,7 @@
     <string name="watch_quiet_mirror_description">När telefonen är i Stör ej är klockan tyst hela dagen.</string>
     <string name="automation_heading">Automatisering (Tasker)</string>
     <string name="automation_enabled">Ta emot kommandon från andra appar</string>
-    <string name="automation_enabled_description">Låter Tasker och liknande appar vibrera klockan, flytta visare och ställa in tysta timmar och larm. Kommandon kräver token.</string>
+    <string name="automation_enabled_description">Låter Tasker och liknande appar vibrera klockan, flytta visare och ställa in tysta timmar och larm som den här appen hanterar. Kommandon kräver token.</string>
     <string name="automation_token">Token</string>
     <string name="automation_token_copy">Kopiera token</string>
     <string name="automation_token_copied">Token kopierad</string>

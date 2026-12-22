@@ -24,12 +24,29 @@ class NotificationSettingsStore internal constructor(
         val end = options.getInt("quiet.end", 7 * 60).takeIf { it in 0 until 1440 && it != start }
             ?: ((start + 9 * 60) % 1440)
         val storedHands = decodeHands(options.getString("hands.v1", null))
-        // An app has one number for both the hour hand and the pulses. Settings from before that carried them
-        // apart: the hour hand, where set, is the number.
+        val storedPeople = decodePeople(options.getString("people.v1", null))
         val numbers = apps.all.mapNotNull { (key, value) ->
-            (value as? Int)?.takeIf { key.isNotBlank() && it in NotificationSettings.NUMBER_RANGE }
-                ?.let { key to (storedHands[key]?.hour ?: it) }
+            (value as? Int)?.takeIf { key.isNotBlank() && it in NotificationSettings.NUMBER_RANGE }?.let { key to it }
         }.toMap()
+        // An app has one number for both the pulses and the hour hand: the pulses are the number. This fork
+        // showed hands for every app before the switch for it existed, so settings saved without the switch
+        // keep every app's hands on.
+        val handsOff = if (options.getBoolean("hands.number", false)) {
+            options.getString("hands.off", null).orEmpty().lines().filter { it in numbers }.toSet()
+        } else {
+            emptySet()
+        }
+        // Rules saved before they could be regular expressions are all plain text. Since then a rule is a regular
+        // expression unless it is listed as plain text.
+        val plainRules = decodePlainRules(options.getString("people.text.v1", null))
+        val regexRules = if (options.getBoolean("people.regex", false)) {
+            storedPeople.filterKeys { it in numbers }
+                .mapValues { (app, rules) -> rules.keys - plainRules[app].orEmpty() }
+                .filterValues { it.isNotEmpty() }
+        } else {
+            emptyMap()
+        }
+        val callRules = decodeCallRules(options.getString("calls.rules.v1", null))
         return NotificationSettings(
             enabled = options.getBoolean("enabled", false),
             apps = numbers,
@@ -42,6 +59,7 @@ class NotificationSettingsStore internal constructor(
                 val number = numbers[app] ?: return@mapNotNull null
                 target.minute?.let { app to HandTarget(number, it) }
             }.toMap(),
+            handsOff = handsOff,
             textFilters = decodeFilters(options.getString("filters.v1", null)),
             patterns = options.getString("patterns.v1", null).orEmpty().lines().mapNotNull { row ->
                 row.split('\t').takeIf { it.size == 2 && it[0].isNotBlank() && it[1].isNotBlank() }?.let {
@@ -49,15 +67,12 @@ class NotificationSettingsStore internal constructor(
                         it[1]
                 }
             }.toMap(),
-            people = decodePeople(options.getString("people.v1", null)).mapNotNull { (app, rules) ->
+            people = storedPeople.mapNotNull { (app, rules) ->
                 val number = numbers[app] ?: return@mapNotNull null
-                // Rules saved before they became regular expressions were plain text.
-                val regex = options.getBoolean("people.regex", false)
-                app to rules.entries.associate { (rule, target) ->
-                    (if (regex) rule else NotificationSettings.literalRule(rule)) to HandTarget(number, target.minute)
-                }
+                app to rules.mapValues { (_, target) -> HandTarget(number, target.minute) }
             }.toMap(),
             ruleScopes = decodeScopes(options.getString("people.scope.v1", null)),
+            regexRules = regexRules,
             remindMinutes = options.getInt("remind.minutes", 0)
                 .takeIf { it in NotificationSettings.REMIND_MINUTES_RANGE } ?: 0,
             remindTimes = options.getInt("remind.times", NotificationSettings.DEFAULT_REMIND_TIMES)
@@ -67,7 +82,9 @@ class NotificationSettingsStore internal constructor(
             pausedUntil = options.getLong("paused.until", 0).coerceAtLeast(0),
             callHourHand = options.getInt("calls.hour_hand", 0).coerceIn(NotificationSettings.CALL_HAND_RANGE),
             callMinuteHand = options.getInt("calls.minute_hand", 0).coerceIn(NotificationSettings.CALL_HAND_RANGE),
-            callRules = decodeCallRules(options.getString("calls.rules.v1", null)),
+            callRules = callRules,
+            // A call rule is a regular expression unless it is listed as plain text.
+            callRegexRules = callRules.keys - options.getString("calls.rules.text.v1", null).orEmpty().lines().toSet(),
             quietHours = QuietHours(
                 options.getBoolean("quiet.enabled", false),
                 start,
@@ -94,6 +111,8 @@ class NotificationSettingsStore internal constructor(
             putInt("quiet.start", settings.quietHours.startMinute)
             putInt("quiet.end", settings.quietHours.endMinute)
             putInt("quiet.days", settings.quietHours.weekdayMask)
+            putBoolean("hands.number", true)
+            putString("hands.off", settings.handsOff.filter { it in settings.apps }.joinToString("\n"))
             // The hour written with every entry is the app's number; only the minute is the entry's own.
             putString(
                 "hands.v1",
@@ -112,6 +131,13 @@ class NotificationSettingsStore internal constructor(
             )
             putBoolean("people.regex", true)
             putString(
+                "people.text.v1",
+                settings.people.entries.flatMap { (app, rules) ->
+                    val expressions = settings.regexRules[app].orEmpty()
+                    rules.keys.filter { it !in expressions }.map { "$app\t${clean(it)}" }
+                }.joinToString("\n"),
+            )
+            putString(
                 "people.scope.v1",
                 settings.ruleScopes.entries.flatMap { (app, scopes) ->
                     val rules = settings.people[app].orEmpty()
@@ -127,6 +153,10 @@ class NotificationSettingsStore internal constructor(
                 "calls.rules.v1",
                 NotificationSettings.sortedCallRules(settings.callRules).entries
                     .joinToString("\n") { (rule, minute) -> "${clean(rule)}\t$minute" },
+            )
+            putString(
+                "calls.rules.text.v1",
+                settings.callRules.keys.filter { it !in settings.callRegexRules }.joinToString("\n") { clean(it) },
             )
             putInt("remind.minutes", settings.remindMinutes)
             putInt("remind.times", settings.remindTimes)
@@ -165,6 +195,12 @@ class NotificationSettingsStore internal constructor(
             if (parts.size != 3 || parts[0].isBlank() || parts[1].isBlank()) return@mapNotNull null
             RuleScope.entries.firstOrNull { it.name == parts[2] }?.let { Triple(parts[0], parts[1], it) }
         }.groupBy({ it.first }, { it.second to it.third }).mapValues { it.value.toMap() }
+
+    // "package<TAB>rule" per line: the rules that are plain text.
+    private fun decodePlainRules(text: String?): Map<String, Set<String>> = text.orEmpty().lines().mapNotNull { row ->
+        val parts = row.split('\t')
+        if (parts.size != 2 || parts[0].isBlank() || parts[1].isBlank()) null else parts[0] to parts[1]
+    }.groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() }
 
     private fun decodePeople(text: String?): Map<String, Map<String, HandTarget>> =
         text.orEmpty().lines().mapNotNull { row ->

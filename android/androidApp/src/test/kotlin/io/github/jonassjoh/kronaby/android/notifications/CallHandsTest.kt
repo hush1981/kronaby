@@ -40,6 +40,7 @@ class CallHandsTest {
             callHourHand = 12,
             callMinuteHand = 6,
             callRules = mapOf("anna" to 2, """^\+49171""" to 3),
+            callRegexRules = setOf("""^\+49171"""),
         )
         val relay = CallAlertRelay(
             scope, { watch }, { true }, { ringing }, { settings }, { LocalDateTime.of(2026, 12, 20, 12, 0) },

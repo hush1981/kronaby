@@ -164,7 +164,11 @@ Stand: Upstream 0.7.0. Seine Nachbesserungen an den übernommenen PRs 15, 16 und
 - [ ] Handy-Akku niedrig und Stundengong: Zeigerstellung (Stunde/Minute 1–12, 0 = aus) nach den Impulsen, danach zurück zur Uhrzeit
 - [ ] Diagnose: Protokoll wahlweise 24 Stunden aufbewahren (übersteht Neustart), Datenverkehr mit der Uhr abschaltbar
 - [ ] Eigene Hinweise der Uhr: Vibrationsplatz 1–3 wählbar (Bewegung, Schrittziel, Handy außer Reichweite, Wecker); Handy außer Reichweite pausiert bei Dauerabbrüchen; Hinweis bei schwacher Uhrenbatterie mit Zeigerstellung
-- [ ] Benachrichtigungsregeln: regulärer Ausdruck statt Name/Stichwort, Suchbereich je Regel (Name, Text, beides), Abschnitt heißt „Regeln“
+- [ ] Benachrichtigungsregeln: Text oder je Regel umschaltbar regulärer Ausdruck, Suchbereich je Regel (Name, Text, beides), Abschnitt heißt „Regeln“; gespeicherte Regeln bleiben reguläre Ausdrücke
+- [ ] Reguläre Ausdrücke (App- und Anrufregeln) laufen mit Zeitgrenze (0,5 s) abseits der Oberfläche; ein zu langsamer wird gemeldet und bis zur nächsten Regeländerung übersprungen
+- [ ] Benachrichtigungen je App: Schalter „Zeiger zeigen die Zahl der App“ (aus = nur Impulse, nichts wird für Regeln gelesen); bestehende Einstellungen zeigen weiter für jede App Zeiger (nur im Fork so, Upstream schaltet Apps ohne Zeiger und Regeln aus)
+- [ ] Zeiger nach Benachrichtigung, Erinnerung oder Hinweis (Handy-Akku, Stundengong): Handy bleibt so lange wach, damit die Zeiger pünktlich zurückgehen
+- [ ] Pause wird auf der Seite, im Hauptmenü und in der Kachel auch gezeigt, wenn nur Anrufe weitergeleitet werden
 - [ ] Benachrichtigungen pausieren (30 min bis 8 h oder bis 6 Uhr) auf der Seite, per Drücker-Aktion (1 Impuls = pausiert, 2 = wieder an) und über die Schnelleinstellungs-Kachel beenden
 - [ ] Benachrichtigungen je App: „Letzte Benachrichtigung“ mit Grund, „Jetzt an die Uhr senden“, Regeln mit erfundenem Namen/Text ausprobieren
 - [ ] Anrufe: Zeigerstellung während des Klingelns, Regeln nach Anrufername (aus der Anruf-Benachrichtigung der Telefon-App) für den Minutenzeiger

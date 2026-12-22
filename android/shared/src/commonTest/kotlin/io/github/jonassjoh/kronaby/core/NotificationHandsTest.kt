@@ -8,7 +8,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -43,6 +42,15 @@ class NotificationHandsTest {
         assertTrue(settings.wantsText(signal))
         assertFalse(settings.wantsSender("mail"))
         assertFalse(settings.wantsText("mail"))
+    }
+
+    @Test
+    fun anAppThatOnlyPulsesShowsNoHandsAndHasNothingRead() {
+        val pulsing = settings.copy(handsOff = setOf(signal))
+        assertNull(pulsing.handsFor(signal, listOf("Anna Schmidt")))
+        assertFalse(pulsing.wantsSender(signal))
+        assertFalse(pulsing.wantsText(signal))
+        assertEquals(HandTarget(hour = 2), pulsing.handsFor("mail", emptyList()))
     }
 
     @Test
@@ -111,7 +119,7 @@ class VibrationPatternTest {
     }
 
     @Test
-    fun rulesAreRegularExpressionsLimitedToTheirScope() {
+    fun rulesAreRegularExpressionsOnlyWhereSwitchedOnAndLimitedToTheirScope() {
         val rules = NotificationSettings(
             apps = mapOf("chat" to 4),
             people = mapOf(
@@ -120,9 +128,11 @@ class VibrationPatternTest {
                     "urgent|asap" to HandTarget(4, 2),
                     "Bob" to HandTarget(4, 3),
                     "[broken" to HandTarget(4, 5),
+                    "[JIRA]" to HandTarget(4, 6),
                 ),
             ),
             ruleScopes = mapOf("chat" to mapOf("urgent|asap" to RuleScope.TEXT, "Bob" to RuleScope.NAME)),
+            regexRules = mapOf("chat" to setOf("^Anna( S.*)?$", "urgent|asap", "[broken")),
         )
         assertEquals(HandTarget(4, 1), rules.handsFor("chat", listOf("anna schmidt"), "hi"))
         assertEquals(HandTarget(hour = 4), rules.handsFor("chat", listOf("Annabel"), "hi"))
@@ -131,16 +141,28 @@ class VibrationPatternTest {
         assertEquals(HandTarget(hour = 4), rules.handsFor("chat", listOf("Urgent news"), "hi"))
         assertEquals(HandTarget(hour = 4), rules.handsFor("chat", listOf("Carl"), "Bob said so"))
         assertEquals(HandTarget(4, 3), rules.handsFor("chat", listOf("Bobby"), "hi"))
+        // An expression that is not valid never fits.
         assertEquals(HandTarget(hour = 4), rules.handsFor("chat", listOf("a [broken one"), "[broken too"))
+        assertNull(NotificationSettings.ruleRegex("(open"))
+        // Plain text is taken as written: brackets are no character class.
+        assertEquals(HandTarget(4, 6), rules.handsFor("chat", listOf("Carl"), "[jira] ticket moved"))
+        assertEquals(HandTarget(hour = 4), rules.handsFor("chat", listOf("Carl"), "just an I"))
     }
 
     @Test
-    fun rulesFromBeforeRegularExpressionsKeepMatchingAsPlainText() {
-        assertEquals("Anna Schmidt", NotificationSettings.literalRule("Anna Schmidt"))
-        val escaped = NotificationSettings.literalRule("a.b (c) [d] $1 x|y \\z")
-        val regex = assertNotNull(NotificationSettings.ruleRegex(escaped))
-        assertTrue(regex.containsMatchIn("see A.B (c) [d] $1 x|y \\z here"))
-        assertFalse(regex.containsMatchIn("aXb (c) [d] $1 x|y \\z"))
-        assertNull(NotificationSettings.ruleRegex("(open"))
+    fun withoutRegularExpressionsOnlyThePlainTextRulesAreTried() {
+        val rules = NotificationSettings(
+            apps = mapOf("chat" to 4),
+            people = mapOf("chat" to mapOf("An+a" to HandTarget(4, 1), "Bob" to HandTarget(4, 3))),
+            regexRules = mapOf("chat" to setOf("An+a")),
+        )
+        assertEquals("An+a", rules.ruleFor("chat", listOf("Annna"), "from Bob"))
+        assertEquals("Bob", rules.ruleFor("chat", listOf("Annna"), "from Bob", regex = false))
+        assertNull(rules.ruleFor("chat", listOf("Annna"), "hi", regex = false))
+        assertTrue(rules.hasRegexRules("chat"))
+        assertFalse(rules.copy(regexRules = emptyMap()).hasRegexRules("chat"))
+        assertFalse(rules.copy(handsOff = setOf("chat")).hasRegexRules("chat"))
+        assertEquals(HandTarget(4, 3), rules.handsWith("chat", "Bob"))
+        assertEquals(HandTarget(hour = 4), rules.handsWith("chat", null))
     }
 }

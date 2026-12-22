@@ -518,6 +518,16 @@ class WatchRuntime(
             sendWatchFeedback(target, reminder.pulses, { session === target }, {})
         }
 
+    /**
+     * The phone stays awake for as long as hands are shown and brought back: asleep it would leave them where they
+     * are until it wakes again. Returns the seconds they are to show; the lease ends with the restore.
+     */
+    private fun keepHandsAwake(owner: WatchAction): Int {
+        val seconds = notifications.settings.value.handSeconds
+        watchFace.keepTemporaryDisplayAwake(owner, seconds)
+        return seconds
+    }
+
     private suspend fun showAlert(
         label: String,
         hands: HandTarget?,
@@ -537,7 +547,7 @@ class WatchRuntime(
             }
             if (hands == null) return
             shown = watchFace.showMainHands(hands.angles(), WatchAction.REMINDER)
-            if (shown) delay(notifications.settings.value.handSeconds * 1000L)
+            if (shown) delay(keepHandsAwake(WatchAction.REMINDER) * 1000L)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -606,7 +616,11 @@ class WatchRuntime(
         accessGranted = { NotificationAccess.granted(context) },
         elapsedMillis = SystemClock::elapsedRealtime,
         localTime = LocalDateTime::now,
-        showHands = { watchFace.showMainHands(it, WatchAction.NOTIFICATION) },
+        showHands = { hands ->
+            watchFace.showMainHands(hands, WatchAction.NOTIFICATION).also { shown ->
+                if (shown) keepHandsAwake(WatchAction.NOTIFICATION)
+            }
+        },
         restoreHands = { watchFace.restore(WatchAction.NOTIFICATION) },
         ringingWithPermission = { phoneIsRinging(context) },
         callerNumber = { IncomingCall.number },

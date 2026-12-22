@@ -258,7 +258,7 @@
     <string name="notification_hour_hand">Stundenzeiger auf (0 = aus)</string>
     <string name="notification_minute_hand">Minutenzeiger auf (0 = aus)</string>
     <string name="notification_hand_seconds">Zeiger anzeigen für (Sekunden)</string>
-    <string name="notification_person_add">Regulärer Ausdruck</string>
+    <string name="notification_person_add">Name, Konto oder Stichwort</string>
     <string name="notification_person_hands">Minutenzeiger %1$d</string>
     <string name="save_changes">Speichern</string>
     <string name="unsaved_changes">Ungespeicherte Änderungen</string>
@@ -834,7 +834,7 @@
         <item quantity="one">Stundenzeiger auf %1$d, %2$d Impuls</item>
         <item quantity="other">Stundenzeiger auf %1$d, %2$d Impulse</item>
     </plurals>
-    <string name="notification_rules_guide">Ein regulärer Ausdruck (Groß-/Kleinschreibung egal) für den Namen eines Absenders, Chats oder Mailkontos, für den Text oder beides. Einfacher Text geht auch: Anna passt auf Anna Schmidt. Die erste passende Regel stellt den Minutenzeiger; der Stundenzeiger bleibt auf der Zahl der App.</string>
+    <string name="notification_rules_guide">Name eines Absenders, Chats oder Mailkontos oder ein Wort aus dem Text; Groß-/Kleinschreibung egal. Die erste passende Regel stellt den Minutenzeiger; der Stundenzeiger bleibt auf der Zahl der App.</string>
     <string name="notification_rule_scope">Suchen in</string>
     <string name="notification_rule_scope_both">Name und Text</string>
     <string name="notification_rule_scope_name">Nur Name</string>
@@ -845,6 +845,13 @@
     <string name="reminders_offset">Erste nach (Minuten)</string>
     <string name="reminders_offset_description">Minuten nach der Startstunde; 0 = einen Abstand danach. Stündlich mit 50 erinnert immer zehn vor der vollen Stunde.</string>
     <string name="notification_minute_number">Minutenzeiger auf (0 = 12)</string>
+    <string name="notification_show_hands">Zeiger zeigen die Zahl der App</string>
+    <plurals name="notification_number_pulses">
+        <item quantity="one">%1$d Impuls</item>
+        <item quantity="other">%1$d Impulse</item>
+    </plurals>
+    <string name="notification_rule_regex">Regulärer Ausdruck</string>
+    <string name="notification_rule_slow">Ein regulärer Ausdruck hat zu lange gebraucht. Die regulären Ausdrücke dieser App bleiben außen vor, bis eine Regel geändert wird.</string>
     <string name="log_keep_day">Protokoll 24 Stunden aufbewahren</string>
     <string name="log_keep_day_description">Wird im Speicher der App abgelegt, auch über Neustarts hinweg. Aus: nur die letzten 1000 Zeilen im Arbeitsspeicher.</string>
     <string name="log_watch_traffic">Datenverkehr mit der Uhr protokollieren</string>
@@ -889,7 +896,7 @@
     <string name="outcome_watch_profile">Vom Uhrenprofil zurückgehalten</string>
     <string name="outcome_no_vibration">Uhr kann nicht vibrieren</string>
     <string name="outcome_busy">Uhr war beschäftigt</string>
-    <string name="notification_call_rules_guide">Ein regulärer Ausdruck für den Namen des Anrufers, wie die Telefon-App ihn zeigt. Die erste passende Regel stellt den Minutenzeiger.</string>
+    <string name="notification_call_rules_guide">Der Name des Anrufers, wie die Telefon-App ihn zeigt, oder ein Teil davon. Die erste passende Regel stellt den Minutenzeiger.</string>
     <string name="notification_call_rules_access">Regeln brauchen den Benachrichtigungszugriff: Der Name des Anrufers wird aus der Anruf-Benachrichtigung der Telefon-App gelesen.</string>
     <string name="action_pause_notifications">Benachrichtigungen pausieren</string>
     <string name="action_pause_notifications_description">Eine Zeit lang wird nichts weitergeleitet. Erneut drücken beendet die Pause. 1 Puls = pausiert, 2 = Weiterleitung.</string>
@@ -952,4 +959,5 @@
         <item quantity="one">vor %1$d Tag</item>
         <item quantity="other">vor %1$d Tagen</item>
     </plurals>
+    <string name="notification_call_rule_slow">Ein regulärer Ausdruck hat zu lange gebraucht. Die regulären Ausdrücke für Anrufe bleiben außen vor, bis eine Anrufregel geändert wird.</string>
 </resources>

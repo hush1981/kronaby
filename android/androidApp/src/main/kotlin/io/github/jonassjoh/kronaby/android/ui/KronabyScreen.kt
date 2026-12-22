@@ -480,7 +480,10 @@ fun KronabyScreen(
                                     stringResource(
                                         R.string.status_notifications_paused,
                                         clockTime(context, forwarding.pausedUntil),
-                                    ).takeIf { forwarding.enabled && forwarding.paused(pauseChecked) },
+                                    ).takeIf {
+                                        (forwarding.enabled || forwarding.callsEnabled) &&
+                                            forwarding.paused(pauseChecked)
+                                    },
                                     stringResource(R.string.status_out_of_range_paused)
                                         .takeIf { alerts.phoneOutOfRange && state.phoneOutOfRangePaused },
                                 ).joinToString("\n"),

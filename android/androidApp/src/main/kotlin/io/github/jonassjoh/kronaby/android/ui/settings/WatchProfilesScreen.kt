@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
+import io.github.jonassjoh.kronaby.android.persistence.ProfileCodec
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSection
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionSwitchRow
@@ -57,7 +58,9 @@ internal fun WatchProfilesScreen(model: WatchRuntime) {
             modifier = Modifier.fillMaxWidth(),
         )
         CompanionRow(stringResource(R.string.watch_profiles_create), enabled = name.isNotBlank(), onClick = {
-            if (model.createWatchProfile(name)) {
+            if (!ProfileCodec.validName(name.trim())) {
+                Toast.makeText(context, R.string.profiles_name_invalid, Toast.LENGTH_SHORT).show()
+            } else if (model.createWatchProfile(name)) {
                 name = ""
             } else {
                 Toast.makeText(context, R.string.profiles_name_taken, Toast.LENGTH_SHORT).show()

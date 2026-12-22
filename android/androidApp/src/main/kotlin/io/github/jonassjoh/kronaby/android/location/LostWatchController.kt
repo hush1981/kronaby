@@ -24,6 +24,8 @@ class LostWatchController(
     private val scope: CoroutineScope,
     private val foreground: () -> Boolean,
     private val permitted: () -> Boolean,
+    /** The app itself is ending the connection (app left, disconnect in the app): that is no loss. */
+    private val closedByApp: () -> Boolean = { false },
     private val fetch: suspend () -> SavedPlace,
 ) {
     private val mutableState = MutableStateFlow(LostWatchState())
@@ -71,7 +73,7 @@ class LostWatchController(
         if (!armed) return
         armed = false
         val store = preferences ?: return
-        if (!state.value.enabled || !foreground() || !permitted()) return
+        if (!state.value.enabled || closedByApp() || !foreground() || !permitted()) return
         val token = ++generation
         mutableState.value = state.value.copy(busy = true, message = null)
         job = scope.launch {

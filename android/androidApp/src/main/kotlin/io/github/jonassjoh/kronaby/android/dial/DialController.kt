@@ -379,24 +379,24 @@ class DialController(
     }
 
     private suspend fun backgroundSync() {
-        // A display was never put back and nothing owns it any more: the connection was lost or the app closed.
-        val cutOff = displayPending && ownership.owner == null && override == null
-        if (!cutOff || !recoverDisplay()) sync(override?.third)
+        // In Managed this writes the saved face and with it puts back a display that was cut off.
+        sync(override?.third)
+        // Still owed where that sync writes no face (or could not write this one), with nothing owning the display
+        // any more: the connection was lost or the app closed while it was up.
+        if (displayPending && ownership.owner == null && override == null) recoverDisplay()
     }
 
     /**
      * Puts back a display that was cut off, with the write its own restore makes in this mode: the saved or
      * return-to face, or main-dial time without one. A busy watch is tried again with the next background sync.
-     * True when that write was a sync of the face, which leaves nothing for a background sync to add.
      */
-    private suspend fun recoverDisplay(cleanup: Boolean = false): Boolean {
-        val target = session ?: return false
-        // Another write is under way, perhaps this very one.
-        if (working && !cleanup) return false
+    private suspend fun recoverDisplay(cleanup: Boolean = false) {
+        val target = session ?: return
         if (state.value.canSetDials && state.value.configuration.syncPlan(DialSyncTrigger.RESTORE).face) {
-            return sync(cleanup = cleanup, trigger = DialSyncTrigger.RESTORE)
+            sync(cleanup = cleanup, trigger = DialSyncTrigger.RESTORE)
+            return
         }
-        if (host.value.busy && !cleanup) return false
+        if (host.value.busy && !cleanup) return
         mutex.withLock {
             if (!displayPending || !eligible(target, null, cleanup)) return@withLock
             lastFrame = null
@@ -406,7 +406,6 @@ class DialController(
             }
             if (returned) displayRestored()
         }
-        return false
     }
 
     /** Before an app-side disconnect: whatever a notification, reminder or automation still shows is put back. */

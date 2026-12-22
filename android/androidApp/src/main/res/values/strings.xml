@@ -614,6 +614,7 @@
     <string name="action_emergency_description">Sends an SMS with your position or calls a number. Three pulses when done.</string>
     <string name="emergency_number">Phone number</string>
     <string name="emergency_pick_contact">Choose from contacts</string>
+    <string name="emergency_contacts_unavailable">No contacts app found. Enter the number instead.</string>
     <string name="emergency_mode">What to do</string>
     <string name="emergency_mode_sms">Send SMS with position</string>
     <string name="emergency_mode_call">Call</string>

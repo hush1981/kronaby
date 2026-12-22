@@ -1,6 +1,7 @@
 package io.github.jonassjoh.kronaby.android.modules.phone
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -188,10 +189,14 @@ class EmergencyModule(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 CompanionRow(stringResource(R.string.emergency_pick_contact), enabled = editable, onClick = {
-                    contact.launch(
-                        android.content.Intent(android.content.Intent.ACTION_PICK)
-                            .setType(ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE),
-                    )
+                    try {
+                        contact.launch(
+                            android.content.Intent(android.content.Intent.ACTION_PICK)
+                                .setType(ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE),
+                        )
+                    } catch (_: ActivityNotFoundException) {
+                        environment.report(context.getString(R.string.emergency_contacts_unavailable))
+                    }
                 })
                 DialChoice(
                     stringResource(R.string.emergency_mode),

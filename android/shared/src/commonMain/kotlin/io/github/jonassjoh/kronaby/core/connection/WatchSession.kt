@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 
 enum class SessionState { DISCONNECTED, CONNECTING, DISCOVERING_COMMANDS, READING_IDENTIFICATION, READY }
 
@@ -161,7 +161,8 @@ class WatchSession(
         }
     }
 
-    private suspend fun discoverCommands(): Map<Int, String> = withTimeout(COMMAND_MAP_TIMEOUT_MILLIS) {
+    // Not withTimeout: the caller takes its CancellationException for a cancelled attempt and reports nothing.
+    private suspend fun discoverCommands(): Map<Int, String> = withTimeoutOrNull(COMMAND_MAP_TIMEOUT_MILLIS) {
         val result = linkedMapOf<Int, String>()
         for (page in 0 until WatchProtocol.COMMAND_MAP_PAGE_LIMIT) {
             val request = WatchProtocol.mapRequest(page)
@@ -179,11 +180,11 @@ class WatchSession(
 
             if (added == 0) {
                 require(result.isNotEmpty()) { "Watch returned an empty command map" }
-                return@withTimeout result.toMap()
+                return@withTimeoutOrNull result.toMap()
             }
         }
         error("Command map did not terminate after ${WatchProtocol.COMMAND_MAP_PAGE_LIMIT} pages")
-    }
+    } ?: error("Command map not read within ${COMMAND_MAP_TIMEOUT_MILLIS / 1000} s")
 
     override fun hasCommand(command: WatchCommand): Boolean = commands.containsValue(command.wireName)
 

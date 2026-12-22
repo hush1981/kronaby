@@ -521,11 +521,12 @@
     <string name="timing_hands_guide">Timvisare = minuter, minutvisare = sekunder. Kräver att Urtavlestyrning är på och att huvudurtavlan är tillåten.</string>
     <string name="backup_heading">Säkerhetskopia</string>
     <string name="backup_export">Exportera alla inställningar</string>
-    <string name="backup_export_description">Innehåller webhook-URL:er, MQTT-inloggningar och automatiseringens token: håll filen privat.</string>
+    <string name="backup_export_description">Innehåller alla token, lösenord och webhook-URL:er i klartext: håll filen privat.</string>
     <string name="backup_import">Importera inställningar</string>
-    <string name="backup_import_description">Ersätter alla inställningar och startar om appen.</string>
+    <string name="backup_import_description">Ersätter alla inställningar och startar om appen. Slår aldrig på automatiseringen.</string>
     <string name="backup_exported">Inställningarna exporterade.</string>
     <string name="backup_imported">Inställningarna importerade. Startar om…</string>
+    <string name="backup_imported_automation_off">Inställningarna importerade. Automatiseringen är av: slå på den igen i Inställningar. Startar om…</string>
     <string name="backup_failed">Exporten misslyckades.</string>
     <string name="backup_invalid">Det här är ingen giltig inställningsfil. Inget ändrades.</string>
     <string name="dial_sub_one">Liten urtavla 1 (höger på Apex)</string>

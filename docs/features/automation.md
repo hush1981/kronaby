@@ -34,6 +34,12 @@ and the extra `token` from the settings page. Extras may be text. Watch must be 
 | `io.github.jonassjoh.kronaby.SHOW` | `hour`/`minute` main-dial positions as minute marks 0–59 (0 = 12 o'clock), `value1`/`value2` 0–100 % on subdial 1/2, `seconds` 1–60 (default 10). Needs Temporary displays on the watch face. Unset main hands show the current time; writing `value2` also sets subdial 1 (`value1`, default 0). |
 | `io.github.jonassjoh.kronaby.ALARM` | `slot` 1–8, `time` `HH:MM`, `days` `daily`/`weekdays`/`weekend`/`mon,tue,…`, `enabled` (default true). `enabled=false` keeps the slot but switches it off. |
 
+## Settings import
+
+The author of a settings file knows its token, so an import never makes the phone accept a token it did not accept
+before. Automation stays on only if it is on with the same token already. Otherwise the token is taken over with the
+switch off; the import says so, and the user switches it on again in Settings.
+
 ## Phone Do Not Disturb
 
 - Button module **Phone Do Not Disturb on / off**: toggles Android DND (priority only ↔ all). One pulse = on, two = off.

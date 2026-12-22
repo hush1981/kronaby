@@ -152,7 +152,9 @@ slot, shared by every watch saved in it: each watch takes over the slot's titles
 - English, German and Swedish. Android 13+: language choice under Settings (also Android's App languages); older versions follow the phone.
 - Quick Settings tile "Watch notifications": forwarding on/off for every watch, with the number of connected watches. During a pause it shows until when, and a tap ends the pause.
 - Permissions (Settings → Tools): every permission and special access with its state and what it is for. A row asks for a missing runtime permission (after a refusal it opens the app's Android settings) or opens the Android screen for the access. Nothing is requested on opening the page.
-- Settings export/import (all preferences as JSON; contains webhook URLs, MQTT logins, the automation token).
+- Settings export/import: all preferences as plain JSON, so a restore is complete. The file holds every token, password
+  and webhook URL unencrypted (Home Assistant, MQTT, IFTTT, webhooks, automation); the export row says so. An import
+  never switches Automation on: see [automation](automation.md#settings-import).
 - Copy settings from another saved watch (Settings): replaces the shown watch's buttons, profiles, action settings,
   action titles and dials with the other watch's. What describes the shown watch stays: schedules (stored as what the watch was
   last sent), activity settings and step readings, habit history, tally count, the camera pusher mode, the last shown face, the

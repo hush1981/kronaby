@@ -630,6 +630,7 @@ class WatchRuntime(
         ownPackage = context.packageName,
         scope = runtimeScope,
         watch = { session },
+        watchReady = { connected },
         eligible = { alertEligible() && !reminderPulsing },
         accessGranted = { NotificationAccess.granted(context) },
         elapsedMillis = SystemClock::elapsedRealtime,

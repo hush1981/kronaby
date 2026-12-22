@@ -14,6 +14,7 @@ import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -36,8 +37,11 @@ class NotificationRelayCheckTest {
 
     private class Watch : WatchCommandClient {
         var writes = 0
-        override fun hasCommand(command: WatchCommand) = command != WatchCommand.REMOTE_DATA_CONFIG
+        var commands = true
+        var fails = false
+        override fun hasCommand(command: WatchCommand) = commands && command != WatchCommand.REMOTE_DATA_CONFIG
         override suspend fun send(command: WatchCommand, encode: (Int) -> ByteArray) {
+            if (fails) error("BLE failure")
             writes++
         }
     }
@@ -46,6 +50,7 @@ class NotificationRelayCheckTest {
         val watch = Watch()
         var target: Watch? = watch
         var ready = true
+        var linked = true
         var dnd = false
         var elapsed = 0L
         var clock = 1_000_000L
@@ -62,6 +67,7 @@ class NotificationRelayCheckTest {
             },
             log = { log += it },
             epochMillis = { clock },
+            watchReady = { linked },
         )
 
         fun post(key: String, sender: String = "") {
@@ -108,6 +114,54 @@ class NotificationRelayCheckTest {
         f.relay.posted(NotificationEvent("mail", "five", 1))
         advanceUntilIdle()
         assertEquals(setOf("mail"), f.relay.outcomes.value.keys)
+    }
+
+    @Test
+    fun aWatchOutOfRangeIsNotConnectedAndNotUnableToVibrate() = runTest {
+        val f = Fixture(this)
+        f.relay.configure(selected)
+        f.relay.listenerConnected(emptyList())
+        // A lost link leaves its session behind, with the commands gone.
+        f.watch.commands = false
+        f.linked = false
+        f.post("away")
+        assertEquals(NotificationResult.NOT_CONNECTED, f.relay.outcomes.value["chat"]?.result)
+        assertTrue(f.log.last().endsWith("watch not connected"))
+
+        f.linked = true
+        f.post("no command")
+        assertEquals(NotificationResult.NO_VIBRATION, f.relay.outcomes.value["chat"]?.result)
+    }
+
+    @Test
+    fun forwardedIsSaidOnlyOnceTheWatchHasTakenThePulses() = runTest {
+        val f = Fixture(this)
+        f.relay.configure(selected.copy(remindMinutes = 1, remindTimes = 1))
+        f.relay.listenerConnected(emptyList())
+        f.watch.fails = true
+        f.post("lost")
+        advanceUntilIdle()
+        assertEquals(NotificationResult.NOT_CONNECTED, f.relay.outcomes.value["chat"]?.result)
+        assertTrue(f.log.last().endsWith("the write to the watch failed"))
+
+        // Free when it came, busy again by the time it is written: nothing is sent, and no hands either.
+        f.watch.fails = false
+        f.post("late")
+        f.ready = false
+        advanceUntilIdle()
+        assertEquals(NotificationResult.CONNECTION_CHANGED, f.relay.outcomes.value["chat"]?.result)
+        assertEquals(0, f.watch.writes)
+        assertTrue(f.shown.isEmpty())
+        assertTrue(f.log.none { "forwarded to the watch" in it })
+
+        f.ready = true
+        f.post("sent")
+        runCurrent()
+        assertEquals(NotificationResult.FORWARDED, f.relay.outcomes.value["chat"]?.result)
+        assertEquals("Notification forwarded to the watch", f.log.last())
+        // Only what was forwarded is reminded of.
+        advanceUntilIdle()
+        assertEquals(2, f.watch.writes)
     }
 
     @Test

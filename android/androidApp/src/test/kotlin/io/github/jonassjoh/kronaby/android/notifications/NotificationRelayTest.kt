@@ -630,6 +630,43 @@ class NotificationRelayTest {
     }
 
     @Test
+    fun remindersGoOnAfterAReconnectAndAnUnrelatedSettingsChange() = runTest {
+        val f = Fixture(this)
+        val reminding = selected.copy(remindMinutes = 5, remindTimes = 3)
+        f.relay.configure(reminding)
+        f.relay.listenerConnected(emptyList())
+        f.relay.posted(event())
+        advanceTimeBy(120_000)
+        assertEquals(1, f.first.packets.size)
+
+        // The link dropped and came back (a new session), and the app got another number meanwhile.
+        val reconnected = Watch()
+        f.target = reconnected
+        f.relay.configure(reminding.copy(apps = mapOf("chat" to 3)))
+        advanceTimeBy(181_000)
+        val pattern = (MessagePack.decode(reconnected.packets.single()) as Map<*, *>)[201L] as List<*>
+        assertEquals(3, pattern.size / 2 + 1)
+
+        // A round that falls while the watch is away is left out; the next one comes.
+        f.target = null
+        advanceTimeBy(300_000)
+        f.target = reconnected
+        advanceTimeBy(300_000)
+        assertEquals(2, reconnected.packets.size)
+        advanceUntilIdle()
+        assertEquals(2, reconnected.packets.size)
+
+        // Changing the reminders themselves ends the ones under way.
+        f.elapsed = 10_000
+        f.relay.posted(event("two"))
+        runCurrent()
+        assertEquals(3, reconnected.packets.size)
+        f.relay.configure(reminding.copy(apps = mapOf("chat" to 3), remindTimes = 5))
+        advanceUntilIdle()
+        assertEquals(3, reconnected.packets.size)
+    }
+
+    @Test
     fun phoneInUseChangesNothingWhileSwitchedOff() = runTest {
         val f = Fixture(this)
         f.relay.configure(selected.copy(remindMinutes = 1, remindTimes = 1))

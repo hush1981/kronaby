@@ -36,12 +36,18 @@ import io.github.jonassjoh.kronaby.android.ui.shell.LocalUndo
 internal fun ProfilesScreen(model: WatchRuntime) {
     val profiles by model.profiles.collectAsStateWithLifecycle()
     val active by model.activeProfiles.collectAsStateWithLifecycle()
+    val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var name by rememberSaveable { mutableStateOf("") }
     val undo = LocalUndo.current
     val resources = LocalResources.current
     PageTitle(stringResource(R.string.profiles_title))
     Text(stringResource(R.string.profiles_description), style = MaterialTheme.typography.bodySmall)
+    if (!state.hasSelectedWatch) {
+        // Profiles are stored with a watch: without one, whatever is made here would be gone again.
+        Text(stringResource(R.string.save_blocked_no_watch))
+        return
+    }
     CompanionSection(stringResource(R.string.profiles_save_heading)) {
         OutlinedTextField(
             value = name,

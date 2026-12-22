@@ -82,11 +82,15 @@ data class DialState(
     // What was last written per face, for the home-screen watch preview; restored when the watch is loaded.
     val shown: ShownFace = ShownFace(),
 ) {
-    /** Faces the saved lock lets this app change; an unknown face count assumes the protocol's three. */
-    val writableFaces: Int get() = configuration.access.writableFaces(capabilities.faceCount)
+    /**
+     * Faces the saved lock lets this app change; an unknown face count assumes the protocol's three, so that main
+     * hands (tally, notification hands, timer) do not depend on a readable layout. Faces are only written as a
+     * whole where the layout is known ([canSetDials]).
+     */
+    val writableFaces: Int
+        get() = configuration.access.writableFaces(capabilities.faceCount.takeIf { it > 0 } ?: DialWriter.MAX_FACES)
 
-    fun dialLocked(index: Int): Boolean =
-        index >= configuration.access.writableFaces(capabilities.faceCount.takeIf { it > 0 } ?: DialWriter.MAX_FACES)
+    fun dialLocked(index: Int): Boolean = index >= writableFaces
 }
 
 /** One serialized owner for persistent dials and temporary overrides, separate from button dispatch. */

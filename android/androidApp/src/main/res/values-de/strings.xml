@@ -433,7 +433,7 @@
     <string name="automation_token_copy">Token kopieren</string>
     <string name="automation_token_copied">Token kopiert</string>
     <string name="automation_token_new">Neuer Token</string>
-    <string name="automation_token_new_description">Der alte Token funktioniert sofort nicht mehr.</string>
+    <string name="automation_token_new_description">Der alte Token funktioniert sofort nicht mehr. Nötig, wenn ein Befehl ohne Paket gesendet wurde: Andere Apps konnten den Token mitlesen.</string>
     <string name="action_mute_phone">Handy stumm / laut</string>
     <string name="action_mute_phone_description">Medien- und Weckerlautstärke bleiben gleich.</string>
     <string name="mute_phone_access">Steuerung des Lautlos-Modus in den Android-Einstellungen erlauben.</string>

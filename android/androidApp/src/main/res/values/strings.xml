@@ -433,7 +433,7 @@
     <string name="automation_token_copy">Copy token</string>
     <string name="automation_token_copied">Token copied</string>
     <string name="automation_token_new">New token</string>
-    <string name="automation_token_new_description">The old token stops working immediately.</string>
+    <string name="automation_token_new_description">The old token stops working immediately. Needed after a command was sent without the package: other apps could read the token.</string>
     <string name="action_mute_phone">Mute / unmute phone</string>
     <string name="action_mute_phone_description">Media and alarm volume stay the same.</string>
     <string name="mute_phone_access">Allow silent-mode control in Android settings.</string>

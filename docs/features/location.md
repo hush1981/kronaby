@@ -11,7 +11,7 @@ Uses of the phone's location:
 - Each capture is one request via AndroidX `LocationManagerCompat` (network, or GPS with fine permission); no Play Services. 15 s timeout.
 - Valid fix: reported accuracy, valid coordinates, age ≤ 2 min. Otherwise previous place kept.
 - Results bound to the requesting copy/watch; disconnect, disable, remove, switch or clear cancels. Results after the app is hidden are discarded, unless location is allowed all the time.
-- Connection loss: reconnect during the wait cancels. Manual disconnect, app close, failed first connection, switching or forgetting never record. No retries. Disabling keeps the stored place.
+- Connection loss: a watch that is ready again during the wait cancels; a failed reconnection attempt does not. Manual disconnect, app close, failed first connection, switching or forgetting never record. No retries. Disabling keeps the stored place.
 - Durable save before UI update.
 
 ## Permissions and data

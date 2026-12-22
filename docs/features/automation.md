@@ -7,6 +7,8 @@ Off by default: Settings → Automation (Tasker).
 Button module **Tasker / intent** sends the broadcast `io.github.jonassjoh.kronaby.BUTTON` with extras
 `button` (`top`, `crown`, `bottom`), `gesture` (`press`, `double_press`, `long_press` …) and `copy` (module copy number).
 Tasker: Event → System → Intent Received, action `io.github.jonassjoh.kronaby.BUTTON`. Any app can receive it.
+Run as a step of a Macro, it reports the pusher and gesture the instance itself is on, not the macro's (`top` and
+`press` when it is on none).
 
 ## Other apps → watch
 

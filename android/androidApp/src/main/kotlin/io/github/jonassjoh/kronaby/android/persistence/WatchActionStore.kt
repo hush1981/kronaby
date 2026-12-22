@@ -213,13 +213,15 @@ class WatchActionStore internal constructor(
         check(edit.commit()) { "Could not remove unavailable modules" }
     }
 
+    /** [reserved]: identities a macro still lists although their copy is gone; a new copy must not take them. */
     fun addCopy(
         action: WatchAction,
         configuration: ModuleConfiguration = ModuleConfiguration {},
         triggers: Set<ActionTrigger> = emptySet(),
+        reserved: Collection<WatchAction> = emptyList(),
     ): WatchAction {
         val copies = copies()
-        val next = nextModuleCopy(action, copies)
+        val next = nextModuleCopy(action, copies + reserved)
         val edit = preferences.edit()
         preferences.all.keys.filter { it.startsWith(modulePrefix(next)) }.forEach(edit::remove)
         edit.putStringSet(COPIED_MODULES, (copies + next).map { it.name }.toSet())

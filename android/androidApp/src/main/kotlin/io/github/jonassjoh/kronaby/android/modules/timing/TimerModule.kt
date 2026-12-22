@@ -84,8 +84,10 @@ class TimerModule(
     }
 
     override fun onEvent(event: WatchButtonEvent, assignment: ActionAssignment?) {
-        // The cancel press must not be dropped for the live display's own write.
-        if ((environment.busy() && !liveShowing) || environment.disconnecting() ||
+        // The cancel press must not be dropped for the live display's own write. Busy for another reason drops it as
+        // before.
+        val ownWrite = liveShowing && dials.working
+        if ((environment.busy() && !ownWrite) || environment.disconnecting() ||
             trigger?.requested(event, assignment) != true
         ) {
             return

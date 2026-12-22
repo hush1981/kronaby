@@ -105,6 +105,8 @@ slot, shared by every watch saved in it: each watch takes over the slot's titles
 
 - Quiet hours can follow the phone's Do Not Disturb (00:00–23:59 while DND is on), which also covers Android's Bedtime mode.
 - The phone's next alarm can be copied into watch alarm 8 (not rewritten while the watch is ringing that copy).
+  The copy is a weekly alarm for the weekday, so an alarm a week or more away is copied only once it is less than a
+  week away (looked for hourly while connected, and at every connection); until then slot 8 holds no copy.
   Stopping or snoozing a watch alarm can stop or snooze the phone's ringing alarm (`alarm` events 4 / 3).
 - The watch rings its copy on its own. Observed on Apex, firmware 20180911.01.03: `alarm` event 0, about 24 s of
   `alert` events `[0, 1, hour, minute, second]` every 2.5 s, event 2, a one-minute pause, another 24 s, event 5.

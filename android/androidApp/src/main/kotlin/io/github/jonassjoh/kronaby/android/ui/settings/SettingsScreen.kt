@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -298,8 +299,10 @@ private fun SavedWatchesSection(current: WatchRuntime, onWatch: (String) -> Unit
 private fun HomeAssistantSection() {
     val context = LocalContext.current
     val ha = remember { io.github.jonassjoh.kronaby.android.ha.HomeAssistant(context) }
-    var url by remember { mutableStateOf(ha.url) }
-    var token by remember { mutableStateOf(ha.token) }
+    // What is typed survives a rotation. The stored token is not copied into the saved state, only one typed here.
+    var url by rememberSaveable { mutableStateOf(ha.url) }
+    var storedToken by remember { mutableStateOf(ha.token) }
+    var typedToken by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     CompanionSection(stringResource(R.string.ha_heading)) {
         androidx.compose.material3.OutlinedTextField(
@@ -310,15 +313,17 @@ private fun HomeAssistantSection() {
             modifier = Modifier.fillMaxWidth(),
         )
         androidx.compose.material3.OutlinedTextField(
-            value = token,
-            onValueChange = { token = it.take(400) },
+            value = typedToken ?: storedToken,
+            onValueChange = { typedToken = it.take(400) },
             label = { Text(stringResource(R.string.ha_token)) },
             singleLine = true,
             visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth(),
         )
         CompanionRow(stringResource(R.string.ha_save_test), onClick = {
-            ha.save(url, token)
+            ha.save(url, typedToken ?: storedToken)
+            storedToken = ha.token
+            typedToken = null
             scope.launch {
                 val ok = ha.test()
                 Toast.makeText(context, if (ok) R.string.ha_test_ok else R.string.ha_test_failed, Toast.LENGTH_LONG)

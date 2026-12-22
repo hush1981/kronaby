@@ -42,6 +42,7 @@ internal fun WatchProfilesScreen(model: WatchRuntime) {
     val profiles by model.watchProfiles.collectAsStateWithLifecycle()
     val active by model.activeWatchProfile.collectAsStateWithLifecycle()
     val pusherProfiles by model.profiles.collectAsStateWithLifecycle()
+    val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val undo = LocalUndo.current
     val resources = LocalResources.current
@@ -49,6 +50,11 @@ internal fun WatchProfilesScreen(model: WatchRuntime) {
     val location = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
     PageTitle(stringResource(R.string.watch_profiles_title))
     Text(stringResource(R.string.watch_profiles_description), style = MaterialTheme.typography.bodySmall)
+    if (!state.hasSelectedWatch) {
+        // Profiles are stored with a watch: without one, whatever is made here would be gone again.
+        Text(stringResource(R.string.save_blocked_no_watch))
+        return
+    }
     CompanionSection(stringResource(R.string.watch_profiles_new)) {
         OutlinedTextField(
             value = name,

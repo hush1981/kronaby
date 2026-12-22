@@ -28,6 +28,7 @@ import io.github.jonassjoh.kronaby.android.BuildConfig
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.activity.ActivityController
 import io.github.jonassjoh.kronaby.android.alarm.PhoneAlarm
+import io.github.jonassjoh.kronaby.android.alarm.WakeAlarm
 import io.github.jonassjoh.kronaby.android.alerts.AlertWakeLock
 import io.github.jonassjoh.kronaby.android.alerts.PhoneAlerts
 import io.github.jonassjoh.kronaby.android.alerts.ReminderAlarm
@@ -140,7 +141,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -1915,7 +1918,10 @@ class WatchRuntime(
         val transport = AndroidWatchTransport(
             context,
             device,
-            onEvent = { event -> owner?.takeIf { it === session }?.onEvent(event) },
+            onEvent = { event ->
+                owner?.takeIf { it === session }?.onEvent(event)
+                watchReports.update { it + 1 }
+            },
             onDisconnected = { reason, status ->
                 owner?.takeIf { it === session }?.let {
                     // Only a link loss reported by Bluetooth can mean "left behind"; app-side closes never do.
@@ -2373,6 +2379,9 @@ class WatchRuntime(
     private val linkDrops = LinkDropGuard()
     private var outOfRangeResumeJob: Job? = null
 
+    // Counts what the watch reports. A report wakes the phone, so a pause is looked at again with each one.
+    private val watchReports = MutableStateFlow(0)
+
     /** A paused phone-out-of-range alert comes back by itself once the connection has stayed up long enough. */
     private fun outOfRangePaused(target: WatchSession, paused: Boolean, remainingMillis: Long) {
         if (paused && !state.value.phoneOutOfRangePaused) {
@@ -2381,14 +2390,32 @@ class WatchRuntime(
         mutableState.update { it.copy(phoneOutOfRangePaused = paused) }
         outOfRangeResumeJob?.cancel()
         if (!paused) return
+        val waitMillis = remainingMillis + OUT_OF_RANGE_RESUME_MARGIN_MILLIS
         outOfRangeResumeJob = runtimeScope.launch {
-            delay(remainingMillis + OUT_OF_RANGE_RESUME_MARGIN_MILLIS)
+            outOfRangeWait(target, waitMillis)
             if (session === target && state.value.connection == SessionState.READY) {
                 runCatching { writeAlertAssign(target, force = true) }
                     .onSuccess { log("Phone out of range resumed") }
                     .onFailure { log("Alert slots not written: ${it.message}") }
             }
         }
+    }
+
+    /**
+     * The rest of a pause, with an alarm for its end because a sleeping phone pauses coroutine delays. It also ends
+     * with the connection (the next one writes the slots anyway) and, should the alarm be late, when the watch
+     * reports something after the time is up.
+     */
+    private suspend fun outOfRangeWait(target: WatchSession, waitMillis: Long) {
+        merge(
+            combine(target.state, watchReports) { connection, _ ->
+                connection != SessionState.READY || !linkDrops.paused(SystemClock.elapsedRealtime())
+            },
+            flow {
+                WakeAlarm.awaitEnd(context, SystemClock.elapsedRealtime() + waitMillis, waitMillis)
+                emit(true)
+            },
+        ).first { it }
     }
 
     /** Written only after the user chose a strength, so the official app's setting is never overwritten unasked. */
@@ -2966,6 +2993,7 @@ class WatchRuntime(
         const val REMINDER_HOLD_MILLIS = 10_000L
         const val BATTERY_ALERT_WAIT_MILLIS = 5_000L
         const val OUT_OF_RANGE_RESUME_MARGIN_MILLIS = 1_000L
+
         const val REMINDER_POLL_MILLIS = 500L
         const val CLOSE_POLL_MILLIS = 200L
         val FIND_WATCH_PATTERN = listOf(500, 200, 500, 200, 500)

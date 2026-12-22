@@ -646,17 +646,21 @@ private fun BackupSection() {
         }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val ok = runCatching {
+        val imported = runCatching {
             val text = context.contentResolver.openInputStream(uri).use {
                 checkNotNull(it).readBytes().decodeToString()
             }
             SettingsBackup.import(context, text)
-        }.isSuccess
-        if (!ok) {
+        }.getOrNull()
+        if (imported == null) {
             Toast.makeText(context, R.string.backup_invalid, Toast.LENGTH_LONG).show()
             return@rememberLauncherForActivityResult
         }
-        Toast.makeText(context, R.string.backup_imported, Toast.LENGTH_LONG).show()
+        Toast.makeText(
+            context,
+            if (imported.automationHeldOff) R.string.backup_imported_automation_off else R.string.backup_imported,
+            Toast.LENGTH_LONG,
+        ).show()
         // Every controller loaded its settings at start-up; restart the app so they all read the imported ones.
         context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
             context.startActivity(Intent.makeRestartActivityTask(launch.component))

@@ -337,42 +337,6 @@ class NotificationRelayTest {
     }
 
     @Test
-    fun aRegularExpressionGivenUpOnLeavesThePlainTextRulesUntilTheRulesChange() = runTest {
-        val watch = Watch()
-        val shown = mutableListOf<HandAngles>()
-        val log = mutableListOf<String>()
-        val relay = NotificationRelay(
-            NotificationSettingsStore(TestPreferences().instance, TestPreferences().instance),
-            "self", this, { watch }, { true }, { true }, { 0L },
-            { LocalDate.of(2026, 11, 9).atTime(12, 0) },
-            { false }, {},
-            showHands = {
-                shown += it
-                true
-            },
-            log = { log += it },
-            // Every search with a regular expression in it takes too long here.
-            rules = { RuleSearchResult(null, givenUp = true) },
-        )
-        val rules = selected.copy(
-            people = mapOf("chat" to mapOf("An+a" to HandTarget(2, 5), "Bob" to HandTarget(2, 7))),
-            regexRules = mapOf("chat" to setOf("An+a")),
-        )
-        relay.configure(rules)
-        relay.listenerConnected(emptyList())
-        relay.posted(NotificationEvent("chat", "one", 1, senders = listOf("Bob"), body = "Anna"))
-        advanceUntilIdle()
-        assertEquals(listOf(HandTarget(2, 7).angles()), shown)
-        assertEquals(setOf("chat"), relay.slowRules.value)
-        assertEquals(1, log.count { "took too long" in it })
-        // An unrelated change keeps the expressions out, a changed rule lets them in again.
-        relay.configure(rules.copy(handSeconds = 5))
-        assertEquals(setOf("chat"), relay.slowRules.value)
-        relay.configure(rules.copy(regexRules = emptyMap()))
-        assertTrue(relay.slowRules.value.isEmpty())
-    }
-
-    @Test
     fun aNumberAboveOnePatternIsSentAsTwo() = runTest {
         val f = Fixture(this)
         f.relay.configure(selected.copy(apps = mapOf("chat" to 11)))

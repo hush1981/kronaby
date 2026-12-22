@@ -28,7 +28,7 @@
 - On ringing: pulse every 3 s, max 30 within 90 s, each rechecking state. Stops on answer, end, lost permission, DND, quiet hours, settings change, disconnect. Duplicate broadcasts don't restart it; no catch-up after suspension.
 - Doesn't silence calls; see [Quiet ringing calls](phone-controls.md#quiet-ringing-calls).
 - Hands: hour and minute hand 1–12 each (0 = off). Shown after the first pulses and kept while the phone rings (display owner `NOTIFICATION`), put back when ringing ends or after 90 s. None while the watch is busy or the display is taken.
-- Call rules: plain text or, switched on per rule, a regular expression, with a minute-hand number; found case-insensitively like app rules in the caller's names (a rule equal to a name first), regular expressions under the same time limit. The name comes from the phone app's call notification (category `call`: title, conversation title, sub text), read only while calls are forwarded and a call rule exists; needs notification access. The number is matched too where Android reports it (call-log permission, asked for by Decline call). A name that arrives after ringing started moves the hands with the next pulses. Held in memory until that notification goes; never stored or logged.
+- Call rules: plain text or, switched on per rule, a regular expression, with a minute-hand number; found case-insensitively like app rules in the caller's names (a rule equal to a name first). The name comes from the phone app's call notification (category `call`: title, conversation title, sub text), read only while calls are forwarded and a call rule exists; needs notification access. The number is matched too where Android reports it (call-log permission, asked for by Decline call). A name that arrives after ringing started moves the hands with the next pulses. Held in memory until that notification goes; never stored or logged.
 - **Not yet verified on hardware**: the hands during a call, and that the phone app's call notification reaches the listener in time.
 
 ## Phone quiet hours
@@ -75,10 +75,11 @@ Unverified on hardware: delivery, pulse feel, listener lifecycle, SIM setups, `d
   (mail apps name the account there) — a rule equal to one of them before the others — and then in the message
   text without its title. The first rule that fits moves the minute hand. Listed and stored by minute-hand number;
   a new rule takes the lowest free one and is plain text.
-- Regular expressions are searched on a thread of their own and given up on after 500 ms (`RuleGuard`), so one
-  that backtracks without end cannot hold up the app. The engine cannot be stopped: that search goes on at the
-  lowest priority, and the app's regular expressions are left out (its plain-text rules still count) until one of
-  its rules is changed. An expression that is not valid is refused when switched on and never fits.
+- Regular expressions use RE2 syntax (RE2/J): matching takes time in proportion to the text and the size of the
+  expression, and that size is limited (1000 steps; usual rules have 10–50), so no rule can hold up the app.
+  Lookahead, lookbehind and backreferences are not supported; an expression that is not valid, uses them or is
+  too large is refused when switched on and never fits. `\b` and `\w` take only a–z, 0–9 and _ as letters, so
+  `\bÅsa\b` does not fit "Åsa"; `\pL` is any letter.
 - Rules saved before they could be regular expressions stay plain text.
 - Selected apps are listed by their number, lowest first; the order stands still while an app's block is open.
 - *Hands point to the app number* (per app, on for a newly added app): switched off, the app only pulses, the

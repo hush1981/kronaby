@@ -50,6 +50,7 @@
     <string name="notices_square">OkHttp och Okio</string>
     <string name="notices_msgpack">MessagePack-serialisering</string>
     <string name="notices_guava">Guava ListenableFuture</string>
+    <string name="notices_re2j">RE2/J, reguljära uttryck</string>
     <string name="notices_annotations">JetBrains annotations och JSpecify</string>
     <string name="notices_public_suffix">Data från Public Suffix List</string>
     <string name="notices_hanken">Typsnittet Hanken Grotesk</string>

@@ -18,6 +18,7 @@ kotlin {
         commonMain.dependencies {
             implementation(libs.coroutines.core)
             implementation(libs.messagepack)
+            implementation(libs.re2j)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

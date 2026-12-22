@@ -8,6 +8,7 @@ compose = "2026.11.01"
 ktlint = "1.8.0"
 messagepack = "0.6.1"
 okhttp = "5.5.1"
+re2j = "1.8"
 
 [libraries]
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -23,6 +24,7 @@ compose-material3 = { module = "androidx.compose.material3:material3" }
 ktlint-cli = { module = "com.pinterest.ktlint:ktlint-cli", version.ref = "ktlint" }
 messagepack = { module = "com.ensarsarajcic.kotlinx:serialization-msgpack", version.ref = "messagepack" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
+re2j = { module = "com.google.re2j:re2j", version.ref = "re2j" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

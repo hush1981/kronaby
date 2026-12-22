@@ -63,6 +63,9 @@ class TimerModule(
     private var pressAction by mutableStateOf(TimerPressAction.SHOW_REMAINING)
     private var live by mutableStateOf(false)
     private val display = ModuleTask(environment.scope, environment.changed)
+
+    // While the live display runs, its own write keeps the dial busy for part of every second.
+    private var liveShowing = false
     override val working get() = display.active
 
     override fun load(store: WatchActionStore?) {
@@ -80,7 +83,12 @@ class TimerModule(
     }
 
     override fun onEvent(event: WatchButtonEvent, assignment: ActionAssignment?) {
-        if (environment.busy() || environment.disconnecting() || trigger?.requested(event, assignment) != true) return
+        // The cancel press must not be dropped for the live display's own write.
+        if ((environment.busy() && !liveShowing) || environment.disconnecting() ||
+            trigger?.requested(event, assignment) != true
+        ) {
+            return
+        }
         val session = target ?: return
         var accepted = false
         environment.execute(action) { accepted = true }
@@ -140,13 +148,17 @@ class TimerModule(
     /** Live: the hands count down every second until the timer ends or is cancelled. */
     private fun showLive(session: WatchSession) {
         display.start {
+            liveShowing = true
             try {
                 while (countdown.running) {
                     val remaining = countdown.remaining(SystemClock.elapsedRealtime()) ?: break
-                    if (!dials.showMainHands(durationHands(remaining), action)) break
+                    // A cancel can now arrive during the write; cancelling a GATT write half way closes the link.
+                    val shown = withContext(NonCancellable) { dials.showMainHands(durationHands(remaining), action) }
+                    if (!shown) break
                     delay(LIVE_STEP_MILLIS)
                 }
             } finally {
+                liveShowing = false
                 withContext(NonCancellable) { if (target === session) dials.restore(action, cleanup = true) }
             }
         }

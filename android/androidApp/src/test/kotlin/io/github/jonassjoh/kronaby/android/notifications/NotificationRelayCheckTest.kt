@@ -13,6 +13,7 @@ import io.github.jonassjoh.kronaby.core.notifications.TextFilter
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -56,6 +57,8 @@ class NotificationRelayCheckTest {
         var clock = 1_000_000L
         val log = mutableListOf<String>()
         val shown = mutableListOf<HandAngles>()
+        var restored = 0
+        val refusals = mutableListOf<NotificationResult>()
         val relay = NotificationRelay(
             NotificationSettingsStore(TestPreferences().instance, TestPreferences().instance),
             "self", scope, { target }, { ready }, { true }, { elapsed },
@@ -65,10 +68,13 @@ class NotificationRelayCheckTest {
                 shown += it
                 true
             },
+            restoreHands = { restored++ },
             log = { log += it },
             epochMillis = { clock },
             watchReady = { linked },
         )
+
+        fun test(minute: Int? = null) = relay.test("chat", minute) { refusals += it }
 
         fun post(key: String, sender: String = "") {
             elapsed += 10_000
@@ -222,30 +228,113 @@ class NotificationRelayCheckTest {
     }
 
     @Test
-    fun theTestSendIgnoresDoNotDisturbAndAPauseButNotABusyWatch() = runTest {
+    fun theTestSendIgnoresDoNotDisturbAndAPause() = runTest {
         val f = Fixture(this)
         f.relay.configure(selected.copy(enabled = false))
         f.dnd = true
         f.relay.pause(30)
 
-        assertTrue(f.relay.test("chat"))
+        f.test()
         advanceUntilIdle()
         assertEquals(1, f.watch.writes)
         assertEquals(HandTarget(2, 7).angles(), f.shown.last())
         assertNull(f.relay.outcomes.value["chat"])
+        assertEquals("Test sent to the watch", f.log.last())
 
         // A rule's minute hand instead of the app's own.
-        assertTrue(f.relay.test("chat", minute = 3))
+        f.test(minute = 3)
         advanceUntilIdle()
         assertEquals(HandTarget(2, 3).angles(), f.shown.last())
 
-        assertFalse(f.relay.test("other"))
-        f.ready = false
-        assertFalse(f.relay.test("chat"))
-        f.ready = true
-        f.target = null
-        assertFalse(f.relay.test("chat"))
+        // An app that is not on the list has nothing to test.
+        f.relay.test("other") { f.refusals += it }
+        advanceUntilIdle()
         assertEquals(2, f.watch.writes)
+        assertTrue(f.refusals.isEmpty())
+    }
+
+    @Test
+    fun aTestThatCannotGoOutSaysWhyAndWritesOneLogLine() = runTest {
+        val f = Fixture(this)
+        f.relay.configure(selected)
+
+        // Away: said at once, not after a wait.
+        f.linked = false
+        f.test()
+        runCurrent()
+        assertEquals(listOf(NotificationResult.NOT_CONNECTED), f.refusals)
+        assertEquals(listOf("Test not sent to the watch: watch not connected"), f.log)
+        f.linked = true
+        f.target = null
+        f.test()
+        runCurrent()
+        assertEquals(List(2) { NotificationResult.NOT_CONNECTED }, f.refusals)
+
+        f.target = f.watch
+        f.watch.commands = false
+        f.test()
+        runCurrent()
+        assertEquals(NotificationResult.NO_VIBRATION, f.refusals.last())
+
+        // Busy: waited for, and said when the wait ran out.
+        f.watch.commands = true
+        f.ready = false
+        f.log.clear()
+        f.test()
+        advanceTimeBy(9_000)
+        assertEquals(3, f.refusals.size)
+        advanceUntilIdle()
+        assertEquals(NotificationResult.WATCH_BUSY, f.refusals.last())
+        assertEquals(listOf("Test not sent to the watch: watch stayed busy for 10 s"), f.log)
+
+        // A write that fails is no silent test either.
+        f.ready = true
+        f.watch.fails = true
+        f.log.clear()
+        f.test()
+        advanceUntilIdle()
+        assertEquals(NotificationResult.NOT_CONNECTED, f.refusals.last())
+        assertEquals(listOf("Test not sent to the watch: the write to the watch failed"), f.log)
+        assertEquals(0, f.watch.writes)
+        assertTrue(f.shown.isEmpty())
+    }
+
+    @Test
+    fun aTestWaitsForABusyWatchLikeANotification() = runTest {
+        val f = Fixture(this)
+        f.relay.configure(selected)
+        f.ready = false
+        f.test()
+        // Another tap replaces the test that waits.
+        advanceTimeBy(1_000)
+        f.test(minute = 3)
+        advanceTimeBy(3_000)
+        assertEquals(0, f.watch.writes)
+        f.ready = true
+        advanceUntilIdle()
+        assertEquals(1, f.watch.writes)
+        assertEquals(listOf(HandTarget(2, 3).angles()), f.shown)
+        assertTrue(f.refusals.isEmpty())
+    }
+
+    @Test
+    fun aTestDuringTheHandsOfAnEarlierOneTakesOverTheDisplay() = runTest {
+        val f = Fixture(this)
+        f.relay.configure(selected.copy(handSeconds = 20))
+        f.test()
+        advanceTimeBy(5_000)
+        assertEquals(1, f.shown.size)
+
+        f.test(minute = 3)
+        advanceTimeBy(5_000)
+        assertEquals(2, f.watch.writes)
+        assertEquals(HandTarget(2, 3).angles(), f.shown.last())
+        // The dial goes back once, after the hands of the second tap.
+        advanceTimeBy(13_000)
+        assertEquals(0, f.restored)
+        advanceUntilIdle()
+        assertEquals(1, f.restored)
+        assertTrue(f.refusals.isEmpty())
     }
 
     @Test

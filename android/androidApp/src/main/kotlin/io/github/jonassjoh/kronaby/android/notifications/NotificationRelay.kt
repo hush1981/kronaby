@@ -114,6 +114,9 @@ class NotificationRelay(
     private var job: Job? = null
     private var held: Job? = null
     private var heldKey: String? = null
+
+    // A test that waits for the watch to finish another write.
+    private var heldTest: Job? = null
     private var lastNote: String? = null
     private var lastNoteAt = 0L
 
@@ -174,18 +177,69 @@ class NotificationRelay(
 
     /**
      * Sends an app's vibration and hands once, as a notification of it would arrive, whatever Do Not Disturb, quiet
-     * hours or a pause say. [minute] is a rule's minute hand; without one the app's own. False when the watch is
-     * away or busy.
+     * hours or a pause say. [minute] is a rule's minute hand; without one the app's own. While the watch is busy
+     * with another write the test waits, like a notification does. When nothing was sent, [refused] gets the reason
+     * (not connected, no vibration, or busy), which can be seconds after the tap, and the log one line.
      */
-    fun test(packageName: String, minute: Int? = null): Boolean {
-        val target = watch() ?: return false
-        val number = settings.value.apps[packageName] ?: return false
-        if (!free() || !target.hasCommand(WatchCommand.VIBRATOR_START)) return false
-        // An app that only pulses is tested without hands.
-        val hands = HandTarget(number, minute ?: settings.value.hands[packageName]?.minute)
-            .takeIf { packageName !in settings.value.handsOff }
-        job = scope.launch {
-            send(target, packageName, number, hands, { watch() === target && eligible() }, written = {}, dropped = {})
+    fun test(packageName: String, minute: Int? = null, refused: (NotificationResult) -> Unit = {}) {
+        if (packageName !in settings.value.apps) return
+        // One slot, like the notification that waits: another tap replaces a test still waiting.
+        heldTest?.cancel()
+        val deadline = elapsedMillis() + HOLD_MILLIS
+        heldTest = scope.launch {
+            fun refuse(result: NotificationResult, reason: String? = describe(result)) {
+                log("Test not sent to the watch: $reason")
+                refused(result)
+            }
+            // A watch that is away is not waited for.
+            val free = waitUntilFree(deadline) { unreachable(watch()) != null }
+            val target = watch()
+            val obstacle = unreachable(target) ?: NotificationResult.WATCH_BUSY.takeUnless { free }
+            if (target == null || obstacle != null) {
+                refuse(obstacle ?: NotificationResult.NOT_CONNECTED)
+                return@launch
+            }
+            // The app as it is set by now; taken off the list during the wait, there is nothing to test.
+            val number = settings.value.apps[packageName] ?: return@launch
+            // An app that only pulses is tested without hands.
+            val hands = HandTarget(number, minute ?: settings.value.hands[packageName]?.minute)
+                .takeIf { packageName !in settings.value.handsOff }
+            job = scope.launch {
+                send(
+                    target,
+                    packageName,
+                    number,
+                    hands,
+                    wanted = { watch() === target && eligible() },
+                    written = { log("Test sent to the watch") },
+                    dropped = { writeFailed ->
+                        if (writeFailed) {
+                            refuse(NotificationResult.NOT_CONNECTED, "the write to the watch failed")
+                        } else {
+                            refuse(NotificationResult.WATCH_BUSY, "the watch became busy before the write")
+                        }
+                    },
+                )
+            }
+        }
+    }
+
+    /** Why a test cannot go to [target] however long it waits; null when only a busy watch can stand in its way. */
+    private fun unreachable(target: WatchCommandClient?): NotificationResult? = when {
+        target == null || !watchReady() -> NotificationResult.NOT_CONNECTED
+        !target.hasCommand(WatchCommand.VIBRATOR_START) -> NotificationResult.NO_VIBRATION
+        else -> null
+    }
+
+    /**
+     * Waits while the watch is busy with another write, until [deadline] at most. False when it stayed busy, or
+     * when [pointless] says there is nothing to wait for any more.
+     */
+    private suspend fun waitUntilFree(deadline: Long, pointless: () -> Boolean = { false }): Boolean {
+        var polls = 0
+        while (!free()) {
+            if (pointless() || polls++ >= HOLD_MILLIS / HOLD_POLL_MILLIS || elapsedMillis() >= deadline) return false
+            delay(HOLD_POLL_MILLIS)
         }
         return true
     }
@@ -371,16 +425,12 @@ class NotificationRelay(
         heldKey = event.key
         val deadline = elapsedMillis() + HOLD_MILLIS
         held = scope.launch {
-            var polls = 0
-            while (!free()) {
-                if (polls++ >= HOLD_MILLIS / HOLD_POLL_MILLIS || elapsedMillis() >= deadline) {
-                    heldKey = null
-                    record(event, NotificationResult.WATCH_BUSY)
-                    return@launch
-                }
-                delay(HOLD_POLL_MILLIS)
-            }
+            val free = waitUntilFree(deadline)
             heldKey = null
+            if (!free) {
+                record(event, NotificationResult.WATCH_BUSY)
+                return@launch
+            }
             if (watch() !== target || !connected.value || !accessGranted()) {
                 record(event, NotificationResult.CONNECTION_CHANGED)
                 return@launch

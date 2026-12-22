@@ -1858,7 +1858,10 @@ class WatchRuntime(
         val transport = AndroidWatchTransport(
             context,
             device,
-            onEvent = { event -> owner?.takeIf { it === session }?.onEvent(event) },
+            onEvent = { event ->
+                owner?.takeIf { it === session }?.onEvent(event)
+                watchReports.update { it + 1 }
+            },
             onDisconnected = { reason, status ->
                 owner?.takeIf { it === session }?.let {
                     // Only a link loss reported by Bluetooth can mean "left behind"; app-side closes never do.
@@ -2316,6 +2319,9 @@ class WatchRuntime(
     private val linkDrops = LinkDropGuard()
     private var outOfRangeResumeJob: Job? = null
 
+    // Counts what the watch reports. A report wakes the phone, so a pause is looked at again with each one.
+    private val watchReports = MutableStateFlow(0)
+
     /** A paused phone-out-of-range alert comes back by itself once the connection has stayed up long enough. */
     private fun outOfRangePaused(target: WatchSession, paused: Boolean, remainingMillis: Long) {
         if (paused && !state.value.phoneOutOfRangePaused) {
@@ -2324,13 +2330,36 @@ class WatchRuntime(
         mutableState.update { it.copy(phoneOutOfRangePaused = paused) }
         outOfRangeResumeJob?.cancel()
         if (!paused) return
+        val waitMillis = remainingMillis + OUT_OF_RANGE_RESUME_MARGIN_MILLIS
+        // A sleeping phone pauses coroutine delays; the pause has to end on time regardless. Each wait has its own
+        // lock, so that an earlier wait that is still ending cannot release this one's.
+        val wakeLock = runCatching {
+            context.getSystemService(PowerManager::class.java)
+                ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "KronabyUnofficial:OutOfRangeResume")
+                ?.apply { acquire(waitMillis + OUT_OF_RANGE_WRITE_MILLIS) }
+        }.getOrNull()
         outOfRangeResumeJob = runtimeScope.launch {
-            delay(remainingMillis + OUT_OF_RANGE_RESUME_MARGIN_MILLIS)
+            outOfRangeWait(target, waitMillis)
             if (session === target && state.value.connection == SessionState.READY) {
                 runCatching { writeAlertAssign(target, force = true) }
                     .onSuccess { log("Phone out of range resumed") }
                     .onFailure { log("Alert slots not written: ${it.message}") }
             }
+        }
+        outOfRangeResumeJob?.invokeOnCompletion {
+            runCatching { if (wakeLock?.isHeld == true) wakeLock.release() }
+        }
+    }
+
+    /**
+     * The rest of a pause. It also ends with the connection (the next one writes the slots anyway) and, should the
+     * timer be late all the same, when the watch reports something after the time is up.
+     */
+    private suspend fun outOfRangeWait(target: WatchSession, waitMillis: Long) {
+        withTimeoutOrNull(waitMillis) {
+            combine(target.state, watchReports) { connection, _ ->
+                connection != SessionState.READY || !linkDrops.paused(SystemClock.elapsedRealtime())
+            }.first { it }
         }
     }
 
@@ -2899,6 +2928,9 @@ class WatchRuntime(
         const val REMINDER_HOLD_MILLIS = 10_000L
         const val BATTERY_ALERT_WAIT_MILLIS = 5_000L
         const val OUT_OF_RANGE_RESUME_MARGIN_MILLIS = 1_000L
+
+        // One write with the transport's timeout.
+        const val OUT_OF_RANGE_WRITE_MILLIS = 30_000L
         const val REMINDER_POLL_MILLIS = 500L
         const val CLOSE_POLL_MILLIS = 200L
         val FIND_WATCH_PATTERN = listOf(500, 200, 500, 200, 500)

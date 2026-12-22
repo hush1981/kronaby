@@ -88,9 +88,10 @@ slot, shared by every watch saved in it: each watch takes over the slot's titles
 - The Notifications page says when the watch is connected only while the app is open, with a shortcut to Android's
   background permission.
 - Remind until read (off by default): a forwarded notification vibrates again every 1–30 minutes, up to 1–10 times,
-  while it is still on the phone (its removal ends the reminders). A round is left out when forwarding would not
-  happen at that moment. Timed in the app's process, so reminders can be late while the phone sleeps. At most
-  eight notifications are followed at once.
+  while it is still on the phone (its removal ends the reminders, and so does a change of the two reminder
+  settings). A round is left out when forwarding would not happen at that moment, also while the watch is away;
+  after a reconnect the next round comes again, with the app's number of then. Timed in the app's process, so
+  reminders can be late while the phone sleeps. At most eight notifications are followed at once.
 - Not while the phone is in use (off by default): nothing is forwarded while the phone's screen is on and
   unlocked (`PowerManager.isInteractive` and no keyguard), so a notification that lights up the lock screen still
   reaches the watch. Also ends a notification waiting for a busy watch and leaves out reminder rounds. Calls are

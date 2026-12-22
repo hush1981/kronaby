@@ -98,7 +98,13 @@ class TimerModule(
         if (!countdown.running) {
             start(now)
             pulse(session, 1)
-            if (live) showLive(session)
+            if (live) {
+                environment.scope.launch {
+                    // While the hands are on their way back from the run before, the live display cannot begin.
+                    display.cleanup()
+                    if (countdown.running) showLive(session)
+                }
+            }
             return
         }
         if (live && display.active) {

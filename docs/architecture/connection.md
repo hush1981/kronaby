@@ -11,7 +11,7 @@
 ## Saved watches
 
 - Settings lists saved watches at the top ("Add watch" when there are none). Each opens a watch page: status, model, firmware, battery, connect/disconnect, rename, forget.
-- Every watch that reached `READY` is listed.
+- Every watch whose connection setup finished is listed (`READY` and the writes that follow it); a setup cancelled before that saves nothing.
 - Names: optional, trimmed, ≤ 60 chars, no control chars. Bluetooth name is the default; user edits never overwritten.
 - Addresses never in diagnostics.
 - Switching requires disconnected + idle; loads that watch's data with auto-reconnect paused; no connect or writes.

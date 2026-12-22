@@ -123,7 +123,8 @@ class WatchProtocolTest {
             assertFails(packet) { MessagePack.decode(hex(packet)) }
         }
         assertFails { MessagePack.decode(ByteArray(40) { 0x91.toByte() }) }
-        assertFails { MessagePack.decode(hex("a1 ff")) }
+        assertFailsWith<IllegalArgumentException> { MessagePack.decode(hex("a1 ff")) }
+        assertFailsWith<IllegalArgumentException> { MessagePack.decodeLenient(hex("81 01 a2 c3 28")) }
     }
 
     @Test

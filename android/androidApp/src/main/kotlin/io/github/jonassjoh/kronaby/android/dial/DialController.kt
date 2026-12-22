@@ -32,6 +32,7 @@ import io.github.jonassjoh.kronaby.core.dial.dayOfWeekDialSlotAvailable
 import io.github.jonassjoh.kronaby.core.dial.dayProgressPercent
 import io.github.jonassjoh.kronaby.core.dial.dialFeature
 import io.github.jonassjoh.kronaby.core.dial.dialSlotPossible
+import io.github.jonassjoh.kronaby.core.dial.displayWrite
 import io.github.jonassjoh.kronaby.core.dial.forwardTimeDifference
 import io.github.jonassjoh.kronaby.core.dial.moonCyclePercent
 import io.github.jonassjoh.kronaby.core.dial.percentageDialSlotAvailable
@@ -385,8 +386,13 @@ class DialController(
         return mutex.withLock {
             if (!eligible(target, owner, false) || !ownership.claim(owner)) return@withLock false
             lastFrame = null
-            checkNotNull(writer).showMain(hands)
+            displayWrite(failed = { writeFailed(target) }) { checkNotNull(writer).showMain(hands) }
         }
+    }
+
+    /** A write outside [sync] failed (link lost, status error, timeout): the connection ends as it does there. */
+    private fun writeFailed(target: WatchSession) {
+        if (session === target) failConnection()
     }
 
     suspend fun showTemporary(
@@ -446,8 +452,10 @@ class DialController(
                 lastFrame = null
                 // Without a face to restore (Off, or nothing saved in Managed) the main dial returns to normal time.
                 // A locked main dial is left alone; there is nothing this app may restore there.
-                if (!restoresFace) checkNotNull(writer).returnToTime()
-                true
+                restoresFace || displayWrite(failed = { writeFailed(target) }) {
+                    checkNotNull(writer).returnToTime()
+                    true
+                }
             }
             if (!prepared) return false
             // Keep ownership until the complete saved or return-to face is written, not just main-dial time.

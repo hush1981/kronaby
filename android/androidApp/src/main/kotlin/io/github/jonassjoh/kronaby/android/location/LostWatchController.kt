@@ -29,12 +29,20 @@ class LostWatchController(
     private val mutableState = MutableStateFlow(LostWatchState())
     val state = mutableState.asStateFlow()
     private var preferences: ModulePreferences? = null
+    private var watchKey: String? = null
     private var armed = false
     private var generation = 0
     private var job: Job? = null
 
-    fun load(store: ModulePreferences?) {
+    fun load(store: ModulePreferences?, deviceKey: String? = null) {
+        // Every connection attempt loads its watch again. For the same watch that is no intentional disconnect:
+        // the wait after a loss goes on until the watch is ready again.
+        if (store != null && deviceKey != null && deviceKey == watchKey) {
+            armed = false
+            return
+        }
         intentionalDisconnect()
+        watchKey = deviceKey.takeIf { store != null }
         preferences = store
         mutableState.value = LostWatchState(
             selected = store != null,

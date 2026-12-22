@@ -1804,7 +1804,7 @@ class WatchRuntime(
         actionStore = store
         mutableModuleTitles.value = store.titles()
         healthSteps.load(deviceKey)
-        lostWatch.load(store)
+        lostWatch.load(store, deviceKey)
         schedules.load(store, deviceKey)
         activity.load(store, deviceKey)
         if (copiedWatchKey != deviceKey) moduleDataGeneration++

@@ -1292,13 +1292,18 @@ class WatchRuntime(
     }
 
     /**
-     * Runs one action instance as if its own gesture had been pressed (macros). Macros cannot run macros,
+     * Runs one action instance as a step of a macro, as if it had been pressed. Macros cannot run macros,
      * so a macro can never loop into itself.
      */
     private fun runActionDirect(action: WatchAction): Boolean {
         if (action.base == WatchAction.MACRO || state.value.connection != SessionState.READY) return false
         val module = modules.firstOrNull { it.action == action } ?: return false
-        val trigger = ActionTrigger(WatchButton.TOP, WatchGesture.PRESS)
+        // A step has no press of its own; it runs as a plain press, so an action on a hold gesture does one step and
+        // waits for no release. Tasker / intent only reports the press: it gets the gesture the instance itself is on.
+        val saved = state.value.assignments + profiles.value.flatMap { it.assignments }
+        val trigger = saved.firstOrNull { it.action == action }?.trigger
+            ?.takeIf { action.base == WatchAction.INTENT_BROADCAST }
+            ?: ActionTrigger(WatchButton.TOP, WatchGesture.PRESS)
         // Through the registry, like a pusher press, so a disabled action does not run from a macro either.
         return features?.execute(action) {
             module.onEvent(

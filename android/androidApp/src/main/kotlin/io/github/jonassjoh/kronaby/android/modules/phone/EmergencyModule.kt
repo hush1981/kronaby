@@ -38,6 +38,7 @@ import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.actions.WatchFeature
 import io.github.jonassjoh.kronaby.core.connection.WatchSession
 import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -84,9 +85,8 @@ class EmergencyModule(
             environment.report(context.getString(R.string.emergency_no_number))
             return
         }
-        var accepted = false
-        environment.execute(action) { accepted = true }
-        if (!accepted) return
+        // Not through environment.execute: the SMS or call only uses the phone, so a watch busy with a notification
+        // must not swallow the press. Pushers, Test now and macros check that the action is enabled.
         environment.scope.launch {
             val ok = runCatching {
                 when (mode) {
@@ -94,12 +94,22 @@ class EmergencyModule(
                     EmergencyMode.CALL -> placeCall()
                 }
             }.getOrElse { false }
-            if (ok) {
-                sendWatchFeedback(session, CONFIRM_PULSES, eligible = { target === session }, failed = {})
-            } else {
-                environment.report(context.getString(R.string.emergency_failed))
-            }
+            if (ok) confirm(session) else environment.report(context.getString(R.string.emergency_failed))
         }
+    }
+
+    /** The pulses are a watch write: they wait for a watch that is busy, for example with a notification's hands. */
+    private suspend fun confirm(session: WatchSession) {
+        withTimeoutOrNull(CONFIRM_WAIT_MILLIS) {
+            while (target === session && !watchFree()) delay(CONFIRM_POLL_MILLIS)
+        }
+        sendWatchFeedback(session, CONFIRM_PULSES, eligible = { target === session && watchFree() }, failed = {})
+    }
+
+    private fun watchFree(): Boolean {
+        var free = false
+        if (!environment.disconnecting()) environment.execute(action) { free = true }
+        return free
     }
 
     private suspend fun sendSms(): Boolean {
@@ -233,6 +243,8 @@ class EmergencyModule(
         const val MODE = "emergency.mode"
         const val MESSAGE = "emergency.message"
         const val CONFIRM_PULSES = 3
+        const val CONFIRM_WAIT_MILLIS = 10_000L
+        const val CONFIRM_POLL_MILLIS = 250L
         const val LOCATION_TIMEOUT_MILLIS = 10_000L
     }
 }

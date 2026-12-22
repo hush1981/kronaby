@@ -886,7 +886,8 @@
     <string name="notification_last">Letzte Benachrichtigung</string>
     <string name="notification_last_none">Keine seit dem Start der App</string>
     <string name="notification_test">Jetzt an die Uhr senden</string>
-    <string name="notification_test_failed">Uhr nicht verbunden oder beschäftigt.</string>
+    <string name="notification_test_not_connected">Uhr nicht verbunden.</string>
+    <string name="notification_test_busy">Uhr ist beschäftigt. Nicht gesendet.</string>
     <string name="notification_tester">Regeln ausprobieren</string>
     <string name="notification_tester_name">Name (Absender, Chat, Konto)</string>
     <string name="notification_tester_text">Text</string>

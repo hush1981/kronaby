@@ -675,6 +675,7 @@
     <string name="alarm_worn_only">Bara på klockan som bärs</string>
     <string name="alarm_worn_only_description">Med flera klockor ringer bara den som rörde sig senast (knapptryck eller räknade steg).</string>
     <string name="alarm_mirror_current">Klockans larm 8: telefonens larm kl. %1$s.</string>
+    <string name="alarm_mirror_released">Sparat. Telefonens larm kopieras inte längre till klockan.</string>
     <string name="dial_day_progress">Dagens förlopp</string>
     <string name="dial_day_progress_preview">Dag: %1$d %%</string>
     <string name="dial_year_progress">Årets förlopp</string>

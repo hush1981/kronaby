@@ -127,6 +127,9 @@ slot, shared by every watch saved in it: each watch takes over the slot's titles
   keeps it, and seven alarms remain for the page. Switched off, the copy is removed (at the next connection when
   the watch is away, also after a restart); until then slot 8 stays the phone's, and after that it is an alarm like
   the others, also in watch profiles.
+- Releasing the alarms (**Manage alarms in this app** off) also ends the copying, with a toast, and nothing is
+  written from then on, neither a new copy nor a removal: the copy stays on the watch like the other alarms, slot 8
+  stays the phone's, and the next save of the alarms, managed again, removes it.
 - Step goal 500–30,000 in steps of 500.
 
 ## Phone alerts (shared by all watches)

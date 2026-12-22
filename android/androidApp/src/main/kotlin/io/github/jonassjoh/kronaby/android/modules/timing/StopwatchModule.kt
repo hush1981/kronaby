@@ -95,11 +95,13 @@ class StopwatchModule(
         val elapsed = result
         if (elapsed != null) lastResult = elapsed
         environment.scope.launch {
-            if (elapsed != null) display.cleanup()
+            // Also at a start in live mode: while the result of the run before is on the hands, the live display
+            // cannot begin.
+            if (elapsed != null || live) display.cleanup()
             sendWatchFeedback(session, if (elapsed == null) 1 else 2, eligible = { target === session }, failed = {})
             if (elapsed != null) {
                 show(session, elapsed)
-            } else if (live) {
+            } else if (live && stopwatch.running) {
                 showLive(session)
             }
         }

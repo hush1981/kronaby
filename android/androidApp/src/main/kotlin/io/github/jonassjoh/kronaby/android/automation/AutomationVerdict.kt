@@ -38,7 +38,8 @@ internal sealed interface AutomationVerdict {
 }
 
 /**
- * Senders without the token get one log line per [WINDOW_MILLIS]; the next line says how many were left out.
+ * Senders that are turned away (Automation off, wrong token) get one log line per [WINDOW_MILLIS]; the next line
+ * says how many were left out.
  * Without the limit any app could push everything else out of the log.
  */
 internal class AutomationRejectionLog(private val elapsedMillis: () -> Long) {

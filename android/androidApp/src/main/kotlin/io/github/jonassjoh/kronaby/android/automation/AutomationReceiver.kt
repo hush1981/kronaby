@@ -18,14 +18,10 @@ class AutomationReceiver : BroadcastReceiver() {
         fun extra(name: String): String? = intent.extras?.get(name)?.toString()?.trim()?.takeIf { it.isNotEmpty() }
 
         when (val verdict = AutomationVerdict.of(kind, preferences.enabled, preferences::accepts, ::extra)) {
-            AutomationVerdict.Off -> Unit
+            // Dropped unread. The line tells someone setting up Tasker why nothing happens.
+            AutomationVerdict.Off -> turnedAway(app, "Automation ${kind.name} ignored: Automation is off")
 
-            AutomationVerdict.WrongToken -> {
-                // Not authenticated: the watch runtimes are not created for it, and the log line is limited.
-                val runtime = app.startedWatchRuntime ?: return
-                val line = rejections.line("Automation ${kind.name} rejected: wrong token") ?: return
-                runtime.automationLog(line)
-            }
+            AutomationVerdict.WrongToken -> turnedAway(app, "Automation ${kind.name} rejected: wrong token")
 
             AutomationVerdict.InvalidExtras ->
                 app.watchRuntime.automationLog("Automation ${kind.name} ignored: invalid extras")
@@ -33,6 +29,13 @@ class AutomationReceiver : BroadcastReceiver() {
             // Commands go to every connected watch.
             is AutomationVerdict.Accepted -> app.runtimes.forEach { it.automation(verdict.request) }
         }
+    }
+
+    /** Not authenticated: the watch runtimes are not created for it, and the log line is limited. */
+    private fun turnedAway(app: KronabyApplication, message: String) {
+        val runtime = app.startedWatchRuntime ?: return
+        val line = rejections.line(message) ?: return
+        runtime.automationLog(line)
     }
 
     private companion object {

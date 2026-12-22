@@ -1516,10 +1516,6 @@ class WatchRuntime(
             mutableState.update { state -> state.copy(hasRememberedWatch = true, reconnectOnOpen = it.reconnectOnOpen) }
             log("Saved watch selection loaded; identifier omitted")
         }
-        // The slot's other saved watches shared its titles too; they get theirs before one of them is edited.
-        if (slotTitles.isNotEmpty()) {
-            rememberedWatchStore.watches().forEach { WatchActionStore(context, it.address).adoptTitles(slotTitles) }
-        }
         refreshBackgroundState()
         refreshSavedWatches()
         ContextCompat.registerReceiver(
@@ -1541,6 +1537,16 @@ class WatchRuntime(
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         restoreBackground("process initialized")
+    }
+
+    /**
+     * The slot's other saved watches shared its titles too; they get theirs before one of them is edited or copied
+     * from. Called once every slot has loaded its own watch: a watch saved in two slots keeps the titles of the slot
+     * it is used in.
+     */
+    internal fun adoptSlotTitles() {
+        if (slotTitles.isEmpty()) return
+        rememberedWatchStore.watches().forEach { WatchActionStore(context, it.address).adoptTitles(slotTitles) }
     }
 
     /**

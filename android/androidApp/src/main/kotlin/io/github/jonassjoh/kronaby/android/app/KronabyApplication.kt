@@ -17,9 +17,10 @@ class KronabyApplication : Application() {
     val runtimes: List<WatchRuntime> get() = slots
 
     private val slots: MutableList<WatchRuntime> by lazy {
-        slotIds().map(::createRuntime).toMutableList().also { list ->
+        slotIds().map(::createRuntime).toMutableList().also { created ->
+            created.forEach { it.adoptSlotTitles() }
             // Logs of slots removed before they were deleted with the slot.
-            val ids = list.map { it.slot }.toSet()
+            val ids = created.map { it.slot }.toSet()
             thread(name = "diagnostic-log-cleanup", isDaemon = true) { DiagnosticLog.removeOrphans(filesDir, ids) }
         }
     }

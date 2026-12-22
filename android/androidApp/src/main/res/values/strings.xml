@@ -647,6 +647,7 @@
     <string name="macro_pause">Pause between steps (seconds)</string>
     <string name="macro_guide">Actions without settings or already on a button can be added. Macros can’t contain macros.</string>
     <string name="macro_empty">Add at least one step.</string>
+    <string name="macro_step_removed">%1$s (removed)</string>
     <string name="action_camera">Camera</string>
     <string name="camera_unavailable">No camera app found.</string>
     <string name="camera_shutter_heading">Pushers as shutter (experimental)</string>

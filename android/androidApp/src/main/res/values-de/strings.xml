@@ -647,6 +647,7 @@
     <string name="macro_pause">Pause zwischen den Schritten (Sekunden)</string>
     <string name="macro_guide">Aktionen ohne Einstellungen oder schon auf einem Knopf sind wählbar. Makros können keine Makros enthalten.</string>
     <string name="macro_empty">Mindestens einen Schritt hinzufügen.</string>
+    <string name="macro_step_removed">%1$s (entfernt)</string>
     <string name="action_camera">Kamera</string>
     <string name="camera_unavailable">Keine Kamera-App gefunden.</string>
     <string name="camera_shutter_heading">Drücker als Auslöser (experimentell)</string>

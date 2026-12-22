@@ -646,6 +646,7 @@
     <string name="macro_pause">Paus mellan stegen (sekunder)</string>
     <string name="macro_guide">Åtgärder utan inställningar eller som redan ligger på en knapp kan läggas till. Makron kan inte innehålla makron.</string>
     <string name="macro_empty">Lägg till minst ett steg.</string>
+    <string name="macro_step_removed">%1$s (borttagen)</string>
     <string name="action_camera">Kamera</string>
     <string name="camera_unavailable">Ingen kameraapp hittades.</string>
     <string name="camera_shutter_heading">Knappar som avtryckare (experimentellt)</string>

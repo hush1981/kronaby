@@ -656,6 +656,7 @@
     <string name="presentation_unsupported">Braucht Android 9 oder neuer.</string>
     <string name="presentation_enable">Handy als Präsentationstastatur</string>
     <string name="presentation_enable_description">Den Laptop wie eine Bluetooth-Tastatur mit dem Handy koppeln. Nicht jedes Handy unterstützt das.</string>
+    <string name="presentation_start_failed">Die Präsentationstastatur ließ sich nicht starten. Vielleicht unterstützt das Handy sie nicht.</string>
     <string name="presentation_waiting">Warte auf einen Laptop. Koppeln oder unten einen gekoppelten verbinden.</string>
     <string name="presentation_connected">Verbunden mit %1$s</string>
     <string name="presentation_discoverable">Handy zum Koppeln sichtbar machen (2 Minuten)</string>

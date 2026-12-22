@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +43,7 @@ import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
 import io.github.jonassjoh.kronaby.android.automation.AutomationPreferences
+import io.github.jonassjoh.kronaby.android.permissions.BluetoothPermissions
 import io.github.jonassjoh.kronaby.android.persistence.SettingsBackup
 import io.github.jonassjoh.kronaby.android.persistence.WatchActionStore
 import io.github.jonassjoh.kronaby.android.presentation.PresentationRemote
@@ -330,6 +332,16 @@ private fun PresentationSection() {
     val remote = remember { PresentationRemote.get(context) }
     val state by remote.state.collectAsStateWithLifecycle()
     var showHosts by remember { mutableStateOf(false) }
+    // A permission refused in the dialog is reported by start() itself.
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        remote.start()
+    }
+    LaunchedEffect(state.message) {
+        state.message?.let {
+            Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+            remote.clearMessage()
+        }
+    }
     CompanionSection(stringResource(R.string.presentation_heading)) {
         if (!state.supported) {
             Text(stringResource(R.string.presentation_unsupported))
@@ -339,7 +351,13 @@ private fun PresentationSection() {
             stringResource(R.string.presentation_enable),
             stringResource(R.string.presentation_enable_description),
             state.registered,
-        ) { if (it) remote.start() else remote.stop() }
+        ) {
+            when {
+                !it -> remote.stop()
+                BluetoothPermissions.canConnect(context) -> remote.start()
+                else -> permission.launch(BluetoothPermissions.connectPermissions())
+            }
+        }
         if (state.registered) {
             Text(
                 if (state.connected) {

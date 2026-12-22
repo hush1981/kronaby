@@ -16,6 +16,7 @@
 - Addresses never in diagnostics.
 - Switching requires disconnected + idle; loads that watch's data with auto-reconnect paused; no connect or writes.
 - Forget is local only: per-watch data, bond, association and watch settings stay; same address restores them. Forgetting the selected watch leaves none selected.
+- Forget disconnects only the watch it forgets. While another watch of the slot holds the link, it toasts which one to disconnect first; a forget the runtime refuses is toasted too.
 - One connected watch. Stale callbacks rejected by session ownership; presence filtered by address. Address change: reselect manually.
 - One durable commit per change, memory updated after. Old single-target data migrates on read.
 
@@ -62,7 +63,7 @@ Reconnect replays nothing (tally stays off, with Return to time if cleanup faile
 
 - `android/app/WatchRuntime.kt`; `android/bluetooth/`: `AndroidWatchTransport.kt`, `DeviceListing.kt`, `CompanionWatchManager.kt`, `WatchCompanionService.kt`, `CompanionBackgroundPolicy.kt`, `BackgroundReconnectController.kt`, `BackgroundRestoreReceiver.kt`, `ForegroundReconnectPolicy.kt`, `BackgroundPreferences.kt`.
 - `android/persistence/RememberedWatchStore.kt`, `android/ui/settings/WatchDetailScreen.kt`, `android/dial/TemporaryDisplayPower.kt`.
-- Tests: `BackgroundReconnectControllerTest`, `CompanionBackgroundPolicyTest`, `ForegroundReconnectPolicyTest`, `BackgroundPreferencesTest`, `DeviceListingTest`, `RememberedWatchTest`, `SavedWatchesTest`, `TemporaryDisplayPowerTest`.
+- Tests: `BackgroundReconnectControllerTest`, `CompanionBackgroundPolicyTest`, `ForegroundReconnectPolicyTest`, `BackgroundPreferencesTest`, `DeviceListingTest`, `RememberedWatchTest`, `SavedWatchesTest`, `ForgetStepTest`, `TemporaryDisplayPowerTest`.
 
 ## Sharing the link with other apps
 

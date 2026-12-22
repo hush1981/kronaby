@@ -113,7 +113,9 @@ slot, shared by every watch saved in it: each watch takes over the slot's titles
 - Therefore, when the phone's alarm is stopped or snoozed (its notification goes away, or the Stop alarm action), the
   alarm is taken out of `alert_assign` (`[2, 4, 0]`) so the remaining alerts have no vibration slot, then
   `vibrator_end` ends the running buzz. The slot is reassigned when the watch reports event 5, at the latest 150 s
-  after the alarm's minute, and on every connection. Needs notification access when the alarm is stopped on the
+  after the alarm's minute. Until then every other `alert_assign` write (a changed alert slot, the phone-out-of-range
+  switch or its pause, a reconnection) leaves the alarm out as well; after a restart of the app every connection
+  assigns it again. Needs notification access when the alarm is stopped on the
   phone. **Not yet verified on hardware** that the alerts are silent without the slot.
 - Several watches: the copy rings only on the worn watch (**Only on the watch being worn**, on by default, shared by
   all watches). No wear sensor: the worn one is the connected watch that moved last (a pusher press or a rising

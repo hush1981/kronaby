@@ -1880,6 +1880,12 @@ class WatchRuntime(
         rememberedWatch?.address
     }
 
+    /**
+     * Whether [address] is the watch this slot reconnects to. Unlike [currentAddress] also after a failed or
+     * cancelled connection to another watch, which leaves that one selected.
+     */
+    internal fun remembers(address: String): Boolean = rememberedWatch?.address.equals(address, ignoreCase = true)
+
     private fun connectDevice(device: BluetoothDevice) {
         if (addressInUseElsewhere(device.address)) {
             report(context.getString(R.string.multi_watch_in_use))

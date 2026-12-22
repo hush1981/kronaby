@@ -588,6 +588,7 @@
     <string name="profiles_name">Profile name, e.g. Work</string>
     <string name="profiles_save_current">Save as profile</string>
     <string name="profiles_name_taken">A profile with this name already exists.</string>
+    <string name="profiles_name_invalid">Use a name without control characters.</string>
     <string name="profiles_active">active</string>
     <string name="profiles_buttons">%1$d gestures</string>
     <string name="profiles_apply_failed">Could not switch now. Try again when the watch is idle.</string>

@@ -588,6 +588,7 @@
     <string name="profiles_name">Profilname, z. B. Arbeit</string>
     <string name="profiles_save_current">Als Profil speichern</string>
     <string name="profiles_name_taken">Ein Profil mit diesem Namen gibt es schon.</string>
+    <string name="profiles_name_invalid">Name ohne Steuerzeichen verwenden.</string>
     <string name="profiles_active">aktiv</string>
     <string name="profiles_buttons">%1$d Gesten</string>
     <string name="profiles_apply_failed">Wechsel gerade nicht möglich. Erneut versuchen, wenn die Uhr nichts anderes tut.</string>

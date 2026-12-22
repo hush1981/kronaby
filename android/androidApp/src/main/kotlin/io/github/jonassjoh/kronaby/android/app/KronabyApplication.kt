@@ -1,9 +1,11 @@
 package io.github.jonassjoh.kronaby.android.app
 
 import android.app.Application
+import io.github.jonassjoh.kronaby.android.diagnostics.DiagnosticLog
 import io.github.jonassjoh.kronaby.android.notifications.InstalledAppRepository
 import io.github.jonassjoh.kronaby.android.widget.GestureWidget
 import java.io.File
+import kotlin.concurrent.thread
 
 class KronabyApplication : Application() {
     private val slotPreferences by lazy { getSharedPreferences("watch-slots", MODE_PRIVATE) }
@@ -14,7 +16,13 @@ class KronabyApplication : Application() {
      */
     val runtimes: List<WatchRuntime> get() = slots
 
-    private val slots: MutableList<WatchRuntime> by lazy { slotIds().map(::createRuntime).toMutableList() }
+    private val slots: MutableList<WatchRuntime> by lazy {
+        slotIds().map(::createRuntime).toMutableList().also { list ->
+            // Logs of slots removed before they were deleted with the slot.
+            val ids = list.map { it.slot }.toSet()
+            thread(name = "diagnostic-log-cleanup", isDaemon = true) { DiagnosticLog.removeOrphans(filesDir, ids) }
+        }
+    }
 
     /** The saved slot IDs, readable without creating the runtimes (the boot receiver decides with them). */
     fun slotIds(): List<Int> {
@@ -90,6 +98,7 @@ class KronabyApplication : Application() {
         if (slots.size <= 1) return false
         val runtime = slots.firstOrNull { it.slot == slot } ?: return false
         runtime.disconnect()
+        runtime.discardLog()
         slots.remove(runtime)
         persist()
         wornWatch.forget(slot)

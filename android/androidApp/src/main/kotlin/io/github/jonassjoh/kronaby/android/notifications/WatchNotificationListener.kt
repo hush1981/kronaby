@@ -59,7 +59,7 @@ class WatchNotificationListener : NotificationListenerService() {
             Build.VERSION.SDK_INT >= 28 && ranking.isSuspended,
             senders = senders,
             text = text,
-            body = if (senders.isEmpty()) "" else body(sbn),
+            body = if (controller.settings.value.wantsSender(sbn.packageName)) body(sbn) else "",
         )
         relays.forEach { it.posted(event) }
     }

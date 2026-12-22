@@ -67,6 +67,10 @@ internal class DiagnosticLog(
     private var storedLines = 0
     private var storing = false
 
+    // Time of the oldest line in the file; the file is rewritten once that is well past a day.
+    private var storedSince: Instant? = null
+    private var discarded = false
+
     init {
         if (settings().keepDay) {
             synchronized(entries) {
@@ -86,11 +90,13 @@ internal class DiagnosticLog(
         val time = now()
         val entry = Entry(time, "$time $message")
         synchronized(entries) {
+            if (discarded) return false
             entries.addLast(entry)
             trim(current.keepDay, time)
             if (current.keepDay && storing) {
                 storedLines++
-                if (storedLines > entries.size * 2 + REWRITE_SLACK_LINES) {
+                val stale = storedSince?.isBefore(time.minus(KEEP_DAY).minus(REWRITE_SLACK_TIME)) == true
+                if (stale || storedLines > entries.size * 2 + REWRITE_SLACK_LINES) {
                     rewrite()
                 } else {
                     io.execute { runCatching { file.appendText(entry.line + "\n") } }
@@ -109,6 +115,8 @@ internal class DiagnosticLog(
     fun settingsChanged() {
         val keepDay = settings().keepDay
         synchronized(entries) {
+            // A removed slot's log must not write its file again; a new slot may have taken its number.
+            if (discarded) return
             trim(keepDay, now())
             if (keepDay && !storing) {
                 rewrite()
@@ -131,10 +139,26 @@ internal class DiagnosticLog(
         }
     }
 
+    /** The slot is removed: nothing more is kept, and the saved file goes. */
+    fun discard() {
+        synchronized(entries) {
+            discarded = true
+            entries.clear()
+            storing = false
+            storedLines = 0
+            storedSince = null
+        }
+        io.execute {
+            file.delete()
+            File(file.path + ".new").delete()
+        }
+    }
+
     private fun rewrite() {
         val text = entries.joinToString("") { it.line + "\n" }
         storing = true
         storedLines = entries.size
+        storedSince = entries.firstOrNull()?.time ?: now()
         io.execute {
             runCatching {
                 file.parentFile?.mkdirs()
@@ -179,6 +203,28 @@ internal class DiagnosticLog(
         /** Lines the Diagnostics page shows; saving and sharing carry all of them. */
         const val SHOWN_LINE_LIMIT = 300
         private const val REWRITE_SLACK_LINES = 500
+        private val REWRITE_SLACK_TIME: Duration = Duration.ofHours(1)
+        private val SLOT_FILE = Regex("diagnostic-log(?:-(\\d+))?\\.txt(?:\\.new)?")
+
+        /** The file the log of [slot] is kept in. */
+        fun slotFile(directory: File, slot: Int): File =
+            directory.resolve(if (slot == 0) "diagnostic-log.txt" else "diagnostic-log-$slot.txt")
+
+        /** Removes the saved logs of slots that are gone, for example after a slot was removed. */
+        fun removeOrphans(directory: File, slots: Set<Int>) {
+            directory.listFiles().orEmpty().forEach { file ->
+                val match = SLOT_FILE.matchEntire(file.name) ?: return@forEach
+                val slot = match.groupValues[1].ifEmpty { "0" }.toIntOrNull()
+                if (slot !in slots) file.delete()
+            }
+        }
+
+        /** Removes copies made for sharing once [maxAge] has passed; the receiving app has read them by then. */
+        fun removeSharedCopies(directory: File, nowMillis: Long, maxAge: Duration) {
+            directory.listFiles().orEmpty().forEach { file ->
+                if (nowMillis - file.lastModified() >= maxAge.toMillis()) file.delete()
+            }
+        }
         private val KEEP_DAY: Duration = Duration.ofHours(24)
         private val WATCH_TRAFFIC_PREFIXES = listOf("TX ", "RX ", "GATT write completed", "Event: ")
 

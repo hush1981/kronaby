@@ -207,7 +207,7 @@ class WatchRuntime(
     // The log is kept apart from the UI state: a log line must not make every screen that shows the watch redraw.
     // Declared before init, which already logs.
     private val diagnosticLog = DiagnosticLog(
-        application.filesDir.resolve(if (slot == 0) "diagnostic-log.txt" else "diagnostic-log-$slot.txt"),
+        DiagnosticLog.slotFile(application.filesDir, slot),
         { DiagnosticLogSettingsStore.settings(application).value },
     )
 
@@ -876,11 +876,17 @@ class WatchRuntime(
         val profile = profiles.value.getOrNull(index)
         val activeBefore = activeProfiles.value
         val watchProfilesBefore = watchProfiles.value
+        val watch = state.value.selectedWatchAddress
         deleteProfile(name)
         val activeAfter = activeProfiles.value
         val watchProfilesAfter = watchProfiles.value
         return undo@{
-            if (profile == null || profiles.value.any { it.name == name }) return@undo
+            // Another saved watch loaded since: its profiles are not the ones the deletion changed.
+            if (profile == null || watch == null || state.value.selectedWatchAddress != watch ||
+                profiles.value.any { it.name == name }
+            ) {
+                return@undo
+            }
             mutableProfiles.value = profiles.value.toMutableList().apply { add(index.coerceAtMost(size), profile) }
             // Only what the deletion itself changed is put back, not what was edited since.
             if (activeProfiles.value == activeAfter) mutableActiveProfiles.value = activeBefore
@@ -925,9 +931,14 @@ class WatchRuntime(
         val index = watchProfiles.value.indexOfFirst { it.name == name }
         val profile = watchProfiles.value.getOrNull(index)
         val wasInUse = activeWatchProfile.value == name
+        val watch = state.value.selectedWatchAddress
         deleteWatchProfile(name)
         return undo@{
-            if (profile == null || watchProfiles.value.any { it.name == name }) return@undo
+            if (profile == null || watch == null || state.value.selectedWatchAddress != watch ||
+                watchProfiles.value.any { it.name == name }
+            ) {
+                return@undo
+            }
             mutableWatchProfiles.value =
                 watchProfiles.value.toMutableList().apply { add(index.coerceAtMost(size), profile) }
             if (wasInUse && activeWatchProfile.value == null) mutableActiveWatchProfile.value = name
@@ -2759,6 +2770,9 @@ class WatchRuntime(
     }
 
     fun logSnapshot(): List<String> = diagnosticLog.snapshot()
+
+    /** The slot is removed: its saved log goes with it. */
+    fun discardLog() = diagnosticLog.discard()
 
     fun configureLog(value: DiagnosticLogSettings) {
         DiagnosticLogSettingsStore.configure(context, value)

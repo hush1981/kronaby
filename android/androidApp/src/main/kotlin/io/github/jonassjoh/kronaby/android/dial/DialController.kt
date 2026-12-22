@@ -109,10 +109,9 @@ class DialController(
     private var clockSignature = ""
     private var lastFrame: DialFrame? = null
 
-    // The saved face as last written, kept while hands are shown on the main dial; its small dials were repeated
-    // with those hands when [smallDialsKept].
+    // The saved face as last written in Managed, kept while hands are shown on the main dial so its small dials
+    // are repeated with those hands. Cleared when the face or mode changes.
     private var savedFrame: DialFrame? = null
-    private var smallDialsKept = false
     private var override: Triple<Int, DialSettings, WatchAction>? = null
     private var temporaryHands: Map<Int, HandAngles> = emptyMap()
     private val ownership = DisplayOwnership()
@@ -163,7 +162,6 @@ class DialController(
         lastClockWrite = 0
         lastFrame = null
         savedFrame = null
-        smallDialsKept = false
         val location = preferences?.location()
         storedShown = preferences?.shown()
         shownStoredAt = 0
@@ -220,7 +218,6 @@ class DialController(
         writer?.reset()
         lastFrame = null
         savedFrame = null
-        smallDialsKept = false
         // Values written since the last periodic save are kept now, so the next start shows the latest ones.
         if (!showingTemporary) storeShown(force = true)
         mutableState.value = state.value.copy(
@@ -262,6 +259,8 @@ class DialController(
             shown = if (faceChanged) state.value.shown.cleared() else state.value.shown,
         )
         if (faceChanged) {
+            // Small dials written for the old face must not come back with a notification's or tally's hands.
+            savedFrame = null
             showingTemporary = false
             storeShown(force = true)
         }
@@ -391,8 +390,7 @@ class DialController(
         return mutex.withLock {
             if (!eligible(target, owner, false) || !ownership.claim(owner)) return@withLock false
             lastFrame = null
-            val face = savedFrame
-            smallDialsKept = (face?.hands?.size ?: 0) > 1
+            val face = savedFrame?.takeIf { state.value.configuration.managed }
             checkNotNull(writer).showMain(hands, face?.modes, face?.hands)
         }
     }
@@ -619,7 +617,6 @@ class DialController(
                     val modesOnWatch = lastFrame?.modes == frame.modes && lastFrame?.timezone == frame.timezone
                     writer.show(frame.modes, frame.hands, frame.timezone, modesOnWatch)
                     lastFrame = frame
-                    smallDialsKept = false
                     if (temporary == null) savedFrame = frame
                 }
                 // The preview works out clock-driven faces itself; only remote data and fixed hands are kept as hands.

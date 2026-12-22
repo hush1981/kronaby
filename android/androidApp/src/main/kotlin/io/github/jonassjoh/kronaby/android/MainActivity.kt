@@ -22,6 +22,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
+import io.github.jonassjoh.kronaby.android.diagnostics.DiagnosticLog
 import io.github.jonassjoh.kronaby.android.permissions.BluetoothPermissions
 import io.github.jonassjoh.kronaby.android.ui.KronabyScreen
 import io.github.jonassjoh.kronaby.core.connection.SessionState
@@ -70,6 +71,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         model = (application as KronabyApplication).watchRuntime
+        // A copy made for sharing holds the whole log; it is not kept once the receiving app has had it.
+        lifecycleScope.launch(Dispatchers.IO) {
+            DiagnosticLog.removeSharedCopies(
+                File(cacheDir, SHARED_LOG_DIRECTORY),
+                System.currentTimeMillis(),
+                SHARED_LOG_KEEP,
+            )
+        }
 
         setContent {
             KronabyScreen(
@@ -233,3 +242,4 @@ class MainActivity : ComponentActivity() {
 
 // Must match the path in res/xml/shared_log_paths.xml.
 private const val SHARED_LOG_DIRECTORY = "shared-log"
+private val SHARED_LOG_KEEP: java.time.Duration = java.time.Duration.ofHours(1)

@@ -18,7 +18,7 @@ Count with the buttons; main-dial hands show the count. Count and settings per w
 ## How it works
 
 1. Recovery marker durably saved before the first display change.
-2. `remote_data` angles, then `comp_def` main dial → remote (3). Later changes send angles only; one pair, so subdials and crown complication untouched.
+2. `remote_data` angles, then `comp_def` main dial → remote (3). Later changes send angles only. In Managed, remote subdials of the saved face are repeated with the main pair (and their modes in `comp_def`) so they keep their values; otherwise one pair, so subdials and crown complication untouched.
 3. A single worker sends the latest count; intermediate positions may be skipped.
 4. Exit: Managed → saved face; Only after temporary displays → Return-to face; Off or no saved face → main dial time (5). Unavailable to start when the main dial is locked.
 

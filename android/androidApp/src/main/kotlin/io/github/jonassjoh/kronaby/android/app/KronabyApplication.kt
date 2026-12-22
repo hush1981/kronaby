@@ -78,6 +78,7 @@ class KronabyApplication : Application() {
         moved = { wornWatch.moved(slot) },
         alarmWanted = { !alarmOnWornWatchOnly || worn(slot) },
         notificationsWanted = { !notificationsOnWornWatchOnly || worn(slot) },
+        otherRuntimes = { slots.filter { it.slot != slot } },
     )
 
     fun selectSlot(slot: Int) {

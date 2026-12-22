@@ -200,6 +200,7 @@ class WatchRuntime(
     private val moved: () -> Unit = {},
     private val alarmWanted: () -> Boolean = { true },
     private val notificationsWanted: () -> Boolean = { true },
+    private val otherRuntimes: () -> List<WatchRuntime> = { emptyList() },
 ) {
     private val context = application
     private val runtimeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -2260,6 +2261,12 @@ class WatchRuntime(
     fun setStrongerVibrations(stronger: Boolean) {
         vibrationPreferences.edit().putBoolean("stronger", stronger).putBoolean("configured", true).apply()
         WatchProtocol.strongerVibrations = stronger
+        strongerVibrationsChanged(stronger)
+        // One setting for all watches: the other slots show it and write it to their watch as well.
+        otherRuntimes().forEach { it.strongerVibrationsChanged(stronger) }
+    }
+
+    private fun strongerVibrationsChanged(stronger: Boolean) {
         mutableStrongerVibrations.value = stronger
         val target = session ?: return
         if (state.value.connection == SessionState.READY) perform { writeVibratorConfig(target) }
@@ -2719,6 +2726,16 @@ class WatchRuntime(
             report(context.getString(R.string.background_save_failed))
             return
         }
+        backgroundEnabledChanged(enabled)
+        // One setting for all watches: the other slots follow now, not only after a restart of the app.
+        otherRuntimes().forEach {
+            it.backgroundPolicy.enabled = enabled
+            it.refreshBackgroundState()
+            it.backgroundEnabledChanged(enabled)
+        }
+    }
+
+    private fun backgroundEnabledChanged(enabled: Boolean) {
         if (enabled) ensureBackgroundObservation() else stopBackgroundObservation()
         refreshBackgroundState()
         if (enabled) nudgeCompanionBinding()

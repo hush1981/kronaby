@@ -232,6 +232,9 @@ class WatchRuntime(
     private var lastSteps: Long? = null
     private var lastStepRiseAt = 0L
     private var alarmMuteJob: Job? = null
+
+    // Until when (elapsed realtime) the alarm's slot is left out of every alert_assign write; 0 while it is not muted.
+    private var alarmMutedUntil = 0L
     private var features: FeatureRegistry? = null
     private var actionJob: Job? = null
 
@@ -678,17 +681,19 @@ class WatchRuntime(
     /**
      * The watch rings its copy of the phone alarm on its own, and neither `vibrator_end` nor a new alarm list ends
      * that. Each buzz is an alert that vibrates through the alarm's slot in `alert_assign`, so the slot is taken
-     * away until the watch has finished and given back then. Should the app die meanwhile, every connection
-     * assigns the slots again.
+     * away until the watch has finished and given back then. Any other `alert_assign` write in that time (a changed
+     * alert setting, a reconnection) leaves it out as well. Should the app die meanwhile, every connection assigns
+     * the slots again.
      */
     private fun muteWatchAlarm(reason: String) {
         val target = session ?: return
         val remaining = schedules.mirroredAlarmRingingMillis()
         if (remaining == 0L || alarmMuteJob?.isActive == true || !target.hasCommand(WatchCommand.ALERT_ASSIGN)) return
         log("$reason; the watch's alarm is muted until it has finished")
+        alarmMutedUntil = SystemClock.elapsedRealtime() + remaining
         alarmMuteJob = runtimeScope.launch {
             try {
-                writeAlertAssign(target, force = true, alarm = false)
+                writeAlertAssign(target, force = true)
                 if (target.hasCommand(WatchCommand.VIBRATOR_END)) {
                     target.send(WatchCommand.VIBRATOR_END, WatchProtocol::stopVibration)
                 }
@@ -698,9 +703,12 @@ class WatchRuntime(
             } catch (error: Exception) {
                 log("Watch alarm not muted: ${error.message}")
             } finally {
+                alarmMutedUntil = 0
                 withContext(NonCancellable) {
-                    if (session === target && connected) {
-                        runCatching { writeAlertAssign(target) }
+                    // The watch connected now: after a reconnection that is not the session the mute was sent to.
+                    val current = session
+                    if (current != null && connected) {
+                        runCatching { writeAlertAssign(current) }
                             .onSuccess { log("Watch alarm slot assigned again") }
                             .onFailure { log("Alert slots not written: ${it.message}") }
                     }
@@ -2283,7 +2291,7 @@ class WatchRuntime(
      * alert is on. Otherwise
      * the official app's assignment is left alone.
      */
-    private suspend fun writeAlertAssign(target: WatchSession, force: Boolean = false, alarm: Boolean = true) {
+    private suspend fun writeAlertAssign(target: WatchSession, force: Boolean = false) {
         if (!target.hasCommand(WatchCommand.ALERT_ASSIGN)) return
         val alerts = phoneAlerts.settings.value
         val wanted = alerts.phoneOutOfRange && target.disconnectAlertSupported
@@ -2294,6 +2302,8 @@ class WatchRuntime(
         val managesAlerts = schedule.manages(ManagedSchedule.ALARMS) || schedule.manages(ManagedSchedule.REMINDER) ||
             schedule.mirrorPhoneAlarm || activity.state.value.managed
         if (!force && !wanted && !managesAlerts) return
+        // The alarm's slot stays away while the watch's copy of the phone alarm is muted (muteWatchAlarm).
+        val alarm = SystemClock.elapsedRealtime() >= alarmMutedUntil
         target.send(WatchCommand.ALERT_ASSIGN) {
             WatchProtocol.alertAssign(it, wanted && !paused, alarm, alerts.alertSlots)
         }

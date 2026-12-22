@@ -19,8 +19,9 @@ target app and a secret extra that the profile checks; the module offers neither
 Broadcast with **Package `de.paul42.kronaby`** (Android only delivers manifest broadcasts to a named package)
 and the extra `token` from the settings page. Extras may be text. Watch must be connected.
 
-- Automation off: the broadcast is dropped unread; nothing is logged.
-- Wrong token: nothing happens. Diagnostics logs it, at most one line a minute, and only while the app already runs.
+- Automation off: the broadcast is dropped unread.
+- Wrong token: nothing happens.
+- Diagnostics logs both, together at most one line a minute, and only while the app already runs.
 - Invalid extras, also ones the app cannot read: nothing happens; Diagnostics logs it.
 - Sent without the package (the field is optional in the sending app): the broadcast does not reach this app, but
   every app that listens for the action can read the token. Set a new token afterwards (**New token**); the settings

@@ -58,6 +58,7 @@ class WatchStepsTest {
             assertFailsWith<InvalidStepsResponse> { StepsProtocol.decode(345, MessagePack.encode(value)) }
         }
         assertFailsWith<InvalidStepsResponse> { StepsProtocol.decode(345, byteArrayOf(0xc1.toByte())) }
+        assertFailsWith<InvalidStepsResponse> { StepsProtocol.decode(345, byteArrayOf(0xa1.toByte(), 0xff.toByte())) }
     }
 
     @Test

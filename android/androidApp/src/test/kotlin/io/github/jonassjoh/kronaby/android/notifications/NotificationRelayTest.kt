@@ -337,6 +337,20 @@ class NotificationRelayTest {
     }
 
     @Test
+    fun aRuleWithAPastedLineBreakIsStillThereAfterAReload() {
+        val store = NotificationSettingsStore(TestPreferences().instance, TestPreferences().instance)
+        store.save(
+            selected.copy(
+                people = mapOf("chat" to mapOf("Anna\rSchmidt" to HandTarget(2, 3))),
+                callRules = mapOf("Bob\r\nMiller" to 4),
+            ),
+        )
+        assertEquals(mapOf("Anna Schmidt" to HandTarget(2, 3)), store.load().people["chat"])
+        assertTrue(store.load().regexRules.isEmpty())
+        assertEquals(mapOf("Bob  Miller" to 4), store.load().callRules)
+    }
+
+    @Test
     fun aRegularExpressionGivenUpOnLeavesThePlainTextRulesUntilTheRulesChange() = runTest {
         val watch = Watch()
         val shown = mutableListOf<HandAngles>()

@@ -33,7 +33,7 @@ Reconnect replays nothing (tally stays off, with Return to time if cleanup faile
 
 ## Background operation
 
-- Settings → Keep connected in the background: on by default unless the user chose otherwise earlier.
+- Settings → Keep connected in the background: on by default unless the user chose otherwise earlier. One setting for all watch slots; a change applies to every slot at once.
 - Needs one-time companion consent per watch: Android's dialog opens on that watch's first connect; Settings row as fallback.
 - Only `onStop` counts as leaving the app; system dialogs (permissions, companion consent) don't drop the connection.
 - Background requires Android 12+ (API 31), a saved watch, Bluetooth permission and a companion-device association. Android 8–11: foreground only.

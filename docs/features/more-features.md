@@ -94,7 +94,8 @@ Unassigned instances are removed when the Pushers page opens, unless a profile o
   watch profile with a time or place rule this applies only while the rule holds; its pusher profiles stay until
   another watch profile takes over.
 - Stronger vibrations: 400/300 ms pulses and the official "Stronger" `vibrator_config` patterns for the watch's own
-  alert slots, written only after the switch was changed.
+  alert slots, written only after the switch was changed. One setting for all watches: a change is written to every
+  connected one.
 
 ## Watch schedules
 

@@ -623,6 +623,9 @@
     <string name="emergency_call_blocked">Android låter inte appar ringa nödnummer som 112. I stället öppnas telefonappen med numret: starta samtalet där.</string>
     <string name="emergency_message">Meddelande (valfritt)</string>
     <string name="emergency_default_message">Nödsituation! Hjälp mig. Min position:</string>
+    <string name="emergency_position_old">(senast kända position, %1$s)</string>
+    <string name="emergency_position_unknown">(position okänd)</string>
+    <string name="emergency_background">Skicka positionen även när appen är stängd</string>
     <string name="emergency_allow">Tillåt sms / samtal och plats</string>
     <string name="emergency_guide">Använd en gest som du inte trycker av misstag. Testa den en gång.</string>
     <string name="emergency_no_number">Ange ett telefonnummer först.</string>

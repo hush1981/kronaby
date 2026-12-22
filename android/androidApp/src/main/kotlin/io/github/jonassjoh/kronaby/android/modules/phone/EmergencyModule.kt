@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import android.provider.ContactsContract
 import android.telecom.TelecomManager
 import android.telephony.PhoneNumberUtils
@@ -19,11 +20,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.modules.ModuleEditor
 import io.github.jonassjoh.kronaby.android.modules.ModuleEnvironment
@@ -36,6 +39,7 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionRow
 import io.github.jonassjoh.kronaby.android.ui.dial.DialChoice
 import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
 import io.github.jonassjoh.kronaby.core.actions.ButtonActionFeature
+import io.github.jonassjoh.kronaby.core.actions.SavedPlace
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.actions.WatchFeature
 import io.github.jonassjoh.kronaby.core.connection.WatchSession
@@ -43,8 +47,39 @@ import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 
 enum class EmergencyMode { SMS, CALL }
+
+/** The phone's position for the emergency SMS. [ageMillis] is null for a fix taken for this message. */
+internal data class EmergencyPosition(
+    val latitude: Double,
+    val longitude: Double,
+    val fixedAt: Long,
+    val ageMillis: Long? = null,
+) {
+    override fun toString(): String = "EmergencyPosition(redacted)"
+}
+
+/**
+ * The emergency SMS. A cached position that is no longer recent is marked with [lastKnown] (given the time of its
+ * fix) and a missing one with [unknown], so an old or absent position never reads as where the phone is now.
+ */
+internal fun emergencySmsText(
+    message: String,
+    position: EmergencyPosition?,
+    lastKnown: (Long) -> String,
+    unknown: String,
+): String {
+    if (position == null) return "$message $unknown"
+    val link = "https://maps.google.com/?q=%.6f,%.6f".format(Locale.ROOT, position.latitude, position.longitude)
+    val current = position.ageMillis == null || SavedPlace.recent(position.ageMillis)
+    return if (current) "$message $link" else "$message ${lastKnown(position.fixedAt)} $link"
+}
 
 /**
  * Emergency gesture. SMS sends the configured text plus a map link to the phone's position; Call dials the
@@ -132,18 +167,18 @@ class EmergencyModule(
 
     private suspend fun sendSms(): Boolean {
         if (!granted(Manifest.permission.SEND_SMS)) return false
-        val place = if (location.permitted()) {
-            withTimeoutOrNull(LOCATION_TIMEOUT_MILLIS) { runCatching { location.fetch() }.getOrNull() }
-                ?.let { it.latitude to it.longitude } ?: location.lastKnown()
-        } else {
-            null
-        }
-        val text = buildString {
-            append(message.ifBlank { context.getString(R.string.emergency_default_message) })
-            place?.let { (lat, lon) ->
-                append(" https://maps.google.com/?q=%.6f,%.6f".format(java.util.Locale.ROOT, lat, lon))
-            }
-        }
+        val text = emergencySmsText(
+            message.ifBlank { context.getString(R.string.emergency_default_message) },
+            position(),
+            { fixedAt ->
+                val time = Instant.ofEpochMilli(fixedAt).atZone(ZoneId.systemDefault())
+                context.getString(
+                    R.string.emergency_position_old,
+                    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).format(time),
+                )
+            },
+            context.getString(R.string.emergency_position_unknown),
+        )
         val sms = if (Build.VERSION.SDK_INT >= 31) {
             context.getSystemService(SmsManager::class.java)
         } else {
@@ -152,6 +187,16 @@ class EmergencyModule(
         }
         sms.sendMultipartTextMessage(number, null, sms.divideMessage(text), null, null)
         return true
+    }
+
+    /** A fix taken now, else the newest cached one with its age: after hours indoors that can be far off. */
+    private suspend fun position(): EmergencyPosition? {
+        if (!location.permitted()) return null
+        val fresh = withTimeoutOrNull(LOCATION_TIMEOUT_MILLIS) { runCatching { location.fetch() }.getOrNull() }
+        if (fresh != null) return EmergencyPosition(fresh.latitude, fresh.longitude, fresh.capturedAt)
+        val cached = location.newestCached() ?: return null
+        val ageMillis = (SystemClock.elapsedRealtimeNanos() - cached.elapsedRealtimeNanos) / NANOS_PER_MILLI
+        return EmergencyPosition(cached.latitude, cached.longitude, cached.time, ageMillis)
     }
 
     @android.annotation.SuppressLint("MissingPermission") // CALL_PHONE is checked on the first line.
@@ -179,7 +224,19 @@ class EmergencyModule(
                 )?.use { cursor -> if (cursor.moveToFirst()) numberDraft = cursor.getString(0).orEmpty() }
             }
         }
-        val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+        var located by remember { mutableStateOf(location.permitted()) }
+        var background by remember { mutableStateOf(location.backgroundPermitted()) }
+        val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            located = location.permitted()
+        }
+        val backgroundPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            background = location.backgroundPermitted()
+        }
+        LifecycleResumeEffect(Unit) {
+            located = location.permitted()
+            background = location.backgroundPermitted()
+            onPauseOrDispose { }
+        }
         return object : ModuleEditor {
             override val dirty = numberDraft != number || modeDraft != mode || messageDraft != message
             override val valid = numberDraft.isNotBlank()
@@ -255,6 +312,14 @@ class EmergencyModule(
                         },
                     )
                 })
+                // Without "all the time" Android gives a closed app no position, and the SMS can only say so.
+                if (modeDraft == EmergencyMode.SMS && located && !background && Build.VERSION.SDK_INT >= 29) {
+                    CompanionRow(
+                        stringResource(R.string.emergency_background),
+                        subtitle = stringResource(R.string.lost_watch_background_description),
+                        onClick = { backgroundPermission.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION) },
+                    )
+                }
                 Text(stringResource(R.string.emergency_guide))
             }
         }
@@ -268,5 +333,6 @@ class EmergencyModule(
         const val CONFIRM_WAIT_MILLIS = 10_000L
         const val CONFIRM_POLL_MILLIS = 250L
         const val LOCATION_TIMEOUT_MILLIS = 10_000L
+        const val NANOS_PER_MILLI = 1_000_000L
     }
 }

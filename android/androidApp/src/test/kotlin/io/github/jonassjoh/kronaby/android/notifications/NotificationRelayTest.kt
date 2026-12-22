@@ -122,6 +122,30 @@ class NotificationRelayTest {
     }
 
     @Test
+    fun savingSettingsThatDidNotChangeLeavesPendingWorkAlone() = runTest {
+        val f = Fixture(this)
+        f.relay.configure(selected)
+        f.relay.listenerConnected(emptyList())
+        f.ready = false
+        f.relay.posted(event("waits"))
+        advanceTimeBy(1_000)
+        f.relay.configure(selected)
+        f.ready = true
+        advanceUntilIdle()
+        assertEquals(1, f.first.packets.size)
+
+        // A real change still ends what was waiting.
+        f.ready = false
+        f.elapsed = 10_000
+        f.relay.posted(event("dropped"))
+        advanceTimeBy(1_000)
+        f.relay.configure(selected.copy(handSeconds = 5))
+        f.ready = true
+        advanceUntilIdle()
+        assertEquals(1, f.first.packets.size)
+    }
+
+    @Test
     fun sessionChangeAndPermissionRevocationRejectStaleWork() = runTest {
         val f = Fixture(this)
         f.relay.configure(selected)

@@ -1,9 +1,11 @@
 package io.github.jonassjoh.kronaby.android.ui.settings
 
 import android.app.LocaleManager
+import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -396,7 +398,21 @@ private fun PresentationSection() {
 private fun PhoneAlertsSection(model: WatchRuntime) {
     val alerts by model.phoneAlerts.settings.collectAsStateWithLifecycle()
     val state by model.state.collectAsStateWithLifecycle()
-    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    val context = LocalContext.current
+    // The left-behind alert is a notification. Whether Android shows any is read again when the permission dialog
+    // closes and when the app comes back from Android's settings.
+    var canNotify by remember { mutableStateOf(notificationsEnabled(context)) }
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        canNotify = notificationsEnabled(context)
+    }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) canNotify = notificationsEnabled(context)
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     CompanionSection(stringResource(R.string.alerts_heading)) {
         CompanionSwitchRow(
             stringResource(R.string.alerts_left_behind),
@@ -407,6 +423,23 @@ private fun PhoneAlertsSection(model: WatchRuntime) {
                 notifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
             }
             model.phoneAlerts.configure(alerts.copy(leftBehind = it))
+        }
+        if (alerts.leftBehind && !canNotify) {
+            CompanionRow(
+                stringResource(R.string.alerts_left_behind_allow),
+                subtitle = stringResource(R.string.alerts_left_behind_allow_description),
+                onClick = {
+                    try {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                        )
+                    } catch (_: ActivityNotFoundException) {
+                        Toast.makeText(context, R.string.permission_screen_unavailable, Toast.LENGTH_SHORT).show()
+                    }
+                },
+                trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
+            )
         }
         // Known only while a watch is ready; a switch left on stays editable so it can be turned off.
         val outOfRangeUnsupported = state.phoneOutOfRangeSupported == false
@@ -523,6 +556,9 @@ private fun PhoneAlertsSection(model: WatchRuntime) {
         ) { model.phoneAlerts.configure(alerts.copy(alertSlots = slots.copy(alarm = it))) }
     }
 }
+
+private fun notificationsEnabled(context: Context): Boolean =
+    context.getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() == true
 
 @Composable
 private fun RemindersSection(model: WatchRuntime) {

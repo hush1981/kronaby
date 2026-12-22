@@ -41,7 +41,7 @@ class NotificationRelayTest {
         }
     }
 
-    private class Fixture(scope: TestScope) {
+    private class Fixture(scope: TestScope, hands: Boolean = false) {
         val first = Watch()
         var target: Watch? = first
         var ready = true
@@ -53,11 +53,26 @@ class NotificationRelayTest {
         var elapsed = 0L
         var failures = 0
         val log = mutableListOf<String>()
+        val shown = mutableListOf<HandAngles>()
+        var restored = 0
+        var showGate: CompletableDeferred<Unit>? = null
+        var showFails = false
+        var restoreFails = false
         val store = NotificationSettingsStore(TestPreferences().instance, TestPreferences().instance)
         val relay = NotificationRelay(
             store, "self", scope, { target }, { ready }, { granted }, { elapsed },
             { LocalDate.of(2026, 11, 9).plusDays((day - 1).toLong()).atStartOfDay().plusMinutes(minute.toLong()) },
             { dnd }, { failures++ },
+            showHands = { angles ->
+                showGate?.await()
+                if (showFails) error("BLE failure")
+                if (hands) shown += angles
+                hands
+            },
+            restoreHands = {
+                if (restoreFails) error("BLE failure")
+                restored++
+            },
             log = { log += it },
             phoneInUse = { inUse },
         )
@@ -202,6 +217,49 @@ class NotificationRelayTest {
         f.relay.posted(event())
         advanceUntilIdle()
         assertEquals(1, f.failures)
+        assertFalse(f.relay.working)
+    }
+
+    @Test
+    fun aFailedHandsWriteEndsTheConnectionAndNotTheApp() = runTest {
+        val f = Fixture(this, hands = true)
+        f.relay.configure(selected)
+        f.relay.listenerConnected(emptyList())
+        f.showFails = true
+        f.relay.posted(event())
+        advanceUntilIdle()
+        assertEquals(1, f.failures)
+        assertEquals(0, f.restored)
+        assertFalse(f.relay.working)
+
+        // The same when the dial is put back.
+        f.showFails = false
+        f.restoreFails = true
+        f.elapsed = 10_000
+        f.relay.posted(event("two"))
+        advanceUntilIdle()
+        assertEquals(1, f.shown.size)
+        assertEquals(2, f.failures)
+        assertFalse(f.relay.working)
+    }
+
+    @Test
+    fun aStopDuringTheHandsWriteLetsItFinishAndPutsTheDialBack() = runTest {
+        val f = Fixture(this, hands = true)
+        f.relay.configure(selected)
+        f.relay.listenerConnected(emptyList())
+        f.showGate = CompletableDeferred()
+        f.relay.posted(event())
+        advanceTimeBy(2_000)
+        assertTrue(f.shown.isEmpty())
+        f.relay.cancelPending()
+        runCurrent()
+        f.showGate?.complete(Unit)
+        advanceUntilIdle()
+        // Cancelled half way, the write would have closed the link.
+        assertEquals(1, f.shown.size)
+        assertEquals(1, f.restored)
+        assertEquals(0, f.failures)
         assertFalse(f.relay.working)
     }
 

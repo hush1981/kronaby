@@ -12,6 +12,7 @@ import io.github.jonassjoh.kronaby.core.notifications.NotificationSkip
 import io.github.jonassjoh.kronaby.core.profiles.ProfileNotifications
 import io.github.jonassjoh.kronaby.core.protocol.VibrationPattern
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -387,10 +388,32 @@ class NotificationRelay(
         if (hands == null || watch() !== target) return
         var shown = false
         try {
-            shown = showHands(hands.angles())
+            // Cancelling a GATT write half way closes the link (see WatchFeedback), so a stop takes effect after it.
+            withContext(NonCancellable) { shown = shows(target, hands.angles()) }
             if (shown) delay(seconds * MILLIS_PER_SECOND)
         } finally {
-            if (shown) withContext(NonCancellable) { restoreHands() }
+            if (shown) withContext(NonCancellable) { putBack(target) }
+        }
+    }
+
+    /** Writes the hands; false when they are not on the dial. A failed write ends the connection, like a pulse's. */
+    private suspend fun shows(target: WatchCommandClient, angles: HandAngles): Boolean = try {
+        showHands(angles)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        failed(target)
+        false
+    }
+
+    /** Puts the dial back after the hands; a failed write ends the connection. */
+    private suspend fun putBack(target: WatchCommandClient) {
+        try {
+            restoreHands()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            failed(target)
         }
     }
 

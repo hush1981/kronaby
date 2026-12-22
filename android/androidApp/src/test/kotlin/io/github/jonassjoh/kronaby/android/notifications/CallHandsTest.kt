@@ -5,10 +5,12 @@ import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import java.time.LocalDateTime
 import kotlin.test.Test
@@ -32,6 +34,10 @@ class CallHandsTest {
         var clock = 1_000L
         var number: String? = null
         var accepts = true
+        var showGate: CompletableDeferred<Unit>? = null
+        var showFails = false
+        var restoreFails = false
+        var failures = 0
         val shown = mutableListOf<HandAngles>()
         var restored = 0
         var settings = NotificationSettings(
@@ -44,13 +50,18 @@ class CallHandsTest {
         )
         val relay = CallAlertRelay(
             scope, { watch }, { true }, { ringing }, { settings }, { LocalDateTime.of(2026, 12, 20, 12, 0) },
-            { false }, { scope.testScheduler.currentTime }, {},
+            { false }, { scope.testScheduler.currentTime }, { failures++ },
             epochMillis = { clock },
             showHands = { angles ->
+                showGate?.await()
+                if (showFails) error("BLE failure")
                 if (accepts) shown += angles
                 accepts
             },
-            restoreHands = { restored++ },
+            restoreHands = {
+                if (restoreFails) error("BLE failure")
+                restored++
+            },
             callerNumber = { number },
         )
     }
@@ -97,6 +108,50 @@ class CallHandsTest {
         f.relay.cancel()
         advanceUntilIdle()
         assertEquals(2, f.restored)
+    }
+
+    @Test
+    fun aFailedHandsWriteEndsTheConnectionAndThePulses() = runTest {
+        val f = Fixture(this)
+        f.showFails = true
+        f.relay.changed(true)
+        advanceUntilIdle()
+        assertEquals(1, f.failures)
+        assertEquals(1, f.watch.writes)
+        assertEquals(0, f.restored)
+        assertFalse(f.relay.working)
+        f.relay.changed(false)
+
+        // The same when the dial is put back.
+        f.showFails = false
+        f.restoreFails = true
+        f.relay.changed(true)
+        advanceTimeBy(1_000)
+        assertEquals(1, f.shown.size)
+        f.ringing = false
+        f.relay.changed(false)
+        advanceUntilIdle()
+        assertEquals(2, f.failures)
+        assertFalse(f.relay.working)
+    }
+
+    @Test
+    fun aCallAnsweredDuringTheHandsWriteLetsItFinishAndPutsTheDialBack() = runTest {
+        val f = Fixture(this)
+        f.showGate = CompletableDeferred()
+        f.relay.changed(true)
+        advanceTimeBy(1_000)
+        assertTrue(f.shown.isEmpty())
+        f.ringing = false
+        f.relay.changed(false)
+        runCurrent()
+        f.showGate?.complete(Unit)
+        advanceUntilIdle()
+        // Cancelled half way, the write would have closed the link.
+        assertEquals(1, f.shown.size)
+        assertEquals(1, f.restored)
+        assertEquals(0, f.failures)
+        assertFalse(f.relay.working)
     }
 
     @Test

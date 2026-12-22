@@ -753,7 +753,7 @@ private fun PauseRow(relay: NotificationRelay, settings: NotificationSettings) {
     ) { minutes ->
         when (minutes) {
             0 -> Unit
-            UNTIL_MORNING -> relay.pause(minutesUntilMorning(java.time.LocalDateTime.now()))
+            UNTIL_MORNING -> relay.pause(minutesUntilMorning(java.time.ZonedDateTime.now()))
             else -> relay.pause(minutes)
         }
     }
@@ -765,9 +765,9 @@ private const val MORNING_HOUR = 6
 private const val MINUTES_PER_HOUR = 60
 private const val PAUSE_END_MARGIN_MILLIS = 500L
 
-/** Minutes until the next [MORNING_HOUR] o'clock. */
-internal fun minutesUntilMorning(now: java.time.LocalDateTime): Int {
-    val today = now.toLocalDate().atTime(MORNING_HOUR, 0)
+/** Minutes until the clock next shows [MORNING_HOUR]; a night in which the clocks change is as long as it is. */
+internal fun minutesUntilMorning(now: java.time.ZonedDateTime): Int {
+    val today = now.toLocalDate().atTime(MORNING_HOUR, 0).atZone(now.zone)
     val morning = if (now.isBefore(today)) today else today.plusDays(1)
     return java.time.Duration.between(now, morning).toMinutes().toInt().coerceAtLeast(1)
 }

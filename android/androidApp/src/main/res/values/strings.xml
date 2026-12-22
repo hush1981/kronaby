@@ -421,7 +421,7 @@
     <string name="action_phone_dnd_description">One pulse: on. Two pulses: off.</string>
     <string name="phone_dnd_failed">Could not change the phone’s Do Not Disturb.</string>
     <string name="action_intent_broadcast">Tasker / intent</string>
-    <string name="action_intent_broadcast_description">For Tasker, Automate or MacroDroid. Other apps can see the presses too.</string>
+    <string name="action_intent_broadcast_description">For Tasker, Automate or MacroDroid. Other apps can see the presses too, and fake them.</string>
     <string name="intent_broadcast_guide_title">Receive it in Tasker</string>
     <string name="intent_broadcast_guide">Event → System → Intent Received, action %1$s. Extras: %%button (top, crown, bottom), %%gesture (press, double_press …), %%copy.</string>
     <string name="watch_quiet_mirror">Follow phone Do Not Disturb</string>

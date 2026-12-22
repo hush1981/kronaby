@@ -19,7 +19,8 @@ import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
 
 /**
  * Sends the button press as an implicit broadcast for Tasker & co. It carries only the button, gesture and
- * module copy number, so any app on the phone may see which button was pressed.
+ * module copy number, so any app on the phone may see which button was pressed. Nothing proves where it comes from
+ * either: any app can send the same broadcast.
  */
 class IntentBroadcastModule(
     private val context: Context,

@@ -551,6 +551,8 @@
     <string name="alerts_heading">Handy-Hinweise</string>
     <string name="alerts_left_behind">Uhr zurückgelassen</string>
     <string name="alerts_left_behind_description">Das Handy klingelt, wenn die Uhr 2 Minuten außer Reichweite ist.</string>
+    <string name="alerts_left_behind_allow">Benachrichtigungen erlauben</string>
+    <string name="alerts_left_behind_allow_description">Ohne sie kann das Handy nicht klingeln.</string>
     <string name="alerts_left_behind_channel">Uhr zurückgelassen</string>
     <string name="alerts_left_behind_title">Verbindung zur Uhr verloren</string>
     <string name="alerts_left_behind_text">Hast du deine Uhr oder dein Handy liegen lassen?</string>

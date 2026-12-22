@@ -551,6 +551,8 @@
     <string name="alerts_heading">Telefonaviseringar</string>
     <string name="alerts_left_behind">Klockan kvarglömd</string>
     <string name="alerts_left_behind_description">Telefonen ringer om klockan är utom räckhåll i 2 minuter.</string>
+    <string name="alerts_left_behind_allow">Tillåt notiser</string>
+    <string name="alerts_left_behind_allow_description">Utan dem kan telefonen inte ringa.</string>
     <string name="alerts_left_behind_channel">Klockan kvarglömd</string>
     <string name="alerts_left_behind_title">Anslutningen till klockan bröts</string>
     <string name="alerts_left_behind_text">Har du glömt klockan eller telefonen?</string>

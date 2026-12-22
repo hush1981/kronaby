@@ -32,7 +32,7 @@ and the extra `token` from the settings page. Extras may be text. Watch must be 
 | `de.paul42.kronaby.VIBRATE` | `pulses` 1–9 (default 1) |
 | `de.paul42.kronaby.WATCH_DND` | `enabled` true/false, optional `start`/`end` `HH:MM` (default: saved times). Saves watch quiet hours. |
 | `de.paul42.kronaby.SHOW` | `hour`/`minute` main-dial positions as minute marks 0–59 (0 = 12 o'clock), `value1`/`value2` 0–100 % on subdial 1/2, `seconds` 1–60 (default 10). Needs Temporary displays on the watch face. Unset main hands show the current time; writing `value2` also sets subdial 1 (`value1`, default 0). |
-| `de.paul42.kronaby.ALARM` | `slot` 1–8, `time` `HH:MM`, `days` `daily`/`weekdays`/`weekend`/`mon,tue,…`, `enabled` (default true). `enabled=false` keeps the slot but switches it off. |
+| `de.paul42.kronaby.ALARM` | `slot` 1–8, `time` `HH:MM`, `days` `daily`/`weekdays`/`weekend`/`mon,tue,…` (a day is its English name or the first letters of it, at least two; other words are refused), `enabled` (default true). `enabled=false` keeps the slot but switches it off. |
 
 ## Settings import
 

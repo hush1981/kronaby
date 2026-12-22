@@ -724,6 +724,7 @@ class WatchRuntime(
         foreground = { reconnectPolicy.isForeground },
         changed = ::refreshModuleState,
         report = ::report,
+        show = { message -> mutableState.update { it.copy(message = message) } },
         reportResource = { report(context.getString(it)) },
         log = ::log,
         failConnection = {

@@ -23,7 +23,7 @@ Origin and destination stops; allowed modes (commuter train, metro, tram/local t
 - `ModuleTask` owns the display until restore. Cancel, disable, failure and disconnect restore; after process kill, next connection does.
 - Loading frames finish before result/restore: interrupting one mid-write closed GATT and left hands at 00:00 on hardware.
 - Partial wake lock covers result and restore; see [connection](../architecture/connection.md#temporary-displays-and-cpu-sleep).
-- Diagnostics log duration and write/countdown/restore timing, no route data.
+- Diagnostics log duration, write/countdown/restore timing and how many departures were shown. No route data: line, stop and times appear on screen only.
 
 ## Network and data
 

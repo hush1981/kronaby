@@ -465,6 +465,59 @@ class ScheduleControllerTest {
     }
 
     @Test
+    fun aPhoneAlarmAWeekOrMoreAwayIsCopiedOnlyOnceItIsLessThanAWeekAway() = runTest {
+        // Sunday 2026-11-29, 06:00. The phone's clock runs with the test's time.
+        val start = java.time.LocalDateTime.of(2026, 11, 29, 6, 0)
+        val clock = { start.plus(java.time.Duration.ofMillis(testScheduler.currentTime)) }
+        var next = java.time.LocalDateTime.of(2026, 11, 30, 7, 30)
+        val watch = Watch()
+        val controller = ScheduleController(this, { true }, {}, nextPhoneAlarm = { next }, now = clock)
+        controller.load(Preferences(), "watch")
+        controller.bind(watch)
+        controller.ready()
+        controller.setMirrorPhoneAlarm(true)
+        advanceUntilIdle()
+        assertEquals(1, mirrored(controller).size)
+
+        // Monday's alarm is deleted. The next one is a dated alarm, Tuesday in nine days at 07:30: as a weekly alarm
+        // for Tuesday it would ring this week already, so the old copy goes and no new one is written.
+        next = java.time.LocalDateTime.of(2026, 12, 8, 7, 30)
+        controller.phoneAlarmChanged()
+        advanceTimeBy(java.time.Duration.ofDays(2).toMillis())
+        assertTrue(mirrored(controller).isEmpty())
+        val written = watch.packets.size
+
+        // Copied once it is less than a week away, without a new report from Android.
+        advanceUntilIdle()
+        assertEquals(written + 1, watch.packets.size)
+        assertEquals(listOf(WeeklyAlarm(8, 7 * 60 + 30, 1 shl 2)), mirrored(controller))
+        assertTrue(clock().isAfter(next.minusDays(7)) && clock().isBefore(next.minusDays(6)))
+    }
+
+    @Test
+    fun aWeeklyPhoneAlarmThatJustWentOffKeepsItsCopyForNextWeek() = runTest {
+        var now = java.time.LocalDateTime.of(2026, 11, 29, 6, 0)
+        var next = java.time.LocalDateTime.of(2026, 11, 30, 7, 30)
+        val watch = Watch()
+        val controller = ScheduleController(this, { true }, {}, nextPhoneAlarm = { next }, now = { now })
+        controller.load(Preferences(), "watch")
+        controller.bind(watch)
+        controller.ready()
+        controller.setMirrorPhoneAlarm(true)
+        advanceUntilIdle()
+        val written = watch.packets.size
+
+        // Monday 07:30:02: the phone's weekly alarm rings and Android names next Monday's, just under a week away.
+        // Its copy is the one the watch has, so nothing is written or removed.
+        now = java.time.LocalDateTime.of(2026, 11, 30, 7, 30, 2)
+        next = java.time.LocalDateTime.of(2026, 12, 7, 7, 30)
+        controller.phoneAlarmChanged()
+        advanceUntilIdle()
+        assertEquals(written, watch.packets.size)
+        assertEquals(1, mirrored(controller).size)
+    }
+
+    @Test
     fun releasedAlarmsAreNotWrittenForThePhoneAlarmAnyMore() = runTest {
         var next = java.time.LocalDateTime.of(2026, 11, 30, 7, 30)
         val now = java.time.LocalDateTime.of(2026, 11, 29, 6, 0)

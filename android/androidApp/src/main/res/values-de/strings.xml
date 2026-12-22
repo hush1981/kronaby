@@ -391,6 +391,7 @@
     <string name="bookmark_clear">Gespeicherten Ort löschen</string>
     <string name="bookmark_access">App öffnen und Standortzugriff erlauben, um einen Ort zu speichern.</string>
     <string name="bookmark_failed">Ort ließ sich nicht speichern. Standortzugriff prüfen.</string>
+    <string name="bookmark_busy">Die Uhr war beschäftigt, der Ort wurde nicht gespeichert. Noch einmal drücken.</string>
     <string name="bookmark_allow">Standortzugriff erlauben</string>
     <string name="bookmark_app_settings">Standortzugriff in den Android-Einstellungen erlauben</string>
     <string name="bookmark_capture">Aktuellen Ort speichern</string>

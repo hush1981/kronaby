@@ -13,7 +13,7 @@
 
 ## Pause
 
-- Pause on the Notifications page (30 min, 1, 2, 4, 8 hours, or until 6 in the morning), by the Pause notifications action, ended there, by the action or by the Quick Settings tile. The page, the main menu and the tile show a pause while notifications or calls are forwarded. Stored as an end time (`paused.until`), so it survives a restart and ends by itself.
+- Pause on the Notifications page (30 min, 1, 2, 4, 8 hours, or until 6 in the morning by the phone's clock, also when the clocks change that night), by the Pause notifications action, ended there, by the action or by the Quick Settings tile. The page, the main menu and the tile show a pause while notifications or calls are forwarded. Stored as an end time (`paused.until`), so it survives a restart and ends by itself.
 - While paused: no notifications (reason `PAUSED`), no call pulses or hands, no reminder rounds. Phone alerts and drink/move reminders are not affected.
 
 ## Check per app

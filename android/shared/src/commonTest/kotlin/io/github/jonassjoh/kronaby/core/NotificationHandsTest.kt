@@ -74,6 +74,21 @@ class NotificationHandsTest {
     }
 
     @Test
+    fun rulesAreTriedInTheOrderTheyAreListedNotTheOrderTheyWereAdded() {
+        // "Team" was added first and got a higher minute hand later; a restart reads the rules back by minute hand.
+        val added = NotificationSettings(
+            apps = mapOf("chat" to 2),
+            people = mapOf("chat" to mapOf("Team" to HandTarget(2, 5), "Anna" to HandTarget(2, 2))),
+        )
+        val reloaded = added.copy(people = mapOf("chat" to NotificationSettings.sorted(added.people.getValue("chat"))))
+        for (rules in listOf(added, reloaded)) {
+            assertEquals("Anna", rules.ruleFor("chat", listOf("Anna, Team")))
+            assertEquals("Anna", rules.ruleFor("chat", emptyList(), "Team: Anna is late"))
+            assertEquals(HandTarget(2, 2), rules.handsFor("chat", listOf("Anna, Team")))
+        }
+    }
+
+    @Test
     fun rulesAreListedByMinuteHandAndNewOnesTakeAFreeNumber() {
         val rules = mapOf(
             "c" to HandTarget(2, 4),

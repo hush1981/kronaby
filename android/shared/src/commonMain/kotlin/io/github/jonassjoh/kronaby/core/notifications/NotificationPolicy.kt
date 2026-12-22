@@ -157,17 +157,18 @@ data class NotificationSettings(
     }
 
     /**
-     * The first rule of [packageName] that fits. A rule is plain text or, where the user said so, a regular
-     * expression; both are found case-insensitively anywhere in the value. Rules are tried first on [names]
-     * (sender, chat, account line) — a rule that equals a name before the others — and then on [text] (the message
-     * without its title), each rule only where its scope allows. Null when no rule fits.
+     * The first rule of [packageName] that fits, in the order they are listed and stored ([sorted]). A rule is plain
+     * text or, where the user said so, a regular expression; both are found case-insensitively anywhere in the
+     * value. Rules are tried first on [names] (sender, chat, account line) — a rule that equals a name before the
+     * others — and then on [text] (the message without its title), each rule only where its scope allows. Null when
+     * no rule fits.
      */
     fun ruleFor(packageName: String, names: List<String>, text: String = ""): String? {
         if (packageName in handsOff) return null
         val expressions = regexRules[packageName].orEmpty()
         val scopes = ruleScopes[packageName].orEmpty()
         val known = names.map { it.trim() }.filter { it.isNotEmpty() }
-        val rules = people[packageName].orEmpty().keys
+        val rules = sorted(people[packageName].orEmpty()).keys
         val inNames = rules.filter { (scopes[it] ?: RuleScope.BOTH) != RuleScope.TEXT }
         val inText = rules.filter { (scopes[it] ?: RuleScope.BOTH) != RuleScope.NAME }
         val found = rules.associateWith { ruleMatcher(it, it in expressions) }

@@ -258,7 +258,7 @@ class PhoneAlerts(
      */
     fun watchBatteryReported(slot: Int, battery: WatchBattery) {
         val level = WatchBatteryAlert.level(battery) ?: return
-        val key = "watch_battery_alerted_$slot"
+        val key = watchBatteryKey(slot)
         val alerted = preferences.getString(key, null)?.let { name ->
             BatteryLevel.entries.firstOrNull { it.name == name }
         }
@@ -272,6 +272,11 @@ class PhoneAlerts(
         log("Low watch battery alert sent: ${level.name.lowercase()}")
         pulseWatch("Low watch battery", current.watchBatteryPulses, current.watchBatteryHands)
     }
+
+    /** The watch slot was removed: a later slot with that number starts without a level warned about. */
+    fun forgetWatchBattery(slot: Int) = preferences.edit().remove(watchBatteryKey(slot)).apply()
+
+    private fun watchBatteryKey(slot: Int) = "watch_battery_alerted_$slot"
 
     private fun batteryChanged(percent: Int, charging: Boolean) {
         val current = settings.value

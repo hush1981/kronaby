@@ -8,6 +8,7 @@ import java.io.File
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.Executor
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
@@ -66,10 +67,10 @@ internal class DiagnosticLog(
     // Lines in the file, counted here so the file is rewritten only when dropped lines pile up in it.
     private var storedLines = 0
     private var storing = false
+    private var closed = false
 
     // Time of the oldest line in the file; the file is rewritten once that is well past a day.
     private var storedSince: Instant? = null
-    private var discarded = false
 
     init {
         if (settings().keepDay) {
@@ -90,7 +91,7 @@ internal class DiagnosticLog(
         val time = now()
         val entry = Entry(time, "$time $message")
         synchronized(entries) {
-            if (discarded) return false
+            if (closed) return false
             entries.addLast(entry)
             trim(current.keepDay, time)
             if (current.keepDay && storing) {
@@ -116,7 +117,7 @@ internal class DiagnosticLog(
         val keepDay = settings().keepDay
         synchronized(entries) {
             // A removed slot's log must not write its file again; a new slot may have taken its number.
-            if (discarded) return
+            if (closed) return
             trim(keepDay, now())
             if (keepDay && !storing) {
                 rewrite()
@@ -128,6 +129,24 @@ internal class DiagnosticLog(
         }
     }
 
+    /** The watch slot is gone: no line is kept or written from now on, and the saved file is removed. */
+    fun close() {
+        synchronized(entries) {
+            if (closed) return
+            closed = true
+            storing = false
+            storedLines = 0
+            storedSince = null
+            entries.clear()
+            // Behind the writes still waiting, so none of them brings the file back.
+            io.execute {
+                file.delete()
+                File(file.path + ".new").delete()
+            }
+            (io as? ExecutorService)?.shutdown()
+        }
+    }
+
     private fun trim(keepDay: Boolean, time: Instant) {
         if (keepDay) {
             val oldest = time.minus(KEEP_DAY)
@@ -136,21 +155,6 @@ internal class DiagnosticLog(
             }
         } else {
             while (entries.size > SHORT_LINE_LIMIT) entries.removeFirst()
-        }
-    }
-
-    /** The slot is removed: nothing more is kept, and the saved file goes. */
-    fun discard() {
-        synchronized(entries) {
-            discarded = true
-            entries.clear()
-            storing = false
-            storedLines = 0
-            storedSince = null
-        }
-        io.execute {
-            file.delete()
-            File(file.path + ".new").delete()
         }
     }
 

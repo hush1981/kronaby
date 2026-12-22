@@ -32,7 +32,7 @@ slot, shared by every watch saved in it: each watch takes over the slot's titles
 
 | Action | Notes |
 |---|---|
-| Phone Do Not Disturb | Toggles Android DND; 1 pulse = on, 2 = off. |
+| Phone Do Not Disturb | Toggles Android DND; 1 pulse = on, 2 = off, for the state the phone reports after the change (read back for up to 2 s). Android 15+: an app only ends the Do Not Disturb it started itself, so one switched on on the phone or by a schedule stays on: one pulse, and the app says so. |
 | Flashlight | Camera torch on/off. |
 | Stopwatch / Timer | Phone-side timing (the watch's `stopwatch` command is undocumented). Result on the main hands: hour hand = minutes, minute hand = seconds. Optional live mode updates the hands every second. Timer ends with three vibrations. |
 | Dice | d2–d20, result on the hands. |

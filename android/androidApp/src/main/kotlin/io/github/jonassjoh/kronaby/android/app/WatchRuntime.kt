@@ -429,7 +429,8 @@ class WatchRuntime(
         runtimeScope,
         { reconnectPolicy.isForeground || phoneLocation.backgroundPermitted() },
         phoneLocation::permitted,
-        phoneLocation::fetch,
+        closedByApp = { disconnecting },
+        fetch = phoneLocation::fetch,
     )
     private val calibrationMarker =
         context.getSharedPreferences(if (slot == 0) "calibration" else "calibration-$slot", Context.MODE_PRIVATE)

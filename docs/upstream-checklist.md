@@ -184,3 +184,17 @@ Stand: Upstream 0.7.0. Seine Nachbesserungen an den übernommenen PRs 15, 16 und
 - [ ] Rückgängig-Leiste nach dem Entfernen von Aktion, Profil, Uhrenprofil, App oder Regel
 - [x] Apex: Temperatur auf dem rechten kleinen Zifferblatt bleibt stehen (`remote_data_config` vor den Werten, 0.7.53)
 - [ ] Apex: Temperatur bleibt auch ohne die zwei Reste der Fehlersuche stehen (0.7.56: Hauptzeiger-Anzeigen schreiben die kleinen Zifferblätter nicht mehr mit, `comp_def` wieder bei jeder Auffrischung): über 3 Stunden, nach Zeigeranzeige, nach Neuverbindung, nach einer Nacht
+- [ ] Korrekturrunde 0.7.57, Benachrichtigungen: „Jetzt an die Uhr senden“ geht auch direkt nach einem Test und während einer Zifferblatt-Auffrischung (wartet bis 10 s auf eine beschäftigte Uhr); getrennte Meldungen „nicht verbunden“ und „beschäftigt“
+- [ ] Benachrichtigungen: zweite Benachrichtigung oder Anruf während einer Zeigeranzeige vibriert sofort, neuere Zeiger ersetzen ältere; Anruf-Zeiger bleiben während des Klingelns stehen
+- [ ] Benachrichtigungen: „Weitergeleitet“ erst nach angenommenem Schreiben; Erinnerungen an Ungelesenes überstehen eine Neuverbindung; App entfernen nimmt Filter, Muster und Regeln mit (Rückgängig bringt sie zurück); später hinzugefügte Uhr bekommt Benachrichtigungen ohne Neustart
+- [ ] Stoppuhr und Timer: Stopp-Druck während der Live-Anzeige zählt; Live-Zeiger auch bei Start über dem letzten Ergebnis; Timer-Ende pünktlich bei schlafendem Handy (exakter Wecker); Deaktivieren beendet einen laufenden Timer
+- [ ] Aktionen: Speichern auf inzwischen belegter Geste stürzt nicht ab; Entfernen speichert den Aktiviert-Schalter nicht; Makro wartet bis 10 s auf eine beschäftigte Uhr, entfernter Schritt steht als „(entfernt)“ da
+- [ ] Zifferblatt: nach Verbindungsabbruch, App-Ende oder Trennen stehengebliebene Zeiger werden nach der nächsten Verbindung zurückgestellt (alle Modi); Trennen stellt Benachrichtigungszeiger vorher zurück
+- [ ] Zifferblatt: fehlgeschlagenes Zeigerschreiben stürzt nicht ab; nicht unterstütztes gespeichertes Zifferblatt führt nicht zur Trennschleife; Sonnenauf-/-untergang auf dem 0–24-Zifferblatt einmal pro Tag
+- [ ] Zeitpläne: Handy-Wecker, der eine Woche oder mehr entfernt ist, wird erst innerhalb von 7 Tagen übernommen; Wecker freigeben beendet die Übernahme; Erinnerung um Mitternacht bei Fenster bis 24 Uhr; Pause „Handy außer Reichweite“ endet auch bei schlafendem Handy
+- [ ] Handy-Wecker gestoppt: Uhr bleibt still, auch bei geänderter Hinweis-Einstellung oder Neuverbindung
+- [ ] Notfall: Druck bei beschäftigter Uhr sendet oder ruft trotzdem; alte oder fehlende Position steht in der SMS; Notrufnummern öffnen die Telefon-App
+- [ ] Automation: Sendungen ohne gültiges Token lassen die App nicht abstürzen und fluten das Protokoll nicht; ALARM und WATCH_DND nur für verwaltete Einstellungen; ein Import schaltet Automation nie ein
+- [ ] Aktionstitel gehören zur Uhr (bisherige Titel werden je Uhr einmal übernommen); Hintergrund- und Vibrationsschalter wirken sofort auf alle Uhren; ein entfernter Uhren-Platz endet vollständig
+- [ ] Verbindung: ein Befehl, der die Verbindung geschlossen hinterlässt, beendet die Sitzung; Trennen während der letzten Einrichtungsschritte verbindet nicht neu
+- [ ] Einstellungen: Vergessen sagt, warum es nicht geht; Präsentations-Tastatur fragt nach der Bluetooth-Berechtigung; „Zurückgelassen“ zeigt blockierte Mitteilungen; getipptes Schrittziel wird erst beim Speichern übernommen

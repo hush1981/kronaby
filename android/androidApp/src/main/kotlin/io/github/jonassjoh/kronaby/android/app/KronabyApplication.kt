@@ -14,7 +14,9 @@ class KronabyApplication : Application() {
      */
     val runtimes: List<WatchRuntime> get() = slots
 
-    private val slots: MutableList<WatchRuntime> by lazy { slotIds().map(::createRuntime).toMutableList() }
+    private val slots: MutableList<WatchRuntime> by lazy {
+        slotIds().map(::createRuntime).toMutableList().also { created -> created.forEach { it.adoptSlotTitles() } }
+    }
 
     /** The saved slot IDs, readable without creating the runtimes (the boot receiver decides with them). */
     fun slotIds(): List<Int> {

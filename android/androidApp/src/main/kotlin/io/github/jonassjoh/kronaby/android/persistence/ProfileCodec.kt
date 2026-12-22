@@ -20,7 +20,7 @@ import io.github.jonassjoh.kronaby.core.schedules.AlarmScheduleCodec
  */
 internal object ProfileCodec {
     fun encode(profiles: List<ButtonProfile>): String = profiles.joinToString("\n") { p ->
-        cleanName(p.name) + "\t" + AssignmentCodec.encode(p.assignments).sorted().joinToString(";")
+        clean(p.name) + "\t" + AssignmentCodec.encode(p.assignments).sorted().joinToString(";")
     }
 
     fun decode(text: String): List<ButtonProfile> = fields(text).mapNotNull { f ->
@@ -67,7 +67,7 @@ internal object ProfileCodec {
     fun encodeWatch(profiles: List<WatchProfile>): String = profiles.joinToString("\n") { p ->
         (
             listOf(
-                cleanName(p.name),
+                clean(p.name),
                 p.days.toString(),
                 p.startMinute.toString(),
                 p.endMinute.toString(),
@@ -75,7 +75,7 @@ internal object ProfileCodec {
                 p.place?.longitude?.toString().orEmpty(),
                 p.place?.radiusMeters?.toString().orEmpty(),
                 p.notifications.name,
-            ) + WatchButton.entries.map { button -> p.pushers[button]?.let(::cleanName).orEmpty() } +
+            ) + WatchButton.entries.map { button -> p.pushers[button]?.let(::clean).orEmpty() } +
                 p.face?.joinToString(DIALS) { DialSettingsCodec.encode(it) }.orEmpty() +
                 p.alarms?.let(AlarmScheduleCodec::encode).orEmpty()
             ).joinToString("\t")
@@ -102,9 +102,8 @@ internal object ProfileCodec {
     }.distinctBy { it.name }
 
     /** The profile each button uses: one line per button, "button, name", tab-separated. */
-    fun encodeActiveButtons(active: ActiveProfiles): String =
-        active.buttons.entries.sortedBy { it.key.wireId }
-            .joinToString("\n") { "${it.key.name}\t${cleanName(it.value)}" }
+    fun encodeActiveButtons(active: ActiveProfiles): String = active.buttons.entries.sortedBy { it.key.wireId }
+        .joinToString("\n") { "${it.key.name}\t${clean(it.value)}" }
 
     fun decodeActiveButtons(text: String): Map<WatchButton, String> = text.lines().mapNotNull { line ->
         runCatching {
@@ -114,10 +113,13 @@ internal object ProfileCodec {
     }.toMap()
 
     /**
-     * A profile name as it is stored: every control character becomes a space (a tab ends a field here, a line break
-     * of any kind ends the profile). Applied when a name is given, so the name in use is the one read back.
+     * Whether [name] can be a profile's name: without control characters. A tab ends a field here and a line break of
+     * any kind ends the profile, so the name read back would not be the one in use.
      */
-    fun cleanName(name: String): String =
+    fun validName(name: String): Boolean = name.none { it.isISOControl() }
+
+    // Names are checked when they are given; one that holds a control character all the same must not split a line.
+    private fun clean(name: String) =
         name.map { character -> if (character.isISOControl()) ' ' else character }.joinToString("")
 
     // Between the three dials; their own fields are "|"-separated.

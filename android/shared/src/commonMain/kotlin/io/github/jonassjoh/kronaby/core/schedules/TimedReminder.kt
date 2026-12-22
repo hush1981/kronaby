@@ -44,11 +44,12 @@ data class TimedReminder(
         return if (next <= end) next - minuteOfDay else MINUTES_PER_DAY - minuteOfDay + first
     }
 
-    /** True when a reminder falls exactly on [minuteOfDay]. */
+    /** True when a reminder falls exactly on [minuteOfDay]; midnight is also the end of a window until 24. */
     fun dueAt(minuteOfDay: Int): Boolean {
         require(minuteOfDay in 0 until MINUTES_PER_DAY)
         val first = first()
-        return enabled && minuteOfDay in first..toHour * 60 && (minuteOfDay - first) % intervalMinutes == 0
+        val minute = if (minuteOfDay == 0) MINUTES_PER_DAY else minuteOfDay
+        return enabled && minute in first..toHour * 60 && (minute - first) % intervalMinutes == 0
     }
 
     private fun first(): Int = fromHour * 60 + if (offsetMinutes > 0) offsetMinutes else intervalMinutes

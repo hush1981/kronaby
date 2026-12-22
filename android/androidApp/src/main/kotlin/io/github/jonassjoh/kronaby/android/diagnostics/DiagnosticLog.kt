@@ -83,6 +83,8 @@ internal class DiagnosticLog(
                 try {
                     val saved = load()
                     synchronized(entries) {
+                        // A slot removed while its file was read keeps nothing; its writer takes no more tasks.
+                        if (closed) return@synchronized
                         // Whatever was logged since the start is newer than every saved line.
                         entries.addAll(0, saved)
                         // The setting may have changed while the file was read.

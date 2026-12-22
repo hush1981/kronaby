@@ -190,6 +190,40 @@ class DiagnosticLogTest {
     }
 
     @Test
+    fun aLogClosedWhileTheSavedDayIsReadKeepsNothing() {
+        settings = DiagnosticLogSettings(keepDay = true)
+        newLog().add("saved")
+        val pending = ArrayDeque<Runnable>()
+        val log = DiagnosticLog(file, { settings }, { time }, Executor { pending.addLast(it) })
+
+        log.close()
+        while (pending.isNotEmpty()) pending.removeFirst().run()
+
+        assertFalse(file.exists())
+        assertTrue(log.snapshot().isEmpty())
+    }
+
+    @Test
+    fun aLogClosedWhileTheSavedDayIsReadGivesItsEndedWriterNoTask() {
+        settings = DiagnosticLogSettings(keepDay = true)
+        newLog().add("saved")
+        val fileReadable = CountDownLatch(1)
+        val failures = java.util.concurrent.atomic.AtomicInteger()
+        val writer = Executors.newSingleThreadExecutor { task ->
+            Thread(task).apply { setUncaughtExceptionHandler { _, _ -> failures.incrementAndGet() } }
+        }
+        writer.execute { fileReadable.await() }
+        val log = DiagnosticLog(file, { settings }, { time }, writer)
+
+        log.close()
+        fileReadable.countDown()
+        assertTrue(writer.awaitTermination(5, TimeUnit.SECONDS))
+
+        assertEquals(0, failures.get())
+        assertFalse(file.exists())
+    }
+
+    @Test
     fun linesLoggedWhileTheSavedDayIsReadComeAfterIt() {
         settings = DiagnosticLogSettings(keepDay = true)
         newLog().add("saved")

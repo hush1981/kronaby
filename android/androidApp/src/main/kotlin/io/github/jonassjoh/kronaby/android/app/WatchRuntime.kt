@@ -90,6 +90,7 @@ import io.github.jonassjoh.kronaby.core.actions.FeatureRegistry
 import io.github.jonassjoh.kronaby.core.actions.ModuleEnablement
 import io.github.jonassjoh.kronaby.core.actions.MorseTime
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
+import io.github.jonassjoh.kronaby.core.actions.assignmentConflict
 import io.github.jonassjoh.kronaby.core.actions.updateActionAssignment
 import io.github.jonassjoh.kronaby.core.automation.AutomationRequest
 import io.github.jonassjoh.kronaby.core.compatibility.CompatibilityReport
@@ -1367,7 +1368,8 @@ class WatchRuntime(
         val wasEnabled = state.value.moduleEnablement.isEnabled(action)
         val settings = if (action.number > 1) store.copySettings(action) else emptyMap()
         val removed = if (action.number == 1) {
-            saveModuleConfiguration(action, null, previous, enabled)
+            // Nothing to take away once the action is no longer on that gesture (the buttons changed meanwhile).
+            triggers.any { it.trigger == previous } && saveModuleConfiguration(action, null, previous, enabled)
         } else {
             removeModule(action)
         }
@@ -2491,7 +2493,7 @@ class WatchRuntime(
         val disablingActive = active == action && !enabled
         val store = actionStore ?: return false
         if ((active != null && !disablingActive) || state.value.busy || disconnecting) return false
-        if (trigger != null && state.value.assignments.any { it.trigger == trigger && it.trigger != previous }) {
+        if (assignmentConflict(state.value.assignments, action, previous, trigger)) {
             report(context.getString(R.string.assignment_conflict))
             return false
         }

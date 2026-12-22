@@ -1,5 +1,6 @@
 package io.github.jonassjoh.kronaby.android.diagnostics
 
+import java.io.File
 import java.io.IOException
 import java.io.OutputStream
 
@@ -8,3 +9,20 @@ internal fun writeDiagnosticText(text: String, openDestination: () -> OutputStre
     val stream = openDestination() ?: throw IOException("Document provider returned no output stream")
     stream.bufferedWriter(Charsets.UTF_8).use { it.write(text) }
 }
+
+/**
+ * Writes the copy of the log that Share hands to another app. Every share gets a file name of its own and removes
+ * the copies before it, so that a read grant from an earlier share never shows a later log.
+ */
+internal fun writeSharedLog(directory: File, name: String, text: String): File {
+    directory.mkdirs()
+    directory.listFiles()?.forEach { it.delete() }
+    return File(directory, name).apply { writeText(text) }
+}
+
+/** A shared copy is only needed while the receiving app reads it; the log itself is kept a day at most. */
+internal fun removeOldSharedLogs(directory: File, nowMillis: Long) {
+    directory.listFiles()?.filter { nowMillis - it.lastModified() > SHARED_LOG_KEEP_MILLIS }?.forEach { it.delete() }
+}
+
+internal const val SHARED_LOG_KEEP_MILLIS = 24 * 60 * 60 * 1000L

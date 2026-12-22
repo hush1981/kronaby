@@ -188,6 +188,8 @@ class NotificationRelay(
 
     fun configure(settings: NotificationSettings) {
         val before = mutableSettings.value
+        // A text field that only loses the focus saves, too: without a change, pending work goes on.
+        if (settings == before) return
         store.save(settings)
         mutableSettings.value = settings
         // A changed rule gets a new chance.

@@ -183,7 +183,11 @@ class NotificationRelay(
         store.save(settings)
         mutableSettings.value = settings
         cancelPending()
-        cancelReminders()
+        // Reminders of unread notifications go on, each round by the settings of then, unless they were changed
+        // themselves.
+        if (before.remindMinutes != settings.remindMinutes || before.remindTimes != settings.remindTimes) {
+            cancelReminders()
+        }
     }
 
     private fun cancelReminders() {
@@ -376,7 +380,7 @@ class NotificationRelay(
 
     private fun deliver(target: WatchCommandClient, event: NotificationEvent, pulses: Int) {
         log("Notification forwarded to the watch")
-        remind(target, event, pulses)
+        remind(event)
         job = scope.launch {
             val rule = ruleFor(event.packageName, event.senders, event.body)
             record(event, NotificationResult.FORWARDED, rule)
@@ -487,9 +491,10 @@ class NotificationRelay(
 
     /**
      * Vibrates again while the notification stays on the phone. A round is left out, not postponed, when
-     * forwarding would not happen at that moment (quiet hours, another watch worn, the watch busy).
+     * forwarding would not happen at that moment (quiet hours, another watch worn, the watch busy or away). It
+     * goes to the watch as it is connected then, with the app's number of then.
      */
-    private fun remind(target: WatchCommandClient, event: NotificationEvent, pulses: Int) {
+    private fun remind(event: NotificationEvent) {
         val minutes = settings.value.remindMinutes
         if (minutes == 0) return
         reminders.remove(event.key)?.cancel()
@@ -498,10 +503,13 @@ class NotificationRelay(
         reminders[event.key] = scope.launch {
             repeat(times) {
                 delay(minutes * MILLIS_PER_MINUTE)
-                if (watch() !== target || !connected.value || !accessGranted()) return@launch
+                if (!connected.value || !accessGranted()) return@launch
+                // An app taken off the list is not reminded of any more.
+                val pulses = settings.value.apps[event.packageName] ?: return@launch
+                // Every connection is a new session, so the one the notification went to may be gone by now.
+                val target = watch() ?: return@repeat
                 val now = localTime()
-                val wanted = settings.value.apps[event.packageName] != null && worn() &&
-                    profile() == ProfileNotifications.ALL && !inUseSkips() &&
+                val wanted = worn() && profile() == ProfileNotifications.ALL && !inUseSkips() &&
                     settings.value.permits(now.hour * 60 + now.minute, now.dayOfWeek.value, phoneDnd(), epochMillis())
                 if (wanted && free()) {
                     log("Reminder of an unread notification sent to the watch")

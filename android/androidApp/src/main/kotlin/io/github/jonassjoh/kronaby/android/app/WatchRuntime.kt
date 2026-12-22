@@ -1381,9 +1381,10 @@ class WatchRuntime(
 
     /**
      * Takes [action] away like Remove on its page (an original only leaves its pusher, a copy goes with its
-     * settings) and returns how to put it back; null when nothing was removed.
+     * settings) and returns how to put it back; null when nothing was removed. Enabled stays as it is saved: an
+     * unsaved switch on the page is not part of Remove.
      */
-    fun removeModuleWithUndo(action: WatchAction, previous: ActionTrigger?, enabled: Boolean): (() -> Boolean)? {
+    fun removeModuleWithUndo(action: WatchAction, previous: ActionTrigger?): (() -> Boolean)? {
         val store = actionStore ?: return null
         val triggers = state.value.assignments.filter { it.action == action }
         val title = moduleTitles.value[action.name]
@@ -1392,7 +1393,7 @@ class WatchRuntime(
         val settings = if (action.number > 1) store.copySettings(action) else emptyMap()
         val removed = if (action.number == 1) {
             // Nothing to take away once the action is no longer on that gesture (the buttons changed meanwhile).
-            triggers.any { it.trigger == previous } && saveModuleConfiguration(action, null, previous, enabled)
+            triggers.any { it.trigger == previous } && saveModuleConfiguration(action, null, previous, wasEnabled)
         } else {
             removeModule(action)
         }

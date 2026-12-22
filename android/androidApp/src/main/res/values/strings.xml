@@ -421,6 +421,7 @@
     <string name="action_phone_dnd">Phone Do Not Disturb on / off</string>
     <string name="action_phone_dnd_description">One pulse: on. Two pulses: off.</string>
     <string name="phone_dnd_failed">Could not change the phone’s Do Not Disturb.</string>
+    <string name="phone_dnd_still_on">Do Not Disturb is still on. Android only lets this app switch off what it switched on itself.</string>
     <string name="action_intent_broadcast">Tasker / intent</string>
     <string name="action_intent_broadcast_description">For Tasker, Automate or MacroDroid. Other apps can see the presses too, and fake them.</string>
     <string name="intent_broadcast_guide_title">Receive it in Tasker</string>

@@ -421,7 +421,7 @@
     <string name="action_phone_dnd_description">En puls: på. Två pulser: av.</string>
     <string name="phone_dnd_failed">Kunde inte ändra telefonens Stör ej.</string>
     <string name="action_intent_broadcast">Tasker / intent</string>
-    <string name="action_intent_broadcast_description">För Tasker, Automate eller MacroDroid. Andra appar kan också se trycken.</string>
+    <string name="action_intent_broadcast_description">För Tasker, Automate eller MacroDroid. Andra appar kan också se trycken och förfalska dem.</string>
     <string name="intent_broadcast_guide_title">Ta emot i Tasker</string>
     <string name="intent_broadcast_guide">Event → System → Intent Received, Action %1$s. Extras: %%button (top, crown, bottom), %%gesture (press, double_press …), %%copy.</string>
     <string name="watch_quiet_mirror">Följ telefonens Stör ej</string>

@@ -421,7 +421,7 @@
     <string name="action_phone_dnd_description">Ein Puls: an. Zwei Pulse: aus.</string>
     <string name="phone_dnd_failed">„Bitte nicht stören“ am Handy konnte nicht geändert werden.</string>
     <string name="action_intent_broadcast">Tasker / Intent</string>
-    <string name="action_intent_broadcast_description">Für Tasker, Automate oder MacroDroid. Andere Apps sehen die Knopfdrücke auch.</string>
+    <string name="action_intent_broadcast_description">Für Tasker, Automate oder MacroDroid. Andere Apps sehen die Knopfdrücke auch und können sie vortäuschen.</string>
     <string name="intent_broadcast_guide_title">In Tasker empfangen</string>
     <string name="intent_broadcast_guide">Ereignis → System → Intent empfangen, Aktion %1$s. Extras: %%button (top, crown, bottom), %%gesture (press, double_press …), %%copy.</string>
     <string name="watch_quiet_mirror">„Bitte nicht stören“ des Handys folgen</string>

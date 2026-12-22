@@ -623,6 +623,7 @@
     <string name="action_emergency_description">Skickar ett sms med din position eller ringer ett nummer. Tre pulser när det är klart.</string>
     <string name="emergency_number">Telefonnummer</string>
     <string name="emergency_pick_contact">Välj från kontakter</string>
+    <string name="emergency_contacts_unavailable">Ingen kontaktapp hittades. Ange numret i stället.</string>
     <string name="emergency_mode">Vad som ska hända</string>
     <string name="emergency_mode_sms">Skicka sms med position</string>
     <string name="emergency_mode_call">Ring</string>

@@ -1506,6 +1506,12 @@ class WatchRuntime(
         }
     }
 
+    private val phoneAlarmReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            runtimeScope.launch { schedules.phoneAlarmChanged() }
+        }
+    }
+
     init {
         // The setting is shared, so this also follows a change made on another watch slot.
         runtimeScope.launch { logSettings.drop(1).collect { diagnosticLog.settingsChanged() } }
@@ -1535,11 +1541,7 @@ class WatchRuntime(
         )
         ContextCompat.registerReceiver(
             context,
-            object : BroadcastReceiver() {
-                override fun onReceive(context: Context?, intent: Intent?) {
-                    runtimeScope.launch { schedules.phoneAlarmChanged() }
-                }
-            },
+            phoneAlarmReceiver,
             IntentFilter(android.app.AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED),
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
@@ -1560,6 +1562,23 @@ class WatchRuntime(
     internal fun adoptSlotTitles() {
         if (slotTitles.isEmpty()) return
         rememberedWatchStore.watches().forEach { WatchActionStore(context, it.address).adoptTitles(slotTitles) }
+    }
+
+    /**
+     * The watch slot was removed: receivers, loops and the log end here, and what was kept under the slot's number
+     * (log file, battery warning level) is dropped, so a later slot with that number starts clean.
+     */
+    fun close() {
+        listOf(bluetoothStateReceiver, phoneAlarmReceiver, phoneDndReceiver).forEach { receiver ->
+            runCatching { context.unregisterReceiver(receiver) }
+        }
+        diagnosticLog.close()
+        phoneAlerts.forgetWatchBattery(slot)
+        runtimeScope.launch {
+            // A connection that is still being closed finishes its cleanup on the watch first.
+            while (disconnecting) delay(CLOSE_POLL_MILLIS)
+            runtimeScope.cancel()
+        }
     }
 
     private val scanCallback = object : ScanCallback() {
@@ -2878,9 +2897,6 @@ class WatchRuntime(
 
     fun logSnapshot(): List<String> = diagnosticLog.snapshot()
 
-    /** The slot is removed: its saved log goes with it. */
-    fun discardLog() = diagnosticLog.discard()
-
     fun configureLog(value: DiagnosticLogSettings) {
         DiagnosticLogSettingsStore.configure(context, value)
         mutableLogRevision.update { it + 1 }
@@ -2909,6 +2925,7 @@ class WatchRuntime(
         const val BATTERY_ALERT_WAIT_MILLIS = 5_000L
         const val OUT_OF_RANGE_RESUME_MARGIN_MILLIS = 1_000L
         const val REMINDER_POLL_MILLIS = 500L
+        const val CLOSE_POLL_MILLIS = 200L
         val FIND_WATCH_PATTERN = listOf(500, 200, 500, 200, 500)
         val HOLD_GESTURES = setOf(
             WatchGesture.LONG_PRESS,

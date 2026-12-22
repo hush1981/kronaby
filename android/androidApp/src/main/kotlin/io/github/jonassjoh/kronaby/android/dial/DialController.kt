@@ -43,6 +43,7 @@ import io.github.jonassjoh.kronaby.core.dial.yearProgressPercent
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -137,6 +138,8 @@ class DialController(
         } else {
             context.registerReceiver(receiver, filter)
         }
+        // The scope ends when the watch slot is removed.
+        scope.coroutineContext[Job]?.invokeOnCompletion { runCatching { context.unregisterReceiver(receiver) } }
         scope.launch {
             while (true) {
                 delay(30_000)

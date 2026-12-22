@@ -96,14 +96,14 @@ class KronabyApplication : Application() {
     }
 
     /**
-     * Removes a slot and its slot-level settings (saved watch list, titles from before they were kept per watch). The
-     * watch's own settings stay.
+     * Removes a slot, ends its runtime and drops its slot-level data (saved watch list, log, battery warning level,
+     * titles from before they were kept per watch). The watch's own settings stay.
      */
     fun removeSlot(slot: Int): Boolean {
         if (slots.size <= 1) return false
         val runtime = slots.firstOrNull { it.slot == slot } ?: return false
         runtime.disconnect()
-        runtime.discardLog()
+        runtime.close()
         slots.remove(runtime)
         persist()
         wornWatch.forget(slot)

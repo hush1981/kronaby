@@ -2,11 +2,14 @@ package io.github.jonassjoh.kronaby.android.notifications
 
 import io.github.jonassjoh.kronaby.android.persistence.TestPreferences
 import io.github.jonassjoh.kronaby.android.ui.notifications.minutesUntilMorning
+import io.github.jonassjoh.kronaby.android.ui.notifications.withAppFrom
 import io.github.jonassjoh.kronaby.core.connection.WatchCommandClient
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.notifications.NotificationEvent
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
+import io.github.jonassjoh.kronaby.core.notifications.RuleScope
+import io.github.jonassjoh.kronaby.core.notifications.TextFilter
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -186,6 +189,27 @@ class NotificationRelayCheckTest {
         options.values.remove("calls.rules.text.v1")
         val unlisted = NotificationSettingsStore(apps.instance, options.instance).load()
         assertEquals(saved.callRules.keys, unlisted.callRegexRules)
+    }
+
+    @Test
+    fun removingAnAppDropsWhatWasSetForItAndUndoBringsItBack() {
+        val full = selected.copy(
+            apps = mapOf("chat" to 2, "mail" to 1),
+            handsOff = setOf("chat"),
+            ruleScopes = mapOf("chat" to mapOf("anna" to RuleScope.NAME)),
+            regexRules = mapOf("chat" to setOf("anna")),
+            textFilters = mapOf("chat" to TextFilter(listOf("new"), listOf("ad")), "mail" to TextFilter(listOf("x"))),
+            patterns = mapOf("chat" to "long"),
+        )
+        val removed = full.withoutApp("chat")
+        val store = NotificationSettingsStore(TestPreferences().instance, TestPreferences().instance)
+        store.save(removed)
+        // Nothing of it is kept, so adding it again later does not bring an old filter or pattern back.
+        assertEquals(removed, store.load())
+        assertEquals(setOf("mail"), store.load().textFilters.keys)
+        assertTrue(store.load().patterns.isEmpty())
+        // Undo has everything from before the removal.
+        assertEquals(full, removed.withAppFrom(full, "chat"))
     }
 
     @Test

@@ -602,8 +602,7 @@ fun KronabyScreen(
                                         profiles = buttonProfiles.map { it.name },
                                         inUse = { profilesInUse.of(it) },
                                         onRemove = {
-                                            val restore =
-                                                model.removeModuleWithUndo(selectedAction, previous, draft.enabled)
+                                            val restore = model.removeModuleWithUndo(selectedAction, previous)
                                             if (restore != null) {
                                                 undo.offer(resources.getString(R.string.undo_removed, openTitle)) {
                                                     if (!restore()) {

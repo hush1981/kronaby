@@ -428,7 +428,7 @@
     <string name="watch_quiet_mirror_description">While the phone is in Do Not Disturb, the watch is quiet all day.</string>
     <string name="automation_heading">Automation (Tasker)</string>
     <string name="automation_enabled">Accept commands from other apps</string>
-    <string name="automation_enabled_description">Lets Tasker and similar apps vibrate the watch, move hands and set quiet hours and alarms. Commands need the token.</string>
+    <string name="automation_enabled_description">Lets Tasker and similar apps vibrate the watch, move hands and set quiet hours and alarms this app manages. Commands need the token.</string>
     <string name="automation_token">Token</string>
     <string name="automation_token_copy">Copy token</string>
     <string name="automation_token_copied">Token copied</string>

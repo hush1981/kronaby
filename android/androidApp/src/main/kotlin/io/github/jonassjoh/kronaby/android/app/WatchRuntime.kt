@@ -294,13 +294,15 @@ class WatchRuntime(
     }
     internal val phoneLocation = AndroidBookmarkLocation(context)
 
-    // Action titles; declared before init (the widget publisher reads them during start-up).
-    private val titlePreferences =
-        context.getSharedPreferences(if (slot == 0) "module-titles" else "module-titles-$slot", Context.MODE_PRIVATE)
-    private val mutableModuleTitles = MutableStateFlow(
-        titlePreferences.all.mapNotNull { (key, value) -> (value as? String)?.let { key to it } }.toMap(),
-    )
+    // Action titles of the loaded watch; declared before init (the widget publisher reads them during start-up).
+    private val mutableModuleTitles = MutableStateFlow<Map<String, String>>(emptyMap())
     val moduleTitles = mutableModuleTitles.asStateFlow()
+
+    // Titles from before they were kept per watch: one set per watch slot. Each watch takes them over once
+    // (WatchActionStore.adoptTitles); the file itself is no longer written.
+    private val slotTitles =
+        context.getSharedPreferences(if (slot == 0) "module-titles" else "module-titles-$slot", Context.MODE_PRIVATE)
+            .all.mapNotNull { (key, value) -> (value as? String)?.let { key to it } }.toMap()
 
     // Button profiles. Declared before init, which already loads the saved watch's actions.
     private val mutableProfiles = MutableStateFlow<List<ButtonProfile>>(emptyList())
@@ -1550,6 +1552,16 @@ class WatchRuntime(
         restoreBackground("process initialized")
     }
 
+    /**
+     * The slot's other saved watches shared its titles too; they get theirs before one of them is edited or copied
+     * from. Called once every slot has loaded its own watch: a watch saved in two slots keeps the titles of the slot
+     * it is used in.
+     */
+    internal fun adoptSlotTitles() {
+        if (slotTitles.isEmpty()) return
+        rememberedWatchStore.watches().forEach { WatchActionStore(context, it.address).adoptTitles(slotTitles) }
+    }
+
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             runtimeScope.launch {
@@ -1774,9 +1786,12 @@ class WatchRuntime(
 
     private fun loadActions(deviceKey: String) {
         val store = WatchActionStore(context, deviceKey)
+        // First, while a watch that is new here still has no settings.
+        store.adoptTitles(slotTitles)
         store.migrateLegacyProfileSwitches()
         store.removeUnavailableModules(modules.filter { it.action.number == 1 }.map { it.action }.toSet())
         actionStore = store
+        mutableModuleTitles.value = store.titles()
         healthSteps.load(deviceKey)
         lostWatch.load(store)
         schedules.load(store, deviceKey)
@@ -2126,6 +2141,7 @@ class WatchRuntime(
         modulesDisconnected()
         diagnosticCommands = emptyMap()
         actionStore = null
+        mutableModuleTitles.value = emptyMap()
         healthSteps.load(null)
         lostWatch.load(null)
         schedules.load(null, null)
@@ -2326,13 +2342,12 @@ class WatchRuntime(
         }
     }
 
-    // User-given titles for actions and their copies, e.g. several webhooks.
+    // User-given titles for actions and their copies, e.g. several webhooks. Kept with the watch's actions.
 
     fun setModuleTitle(action: WatchAction, title: String) {
+        val store = actionStore ?: return
         val clean = title.replace('\n', ' ').take(MAX_TITLE_LENGTH)
-        titlePreferences.edit().apply {
-            if (clean.isBlank()) remove(action.name) else putString(action.name, clean)
-        }.apply()
+        store.saveTitle(action, clean)
         mutableModuleTitles.value =
             if (clean.isBlank()) moduleTitles.value - action.name else moduleTitles.value + (action.name to clean)
     }

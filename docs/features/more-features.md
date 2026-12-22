@@ -26,6 +26,10 @@ button events and basic writes are. Settings are per watch unless noted.
 Catalogue entries are templates: each tap creates a new instance that lives only on a pusher, with an optional title.
 Unassigned instances are removed when the Pushers page opens, unless a profile or macro uses them.
 
+Titles are stored with the watch's actions (`title.<action>` in its settings). Older versions kept one set per watch
+slot, shared by every watch saved in it: each watch takes over the slot's titles for the actions it has, once
+(`WatchActionStore.adoptTitles`).
+
 | Action | Notes |
 |---|---|
 | Phone Do Not Disturb | Toggles Android DND; 1 pulse = on, 2 = off. |
@@ -149,8 +153,8 @@ Unassigned instances are removed when the Pushers page opens, unless a profile o
 - Quick Settings tile "Watch notifications": forwarding on/off for every watch, with the number of connected watches. During a pause it shows until when, and a tap ends the pause.
 - Permissions (Settings → Tools): every permission and special access with its state and what it is for. A row asks for a missing runtime permission (after a refusal it opens the app's Android settings) or opens the Android screen for the access. Nothing is requested on opening the page.
 - Settings export/import (all preferences as JSON; contains webhook URLs, MQTT logins, the automation token).
-- Copy settings from another saved watch (Settings): replaces the shown watch's buttons, profiles, action settings
-  and dials with the other watch's. What describes the shown watch stays: schedules (stored as what the watch was
+- Copy settings from another saved watch (Settings): replaces the shown watch's buttons, profiles, action settings,
+  action titles and dials with the other watch's. What describes the shown watch stays: schedules (stored as what the watch was
   last sent), activity settings and step readings, habit history, tally count, the camera pusher mode, the last shown face, the
   lost-watch place and bookmarks. Nothing is written to the watch by the copy itself; Managed dials are written on
   the next connection. The app restarts afterwards.

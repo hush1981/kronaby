@@ -655,6 +655,7 @@
     <string name="presentation_unsupported">Needs Android 9 or later.</string>
     <string name="presentation_enable">Phone as presentation keyboard</string>
     <string name="presentation_enable_description">Pair the laptop with the phone like a Bluetooth keyboard. Not every phone supports this.</string>
+    <string name="presentation_start_failed">Could not start the presentation keyboard. This phone may not support it.</string>
     <string name="presentation_waiting">Waiting for a laptop. Pair it, or connect a paired one below.</string>
     <string name="presentation_connected">Connected to %1$s</string>
     <string name="presentation_discoverable">Make the phone visible for pairing (2 minutes)</string>

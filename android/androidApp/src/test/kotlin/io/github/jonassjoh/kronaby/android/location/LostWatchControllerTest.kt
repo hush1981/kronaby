@@ -79,6 +79,38 @@ class LostWatchControllerTest {
     }
 
     @Test
+    fun aConnectionAttemptToTheSameWatchKeepsThePendingCaptureAndAnotherWatchCancelsIt() = runTest {
+        val store = FeatureMemory()
+        var calls = 0
+        val controller = LostWatchController(this, { true }, { true }) {
+            calls++
+            place
+        }
+        controller.load(store, "first watch")
+        controller.setEnabled(true)
+        controller.ready()
+        controller.disconnected()
+        advanceTimeBy(5_000)
+        // The reconnection attempt loads the watch again and fails: neither ends the wait or starts a second one.
+        controller.load(FeatureMemory(), "first watch")
+        controller.disconnected()
+        assertTrue(controller.state.value.busy)
+        assertTrue(controller.state.value.enabled)
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertEquals(1, calls)
+        assertEquals(place, controller.state.value.place)
+        assertEquals(place, SavedPlace.decode(store.string("lost-watch.place.v1")))
+        controller.ready()
+        controller.disconnected()
+        controller.load(FeatureMemory(), "second watch")
+        advanceTimeBy(20_000)
+        runCurrent()
+        assertEquals(1, calls)
+        assertFalse(controller.state.value.busy)
+    }
+
+    @Test
     fun permissionAndForegroundAreCheckedBeforeAndAfterFetching() = runTest {
         var foreground = true
         var allowed = false

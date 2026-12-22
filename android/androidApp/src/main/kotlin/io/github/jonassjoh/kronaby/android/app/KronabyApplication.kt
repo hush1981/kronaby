@@ -14,9 +14,10 @@ class KronabyApplication : Application() {
      */
     val runtimes: List<WatchRuntime> get() = slots
 
-    private val slots: MutableList<WatchRuntime> by lazy {
+    private val createdSlots = lazy {
         slotIds().map(::createRuntime).toMutableList().also { created -> created.forEach { it.adoptSlotTitles() } }
     }
+    private val slots: MutableList<WatchRuntime> by createdSlots
 
     /** The saved slot IDs, readable without creating the runtimes (the boot receiver decides with them). */
     fun slotIds(): List<Int> {
@@ -37,6 +38,12 @@ class KronabyApplication : Application() {
             val selected = slotPreferences.getInt(SELECTED, 0)
             return slots.firstOrNull { it.slot == selected } ?: slots.first()
         }
+
+    /**
+     * [watchRuntime], or null while no runtime exists yet. For callers that must not start the watches, such as
+     * a broadcast from another app that was turned away.
+     */
+    val startedWatchRuntime: WatchRuntime? get() = if (createdSlots.isInitialized()) watchRuntime else null
 
     private val wornWatch by lazy {
         WornWatch(

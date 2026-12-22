@@ -131,7 +131,8 @@ class TimerModule(
         running = true
         countdownJob?.cancel()
         countdownJob = environment.scope.launch {
-            delay(duration)
+            // A plain delay stands still while the phone sleeps; the exact alarm, where allowed, ends the wait on time.
+            TimerAlarm.awaitEnd(context, now + duration, duration)
             countdown.cancel()
             running = false
             display.cleanup()
@@ -183,7 +184,12 @@ class TimerModule(
         display.start {
             displayTemporaryDial(
                 seconds,
-                show = { dials.showMainHands(durationHands(millis), action) },
+                show = {
+                    val displayed = dials.showMainHands(durationHands(millis), action)
+                    // Kept awake like other temporary results: a sleeping phone would leave the hands standing.
+                    if (displayed) dials.keepTemporaryDisplayAwake(action, seconds)
+                    displayed
+                },
                 restore = { if (target === session) dials.restore(action, cleanup = true) },
             )
         }

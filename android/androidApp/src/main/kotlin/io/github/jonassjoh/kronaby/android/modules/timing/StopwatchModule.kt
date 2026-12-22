@@ -131,7 +131,12 @@ class StopwatchModule(
         display.start {
             displayTemporaryDial(
                 seconds,
-                show = { dials.showMainHands(durationHands(millis), action) },
+                show = {
+                    val displayed = dials.showMainHands(durationHands(millis), action)
+                    // Kept awake like other temporary results: a sleeping phone would leave the hands standing.
+                    if (displayed) dials.keepTemporaryDisplayAwake(action, seconds)
+                    displayed
+                },
                 restore = { if (target === session) dials.restore(action, cleanup = true) },
             )
         }

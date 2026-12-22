@@ -55,7 +55,7 @@ Reconnect replays nothing (tally stays off, with Return to time if cleanup faile
 ### Temporary displays and CPU sleep
 
 - Screen off, Android suspends timers (an 8 s Next departure result stayed ~30 s).
-- Temporary dial and Next departure hold a partial wake lock from result write to restore. Timeout = duration + 120 s; released on restore, disconnect or switch; owner-only.
+- Temporary dial, Next departure and the results of Stopwatch, Timer, Dice and Switch pusher profile hold a partial wake lock from result write to restore. Timeout = duration + 120 s; released on restore, disconnect or switch; owner-only.
 - Not for loading frames, faces or tally.
 
 ## Code and tests

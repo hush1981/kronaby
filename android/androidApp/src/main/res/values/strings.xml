@@ -929,7 +929,7 @@
     <string name="permission_dnd">Do Not Disturb access</string>
     <string name="permission_dnd_purpose">Do Not Disturb and mute actions</string>
     <string name="permission_exact_alarms">Alarms &amp; reminders</string>
-    <string name="permission_exact_alarms_purpose">Hourly chime and reminders on time</string>
+    <string name="permission_exact_alarms_purpose">Hourly chime, reminders and timer end on time</string>
     <string name="permission_phone">Phone</string>
     <string name="permission_phone_purpose">Incoming calls on the watch</string>
     <string name="permission_answer_calls">Answer and end calls</string>

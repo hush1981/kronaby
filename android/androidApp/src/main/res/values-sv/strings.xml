@@ -929,7 +929,7 @@
     <string name="permission_dnd">Åtkomst till Stör ej</string>
     <string name="permission_dnd_purpose">Åtgärderna Stör ej och ljud av</string>
     <string name="permission_exact_alarms">Alarm och påminnelser</string>
-    <string name="permission_exact_alarms_purpose">Timslag och påminnelser i tid</string>
+    <string name="permission_exact_alarms_purpose">Timslag, påminnelser och timerns slut i tid</string>
     <string name="permission_phone">Telefon</string>
     <string name="permission_phone_purpose">Inkommande samtal på klockan</string>
     <string name="permission_answer_calls">Besvara och avsluta samtal</string>

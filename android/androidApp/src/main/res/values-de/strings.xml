@@ -929,7 +929,7 @@
     <string name="permission_dnd">Zugriff auf „Bitte nicht stören“</string>
     <string name="permission_dnd_purpose">Aktionen „Bitte nicht stören“ und Stummschalten</string>
     <string name="permission_exact_alarms">Wecker &amp; Erinnerungen</string>
-    <string name="permission_exact_alarms_purpose">Stundenschlag und Erinnerungen pünktlich</string>
+    <string name="permission_exact_alarms_purpose">Stundenschlag, Erinnerungen und Timer-Ende pünktlich</string>
     <string name="permission_phone">Telefon</string>
     <string name="permission_phone_purpose">Eingehende Anrufe auf der Uhr</string>
     <string name="permission_answer_calls">Anrufe annehmen und beenden</string>

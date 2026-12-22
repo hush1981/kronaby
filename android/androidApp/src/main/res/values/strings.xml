@@ -885,7 +885,8 @@
     <string name="notification_last">Last notification</string>
     <string name="notification_last_none">None since the app started</string>
     <string name="notification_test">Send to the watch now</string>
-    <string name="notification_test_failed">Watch not connected or busy.</string>
+    <string name="notification_test_not_connected">Watch not connected.</string>
+    <string name="notification_test_busy">Watch is busy. Not sent.</string>
     <string name="notification_tester">Try the rules</string>
     <string name="notification_tester_name">Name (sender, chat, account)</string>
     <string name="notification_tester_text">Text</string>

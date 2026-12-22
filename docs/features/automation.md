@@ -8,6 +8,10 @@ Button module **Tasker / intent** sends the broadcast `io.github.jonassjoh.krona
 `button` (`top`, `crown`, `bottom`), `gesture` (`press`, `double_press`, `long_press` …) and `copy` (module copy number).
 Tasker: Event → System → Intent Received, action `io.github.jonassjoh.kronaby.BUTTON`. Any app can receive it.
 
+Limit: the broadcast carries no proof of origin. Any app can send the same one, and the receiving app cannot tell it
+from a real press. Don't bind anything to it that other apps must not trigger. Telling them apart would need a chosen
+target app and a secret extra that the profile checks; the module offers neither.
+
 ## Other apps → watch
 
 Broadcast with **Package `io.github.jonassjoh.kronaby`** (Android only delivers manifest broadcasts to a named package)

@@ -727,6 +727,7 @@
     <string name="ha_url">Adress, t.ex. https://ha.example.org</string>
     <string name="ha_token">Långlivad åtkomsttoken</string>
     <string name="ha_save_test">Spara och testa anslutningen</string>
+    <string name="ha_unsaved">Inte sparat ännu</string>
     <string name="ha_test_ok">Home Assistant nåddes.</string>
     <string name="ha_test_failed">Home Assistant kan inte nås. Kontrollera adress och token.</string>
     <string name="ha_guide">Skapa en långlivad åtkomsttoken i Home Assistant under din profil → Säkerhet.</string>

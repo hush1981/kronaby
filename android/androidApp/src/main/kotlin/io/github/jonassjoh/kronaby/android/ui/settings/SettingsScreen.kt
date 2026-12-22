@@ -22,9 +22,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -45,6 +47,7 @@ import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import io.github.jonassjoh.kronaby.android.app.LabState
 import io.github.jonassjoh.kronaby.android.app.WatchRuntime
 import io.github.jonassjoh.kronaby.android.automation.AutomationPreferences
+import io.github.jonassjoh.kronaby.android.ha.HomeAssistantDraft
 import io.github.jonassjoh.kronaby.android.permissions.BluetoothPermissions
 import io.github.jonassjoh.kronaby.android.persistence.SettingsBackup
 import io.github.jonassjoh.kronaby.android.persistence.WatchActionStore
@@ -297,27 +300,40 @@ private fun SavedWatchesSection(current: WatchRuntime, onWatch: (String) -> Unit
 private fun HomeAssistantSection() {
     val context = LocalContext.current
     val ha = remember { io.github.jonassjoh.kronaby.android.ha.HomeAssistant(context) }
-    var url by remember { mutableStateOf(ha.url) }
-    var token by remember { mutableStateOf(ha.token) }
+    var storedUrl by remember { mutableStateOf(ha.url) }
+    var storedToken by remember { mutableStateOf(ha.token) }
+    // What is typed survives a rotation and leaving the page. Null = as stored, so a stored token is not copied here.
+    var typedUrl by rememberSaveable { mutableStateOf(HomeAssistantDraft.url) }
+    var typedToken by rememberSaveable { mutableStateOf(HomeAssistantDraft.token) }
+    SideEffect {
+        HomeAssistantDraft.url = typedUrl
+        HomeAssistantDraft.token = typedToken
+    }
+    val unsaved = typedUrl != null || typedToken != null
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     CompanionSection(stringResource(R.string.ha_heading)) {
         androidx.compose.material3.OutlinedTextField(
-            value = url,
-            onValueChange = { url = it.take(200) },
+            value = typedUrl ?: storedUrl,
+            onValueChange = { typed -> typedUrl = typed.take(200).takeIf { it != storedUrl } },
             label = { Text(stringResource(R.string.ha_url)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         androidx.compose.material3.OutlinedTextField(
-            value = token,
-            onValueChange = { token = it.take(400) },
+            value = typedToken ?: storedToken,
+            onValueChange = { typed -> typedToken = typed.take(400).takeIf { it != storedToken } },
             label = { Text(stringResource(R.string.ha_token)) },
             singleLine = true,
             visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth(),
         )
-        CompanionRow(stringResource(R.string.ha_save_test), onClick = {
-            ha.save(url, token)
+        val unsavedHint = if (unsaved) stringResource(R.string.ha_unsaved) else null
+        CompanionRow(stringResource(R.string.ha_save_test), subtitle = unsavedHint, onClick = {
+            ha.save(typedUrl ?: storedUrl, typedToken ?: storedToken)
+            storedUrl = ha.url
+            storedToken = ha.token
+            typedUrl = null
+            typedToken = null
             scope.launch {
                 val ok = ha.test()
                 Toast.makeText(context, if (ok) R.string.ha_test_ok else R.string.ha_test_failed, Toast.LENGTH_LONG)

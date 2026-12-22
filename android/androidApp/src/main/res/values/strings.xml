@@ -796,6 +796,7 @@
     <string name="ha_url">Address, e.g. https://ha.example.org</string>
     <string name="ha_token">Long-lived access token</string>
     <string name="ha_save_test">Save and test connection</string>
+    <string name="ha_unsaved">Not saved yet</string>
     <string name="ha_test_ok">Home Assistant reached.</string>
     <string name="ha_test_failed">Home Assistant not reachable. Check address and token.</string>
     <string name="ha_guide">Create a long-lived access token in Home Assistant under your profile → Security.</string>

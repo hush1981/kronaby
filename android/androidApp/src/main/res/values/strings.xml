@@ -552,6 +552,8 @@
     <string name="alerts_heading">Phone alerts</string>
     <string name="alerts_left_behind">Watch left behind</string>
     <string name="alerts_left_behind_description">The phone rings if the watch is out of reach for 2 minutes.</string>
+    <string name="alerts_left_behind_allow">Allow notifications</string>
+    <string name="alerts_left_behind_allow_description">Without them the phone cannot ring.</string>
     <string name="alerts_left_behind_channel">Watch left behind</string>
     <string name="alerts_left_behind_title">Watch connection lost</string>
     <string name="alerts_left_behind_text">Did you leave your watch or your phone behind?</string>

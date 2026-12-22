@@ -14,6 +14,9 @@ Broadcast with **Package `io.github.jonassjoh.kronaby`** (Android only delivers 
 and the extra `token` from the settings page. Extras may be text. Watch must be connected. Wrong token, Automation off or
 invalid extras: nothing happens; Diagnostics logs why.
 
+`WATCH_DND` and `ALARM` only change a setting this app manages on that watch (**Manage … in this app**, see
+[alarms](alarms.md)). Otherwise the command is refused and logged: a save would replace what the watch has.
+
 | Action | Extras |
 |---|---|
 | `io.github.jonassjoh.kronaby.VIBRATE` | `pulses` 1–9 (default 1) |

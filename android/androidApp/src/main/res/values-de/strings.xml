@@ -428,7 +428,7 @@
     <string name="watch_quiet_mirror_description">Solange das Handy auf „Bitte nicht stören“ steht, ist die Uhr den ganzen Tag still.</string>
     <string name="automation_heading">Automation (Tasker)</string>
     <string name="automation_enabled">Befehle von anderen Apps annehmen</string>
-    <string name="automation_enabled_description">Tasker und ähnliche Apps können die Uhr vibrieren lassen, Zeiger bewegen sowie Ruhezeiten und Wecker stellen. Befehle brauchen das Token.</string>
+    <string name="automation_enabled_description">Tasker und ähnliche Apps können die Uhr vibrieren lassen, Zeiger bewegen sowie Ruhezeiten und Wecker stellen, die diese App verwaltet. Befehle brauchen das Token.</string>
     <string name="automation_token">Token</string>
     <string name="automation_token_copy">Token kopieren</string>
     <string name="automation_token_copied">Token kopiert</string>

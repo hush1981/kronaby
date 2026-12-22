@@ -74,7 +74,8 @@ Unverified on hardware: delivery, pulse feel, listener lifecycle, SIM setups, `d
 - A press that has an action ends the hands (`PressQueue`): the dial is put back, then the action runs. During
   the pulses it waits for their end and no hands follow. Presses wait in their order for up to 10 s, then they
   are dropped (logged). The same goes for the hands of reminders and phone alerts.
-- Emergency, Stop alarm, Snooze alarm, Quiet ringing calls and Decline call run at once and end the hands too.
+- Emergency, Stop alarm, Snooze alarm, Quiet ringing calls, Decline call and Remember this place run at once and
+  end the hands too.
 - A press without an action leaves the hands. A ringing call keeps its hands; an action waits only for its
   pulses. **Not yet verified on hardware.**
 - Rules per app: a name or word with a minute-hand number and a scope (name and text, name only, text only),

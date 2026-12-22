@@ -169,6 +169,7 @@ Stand: Upstream 0.7.0. Seine Nachbesserungen an den übernommenen PRs 15, 16 und
 - [ ] Benachrichtigungen je App: Schalter „Zeiger zeigen die Zahl der App“ (aus = nur Impulse, nichts wird für Regeln gelesen); bestehende Einstellungen zeigen weiter für jede App Zeiger (nur im Fork so, Upstream schaltet Apps ohne Zeiger und Regeln aus)
 - [ ] Zeiger nach Benachrichtigung, Erinnerung oder Hinweis (Handy-Akku, Stundengong): Handy bleibt so lange wach, damit die Zeiger pünktlich zurückgehen
 - [ ] Pause wird auf der Seite, im Hauptmenü und in der Kachel auch gezeigt, wenn nur Anrufe weitergeleitet werden
+- [ ] Eigene Hinweise der Uhr: Hinweistext, dass eine Änderung alle Plätze auf einmal schreibt und ersetzt, was eine andere App eingestellt hat
 - [ ] Benachrichtigungen pausieren (30 min bis 8 h oder bis 6 Uhr) auf der Seite, per Drücker-Aktion (1 Impuls = pausiert, 2 = wieder an) und über die Schnelleinstellungs-Kachel beenden
 - [ ] Benachrichtigungen je App: „Letzte Benachrichtigung“ mit Grund, „Jetzt an die Uhr senden“, Regeln mit erfundenem Namen/Text ausprobieren
 - [ ] Anrufe: Zeigerstellung während des Klingelns, Regeln nach Anrufername (aus der Anruf-Benachrichtigung der Telefon-App) für den Minutenzeiger
@@ -182,3 +183,4 @@ Stand: Upstream 0.7.0. Seine Nachbesserungen an den übernommenen PRs 15, 16 und
 - [ ] Zifferblatt: Auffrischung alle 30 s schreibt nur noch die Werte, `comp_def` nur bei geändertem Modus; Hauptzeiger-Anzeigen (Benachrichtigung) wiederholen die Werte der kleinen Zifferblätter
 - [ ] Rückgängig-Leiste nach dem Entfernen von Aktion, Profil, Uhrenprofil, App oder Regel
 - [x] Apex: Temperatur auf dem rechten kleinen Zifferblatt bleibt stehen (`remote_data_config` vor den Werten, 0.7.53)
+- [ ] Apex: Temperatur bleibt auch ohne die zwei Reste der Fehlersuche stehen (0.7.56: Hauptzeiger-Anzeigen schreiben die kleinen Zifferblätter nicht mehr mit, `comp_def` wieder bei jeder Auffrischung): über 3 Stunden, nach Zeigeranzeige, nach Neuverbindung, nach einer Nacht

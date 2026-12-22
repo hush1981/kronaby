@@ -559,6 +559,7 @@
     <string name="alerts_watch_battery">Lågt klockbatteri</string>
     <string name="alerts_watch_battery_description">Klockan pulserar när den rapporterar lågt eller kritiskt batteri.</string>
     <string name="alerts_own_heading">Klockans egna aviseringar</string>
+    <string name="alerts_own_guide">En ändring skriver alla klockans egna aviseringar på en gång, med telefonen utom räckhåll så som den är inställd ovan. Den ersätter det som en annan app har ställt in på klockan.</string>
     <string name="alerts_own_get_moving">Rör på dig: pulser och visarsiffra</string>
     <string name="alerts_own_step_goal">Stegmål: pulser och visarsiffra</string>
     <string name="alerts_own_alarm">Alarm: pulser och visarsiffra</string>

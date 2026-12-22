@@ -26,7 +26,7 @@ Per-dial content, saved per watch. The official Kronaby app also writes dials an
 | Step progress | Main, 0–100 subdial | Mode 4, vs. watch step goal ([Activity](activity.md)) |
 | Temperature | Remote | Air/apparent, °C/°F; 6°/unit or printed 0–100 at 3°/unit; negatives anticlockwise |
 | Chance of rain | Remote | Max hourly probability (incl. snow), next hour or rest of day; 2%/minute mark |
-| Sunrise/sunset | Remote | City-local time of next event |
+| Sunrise/sunset | Remote | City-local time of next event: clock hands, or one turn per day on a dial that only offers 0–24 |
 | UV index | Main; 0–12/24/60/31 subdial | Current hour (default) or today's max |
 | Phone battery | Main, 0–100 subdial | 0% → 0°, 100% → 300° |
 | Day progress | Main, 0–100 subdial | Part of the phone-local day that has passed; 0% → 0°, 100% → 300° |

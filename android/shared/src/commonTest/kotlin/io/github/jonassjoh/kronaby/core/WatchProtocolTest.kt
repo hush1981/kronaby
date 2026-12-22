@@ -8,9 +8,11 @@ import io.github.jonassjoh.kronaby.core.protocol.AlertSlots
 import io.github.jonassjoh.kronaby.core.protocol.MessagePack
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -167,6 +169,20 @@ class WatchProtocolTest {
     }
 
     @Test
+    fun aCommandMapThatIsNotReadInTimeFailsTheConnectionWithAnError() = runTest {
+        val transport = FakeTransport(mutableListOf(capturedPage, hex("81 00 c0")))
+        transport.stallReads = true
+        val session = WatchSession(transport) {}
+
+        val failure = assertFailsWith<IllegalStateException> { session.connect() }
+        // A cancellation would end the attempt without a message to the user.
+        assertFalse(failure is CancellationException)
+        assertEquals("Command map not read within 120 s", failure.message)
+        assertEquals(SessionState.DISCONNECTED, session.state.value)
+        assertFalse(transport.isConnected)
+    }
+
+    @Test
     fun mapCannotSilentlyChangeAnId() = runTest {
         val transport = FakeTransport(mutableListOf(hex("81 00 81 01 a1 61"), hex("81 00 81 01 a1 62")))
         val session = WatchSession(transport) {}
@@ -320,6 +336,7 @@ class WatchProtocolTest {
         var failedReads = 0
         var writeGate: CompletableDeferred<Unit>? = null
         var timeOutWrites = false
+        var stallReads = false
 
         override suspend fun connect() {
             isConnected = true
@@ -330,6 +347,7 @@ class WatchProtocolTest {
                 failedReads--
                 throw GattStatusException("GATT read failed (status 7)")
             }
+            if (stallReads) awaitCancellation()
             return pages.removeAt(0)
         }
 

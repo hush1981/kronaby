@@ -49,7 +49,7 @@ Only when you use these features:
 - **Home Assistant:** requests, including your access token, go to the address you enter.
 - **Emergency action:** an SMS with your message and a map link to your position, or a call, to the number you enter.
 - **Decline call:** with the SMS reply on, your reply text goes by SMS to the caller's number.
-- **Automation:** apps holding your automation token can send commands; the *Tasker / intent* action shows button presses to all apps on the phone.
+- **Automation:** apps holding your automation token can send commands; the *Tasker / intent* action shows button presses to all apps on the phone, or only to the receiving app you choose for it.
 - **Opening a saved place** passes its coordinates to the map app you choose.
 - **Health Connect:** step counts you export are written to Health Connect on your phone and governed by its settings.
 - **Diagnostics:** nothing is sent automatically. If you save or share an export, you choose the recipient.

@@ -422,9 +422,14 @@
     <string name="phone_dnd_failed">Kunde inte ändra telefonens Stör ej.</string>
     <string name="phone_dnd_still_on">Stör ej är fortfarande på. Android låter appen bara stänga av det den själv har slagit på.</string>
     <string name="action_intent_broadcast">Tasker / intent</string>
-    <string name="action_intent_broadcast_description">För Tasker, Automate eller MacroDroid. Andra appar kan också se trycken.</string>
+    <string name="action_intent_broadcast_description">För Tasker, Automate eller MacroDroid. Utan mottagande app kan andra appar också se trycken och förfalska dem.</string>
     <string name="intent_broadcast_guide_title">Ta emot i Tasker</string>
-    <string name="intent_broadcast_guide">Event → System → Intent Received, Action %1$s. Extras: %%button (top, crown, bottom), %%gesture (press, double_press …), %%copy.</string>
+    <string name="intent_broadcast_guide">Event → System → Intent Received, Action %1$s. Extras: %%button (top, crown, bottom), %%gesture (press, double_press …), %%copy och, med mottagande app, %%key.</string>
+    <string name="intent_receiver">Mottagande app</string>
+    <string name="intent_receiver_all">Alla appar</string>
+    <string name="intent_key">Nyckel</string>
+    <string name="intent_key_copy">Kopiera nyckel</string>
+    <string name="intent_key_guide">Bara den mottagande appen får nyckeln. Låt dess profil köra bara när %key stämmer: ett tryck utan den kommer inte från den här appen.</string>
     <string name="watch_quiet_mirror">Följ telefonens Stör ej</string>
     <string name="watch_quiet_mirror_description">När telefonen är i Stör ej är klockan tyst hela dagen.</string>
     <string name="automation_heading">Automatisering (Tasker)</string>

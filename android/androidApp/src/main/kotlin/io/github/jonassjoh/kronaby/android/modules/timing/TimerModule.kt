@@ -181,7 +181,9 @@ class TimerModule(
     }
 
     override fun deactivate() {
-        display.cancel()
+        // Disabled or removed: the countdown ends as well. An app-side disconnect also comes here and only takes
+        // the hands back; the timer runs on and reports a watch that is away at its end.
+        if (environment.disconnecting()) display.cancel() else cancelTimer()
     }
 
     override suspend fun cleanup() {

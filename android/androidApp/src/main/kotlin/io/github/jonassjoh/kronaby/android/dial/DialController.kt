@@ -108,11 +108,6 @@ class DialController(
     private var lastClockWrite = 0L
     private var clockSignature = ""
     private var lastFrame: DialFrame? = null
-
-    // The saved face as last written, kept while hands are shown on the main dial; its small dials were repeated
-    // with those hands when [smallDialsKept].
-    private var savedFrame: DialFrame? = null
-    private var smallDialsKept = false
     private var override: Triple<Int, DialSettings, WatchAction>? = null
     private var temporaryHands: Map<Int, HandAngles> = emptyMap()
     private val ownership = DisplayOwnership()
@@ -162,8 +157,6 @@ class DialController(
         lastAirAttempt = 0
         lastClockWrite = 0
         lastFrame = null
-        savedFrame = null
-        smallDialsKept = false
         val location = preferences?.location()
         storedShown = preferences?.shown()
         shownStoredAt = 0
@@ -219,8 +212,6 @@ class DialController(
         ownership.disconnected()
         writer?.reset()
         lastFrame = null
-        savedFrame = null
-        smallDialsKept = false
         // Values written since the last periodic save are kept now, so the next start shows the latest ones.
         if (!showingTemporary) storeShown(force = true)
         mutableState.value = state.value.copy(
@@ -391,9 +382,7 @@ class DialController(
         return mutex.withLock {
             if (!eligible(target, owner, false) || !ownership.claim(owner)) return@withLock false
             lastFrame = null
-            val face = savedFrame
-            smallDialsKept = (face?.hands?.size ?: 0) > 1
-            checkNotNull(writer).showMain(hands, face?.modes, face?.hands)
+            checkNotNull(writer).showMain(hands)
         }
     }
 
@@ -615,12 +604,9 @@ class DialController(
                 val frame = DialFrame(modes, hands.take(lastRemote + 1).takeIf { remote }, timezone)
                 if (modes.isNotEmpty() && (frame != lastFrame || remote)) {
                     // Remote values are refreshed well within their validity on the watch (REMOTE_DATA_MINUTES),
-                    // even when unchanged; the modes are written only when they changed.
-                    val modesOnWatch = lastFrame?.modes == frame.modes && lastFrame?.timezone == frame.timezone
-                    writer.show(frame.modes, frame.hands, frame.timezone, modesOnWatch)
+                    // even when unchanged.
+                    writer.show(frame.modes, frame.hands, frame.timezone)
                     lastFrame = frame
-                    smallDialsKept = false
-                    if (temporary == null) savedFrame = frame
                 }
                 // The preview works out clock-driven faces itself; only remote data and fixed hands are kept as hands.
                 val shownModes = modes.mapIndexed { index, mode ->

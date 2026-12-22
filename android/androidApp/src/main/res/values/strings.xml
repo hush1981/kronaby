@@ -559,6 +559,7 @@
     <string name="alerts_watch_battery">Low watch battery</string>
     <string name="alerts_watch_battery_description">The watch pulses when it reports a low or critical battery.</string>
     <string name="alerts_own_heading">Watch’s own alerts</string>
+    <string name="alerts_own_guide">A change writes all of the watch’s own alerts at once, with phone out of range as it is set above. It replaces what another app has set on the watch.</string>
     <string name="alerts_own_get_moving">Get moving: pulses and hand number</string>
     <string name="alerts_own_step_goal">Step goal: pulses and hand number</string>
     <string name="alerts_own_alarm">Alarm: pulses and hand number</string>

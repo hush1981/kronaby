@@ -233,6 +233,9 @@ class WatchRuntime(
     private var alarmMuteJob: Job? = null
     private var features: FeatureRegistry? = null
     private var actionJob: Job? = null
+
+    // The job that connects and sets up a watch, up to saving it as the one to reconnect.
+    private var connectionSetupJob: Job? = null
     private var scanJob: Job? = null
     private var stateJob: Job? = null
     private val metadataCache = FileWatchMetadataCache(context.filesDir.resolve("watch-metadata"))
@@ -1919,15 +1922,32 @@ class WatchRuntime(
             newSession.connect()
             // A freshly paired watch keeps all hands spinning until it is told setup is done. Do that once per watch.
             val onboarded = context.getSharedPreferences("onboarded", Context.MODE_PRIVATE)
+            // A failed write here does not end the connection. A cancelled one does (Disconnect during these writes):
+            // going on would save the watch for reconnecting again.
             if (transport.pairedNow || !onboarded.getBoolean(device.address, false)) {
-                runCatching { finishWatchSetup(newSession) }.onSuccess {
+                try {
+                    finishWatchSetup(newSession)
                     onboarded.edit().putBoolean(device.address, true).apply()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // Not marked as done, so the next connection tries again.
                 }
             }
-            runCatching {
+            try {
                 writeVibratorConfig(newSession)
-            }.onFailure { log("Vibration strength not written: ${it.message}") }
-            runCatching { writeAlertAssign(newSession) }.onFailure { log("Alert slots not written: ${it.message}") }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                log("Vibration strength not written: ${error.message}")
+            }
+            try {
+                writeAlertAssign(newSession)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                log("Alert slots not written: ${error.message}")
+            }
             lostWatch.ready()
             phoneAlerts.ready()
             // The Apex reports its battery before the watch is ready; the warning waits for the ready state.
@@ -1964,6 +1984,7 @@ class WatchRuntime(
                 }
             }
         }
+        connectionSetupJob = actionJob
     }
 
     fun forgetRememberedWatch() {
@@ -2550,9 +2571,11 @@ class WatchRuntime(
             )
             return
         }
-        if (state.value.connection in SETUP_STATES && session != null && !disconnecting) {
+        val settingUp = state.value.connection in SETUP_STATES || connectionSetupJob?.isActive == true
+        if (settingUp && session != null && !disconnecting) {
             // The first connection reads the whole command map (about a minute on an Apex). Leaving the app or the
-            // screen turning off would otherwise throw that away; finish it, save the cache, then disconnect.
+            // screen turning off would otherwise throw that away; finish it, save the cache, then disconnect. The
+            // writes after it and saving the watch belong to the setup as well.
             log("UI closed during connection setup; finishing setup in the background")
             return
         }

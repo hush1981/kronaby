@@ -82,8 +82,9 @@ slot, shared by every watch saved in it: each watch takes over the slot's titles
 - Vibration pattern per app: presets (long, short–long, heartbeat, rising, SOS) or "on,off,on" in milliseconds.
 - Text filters per app ("only if it contains", "ignore if it contains"). Titles and text are read only for apps
   with such rules, kept in memory, never logged.
-- A notification arriving while the watch is busy with another write (dial sync, a button action) waits up to 10 s
-  instead of being dropped; only the newest one waits, and one removed on the phone meanwhile is not sent.
+- A notification arriving while the watch is busy with another write (dial sync, a button action, the pulses of
+  another alert) waits up to 10 s instead of being dropped; only the newest one waits, and one removed on the phone
+  meanwhile is not sent. Hands still shown for an earlier notification are no such write.
 - The Notifications page says when the watch is connected only while the app is open, with a shortcut to Android's
   background permission.
 - Remind until read (off by default): a forwarded notification vibrates again every 1–30 minutes, up to 1–10 times,

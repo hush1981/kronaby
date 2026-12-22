@@ -291,6 +291,75 @@ class NotificationRelayTest {
     }
 
     @Test
+    fun aNotificationDuringTheHandsOfAnEarlierOneTakesOverTheDisplay() = runTest {
+        val f = Fixture(this, hands = true)
+        f.relay.configure(selected.copy(apps = mapOf("chat" to 2, "mail" to 5), handSeconds = 30))
+        f.relay.listenerConnected(emptyList())
+        f.relay.posted(event())
+        advanceTimeBy(8_000)
+        assertEquals(listOf(HandTarget(hour = 2).angles()), f.shown)
+
+        // The hands of the first are no write: the next one pulses at once and shows its own after that.
+        f.elapsed = 8_000
+        f.relay.posted(NotificationEvent("mail", "two", 1))
+        runCurrent()
+        assertEquals(2, f.first.packets.size)
+        advanceTimeBy(2_000)
+        assertEquals(listOf(HandTarget(hour = 2).angles(), HandTarget(hour = 5).angles()), f.shown)
+
+        // The dial goes back once: not when the time of the first is over, but after that of the last.
+        advanceTimeBy(25_000)
+        assertEquals(0, f.restored)
+        assertTrue(f.relay.working)
+        advanceUntilIdle()
+        assertEquals(1, f.restored)
+        assertFalse(f.relay.working)
+        assertTrue(f.log.none { "busy" in it })
+    }
+
+    @Test
+    fun aNotificationWaitsForThePulsesOfTheOneBeforeButNotForItsHands() = runTest {
+        val f = Fixture(this, hands = true)
+        f.relay.configure(selected.copy(apps = mapOf("chat" to 9), handSeconds = 30))
+        f.relay.listenerConnected(emptyList())
+        f.relay.posted(event())
+        advanceTimeBy(1_000)
+        f.elapsed = 10_000
+        f.relay.posted(event("two"))
+        runCurrent()
+        // Nine pulses take more than two seconds: the next ones must not start in the middle of them.
+        assertEquals(1, f.first.packets.size)
+        advanceTimeBy(2_000)
+        assertEquals(2, f.first.packets.size)
+        advanceUntilIdle()
+        assertEquals(2, f.shown.size)
+        assertEquals(1, f.restored)
+    }
+
+    @Test
+    fun aCallDuringTheHandsOfANotificationPulsesAndTakesOverTheDisplay() = runTest {
+        val f = Fixture(this, hands = true)
+        f.relay.configure(selected.copy(handSeconds = 30, callsEnabled = true, callHourHand = 12, callMinuteHand = 6))
+        f.relay.listenerConnected(emptyList())
+        f.relay.posted(event())
+        advanceTimeBy(2_000)
+        f.ringing = true
+        f.relay.callStateChanged(true)
+        advanceTimeBy(1_000)
+        assertEquals(2, f.first.packets.size)
+        assertEquals(listOf(HandTarget(hour = 2).angles(), HandTarget(12, 6).angles()), f.shown)
+
+        // The notification's time is over while the phone still rings: the call's hands stay.
+        advanceTimeBy(40_000)
+        assertEquals(0, f.restored)
+        f.ringing = false
+        f.relay.callStateChanged(false)
+        advanceUntilIdle()
+        assertEquals(1, f.restored)
+        assertFalse(f.relay.working)
+    }
+
+    @Test
     fun weekdayScheduleIsRecheckedBeforeSendingAndDroppedEventsAreNotReplayed() = runTest {
         val f = Fixture(this)
         f.relay.configure(selected.copy(quietHours = QuietHours(true, weekdayMask = 1 shl 7)))

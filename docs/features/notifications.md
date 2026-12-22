@@ -27,7 +27,7 @@
 - Off by default; requests `READ_PHONE_STATE`. Own 1–9 pulses (at most 2.15 s, within the 3 s repeat); shares quiet hours and DND.
 - On ringing: pulse every 3 s, max 30 within 90 s, each rechecking state. Stops on answer, end, lost permission, DND, quiet hours, settings change, disconnect. Duplicate broadcasts don't restart it; no catch-up after suspension.
 - Doesn't silence calls; see [Quiet ringing calls](phone-controls.md#quiet-ringing-calls).
-- Hands: hour and minute hand 1–12 each (0 = off). Shown after the first pulses and kept while the phone rings (display owner `NOTIFICATION`), put back when ringing ends or after 90 s. None while the watch is busy or the display is taken. A notification forwarded while they show only pulses.
+- Hands: hour and minute hand 1–12 each (0 = off). Shown after the first pulses and kept while the phone rings (display owner `NOTIFICATION`), put back when ringing ends or after 90 s. None while the watch is busy or the display is taken. They replace a notification's hands; a notification forwarded while they show only pulses.
 - Call rules: plain text or, switched on per rule, a regular expression, with a minute-hand number; found case-insensitively like app rules in the caller's names (a rule equal to a name first). Listed by minute-hand number; the order stands still while they are on screen. The name comes from the phone app's call notification (category `call`: title, conversation title, sub text), read only while calls are forwarded and a call rule exists; needs notification access. The number is matched too where Android reports it (call-log permission, asked for by Decline call). A name that arrives after ringing started moves the hands with the next pulses. Held in memory until that notification goes; never stored or logged.
 - **Not yet verified on hardware**: the hands during a call, and that the phone app's call notification reaches the listener in time.
 
@@ -69,6 +69,8 @@ Unverified on hardware: delivery, pulse feel, listener lifecycle, SIM setups, `d
   added app takes the lowest free number. Numbers above 9 go out as two patterns one after the other (11 = 6 + 5).
 - After the pulses the main hands show the number for *Show hands for* seconds (3–60, default 8) and then return.
   The minute hand is the app's own (0 = 12) unless a rule sets it.
+- Hands that still show do not hold up the next notification, call or test: it pulses at once and its hands
+  replace them. The dial is put back once, by whoever showed last. Only pulses and hand writes are waited for.
 - Rules per app: a name or word with a minute-hand number and a scope (name and text, name only, text only),
   read as plain text or, with *Regular expression* switched on for the rule, as a regular expression. Found
   case-insensitively anywhere in the value, first in the notification's title, conversation title and sub text

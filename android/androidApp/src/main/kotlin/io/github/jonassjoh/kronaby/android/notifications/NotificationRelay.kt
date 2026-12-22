@@ -16,9 +16,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -55,6 +57,7 @@ data class NotificationOutcome(val result: NotificationResult, val atMillis: Lon
 /**
  * Captured notifications are ephemeral; this controller never connects a watch or queues a backlog. While the
  * watch is busy with another write, the newest notification waits for a few seconds instead of being dropped.
+ * Hands that an earlier notification still shows are no such write: the newer one replaces them.
  * [log] gets reasons only, never anything about the notification or its app.
  */
 class NotificationRelay(
@@ -94,16 +97,20 @@ class NotificationRelay(
 
     /** Per selected app, what became of its last notification. */
     val outcomes = mutableOutcomes.asStateFlow()
+
+    // The newest notification or test: its pulses, then its hands.
     private var job: Job? = null
     private var held: Job? = null
     private var heldKey: String? = null
     private var lastNote: String? = null
     private var lastNoteAt = 0L
 
-    // Notifications and calls show their hands as one display owner, so a notification putting the dial back would
-    // take a ringing call's hands with it: while those show, a notification only pulses. Hand writes take turns, so
-    // that hands never go out while the dial is still being put back.
+    // Notifications and calls show their hands as one display owner, so one of them putting the dial back would
+    // take the other's hands with it. Whoever showed last puts it back: [holder] is the notification or test whose
+    // hands are on the dial, [callShown] says a ringing call's are; while those show, a notification only pulses.
+    // Hand writes take turns, so that hands never go out while the dial is still being put back.
     private val handWrites = Mutex()
+    private var holder: Job? = null
     private var callShown = false
 
     // Forwarded notifications that are reminded of while they stay on the phone, by notification key.
@@ -111,7 +118,7 @@ class NotificationRelay(
     private val calls = CallAlertRelay(
         scope,
         watch,
-        { eligible() && job?.isActive != true && worn() && profile() != ProfileNotifications.NONE },
+        { eligible() && !pulsing && !handWrites.isLocked && worn() && profile() != ProfileNotifications.NONE },
         ringingWithPermission,
         { settings.value },
         localTime,
@@ -124,7 +131,15 @@ class NotificationRelay(
         callerNumber,
         ::callRuleFor,
     )
-    val working get() = job?.isActive == true || calls.working
+
+    /** The pulses or the hands write of a notification or test are under way; hands that only show do not count. */
+    private val pulsing get() = job.let { it != null && it.isActive && it !== holder }
+
+    /**
+     * Notification work is under way, shown hands included: the rest of the app leaves the watch alone meanwhile.
+     * The next notification, call or test waits only for pulses and hand writes ([free]).
+     */
+    val working get() = job?.isActive == true || holder != null || handWrites.isLocked || calls.working
 
     fun callStateChanged(ringing: Boolean) = calls.changed(ringing)
 
@@ -197,6 +212,7 @@ class NotificationRelay(
 
     fun cancelPending() {
         job?.cancel()
+        holder?.cancel()
         dropHeld()
         calls.cancel()
     }
@@ -207,7 +223,8 @@ class NotificationRelay(
         heldKey = null
     }
 
-    private fun free() = eligible() && !working
+    /** Nothing writes to the watch: no other feature, and neither pulses nor a hands write of ours. */
+    private fun free() = eligible() && !pulsing && !handWrites.isLocked && !calls.working
 
     private fun inUseSkips() = settings.value.skipWhilePhoneInUse && phoneInUse()
 
@@ -394,21 +411,49 @@ class NotificationRelay(
             )
         }
         if (hands == null || watch() !== target) return
-        var shown = false
+        val sender = currentCoroutineContext().job
         try {
             // Cancelling a GATT write half way closes the link (see WatchFeedback), so a stop takes effect after it.
             withContext(NonCancellable) {
-                handWrites.withLock { if (!callShown) shown = shows(target, hands.angles()) }
+                handWrites.withLock {
+                    if (!callShown && shows(target, hands.angles())) {
+                        // Hands shown before end here without the dial going back: that is this one's part now.
+                        val earlier = holder
+                        holder = sender
+                        earlier?.cancel()
+                    }
+                }
             }
-            if (shown) delay(seconds * MILLIS_PER_SECOND)
+            if (holder === sender) delay(seconds * MILLIS_PER_SECOND)
         } finally {
-            if (shown) withContext(NonCancellable) { handWrites.withLock { putBack(target) } }
+            if (holder === sender) {
+                withContext(NonCancellable) {
+                    handWrites.withLock {
+                        // Still the last one to have shown hands once the lock is free.
+                        if (holder === sender) {
+                            holder = null
+                            putBack(target)
+                        }
+                    }
+                }
+            }
         }
     }
 
-    /** The hands of a ringing call. They stay until [restoreCallHands], whatever is forwarded meanwhile. */
+    /**
+     * The hands of a ringing call. They take the place of a notification's and stay until [restoreCallHands],
+     * whatever is forwarded meanwhile.
+     */
     private suspend fun showCallHands(angles: HandAngles): Boolean = handWrites.withLock {
-        showHands(angles).also { shown -> if (shown) callShown = true }
+        showHands(angles).also { shown ->
+            if (shown) {
+                callShown = true
+                // The notification whose hands these replace no longer puts the dial back: the call does.
+                val earlier = holder
+                holder = null
+                earlier?.cancel()
+            }
+        }
     }
 
     private suspend fun restoreCallHands() = handWrites.withLock {

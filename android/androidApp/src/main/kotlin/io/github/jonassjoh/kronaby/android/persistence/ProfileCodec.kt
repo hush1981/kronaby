@@ -20,7 +20,7 @@ import io.github.jonassjoh.kronaby.core.schedules.AlarmScheduleCodec
  */
 internal object ProfileCodec {
     fun encode(profiles: List<ButtonProfile>): String = profiles.joinToString("\n") { p ->
-        clean(p.name) + "\t" + AssignmentCodec.encode(p.assignments).sorted().joinToString(";")
+        cleanName(p.name) + "\t" + AssignmentCodec.encode(p.assignments).sorted().joinToString(";")
     }
 
     fun decode(text: String): List<ButtonProfile> = fields(text).mapNotNull { f ->
@@ -67,7 +67,7 @@ internal object ProfileCodec {
     fun encodeWatch(profiles: List<WatchProfile>): String = profiles.joinToString("\n") { p ->
         (
             listOf(
-                clean(p.name),
+                cleanName(p.name),
                 p.days.toString(),
                 p.startMinute.toString(),
                 p.endMinute.toString(),
@@ -75,7 +75,7 @@ internal object ProfileCodec {
                 p.place?.longitude?.toString().orEmpty(),
                 p.place?.radiusMeters?.toString().orEmpty(),
                 p.notifications.name,
-            ) + WatchButton.entries.map { button -> p.pushers[button]?.let(::clean).orEmpty() } +
+            ) + WatchButton.entries.map { button -> p.pushers[button]?.let(::cleanName).orEmpty() } +
                 p.face?.joinToString(DIALS) { DialSettingsCodec.encode(it) }.orEmpty() +
                 p.alarms?.let(AlarmScheduleCodec::encode).orEmpty()
             ).joinToString("\t")
@@ -103,7 +103,8 @@ internal object ProfileCodec {
 
     /** The profile each button uses: one line per button, "button, name", tab-separated. */
     fun encodeActiveButtons(active: ActiveProfiles): String =
-        active.buttons.entries.sortedBy { it.key.wireId }.joinToString("\n") { "${it.key.name}\t${clean(it.value)}" }
+        active.buttons.entries.sortedBy { it.key.wireId }
+            .joinToString("\n") { "${it.key.name}\t${cleanName(it.value)}" }
 
     fun decodeActiveButtons(text: String): Map<WatchButton, String> = text.lines().mapNotNull { line ->
         runCatching {
@@ -112,7 +113,12 @@ internal object ProfileCodec {
         }.getOrNull()
     }.toMap()
 
-    private fun clean(name: String) = name.replace('\t', ' ').replace('\n', ' ')
+    /**
+     * A profile name as it is stored: every control character becomes a space (a tab ends a field here, a line break
+     * of any kind ends the profile). Applied when a name is given, so the name in use is the one read back.
+     */
+    fun cleanName(name: String): String =
+        name.map { character -> if (character.isISOControl()) ' ' else character }.joinToString("")
 
     // Between the three dials; their own fields are "|"-separated.
     private const val DIALS = "\u001E"

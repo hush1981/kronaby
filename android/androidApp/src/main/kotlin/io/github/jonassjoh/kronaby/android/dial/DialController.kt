@@ -603,10 +603,8 @@ class DialController(
             } else {
                 face
             }
-            if (!supported(configuration)) {
-                mutableState.value = state.value.copy(message = R.string.dial_unsupported_selection)
-                return@withLock false
-            }
+            // Saved while the watch was away, or no longer fitting it (world-time zones after leaving the home zone).
+            val faceSupported = supported(configuration)
             mutableState.value = state.value.copy(busy = true)
             try {
                 val count = configuration.access.writableFaces(state.value.capabilities.faceCount)
@@ -626,13 +624,22 @@ class DialController(
                 // A restore in Restore only always sets the time: another app may have changed it meanwhile.
                 val clockDue = trigger == DialSyncTrigger.RESTORE || now.epochSecond - lastClockWrite !in 0..3599 ||
                     signature != clockSignature || lastClockWrite == 0L
-                if (plan.clock && clockDue) {
+                if (plan.clock && clockDue && state.value.canSetClock) {
                     val fields = DialClock.fields(now, baseZone, state.value.capabilities.utcOffset)
                     writer.clock(fields, state.value.capabilities.utcOffset)
                     lastClockWrite = now.epochSecond
                     clockSignature = signature
                 }
                 if (!eligible(target, owner, cleanup)) return@withLock false
+                if (!faceSupported) {
+                    mutableState.value = state.value.copy(message = R.string.dial_unsupported_selection)
+                    // The clock above does not depend on the face. A restore must still end the display, so the
+                    // main dial returns to normal time, as it does without a saved face.
+                    if (trigger != DialSyncTrigger.RESTORE) return@withLock false
+                    writer.returnToTime()
+                    displayRestored()
+                    return@withLock true
+                }
                 if (!state.value.canSetDials) {
                     if (!plan.clock) return@withLock false
                     mutableState.value = state.value.copy(

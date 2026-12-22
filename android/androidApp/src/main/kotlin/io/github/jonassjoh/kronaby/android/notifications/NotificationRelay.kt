@@ -85,6 +85,8 @@ class NotificationRelay(
     private val epochMillis: () -> Long = System::currentTimeMillis,
     // The ringing caller's number, where Android reports it.
     callerNumber: () -> String? = { null },
+    // The watch's session is ready. One that lost its link stays the session until the next connection.
+    private val watchReady: () -> Boolean = { true },
     // A press on the watch waits for it: whatever is still to be sent comes after the press.
     private val pressWaiting: () -> Boolean = { false },
 ) {
@@ -177,7 +179,9 @@ class NotificationRelay(
         // An app that only pulses is tested without hands.
         val hands = HandTarget(number, minute ?: settings.value.hands[packageName]?.minute)
             .takeIf { packageName !in settings.value.handsOff }
-        job = scope.launch { send(target, packageName, number, hands) { watch() === target && eligible() } }
+        job = scope.launch {
+            send(target, packageName, number, hands, { watch() === target && eligible() }, written = {}, dropped = {})
+        }
         return true
     }
 
@@ -276,7 +280,7 @@ class NotificationRelay(
         NotificationSkip.TOO_SOON -> NotificationResult.TOO_SOON
 
         NotificationSkip.NOT_READY -> when {
-            target == null -> NotificationResult.NOT_CONNECTED
+            target == null || !watchReady() -> NotificationResult.NOT_CONNECTED
             !worn() -> NotificationResult.NOT_WORN
             profile() != ProfileNotifications.ALL -> NotificationResult.WATCH_PROFILE
             !target.hasCommand(WatchCommand.VIBRATOR_START) -> NotificationResult.NO_VIBRATION
@@ -393,45 +397,80 @@ class NotificationRelay(
     fun callRuleFor(caller: List<String>): String? = settings.value.callRuleFor(caller)
 
     private fun deliver(target: WatchCommandClient, event: NotificationEvent, pulses: Int) {
-        log("Notification forwarded to the watch")
-        remind(event)
         job = scope.launch {
             val rule = ruleFor(event.packageName, event.senders, event.body)
-            record(event, NotificationResult.FORWARDED, rule)
-            send(target, event.packageName, pulses, settings.value.handsWith(event.packageName, rule)) {
-                val current = localTime()
-                watch() === target && connected.value && accessGranted() && eligible() &&
-                    settings.value.permits(
-                        current.hour * 60 + current.minute,
-                        current.dayOfWeek.value,
-                        phoneDnd(),
-                        epochMillis(),
-                    )
-            }
+            send(
+                target,
+                event.packageName,
+                pulses,
+                settings.value.handsWith(event.packageName, rule),
+                wanted = {
+                    val current = localTime()
+                    watch() === target && connected.value && accessGranted() && eligible() &&
+                        settings.value.permits(
+                            current.hour * 60 + current.minute,
+                            current.dayOfWeek.value,
+                            phoneDnd(),
+                            epochMillis(),
+                        )
+                },
+                // Forwarded is said only now: the write can fail, or come too late to be wanted.
+                written = {
+                    log("Notification forwarded to the watch")
+                    record(event, NotificationResult.FORWARDED, rule)
+                    remind(event)
+                },
+                dropped = { writeFailed ->
+                    if (writeFailed) {
+                        record(event, NotificationResult.NOT_CONNECTED, reason = "the write to the watch failed")
+                    } else {
+                        val reason = "the watch or the settings changed before the write"
+                        record(event, NotificationResult.CONNECTION_CHANGED, reason = reason)
+                    }
+                },
+            )
         }
     }
 
-    /** The app's pattern or pulses, then its hands for as long as they are to show. */
+    /**
+     * The app's pattern or pulses, then its hands for as long as they are to show. [written] is told as soon as the
+     * watch has taken the first write; [dropped] when it took none, because the write failed (true) or because the
+     * pulses were no longer [wanted].
+     */
     private suspend fun send(
         target: WatchCommandClient,
         packageName: String,
         pulses: Int,
         hands: HandTarget?,
         wanted: () -> Boolean,
+        written: () -> Unit,
+        dropped: (writeFailed: Boolean) -> Unit,
     ) {
         val seconds = settings.value.handSeconds
         val pattern = settings.value.patterns[packageName]?.let(VibrationPattern::parse)
-        if (pattern != null) {
-            sendWatchPattern(target, pattern, eligible = wanted, failed = { failed(target) })
+        var taken = false
+        val reporting = object : WatchCommandClient by target {
+            override suspend fun send(command: WatchCommand, encode: (Int) -> ByteArray) {
+                target.send(command, encode)
+                if (!taken) {
+                    taken = true
+                    written()
+                }
+            }
+        }
+        val sent = if (pattern != null) {
+            sendWatchPattern(reporting, pattern, eligible = wanted, failed = { failed(target) })
         } else {
             sendWatchPulses(
-                target,
+                reporting,
                 pulses,
                 eligible = { wanted() && settings.value.apps[packageName] == pulses },
                 failed = { failed(target) },
             )
         }
-        if (hands == null || watch() !== target) return
+        if (!taken) dropped(!sent)
+        // No hands for what did not reach the watch, nor after a write that ended the connection.
+        if (!taken || !sent || hands == null || watch() !== target) return
         val sender = currentCoroutineContext().job
         try {
             // Cancelling a GATT write half way closes the link (see WatchFeedback), so a stop takes effect after it.

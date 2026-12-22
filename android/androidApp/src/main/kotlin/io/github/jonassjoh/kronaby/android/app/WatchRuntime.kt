@@ -652,6 +652,7 @@ class WatchRuntime(
         ownPackage = context.packageName,
         scope = runtimeScope,
         watch = { session },
+        watchReady = { connected },
         eligible = { alertEligible() && !reminderPulsing },
         pressWaiting = { presses.waiting },
         accessGranted = { NotificationAccess.granted(context) },

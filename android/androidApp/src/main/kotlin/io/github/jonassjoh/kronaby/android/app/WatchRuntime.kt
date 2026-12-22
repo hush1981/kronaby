@@ -1794,6 +1794,7 @@ class WatchRuntime(
         }
         stopScan()
         var owner: WatchSession? = null
+        var lostWhileReady = false
         val transport = AndroidWatchTransport(
             context,
             device,
@@ -1802,7 +1803,7 @@ class WatchRuntime(
                 owner?.takeIf { it === session }?.let {
                     // Only a link loss reported by Bluetooth can mean "left behind"; app-side closes never do.
                     phoneAlerts.disconnected()
-                    if (state.value.connection == SessionState.READY) {
+                    if (lostWhileReady) {
                         linkDrops.dropped(SystemClock.elapsedRealtime())
                         recordLink(device.address, LinkEvent(System.currentTimeMillis(), ready = false, status))
                     }
@@ -1814,6 +1815,8 @@ class WatchRuntime(
             },
             log = ::log,
             awaited = { reconnectPolicy.isForeground },
+            // Looked at before the pending write fails: its error handling ends the session ahead of onDisconnected.
+            onLinkLost = { lostWhileReady = state.value.connection == SessionState.READY },
         )
         val newSession = WatchSession(transport, ::log, metadataCache, device.address)
         owner = newSession

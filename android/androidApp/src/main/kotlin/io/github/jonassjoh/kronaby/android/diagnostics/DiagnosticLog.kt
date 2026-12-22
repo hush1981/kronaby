@@ -8,6 +8,7 @@ import java.io.File
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.Executor
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
@@ -66,6 +67,7 @@ internal class DiagnosticLog(
     // Lines in the file, counted here so the file is rewritten only when dropped lines pile up in it.
     private var storedLines = 0
     private var storing = false
+    private var closed = false
 
     init {
         if (settings().keepDay) {
@@ -86,6 +88,7 @@ internal class DiagnosticLog(
         val time = now()
         val entry = Entry(time, "$time $message")
         synchronized(entries) {
+            if (closed) return false
             entries.addLast(entry)
             trim(current.keepDay, time)
             if (current.keepDay && storing) {
@@ -109,6 +112,7 @@ internal class DiagnosticLog(
     fun settingsChanged() {
         val keepDay = settings().keepDay
         synchronized(entries) {
+            if (closed) return
             trim(keepDay, now())
             if (keepDay && !storing) {
                 rewrite()
@@ -117,6 +121,20 @@ internal class DiagnosticLog(
                 storedLines = 0
                 io.execute { file.delete() }
             }
+        }
+    }
+
+    /** The watch slot is gone: no line is kept or written from now on, and the saved file is removed. */
+    fun close() {
+        synchronized(entries) {
+            if (closed) return
+            closed = true
+            storing = false
+            storedLines = 0
+            entries.clear()
+            // Behind the writes still waiting, so none of them brings the file back.
+            io.execute { file.delete() }
+            (io as? ExecutorService)?.shutdown()
         }
     }
 

@@ -583,7 +583,9 @@ class DialController(
         }
         // Restore only and Off make no background writes at all: no face, clock or time zone.
         if (!state.value.configuration.syncPlan(trigger).face) return false
-        val savedDials = state.value.configuration.writtenDials().take(state.value.writableFaces)
+        // Data is fetched for faces that are written as a whole: none while the watch's layout is unknown.
+        val reportedFaces = state.value.configuration.access.writableFaces(state.value.capabilities.faceCount)
+        val savedDials = state.value.configuration.writtenDials().take(reportedFaces)
         val wantedDials = savedDials + listOfNotNull(override?.second)
         // A restore writes what is cached: hands shown for a notification do not stay until a slow network answers.
         // The next background sync fetches what is due.

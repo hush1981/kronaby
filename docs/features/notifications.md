@@ -86,4 +86,7 @@ Unverified on hardware: delivery, pulse feel, listener lifecycle, SIM setups, `d
 - Settings from before the app number: the pulses are the number, so the watch vibrates as often as before. A
   rule's own hour hand is gone. Settings saved before the switch existed keep the hands on for every app, as this
   fork showed them (upstream switches them off for an app with neither hands nor rules set).
-- Titles, sub text and text are read only for apps with rules or a text filter, held in memory, never logged.
+- Titles, sub text and text are read only for selected apps with rules or a text filter, held in memory, never
+  logged.
+- Removing an app from the list drops everything set for it (number, hands, rules, text filter, pattern); Undo
+  brings it all back. Added again later, it starts like a new app.

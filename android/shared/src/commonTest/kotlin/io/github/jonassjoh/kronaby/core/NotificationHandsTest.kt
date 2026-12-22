@@ -4,6 +4,7 @@ import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
 import io.github.jonassjoh.kronaby.core.notifications.RuleScope
+import io.github.jonassjoh.kronaby.core.notifications.TextFilter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -51,6 +52,33 @@ class NotificationHandsTest {
         assertFalse(pulsing.wantsSender(signal))
         assertFalse(pulsing.wantsText(signal))
         assertEquals(HandTarget(hour = 2), pulsing.handsFor("mail", emptyList()))
+    }
+
+    @Test
+    fun anAppTakenOffTheListHasNothingReadAndKeepsNothing() {
+        val filtered = settings.copy(
+            textFilters = mapOf(signal to TextFilter(include = listOf("urgent")), "gone" to TextFilter(listOf("x"))),
+            people = settings.people + ("gone" to mapOf("Anna" to HandTarget(1, 1))),
+            patterns = mapOf(signal to "long"),
+            ruleScopes = mapOf(signal to mapOf("Anna" to RuleScope.NAME)),
+            regexRules = mapOf(signal to setOf("Anna")),
+            handsOff = setOf("mail"),
+        )
+        // Settings left over for an app that is not selected do not make its notifications be read.
+        assertFalse(filtered.wantsSender("gone"))
+        assertFalse(filtered.wantsText("gone"))
+        assertTrue(filtered.wantsText(signal))
+
+        val removed = filtered.withoutApp(signal)
+        assertEquals(mapOf("mail" to 2), removed.apps)
+        assertFalse(removed.wantsSender(signal))
+        assertFalse(removed.wantsText(signal))
+        assertEquals(setOf("gone"), removed.textFilters.keys + removed.people.keys)
+        assertTrue(removed.hands.isEmpty() && removed.patterns.isEmpty())
+        assertTrue(removed.ruleScopes.isEmpty() && removed.regexRules.isEmpty())
+        // Another app's settings stay.
+        assertEquals(setOf("mail"), removed.handsOff)
+        assertTrue(filtered.withoutApp("mail").handsOff.isEmpty())
     }
 
     @Test

@@ -51,6 +51,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -562,7 +563,14 @@ class DialController(
         trigger: DialSyncTrigger = DialSyncTrigger.BACKGROUND,
     ): Boolean {
         val target = session ?: return false
-        if (!eligible(target, owner, cleanup) || (host.value.busy && !cleanup)) return false
+        if (!eligible(target, owner, cleanup)) return false
+        if (host.value.busy && !cleanup) {
+            // Another write of this app (vibration test, Sync time, automation Vibrate) only delays an owner's
+            // restore: refused, it would end the connection. Everything else comes round again with the next sync.
+            if (trigger != DialSyncTrigger.RESTORE || owner == null) return false
+            host.first { !it.busy }
+            if (!eligible(target, owner, cleanup)) return false
+        }
         // Restore only and Off make no background writes at all: no face, clock or time zone.
         if (!state.value.configuration.syncPlan(trigger).face) return false
         val savedDials = state.value.configuration.writtenDials().take(state.value.writableFaces)

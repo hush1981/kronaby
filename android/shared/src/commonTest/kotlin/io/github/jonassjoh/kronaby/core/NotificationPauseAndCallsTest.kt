@@ -66,12 +66,9 @@ class NotificationPauseAndCallsTest {
             callRules = mapOf("schmidt" to 4, "Anna Schmidt" to 2, """^\+49171""" to 3, "(" to 9, "a.c" to 10),
             callRegexRules = setOf("""^\+49171""", "("),
         )
-        // Plain text is taken as written, and without the regular expressions only plain-text rules are tried.
+        // Plain text is taken as written.
         assertEquals("a.c", calls.callRuleFor(listOf("a.c corp")))
         assertNull(calls.callRuleFor(listOf("abc corp")))
-        assertNull(calls.callRuleFor(listOf("+491711234567"), regex = false))
-        assertTrue(calls.hasCallRegexRules)
-        assertFalse(calls.copy(callRegexRules = emptySet()).hasCallRegexRules)
         assertTrue(calls.wantsCaller)
         assertFalse(calls.copy(callsEnabled = false).wantsCaller)
         assertFalse(settings.wantsCaller)

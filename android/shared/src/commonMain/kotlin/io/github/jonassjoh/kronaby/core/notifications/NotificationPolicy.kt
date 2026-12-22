@@ -1,5 +1,6 @@
 package io.github.jonassjoh.kronaby.core.notifications
 
+import com.google.re2j.Pattern
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
 
@@ -172,15 +173,15 @@ data class NotificationSettings(
      * The first rule of [packageName] that fits, in the order they are listed and stored ([sorted]). A rule is plain
      * text or, where the user said so, a regular expression; both are found case-insensitively anywhere in the
      * value. Rules are tried first on [names] (sender, chat, account line) — a rule that equals a name before the
-     * others — and then on [text] (the message without its title), each rule only where its scope allows. Without
-     * [regex] the regular expressions are left out. Null when no rule fits.
+     * others — and then on [text] (the message without its title), each rule only where its scope allows. Null when
+     * no rule fits.
      */
-    fun ruleFor(packageName: String, names: List<String>, text: String = "", regex: Boolean = true): String? {
+    fun ruleFor(packageName: String, names: List<String>, text: String = ""): String? {
         if (packageName in handsOff) return null
         val expressions = regexRules[packageName].orEmpty()
         val scopes = ruleScopes[packageName].orEmpty()
         val known = names.map { it.trim() }.filter { it.isNotEmpty() }
-        val rules = sorted(people[packageName].orEmpty()).keys.filter { regex || it !in expressions }
+        val rules = sorted(people[packageName].orEmpty()).keys
         val inNames = rules.filter { (scopes[it] ?: RuleScope.BOTH) != RuleScope.TEXT }
         val inText = rules.filter { (scopes[it] ?: RuleScope.BOTH) != RuleScope.NAME }
         val found = rules.associateWith { ruleMatcher(it, it in expressions) }
@@ -189,26 +190,19 @@ data class NotificationSettings(
             ?: inText.firstOrNull { rule -> found.getValue(rule)(text) }
     }
 
-    /** Whether [ruleFor] has a regular expression to try for [packageName]. */
-    fun hasRegexRules(packageName: String): Boolean = packageName !in handsOff &&
-        people[packageName].orEmpty().keys.any { it in regexRules[packageName].orEmpty() }
-
     /** The caller's name is read from the phone app's call notification only while a call rule needs it. */
     val wantsCaller: Boolean get() = callsEnabled && callRules.isNotEmpty()
 
     /**
      * The call rule that fits one of [caller] (name, number): one equal to it before the others. A call rule is
-     * plain text or a regular expression, like an app's rule; without [regex] the regular expressions are left out.
+     * plain text or a regular expression, like an app's rule.
      */
-    fun callRuleFor(caller: List<String>, regex: Boolean = true): String? {
+    fun callRuleFor(caller: List<String>): String? {
         val known = caller.map { it.trim() }.filter { it.isNotEmpty() }
-        val rules = sortedCallRules(callRules).keys.filter { regex || it !in callRegexRules }
+        val rules = sortedCallRules(callRules).keys
         return rules.firstOrNull { rule -> known.any { it.equals(rule.trim(), ignoreCase = true) } }
             ?: rules.firstOrNull { rule -> known.any(ruleMatcher(rule, rule in callRegexRules)) }
     }
-
-    /** Whether [callRuleFor] has a regular expression to try. */
-    val hasCallRegexRules: Boolean get() = callRules.keys.any { it in callRegexRules }
 
     /** Where the hands point while the phone rings: the minute hand from the first call rule that fits. */
     fun callHands(caller: List<String>): HandTarget? = callHandsWith(callRuleFor(caller))
@@ -239,8 +233,20 @@ data class NotificationSettings(
         // An app's number is a number on the dial; more pulses than one pattern holds go out as two.
         val NUMBER_RANGE = HandTarget.NUMBERS
 
-        /** The rule as a case-insensitive regular expression; null when it is not a valid one. */
-        fun ruleRegex(rule: String): Regex? = runCatching { Regex(rule.trim(), RegexOption.IGNORE_CASE) }.getOrNull()
+        // Steps of a compiled expression; usual rules have 10–50, nested counts like (.{0,1000}){30} many thousands.
+        private const val MAX_EXPRESSION_STEPS = 1000
+
+        /**
+         * The rule as a case-insensitive regular expression; null when it is not a valid one. RE2 syntax, without
+         * lookahead, lookbehind and backreferences: matching takes time in proportion to the text and to the size of
+         * the expression. With that size limited, a rule cannot hold up the app.
+         */
+        internal fun ruleRegex(rule: String): Pattern? = runCatching {
+            Pattern.compile(rule.trim(), Pattern.CASE_INSENSITIVE)
+        }.getOrNull()?.takeIf { it.programSize() <= MAX_EXPRESSION_STEPS }
+
+        /** Whether [rule] can be used as a regular expression. */
+        fun validExpression(rule: String): Boolean = ruleRegex(rule) != null
 
         /**
          * Tells whether [rule] is found in a value, case-insensitively: as plain text, or as a regular expression
@@ -250,7 +256,7 @@ data class NotificationSettings(
             val words = rule.trim()
             if (!regex) return { it.contains(words, ignoreCase = true) }
             val expression = ruleRegex(words) ?: return { false }
-            return { value -> runCatching { expression.containsMatchIn(value) }.getOrDefault(false) }
+            return { value -> runCatching { expression.matcher(value).find() }.getOrDefault(false) }
         }
 
         /** Rules in the order of the minute hand (unset = 12), then by name. */

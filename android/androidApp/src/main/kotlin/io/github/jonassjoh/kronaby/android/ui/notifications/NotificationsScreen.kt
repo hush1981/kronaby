@@ -29,7 +29,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -530,7 +529,6 @@ private fun PeopleEditor(app: InstalledApp, number: Int, settings: NotificationS
     var order by remember(app.packageName) { mutableStateOf(NotificationSettings.sorted(people).keys.toList()) }
     val scopes = settings.ruleScopes[app.packageName].orEmpty()
     val expressions = settings.regexRules[app.packageName].orEmpty()
-    val slow by relay.slowRules.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val undo = LocalUndo.current
     val resources = LocalResources.current
@@ -562,13 +560,6 @@ private fun PeopleEditor(app: InstalledApp, number: Int, settings: NotificationS
         )
     }
     Text(stringResource(R.string.notification_rules_guide), style = MaterialTheme.typography.bodySmall)
-    if (app.packageName in slow) {
-        Text(
-            stringResource(R.string.notification_rule_slow),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-        )
-    }
     (order.filter { it in people } + (people.keys - order.toSet())).forEach { person ->
         val target = people.getValue(person)
         OutlinedBlock(nested = true) {
@@ -625,8 +616,12 @@ private fun PeopleEditor(app: InstalledApp, number: Int, settings: NotificationS
                 },
                 enabled = true,
             ) { scope -> save(people, scopes + (person to scope)) }
-            CompanionSwitchRow(stringResource(R.string.notification_rule_regex), "", person in expressions) { regex ->
-                if (regex && NotificationSettings.ruleRegex(person) == null) {
+            CompanionSwitchRow(
+                stringResource(R.string.notification_rule_regex),
+                stringResource(R.string.notification_rule_regex_letters),
+                person in expressions,
+            ) { regex ->
+                if (regex && !NotificationSettings.validExpression(person)) {
                     Toast.makeText(context, R.string.notification_rule_invalid, Toast.LENGTH_SHORT).show()
                 } else {
                     save(people, updatedExpressions = if (regex) expressions + person else expressions - person)
@@ -682,10 +677,7 @@ private fun RuleTester(app: InstalledApp, number: Int, settings: NotificationSet
         modifier = Modifier.fillMaxWidth(),
     )
     if (name.isBlank() && text.isBlank()) return
-    // Searched by the relay: regular expressions under its time limit, not while this is drawn.
-    val rule by produceState<String?>(null, name, text, settings) {
-        value = relay.ruleFor(app.packageName, listOf(name), text)
-    }
+    val rule = remember(name, text, settings) { relay.ruleFor(app.packageName, listOf(name), text) }
     val hands = settings.handsWith(app.packageName, rule) ?: return
     val filter = settings.textFilters[app.packageName]
     val blocked = filter != null && !filter.empty && !filter.allows(name + "\n" + text)
@@ -826,7 +818,6 @@ internal fun NotificationSettings.withAppFrom(saved: NotificationSettings, name:
 private fun CallRulesEditor(settings: NotificationSettings, relay: NotificationRelay, accessGranted: Boolean) {
     val rules = settings.callRules
     val expressions = settings.callRegexRules
-    val slow by relay.slowCallRules.collectAsStateWithLifecycle()
     var rule by rememberSaveable { mutableStateOf("") }
     var caller by rememberSaveable { mutableStateOf("") }
     var order by remember { mutableStateOf(NotificationSettings.sortedCallRules(rules).keys.toList()) }
@@ -839,13 +830,6 @@ private fun CallRulesEditor(settings: NotificationSettings, relay: NotificationR
         ),
         style = MaterialTheme.typography.bodySmall,
     )
-    if (slow) {
-        Text(
-            stringResource(R.string.notification_call_rule_slow),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-        )
-    }
     (order.filter { it in rules } + (rules.keys - order.toSet())).forEach { expression ->
         val minute = rules.getValue(expression)
         OutlinedBlock(nested = true) {
@@ -882,10 +866,10 @@ private fun CallRulesEditor(settings: NotificationSettings, relay: NotificationR
             ) { relay.configure(settings.copy(callRules = rules + (expression to it))) }
             CompanionSwitchRow(
                 stringResource(R.string.notification_rule_regex),
-                "",
+                stringResource(R.string.notification_rule_regex_letters),
                 expression in expressions,
             ) { regex ->
-                if (regex && NotificationSettings.ruleRegex(expression) == null) {
+                if (regex && !NotificationSettings.validExpression(expression)) {
                     Toast.makeText(context, R.string.notification_rule_invalid, Toast.LENGTH_SHORT).show()
                 } else {
                     relay.configure(
@@ -926,7 +910,7 @@ private fun CallRulesEditor(settings: NotificationSettings, relay: NotificationR
         modifier = Modifier.fillMaxWidth(),
     )
     if (caller.isBlank()) return
-    val fits by produceState<String?>(null, caller, settings) { value = relay.callRuleFor(listOf(caller)) }
+    val fits = remember(caller, settings) { relay.callRuleFor(listOf(caller)) }
     val hands = settings.callHandsWith(fits)
     CompanionRow(
         fits?.let { stringResource(R.string.notification_tester_rule, it) }

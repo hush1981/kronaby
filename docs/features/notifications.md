@@ -73,8 +73,8 @@ Unverified on hardware: delivery, pulse feel, listener lifecycle, SIM setups, `d
   read as plain text or, with *Regular expression* switched on for the rule, as a regular expression. Found
   case-insensitively anywhere in the value, first in the notification's title, conversation title and sub text
   (mail apps name the account there) — a rule equal to one of them before the others — and then in the message
-  text without its title. The first rule that fits moves the minute hand. Listed and stored by minute-hand number;
-  a new rule takes the lowest free one and is plain text.
+  text without its title. The first rule that fits moves the minute hand. Listed, stored and tried by minute-hand
+  number; a new rule takes the lowest free one and is plain text.
 - Regular expressions use RE2 syntax (RE2/J): matching takes time in proportion to the text and the size of the
   expression, and that size is limited (1000 steps; usual rules have 10–50), so no rule can hold up the app.
   Lookahead, lookbehind and backreferences are not supported; an expression that is not valid, uses them or is

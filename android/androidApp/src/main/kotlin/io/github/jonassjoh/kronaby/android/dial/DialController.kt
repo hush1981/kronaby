@@ -411,7 +411,11 @@ class DialController(
     /** Before an app-side disconnect: whatever a notification, reminder or automation still shows is put back. */
     suspend fun cleanup() {
         val owner = ownership.owner
-        if (owner != null) restore(owner, cleanup = true) else if (displayPending) recoverDisplay(cleanup = true)
+        if (owner != null) {
+            restore(owner, cleanup = true)
+        } else if (displayPending) {
+            recoverDisplay(cleanup = true)
+        }
     }
 
     /**

@@ -629,6 +629,7 @@
     <string name="emergency_mode">Vad som ska hända</string>
     <string name="emergency_mode_sms">Skicka sms med position</string>
     <string name="emergency_mode_call">Ring</string>
+    <string name="emergency_call_blocked">Android låter inte appar ringa nödnummer som 112. I stället öppnas telefonappen med numret: starta samtalet där.</string>
     <string name="emergency_message">Meddelande (valfritt)</string>
     <string name="emergency_default_message">Nödsituation! Hjälp mig. Min position:</string>
     <string name="emergency_allow">Tillåt sms / samtal och plats</string>

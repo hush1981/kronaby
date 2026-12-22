@@ -630,6 +630,7 @@
     <string name="emergency_mode">Was passieren soll</string>
     <string name="emergency_mode_sms">SMS mit Standort senden</string>
     <string name="emergency_mode_call">Anrufen</string>
+    <string name="emergency_call_blocked">Android lässt Apps keine Notrufnummern wie 112 anrufen. Stattdessen öffnet sich die Telefon-App mit der Nummer: den Anruf dort starten.</string>
     <string name="emergency_message">Nachricht (optional)</string>
     <string name="emergency_default_message">Notfall! Bitte hilf mir. Mein Standort:</string>
     <string name="emergency_allow">SMS / Anrufe und Standort erlauben</string>

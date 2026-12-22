@@ -367,7 +367,7 @@ class WatchRuntime(
         watchQuiet = { watchQuietActive() },
         morseWatch = ::morseChime,
     ) { label, pulses, hands ->
-        val target = session ?: return@PhoneAlerts
+        val target = session ?: return@PhoneAlerts null
         if (state.value.connection == SessionState.READY && target.hasCommand(WatchCommand.VIBRATOR_START)) {
             if (hands == null) {
                 runtimeScope.launch {
@@ -380,20 +380,21 @@ class WatchRuntime(
                     sendWatchFeedback(target, pulses, { session === target }, {})
                 }
             }
+        } else {
+            null
         }
     }
     private var chimeJob: Job? = null
 
     /** The hourly chime as Morse code: the hour's digits one after the other, like the Morse time action. */
-    private fun morseChime(hour: Int, hands: HandTarget?) {
-        val target = session ?: return
-        if (state.value.connection != SessionState.READY || !target.hasCommand(WatchCommand.VIBRATOR_START)) return
+    private fun morseChime(hour: Int, hands: HandTarget?): Job? {
+        val target = session ?: return null
+        if (state.value.connection != SessionState.READY || !target.hasCommand(WatchCommand.VIBRATOR_START)) return null
         if (hands != null) {
-            alertWithHands("Hourly chime", target, hands) { sendMorseHour(target, hour) }
-            return
+            return alertWithHands("Hourly chime", target, hands) { sendMorseHour(target, hour) }
         }
         chimeJob?.cancel()
-        chimeJob = runtimeScope.launch { sendMorseHour(target, hour) }
+        return runtimeScope.launch { sendMorseHour(target, hour) }.also { chimeJob = it }
     }
 
     private suspend fun sendMorseHour(target: WatchSession, hour: Int): Boolean {
@@ -408,9 +409,14 @@ class WatchRuntime(
      * A phone alert with a hand position: queued and shown like a reminder (pulses, then the hands for as long as
      * notification hands show). A watch that stays busy still gets the pulses, only the hands are left out.
      */
-    private fun alertWithHands(label: String, target: WatchSession, hands: HandTarget, pulse: suspend () -> Boolean) {
+    private fun alertWithHands(
+        label: String,
+        target: WatchSession,
+        hands: HandTarget,
+        pulse: suspend () -> Boolean,
+    ): Job {
         val previous = reminderJob
-        reminderJob = runtimeScope.launch(reminderJobs) {
+        return runtimeScope.launch(reminderJobs) {
             previous?.join()
             val heldSince = SystemClock.elapsedRealtime()
             while (!alertEligible() || notifications.working || reminderShowing) {
@@ -424,7 +430,7 @@ class WatchRuntime(
             }
             if (session !== target || !connected) return@launch
             showAlert(label, hands, target, pulse)
-        }
+        }.also { reminderJob = it }
     }
 
     val healthAccess = AndroidHealthSteps(context)
@@ -474,16 +480,16 @@ class WatchRuntime(
     val reminders = Reminders(context, runtimeScope, ::log, ::remind)
 
     /** A drink or move reminder is due: pulses, then the chosen hand position as long as notification hands show. */
-    private fun remind(kind: ReminderKind, reminder: TimedReminder) {
+    private fun remind(kind: ReminderKind, reminder: TimedReminder): Job? {
         val target = session
         reminderSkipReason(kind, reminder, target)?.let {
             log("${kind.key} reminder skipped: $it")
-            return
+            return null
         }
         // Queued behind a reminder still under way (drink and move often fall due together), then held briefly
         // while the watch is busy, like a notification. All queued ones end on a disconnect.
         val previous = reminderJob
-        reminderJob = runtimeScope.launch(reminderJobs) {
+        return runtimeScope.launch(reminderJobs) {
             previous?.join()
             val heldSince = SystemClock.elapsedRealtime()
             while (!alertEligible() || notifications.working || reminderShowing) {
@@ -502,7 +508,7 @@ class WatchRuntime(
             }
             log("${kind.key} reminder sent")
             showReminder(kind, reminder, target)
-        }
+        }.also { reminderJob = it }
     }
 
     private fun reminderSkipReason(kind: ReminderKind, reminder: TimedReminder, target: WatchSession?): String? {

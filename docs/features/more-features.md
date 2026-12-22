@@ -150,7 +150,7 @@ slot, shared by every watch saved in it: each watch takes over the slot's titles
 - The watch's own alerts get their vibration slots on every connection while this app manages alarms (or mirrors the phone's next alarm), get moving or the step goal, or the phone-out-of-range alert is on (`alert_assign`: get moving one buzz, step goal two, alarm three). Without a slot they stay silent, and nothing else sets them on a watch that never met the official app.
 - Drink and move reminders (Settings → Reminders): pulses every 15–240 minutes inside a chosen part of the day (the first one an interval after the start hour, or **First one after** minutes after it — hourly with 50 reminds at ten to every hour; with the "Alarms & reminders" consent an exact alarm wakes the phone for each one). Optionally the main hands point to chosen dial numbers for as long as
   notification hands are shown (display owner `REMINDER`). Silent in the watch's quiet hours and the phone's Do Not Disturb; with several
-  watches only the worn one is reminded (the alarm's **Only on the watch being worn** switch). The move reminder is left out when the watch reported a rising step count
+  watches only the worn one is reminded (the notifications' **Only on the watch being worn** switch). The move reminder is left out when the watch reported a rising step count
   (`steps_now`) within the last interval. Without the consent timed in the app's process: a reminder more than 5 minutes late (the phone
   slept) is left out. Drink and move due together come one after the other; a busy watch is waited for up to 10 s,
   then the reminder is left out. Notifications wait only for a reminder's pulses, not its hands. Watches without remote hands (`remote_data`, `comp_def`) get only the pulses.
@@ -158,6 +158,7 @@ slot, shared by every watch saved in it: each watch takes over the slot's titles
 - Hourly chime: one pulse every full hour, or with **Chime in Morse code** the hour as Morse digits (24-hour, no leading zero, one pattern per digit); silent in watch quiet hours and phone DND. With Android's "Alarms & reminders" consent (`SCHEDULE_EXACT_ALARM`, offered under the switch) an exact alarm wakes the phone on the hour (`ChimeAlarm`, re-armed after a restart or update). Without it an in-app timer is used, which stands still while the phone sleeps; a chime more than 2 minutes late is skipped. Logged: chime sent, or why not.
 - Hand position for low phone battery and the hourly chime: hour and minute hand 1–12 each (0 = off), set under the alert. With one set, the alert is queued and shown like a reminder: pulses, then the main hands for *Show hands for* seconds, then back. A watch busy for more than 10 s gets the pulses without the hands. Left behind has none: the watch is out of reach by then. The watch's own alerts point to their slot number (see above).
 - While hands are shown after a notification, a reminder or an alert, the phone is kept awake (the display lease of temporary faces, released with the restore), so a sleeping phone does not leave them standing.
+- An exact alarm for a reminder or the chime keeps the phone awake until what it started has ended (`AlertWakeLock`, at most 150 s); with nothing to send (no watch, quiet hours, Do Not Disturb) it is let go at once.
 
 ## App
 

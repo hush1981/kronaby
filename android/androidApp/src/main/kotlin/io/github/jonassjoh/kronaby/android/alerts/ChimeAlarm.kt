@@ -6,12 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.os.PowerManager
 import io.github.jonassjoh.kronaby.android.app.KronabyApplication
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.time.ZonedDateTime
 
 /**
@@ -62,26 +57,6 @@ class ChimeReceiver : BroadcastReceiver() {
         val application = context.applicationContext as KronabyApplication
         if (!ChimeAlarm.wanted(application)) return
         ChimeAlarm.schedule(application)
-        // A chime in Morse code is several writes with pauses; the phone has to stay awake for all of them.
-        runCatching {
-            application.getSystemService(PowerManager::class.java)
-                ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "KronabyUnofficial:Chime")
-                ?.acquire(AWAKE_MILLIS)
-        }
-        val pending = goAsync()
-        CoroutineScope(Dispatchers.Main.immediate).launch {
-            try {
-                application.runtimes.forEach { it.phoneAlerts.chime() }
-                // Keep the phone awake until the Bluetooth write has gone out.
-                delay(WRITE_BUDGET_MILLIS)
-            } finally {
-                pending.finish()
-            }
-        }
-    }
-
-    private companion object {
-        const val WRITE_BUDGET_MILLIS = 4_000L
-        const val AWAKE_MILLIS = 20_000L
+        AlertWakeLock.during(application, "Chime") { application.runtimes.mapNotNull { it.phoneAlerts.chime() } }
     }
 }

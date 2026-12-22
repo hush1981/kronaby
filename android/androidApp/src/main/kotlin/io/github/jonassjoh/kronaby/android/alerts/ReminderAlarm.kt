@@ -5,7 +5,6 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.PowerManager
 import io.github.jonassjoh.kronaby.android.app.KronabyApplication
 import java.time.Instant
 import java.time.LocalDateTime
@@ -58,18 +57,13 @@ class ReminderReceiver : BroadcastReceiver() {
         val due = intent.getLongExtra(ReminderAlarm.EXTRA_DUE, 0)
         ReminderAlarm.schedule(application)
         if (System.currentTimeMillis() - due !in 0..TOLERANCE_MILLIS) return
-        // Pulses, the hands for some seconds and their way back all have to happen before the phone sleeps again.
-        runCatching {
-            application.getSystemService(PowerManager::class.java)
-                ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "KronabyUnofficial:Reminder")
-                ?.acquire(AWAKE_MILLIS)
-        }
         val time = Instant.ofEpochMilli(due).atZone(ZoneId.systemDefault())
-        application.runtimes.forEach { it.reminders.fire(time.hour * 60 + time.minute) }
+        AlertWakeLock.during(application, "Reminder") {
+            application.runtimes.flatMap { it.reminders.fire(time.hour * 60 + time.minute) }
+        }
     }
 
     private companion object {
         const val TOLERANCE_MILLIS = 5 * 60_000L
-        const val AWAKE_MILLIS = 90_000L
     }
 }

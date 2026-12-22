@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import io.github.jonassjoh.kronaby.core.schedules.TimedReminder
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,7 +27,7 @@ class Reminders(
     private val context: Context,
     scope: CoroutineScope,
     private val log: (String) -> Unit = {},
-    private val remind: (ReminderKind, TimedReminder) -> Unit,
+    private val remind: (ReminderKind, TimedReminder) -> Job?,
 ) {
     private val preferences = context.getSharedPreferences("reminders", Context.MODE_PRIVATE)
     private val mutableSettings = sharedSettings
@@ -58,9 +59,12 @@ class Reminders(
         }
     }
 
-    /** The exact alarm for [minuteOfDay] went off: every reminder that falls on that minute is sent. */
-    fun fire(minuteOfDay: Int) {
-        settings.value.forEach { (kind, reminder) -> if (reminder.dueAt(minuteOfDay)) remind(kind, reminder) }
+    /**
+     * The exact alarm for [minuteOfDay] went off: every reminder that falls on that minute is sent. Returns the
+     * jobs under way; none for a reminder that is left out.
+     */
+    fun fire(minuteOfDay: Int): List<Job> = settings.value.mapNotNull { (kind, reminder) ->
+        if (reminder.dueAt(minuteOfDay)) remind(kind, reminder) else null
     }
 
     fun configure(kind: ReminderKind, value: TimedReminder) {

@@ -75,8 +75,8 @@ class PhoneAlerts(
     private val phoneDnd: () -> Boolean = { false },
     private val watchQuiet: () -> Boolean = { false },
     private val log: (String) -> Unit = {},
-    private val morseWatch: (hour: Int, hands: HandTarget?) -> Unit = { _, _ -> },
-    private val pulseWatch: (label: String, pulses: Int, hands: HandTarget?) -> Unit,
+    private val morseWatch: (hour: Int, hands: HandTarget?) -> Job? = { _, _ -> null },
+    private val pulseWatch: (label: String, pulses: Int, hands: HandTarget?) -> Job?,
 ) {
     private val preferences = context.getSharedPreferences("phone-alerts", Context.MODE_PRIVATE)
 
@@ -174,17 +174,18 @@ class PhoneAlerts(
         }
     }
 
-    /** The chime now (one pulse, or the hour in Morse code), unless the watch's quiet hours or the phone's Do Not Disturb forbid it. */
-    fun chime() {
-        if (!settings.value.hourlyChime) return
+    /** The chime now (one pulse, or the hour in Morse code), unless the watch's quiet hours or the phone's Do Not Disturb forbid it. Returns the job under way, null when nothing is sent. */
+    fun chime(): Job? {
+        if (!settings.value.hourlyChime) return null
         val reason = when {
             !connected() -> "watch not connected"
             phoneDnd() -> "phone is in Do Not Disturb"
             watchQuiet() -> "watch quiet hours"
             else -> null
         }
-        if (reason != null) {
+        return if (reason != null) {
             log("Hourly chime skipped: $reason")
+            null
         } else if (settings.value.chimeMorse) {
             val hour = LocalDateTime.now().hour
             log("Hourly chime sent: $hour in Morse code")

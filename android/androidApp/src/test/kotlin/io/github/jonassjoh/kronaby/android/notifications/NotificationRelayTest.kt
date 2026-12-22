@@ -52,6 +52,7 @@ class NotificationRelayTest {
         var day = 1
         var elapsed = 0L
         var failures = 0
+        var ringing = false
         val log = mutableListOf<String>()
         val shown = mutableListOf<HandAngles>()
         var restored = 0
@@ -63,6 +64,7 @@ class NotificationRelayTest {
             store, "self", scope, { target }, { ready }, { granted }, { elapsed },
             { LocalDate.of(2026, 11, 9).plusDays((day - 1).toLong()).atStartOfDay().plusMinutes(minute.toLong()) },
             { dnd }, { failures++ },
+            ringingWithPermission = { ringing },
             showHands = { angles ->
                 showGate?.await()
                 if (showFails) error("BLE failure")
@@ -260,6 +262,31 @@ class NotificationRelayTest {
         assertEquals(1, f.shown.size)
         assertEquals(1, f.restored)
         assertEquals(0, f.failures)
+        assertFalse(f.relay.working)
+    }
+
+    @Test
+    fun aRingingCallKeepsItsHandsWhenANotificationIsForwarded() = runTest {
+        val f = Fixture(this, hands = true)
+        f.relay.configure(selected.copy(callsEnabled = true, callHourHand = 12, callMinuteHand = 6))
+        f.relay.listenerConnected(emptyList())
+        f.ringing = true
+        f.relay.callStateChanged(true)
+        advanceTimeBy(1_000)
+        assertEquals(listOf(HandTarget(12, 6).angles()), f.shown)
+
+        // Forwarded between the call's pulses: it pulses, but neither shows its hands nor puts the dial back.
+        f.relay.posted(event())
+        advanceTimeBy(1_500)
+        assertEquals(2, f.first.packets.size)
+        advanceTimeBy(20_000)
+        assertEquals(listOf(HandTarget(12, 6).angles()), f.shown)
+        assertEquals(0, f.restored)
+
+        f.ringing = false
+        f.relay.callStateChanged(false)
+        advanceUntilIdle()
+        assertEquals(1, f.restored)
         assertFalse(f.relay.working)
     }
 

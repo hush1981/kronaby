@@ -198,3 +198,6 @@ Stand: Upstream 0.7.0. Seine Nachbesserungen an den übernommenen PRs 15, 16 und
 - [ ] Aktionstitel gehören zur Uhr (bisherige Titel werden je Uhr einmal übernommen); Hintergrund- und Vibrationsschalter wirken sofort auf alle Uhren; ein entfernter Uhren-Platz endet vollständig
 - [ ] Verbindung: ein Befehl, der die Verbindung geschlossen hinterlässt, beendet die Sitzung; Trennen während der letzten Einrichtungsschritte verbindet nicht neu
 - [ ] Einstellungen: Vergessen sagt, warum es nicht geht; Präsentations-Tastatur fragt nach der Bluetooth-Berechtigung; „Zurückgelassen“ zeigt blockierte Mitteilungen; getipptes Schrittziel wird erst beim Speichern übernommen
+- [ ] Stoppuhr: „Drücken, während sie läuft“ wahlweise Stopp oder Pause (nächster Druck setzt fort), auch schnell hintereinander und mit Live-Anzeige
+- [ ] Stoppuhr zurücksetzen als eigene Aktion auf einer anderen Geste: drei Impulse, zeigt die letzte Zeit, danach null; auch während der Live-Anzeige
+- [ ] Stoppuhr: volle Stunden auf dem rechten kleinen Zifferblatt des Apex (12 Grad je Stunde), danach zeigt es wieder seinen eigenen Wert (z. B. Temperatur)

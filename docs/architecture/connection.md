@@ -68,7 +68,8 @@ Reconnect replays nothing (tally stays off, with Return to time if cleanup faile
 - The official app usually stays connected; all apps share one BLE link and one command characteristic.
 - Long responses (command-map pages) need several partial reads at the default MTU. Another client can change the value in between; Android then fails the read with status 7.
 - Transport requests MTU 517 (the Sekel stays at 23). Read-only queries (command map, build info, `cap`) retry up to 3 times on a GATT error status; writes never.
-- A GATT error status doesn't close the link (`GattStatusException`); timeouts and rejected operations do.
+- A GATT error status doesn't close the link (`GattStatusException`); timeouts, rejected operations and a write cancelled half way do.
+- A command that ends with the link closed ends the session (`DISCONNECTED`), also when its caller ignores the error. Only a loss reported by Bluetooth counts as a link loss.
 - Android binds `WatchCompanionService` only on a presence event (BT connected or BLE appeared). Until then the process is an ordinary cached app: Motorola's freezer can freeze it and Android ignores its wake locks, so temporary displays overrun and button events wait.
 - Approving the association while the official app holds the link produces no event. So while connected and unbound, the app stops and restarts presence observation (at most once a minute; on approval, connect and foreground); Android then reports "Device is already present" and binds.
 - Still unbound: Settings says background starts on the next reconnect and links to Bluetooth settings.

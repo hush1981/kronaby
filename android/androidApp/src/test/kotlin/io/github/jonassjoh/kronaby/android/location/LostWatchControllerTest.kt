@@ -111,6 +111,36 @@ class LostWatchControllerTest {
     }
 
     @Test
+    fun aConnectionTheAppClosesItselfIsNoLossEvenWithLocationAllowedAllTheTime() = runTest {
+        var closing = true
+        var calls = 0
+        val controller = LostWatchController(this, { true }, { true }, { closing }) {
+            calls++
+            place
+        }
+        controller.load(FeatureMemory())
+        controller.setEnabled(true)
+        controller.ready()
+        // The app is left without a background connection: the runtime disconnects, location stays allowed.
+        controller.disconnected()
+        closing = false
+        controller.disconnected()
+        assertFalse(controller.state.value.busy)
+        advanceTimeBy(20_000)
+        runCurrent()
+        assertEquals(0, calls)
+        // A loss that came first keeps its wait when the app tidies up the dead connection afterwards.
+        controller.ready()
+        controller.disconnected()
+        closing = true
+        controller.disconnected()
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertEquals(1, calls)
+        assertEquals(place, controller.state.value.place)
+    }
+
+    @Test
     fun permissionAndForegroundAreCheckedBeforeAndAfterFetching() = runTest {
         var foreground = true
         var allowed = false

@@ -521,11 +521,12 @@
     <string name="timing_hands_guide">Hour hand = minutes, minute hand = seconds. Needs Watch face control on and the main dial allowed.</string>
     <string name="backup_heading">Backup</string>
     <string name="backup_export">Export all settings</string>
-    <string name="backup_export_description">Contains webhook URLs, MQTT logins and the automation token: keep it private.</string>
+    <string name="backup_export_description">Contains every token, password and webhook URL in plain text: keep the file private.</string>
     <string name="backup_import">Import settings</string>
-    <string name="backup_import_description">Replaces all settings and restarts the app.</string>
+    <string name="backup_import_description">Replaces all settings and restarts the app. Never switches Automation on.</string>
     <string name="backup_exported">Settings exported.</string>
     <string name="backup_imported">Settings imported. Restarting…</string>
+    <string name="backup_imported_automation_off">Settings imported. Automation is off: switch it on again in Settings. Restarting…</string>
     <string name="backup_failed">Export failed.</string>
     <string name="backup_invalid">This is not a valid settings file. Nothing was changed.</string>
     <string name="dial_sub_one">Small dial 1 (right on Apex)</string>

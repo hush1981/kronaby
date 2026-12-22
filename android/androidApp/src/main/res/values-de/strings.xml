@@ -521,11 +521,12 @@
     <string name="timing_hands_guide">Stundenzeiger = Minuten, Minutenzeiger = Sekunden. Braucht eingeschaltete Zifferblatt-Steuerung und erlaubtes Hauptzifferblatt.</string>
     <string name="backup_heading">Sicherung</string>
     <string name="backup_export">Alle Einstellungen exportieren</string>
-    <string name="backup_export_description">Enthält Webhook-URLs, MQTT-Zugangsdaten und das Automations-Token: privat halten.</string>
+    <string name="backup_export_description">Enthält alle Token, Passwörter und Webhook-URLs im Klartext: Datei privat halten.</string>
     <string name="backup_import">Einstellungen importieren</string>
-    <string name="backup_import_description">Ersetzt alle Einstellungen und startet die App neu.</string>
+    <string name="backup_import_description">Ersetzt alle Einstellungen und startet die App neu. Schaltet die Automation nie ein.</string>
     <string name="backup_exported">Einstellungen exportiert.</string>
     <string name="backup_imported">Einstellungen importiert. Neustart …</string>
+    <string name="backup_imported_automation_off">Einstellungen importiert. Automation ist aus: in den Einstellungen wieder einschalten. Neustart …</string>
     <string name="backup_failed">Export fehlgeschlagen.</string>
     <string name="backup_invalid">Das ist keine gültige Einstellungsdatei. Es wurde nichts geändert.</string>
     <string name="dial_sub_one">Hilfszifferblatt 1 (bei Apex rechts)</string>

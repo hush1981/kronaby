@@ -47,7 +47,19 @@ internal fun WatchProfilesScreen(model: WatchRuntime) {
     val undo = LocalUndo.current
     val resources = LocalResources.current
     var name by rememberSaveable { mutableStateOf("") }
-    val location = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+    // The watch profile whose "by place" switch asked for the location permission.
+    var placeRequestedFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val location = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        // The dialog is closed: with the permission the position may be readable now.
+        val profile = model.watchProfiles.value.firstOrNull { it.name == placeRequestedFor }
+        placeRequestedFor = null
+        val here = model.currentPlace()
+        if (profile != null && here != null) {
+            model.updateWatchProfile(profile.copy(place = ProfilePlace(here.first, here.second)))
+        } else if (profile != null) {
+            Toast.makeText(context, R.string.profiles_no_place, Toast.LENGTH_LONG).show()
+        }
+    }
     PageTitle(stringResource(R.string.watch_profiles_title))
     Text(stringResource(R.string.watch_profiles_description), style = MaterialTheme.typography.bodySmall)
     if (!state.hasSelectedWatch) {
@@ -153,13 +165,14 @@ internal fun WatchProfilesScreen(model: WatchRuntime) {
                 } else {
                     val here = model.currentPlace()
                     if (here == null) {
+                        // The launcher's answer stores the place, or says that there is none.
+                        placeRequestedFor = profile.name
                         location.launch(
                             arrayOf(
                                 Manifest.permission.ACCESS_COARSE_LOCATION,
                                 Manifest.permission.ACCESS_FINE_LOCATION,
                             ),
                         )
-                        Toast.makeText(context, R.string.profiles_no_place, Toast.LENGTH_LONG).show()
                     } else {
                         model.updateWatchProfile(profile.copy(place = ProfilePlace(here.first, here.second)))
                     }

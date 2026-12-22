@@ -86,4 +86,7 @@ Unverified on hardware: delivery, pulse feel, listener lifecycle, SIM setups, `d
   hands stay on the time and nothing of its notifications is read for rules.
 - Settings from before the app number: the pulses are the number, so the watch vibrates as often as before. An app
   with neither hands nor rules set starts with its hands switched off. A rule's own hour hand is gone.
-- Titles, sub text and text are read only for apps with rules or a text filter, held in memory, never logged.
+- Titles, sub text and text are read only for selected apps with rules or a text filter, held in memory, never
+  logged.
+- Removing an app from the list drops everything set for it (number, hands, rules, text filter, pattern); Undo
+  brings it all back. Added again later, it starts like a new app.

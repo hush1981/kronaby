@@ -152,17 +152,16 @@ internal fun NotificationsScreen(
         }
     }
     fun update(app: InstalledApp, number: Int?) {
+        val name = app.packageName
         relay.configure(
-            settings.copy(
-                apps = if (number ==
-                    null
-                ) {
-                    drafts - app.packageName
-                } else {
-                    drafts + (app.packageName to number)
-                },
-                handsOff = if (number == null) settings.handsOff - app.packageName else settings.handsOff,
-            ),
+            when {
+                number == null -> settings.withoutApp(name)
+
+                // Newly added: nothing set for it at an earlier time on the list comes back with it.
+                name !in drafts -> settings.withoutApp(name).copy(apps = drafts + (name to number))
+
+                else -> settings.copy(apps = drafts + (name to number))
+            },
         )
     }
     fun setForwarding(enabled: Boolean) {
@@ -793,7 +792,7 @@ private fun outcomeLabel(outcome: NotificationOutcome): String = listOfNotNull(
 ).joinToString(" · ")
 
 /** [name]'s number and everything set for it, taken from [saved], for undoing its removal. */
-private fun NotificationSettings.withAppFrom(saved: NotificationSettings, name: String): NotificationSettings {
+internal fun NotificationSettings.withAppFrom(saved: NotificationSettings, name: String): NotificationSettings {
     val number = saved.apps[name] ?: return this
     return copy(
         apps = apps + (name to number),

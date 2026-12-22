@@ -16,6 +16,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -241,8 +243,13 @@ class NotificationRelayCheckTest {
 
     @Test
     fun untilMorningMeansTheNextSixOClock() {
-        assertEquals(60, minutesUntilMorning(LocalDateTime.of(2026, 12, 20, 5, 0)))
-        assertEquals(24 * 60, minutesUntilMorning(LocalDateTime.of(2026, 12, 20, 6, 0)))
-        assertEquals(7 * 60, minutesUntilMorning(LocalDateTime.of(2026, 12, 20, 23, 0)))
+        fun at(month: Int, day: Int, hour: Int) =
+            ZonedDateTime.of(2026, month, day, hour, 0, 0, 0, ZoneId.of("Europe/Berlin"))
+        assertEquals(60, minutesUntilMorning(at(12, 20, 5)))
+        assertEquals(24 * 60, minutesUntilMorning(at(12, 20, 6)))
+        assertEquals(7 * 60, minutesUntilMorning(at(12, 20, 23)))
+        // The nights in which the clocks change are an hour shorter and an hour longer.
+        assertEquals(6 * 60, minutesUntilMorning(at(3, 28, 23)))
+        assertEquals(8 * 60, minutesUntilMorning(at(10, 24, 23)))
     }
 }

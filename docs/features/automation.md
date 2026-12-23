@@ -6,13 +6,15 @@ Off by default: Settings → Automation (Tasker).
 
 Button module **Tasker / intent** sends the broadcast `io.github.jonassjoh.kronaby.BUTTON` with extras
 `button` (`top`, `crown`, `bottom`), `gesture` (`press`, `double_press`, `long_press` …) and `copy` (module copy number).
-Tasker: Event → System → Intent Received, action `io.github.jonassjoh.kronaby.BUTTON`. Any app can receive it.
+Tasker: Event → System → Intent Received, action `io.github.jonassjoh.kronaby.BUTTON`.
 Run as a step of a Macro, it reports the pusher and gesture the instance itself is on, not the macro's (`top` and
 `press` when it is on none).
 
-Limit: the broadcast carries no proof of origin. Any app can send the same one, and the receiving app cannot tell it
-from a real press. Don't bind anything to it that other apps must not trigger. Telling them apart would need a chosen
-target app and a secret extra that the profile checks; the module offers neither.
+- **Receiving app** set: only that app gets the broadcast, with the extra `key` (random, made when the app is chosen).
+  A profile that compares it runs for real presses only. Another app gets another key.
+- Every app (default): any app can receive the broadcast and send the same one, so there is no key. Don't bind anything
+  to it that other apps must not trigger.
+- The key is stored unencrypted with the action's settings and is part of a settings export.
 
 ## Other apps → watch
 

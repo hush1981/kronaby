@@ -391,7 +391,6 @@
     <string name="bookmark_clear">Clear saved place</string>
     <string name="bookmark_access">Open the app and allow location access to save a place.</string>
     <string name="bookmark_failed">Couldn’t save the place. Check location access.</string>
-    <string name="bookmark_busy">The watch was busy, so the place wasn’t saved. Press again.</string>
     <string name="bookmark_allow">Allow location access</string>
     <string name="bookmark_app_settings">Allow location access in Android settings</string>
     <string name="bookmark_capture">Save current place</string>
@@ -423,9 +422,14 @@
     <string name="phone_dnd_failed">Could not change the phone’s Do Not Disturb.</string>
     <string name="phone_dnd_still_on">Do Not Disturb is still on. Android only lets this app switch off what it switched on itself.</string>
     <string name="action_intent_broadcast">Tasker / intent</string>
-    <string name="action_intent_broadcast_description">For Tasker, Automate or MacroDroid. Other apps can see the presses too, and fake them.</string>
+    <string name="action_intent_broadcast_description">For Tasker, Automate or MacroDroid. Without a receiving app, other apps can see the presses too, and fake them.</string>
     <string name="intent_broadcast_guide_title">Receive it in Tasker</string>
-    <string name="intent_broadcast_guide">Event → System → Intent Received, action %1$s. Extras: %%button (top, crown, bottom), %%gesture (press, double_press …), %%copy.</string>
+    <string name="intent_broadcast_guide">Event → System → Intent Received, action %1$s. Extras: %%button (top, crown, bottom), %%gesture (press, double_press …), %%copy and, with a receiving app, %%key.</string>
+    <string name="intent_receiver">Receiving app</string>
+    <string name="intent_receiver_all">Every app</string>
+    <string name="intent_key">Key</string>
+    <string name="intent_key_copy">Copy key</string>
+    <string name="intent_key_guide">Only the receiving app gets the key. Let its profile run only when %key matches: a press without it is not from this app.</string>
     <string name="watch_quiet_mirror">Follow phone Do Not Disturb</string>
     <string name="watch_quiet_mirror_description">While the phone is in Do Not Disturb, the watch is quiet all day.</string>
     <string name="automation_heading">Automation (Tasker)</string>
@@ -805,6 +809,7 @@
     <string name="ha_url">Address, e.g. https://ha.example.org</string>
     <string name="ha_token">Long-lived access token</string>
     <string name="ha_save_test">Save and test connection</string>
+    <string name="ha_unsaved">Not saved yet</string>
     <string name="ha_test_ok">Home Assistant reached.</string>
     <string name="ha_test_failed">Home Assistant not reachable. Check address and token.</string>
     <string name="ha_guide">Create a long-lived access token in Home Assistant under your profile → Security.</string>

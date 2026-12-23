@@ -120,6 +120,9 @@ class NotificationRelay(
 
     // Forwarded notifications that are reminded of while they stay on the phone, by notification key.
     private val reminders = linkedMapOf<String, Job>()
+
+    // A reminder round is vibrating; it takes the watch like a notification's pulses do.
+    private var roundPulsing = false
     private val calls = CallAlertRelay(
         scope,
         watch,
@@ -137,14 +140,14 @@ class NotificationRelay(
         ::callRuleFor,
     )
 
-    /** The pulses or the hands write of a notification or test are under way; hands that only show do not count. */
-    private val pulsing get() = job.let { it != null && it.isActive && it !== holder }
+    /** Pulses or the hands write of a notification, test or reminder are under way; shown hands do not count. */
+    private val pulsing get() = roundPulsing || job.let { it != null && it.isActive && it !== holder }
 
     /**
      * Notification work is under way, shown hands included: the rest of the app leaves the watch alone meanwhile.
      * The next notification, call or test waits only for pulses and hand writes ([free]).
      */
-    val working get() = job?.isActive == true || holder != null || handWrites.isLocked || calls.working
+    val working get() = roundPulsing || job?.isActive == true || holder != null || handWrites.isLocked || calls.working
 
     fun callStateChanged(ringing: Boolean) = calls.changed(ringing)
 
@@ -602,12 +605,17 @@ class NotificationRelay(
                     settings.value.permits(now.hour * 60 + now.minute, now.dayOfWeek.value, phoneDnd(), epochMillis())
                 if (wanted && free()) {
                     log("Reminder of an unread notification sent to the watch")
-                    sendWatchPulses(
-                        target,
-                        pulses,
-                        eligible = { watch() === target && connected.value && eligible() },
-                        failed = { failed(target) },
-                    )
+                    roundPulsing = true
+                    try {
+                        sendWatchPulses(
+                            target,
+                            pulses,
+                            eligible = { watch() === target && connected.value && eligible() },
+                            failed = { failed(target) },
+                        )
+                    } finally {
+                        roundPulsing = false
+                    }
                 }
             }
         }

@@ -28,10 +28,7 @@ class BookmarkCaptureTest {
         val gate = CompletableDeferred<SavedPlace>()
         var foreground = false
         var failures = 0
-        val capture = BookmarkCapture(this, { foreground }, { gate.await() }, {
-            it()
-            true
-        }, { failures++ })
+        val capture = BookmarkCapture(this, { foreground }, { gate.await() }, { failures++ })
         capture.load(store)
         assertFalse(capture.capture())
         foreground = true
@@ -50,14 +47,13 @@ class BookmarkCaptureTest {
     }
 
     @Test
-    fun refusingHostBackgroundAndFailurePreserveOldBookmarkWithoutRetryAndOnlyBackgroundIsSilent() = runTest {
-        for (failure in listOf("background", "host", "fetch", "storage")) {
+    fun backgroundAndFailurePreserveOldBookmarkWithoutRetryAndOnlyBackgroundIsSilent() = runTest {
+        for (failure in listOf("background", "fetch", "storage")) {
             val store = FeatureMemory()
             store.values[BookmarkCapture.KEY] = place.encode()
             val gate = CompletableDeferred<Unit>()
             var foreground = true
             var failures = 0
-            var refusals = 0
             var requests = 0
             val capture = BookmarkCapture(
                 this,
@@ -68,16 +64,7 @@ class BookmarkCaptureTest {
                     if (failure == "fetch") error("No location")
                     place.copy(latitude = 1.0)
                 },
-                {
-                    if (failure == "host") {
-                        false
-                    } else {
-                        it()
-                        true
-                    }
-                },
                 { failures++ },
-                { refusals++ },
             )
             capture.load(store)
             capture.capture()
@@ -90,8 +77,6 @@ class BookmarkCaptureTest {
             assertEquals(place, SavedPlace.decode(store.string(BookmarkCapture.KEY)))
             assertEquals(1, requests)
             assertEquals(if (failure in listOf("fetch", "storage")) 1 else 0, failures)
-            // A watch that is busy when the place arrives costs the place: that is said, not passed over.
-            assertEquals(if (failure == "host") 1 else 0, refusals)
         }
     }
 
@@ -108,10 +93,6 @@ class BookmarkCaptureTest {
                 val index = request++
                 withContext(NonCancellable) { gates[index].await() }
                 place.copy(latitude = index.toDouble())
-            },
-            {
-                it()
-                true
             },
             { error("No platform failure expected") },
         )
@@ -141,9 +122,6 @@ class BookmarkCaptureTest {
         val capture = BookmarkCapture(this, { true }, {
             gate.await()
             place
-        }, {
-            it()
-            true
         }, { failures++ })
         capture.load(store)
         store.fail = true

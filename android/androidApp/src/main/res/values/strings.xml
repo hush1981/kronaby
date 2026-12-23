@@ -391,7 +391,6 @@
     <string name="bookmark_clear">Clear saved place</string>
     <string name="bookmark_access">Open the app and allow location access to save a place.</string>
     <string name="bookmark_failed">Couldn’t save the place. Check location access.</string>
-    <string name="bookmark_busy">The watch was busy, so the place wasn’t saved. Press again.</string>
     <string name="bookmark_allow">Allow location access</string>
     <string name="bookmark_app_settings">Allow location access in Android settings</string>
     <string name="bookmark_capture">Save current place</string>

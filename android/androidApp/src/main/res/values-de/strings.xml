@@ -815,6 +815,7 @@
     <string name="ha_url">Adresse, z. B. https://ha.example.org</string>
     <string name="ha_token">Langzeit-Zugriffstoken</string>
     <string name="ha_save_test">Speichern und Verbindung testen</string>
+    <string name="ha_unsaved">Noch nicht gespeichert</string>
     <string name="ha_test_ok">Home Assistant erreicht.</string>
     <string name="ha_test_failed">Home Assistant nicht erreichbar. Adresse und Token prüfen.</string>
     <string name="ha_guide">Ein langlebiges Zugriffstoken in Home Assistant unter Profil → Sicherheit erstellen.</string>

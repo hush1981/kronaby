@@ -152,6 +152,10 @@ class PhoneAlerts(
                 if (!enabled) batteryWarned = false
             }
         }
+        // The scope ends when the watch slot is removed.
+        scope.coroutineContext[Job]?.invokeOnCompletion {
+            if (batteryListening) runCatching { context.unregisterReceiver(batteryReceiver) }
+        }
         // Hourly chime: the watch pulses on every full hour; silent in the watch's quiet hours and in phone DND.
         scope.launch {
             settings.map { it.hourlyChime }.distinctUntilChanged().collectLatest { enabled ->

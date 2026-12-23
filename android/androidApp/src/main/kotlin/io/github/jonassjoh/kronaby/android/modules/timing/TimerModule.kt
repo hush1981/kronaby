@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import io.github.jonassjoh.kronaby.android.R
+import io.github.jonassjoh.kronaby.android.alarm.WakeAlarm
 import io.github.jonassjoh.kronaby.android.dial.DialController
 import io.github.jonassjoh.kronaby.android.modules.ModuleEditor
 import io.github.jonassjoh.kronaby.android.modules.ModuleEnvironment
@@ -132,7 +133,7 @@ class TimerModule(
         countdownJob?.cancel()
         countdownJob = environment.scope.launch {
             // A plain delay stands still while the phone sleeps; the exact alarm, where allowed, ends the wait on time.
-            TimerAlarm.awaitEnd(context, now + duration, duration)
+            WakeAlarm.awaitEnd(context, now + duration, duration)
             countdown.cancel()
             running = false
             display.cleanup()

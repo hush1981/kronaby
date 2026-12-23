@@ -47,39 +47,18 @@ class DialWriterTest {
     }
 
     @Test
-    fun mainHandsRepeatRemoteSmallDialsOfTheShownFace() = runTest {
-        val watch = Watch()
-        val faceHands = listOf(HandAngles(0, 0), HandAngles(60, 60))
-        assertTrue(DialWriter(watch) { 3 }.showMain(HandAngles(330, 30), listOf(5, 10, 28), faceHands))
-        assertEquals<List<Any?>>(
-            listOf(mapOf(201L to listOf(330L, 30L, 60L, 60L)), mapOf(200L to listOf(3L, 10L, 28L))),
-            watch.packets,
-        )
-
-        val mainOnly = Watch()
-        assertTrue(DialWriter(mainOnly) { 1 }.showMain(HandAngles(330, 30), listOf(5, 10, 28), faceHands))
-        assertEquals<List<Any?>>(listOf(mapOf(201L to listOf(330L, 30L)), mapOf(200L to listOf(3L))), mainOnly.packets)
-    }
-
-    @Test
-    fun refreshOfUnchangedModesWritesOnlyTheRemoteValues() = runTest {
-        val watch = Watch()
-        assertTrue(DialWriter(watch) { 3 }.show(listOf(5, 10, 28), threeHands.take(2), null, modesOnWatch = true))
-        assertEquals<List<Any?>>(listOf(mapOf(201L to listOf(0L, 0L, 50L, 60L))), watch.packets)
-    }
-
-    @Test
     fun remoteSlotsGetTheirValidityOncePerConnectionBeforeTheFirstValues() = runTest {
         val watch = Watch(config = true)
         val writer = DialWriter(watch) { 3 }
         assertTrue(writer.show(listOf(5, 10, 28), threeHands.take(2), null))
-        assertTrue(writer.show(listOf(5, 10, 28), threeHands.take(2), null, modesOnWatch = true))
+        assertTrue(writer.show(listOf(5, 10, 28), threeHands.take(2), null))
         assertEquals<List<Any?>>(
             listOf(
                 mapOf(203L to listOf(120L, 0L, 0L, 120L, 0L, 0L)),
                 mapOf(201L to listOf(0L, 0L, 50L, 60L)),
                 mapOf(200L to listOf(5L, 10L, 28L)),
                 mapOf(201L to listOf(0L, 0L, 50L, 60L)),
+                mapOf(200L to listOf(5L, 10L, 28L)),
             ),
             watch.packets,
         )

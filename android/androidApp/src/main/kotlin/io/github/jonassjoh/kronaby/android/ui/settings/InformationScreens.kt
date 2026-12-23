@@ -45,6 +45,7 @@ internal enum class NoticeDocument(val title: Int, val fileName: String) {
     SQUARE(R.string.notices_square, "square.txt"),
     MESSAGEPACK(R.string.notices_msgpack, "msgpack.txt"),
     GUAVA(R.string.notices_guava, "guava.txt"),
+    RE2J(R.string.notices_re2j, "re-two-j.txt"),
     ANNOTATIONS(R.string.notices_annotations, "annotations.txt"),
     PUBLIC_SUFFIX(R.string.notices_public_suffix, "public-suffix.txt"),
     HANKEN_GROTESK(R.string.notices_hanken, "hanken-grotesk.txt"),

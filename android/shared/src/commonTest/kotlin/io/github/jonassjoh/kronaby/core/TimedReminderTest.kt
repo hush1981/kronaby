@@ -49,17 +49,30 @@ class TimedReminderTest {
     }
 
     @Test
-    fun aWindowUntilMidnightHasItsLastReminderAtMinuteZero() {
-        // 8 to 24 hourly: the alarm armed at 23:00 goes off at 00:00, which the clock reports as minute 0.
-        val drink = TimedReminder(true, intervalMinutes = 60, fromHour = 8, toHour = 24)
-        assertEquals(60, drink.minutesUntilNext(23 * 60))
-        assertEquals(true, drink.dueAt(0))
-        assertEquals(true, drink.dueAt(23 * 60))
-        assertEquals(false, drink.dueAt(1))
-        assertEquals(false, drink.copy(enabled = false).dueAt(0))
-        // Midnight is not on the grid of every window that ends at 24, and never in one that ends earlier.
-        assertEquals(false, drink.copy(offsetMinutes = 50).dueAt(0))
-        assertEquals(false, drink.copy(toHour = 23).dueAt(0))
+    fun aWindowUntilMidnightEndsWithAReminderAtMidnight() {
+        val reminder = TimedReminder(true, intervalMinutes = 60, fromHour = 8, toHour = 24)
+        assertEquals(1, reminder.minutesUntilNext(23 * 60 + 59))
+        assertEquals(true, reminder.dueAt(0))
+        assertEquals(false, reminder.dueAt(60))
+        assertEquals(false, reminder.copy(enabled = false).dueAt(0))
+        assertEquals(false, reminder.copy(toHour = 23).dueAt(0))
+        // The last one is at 23:50 here.
+        assertEquals(false, reminder.copy(offsetMinutes = 50).dueAt(0))
+    }
+
+    @Test
+    fun everyReminderTheAlarmIsSetForIsDueWhenItGoesOff() {
+        for (interval in listOf(15, 60, 90, 240)) {
+            for (toHour in listOf(12, 23, 24)) {
+                for (offset in listOf(0, 10)) {
+                    val reminder = TimedReminder(true, interval, fromHour = 0, toHour = toHour, offsetMinutes = offset)
+                    for (minute in 0 until 1440) {
+                        val next = (minute + (reminder.minutesUntilNext(minute) ?: continue)) % 1440
+                        assertEquals(true, reminder.dueAt(next), "$reminder at $next")
+                    }
+                }
+            }
+        }
     }
 
     @Test

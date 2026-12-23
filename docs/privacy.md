@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-12-02_
+_Last updated: 2026-12-22_
 
 Kronaby Unofficial ("the app") is an independent, open-source companion app for Kronaby hybrid watches. No user accounts, analytics, advertising or server of its own. The developer receives no data from the app.
 
@@ -11,6 +11,8 @@ In the app's private storage, excluded from Android cloud backups and phone-to-p
 - Saved watches: names, Bluetooth addresses, reported model, firmware and capabilities
 - Settings: button assignments and profiles, watch-face choices, alarms, quiet hours, selected notification apps
 - Activity: step counts read from the watch, habit and tally counts
+- Watch history: the watch's battery readings, when it connected and lost the connection (14 days) and when it was last seen. Included in a settings export.
+- Diagnostic log: only if you turn on keeping it for 24 hours. It holds what the app did, such as button presses, the watch traffic and profile names, and is written to leave out notification content, Bluetooth addresses and credentials; error messages and the last crash are included as reported. A copy made for sharing is removed the next time the app is opened, an hour or more later.
 - Location, only if you use these features: places saved with *Remember this place*, the phone's location when the watch connection is lost unexpectedly (*Location after connection loss*), and places set for watch profiles
 - Emergency action: the phone number and message you enter
 - Webhook, IFTTT, MQTT and Home Assistant settings you enter, including URLs, headers, keys, tokens, broker addresses, usernames and passwords. Stored as entered in plain app storage, not separately encrypted.
@@ -24,10 +26,10 @@ All permissions except Bluetooth are optional and requested only when you turn o
 | Bluetooth (nearby devices) | Finding and connecting to your watch |
 | Location | Scanning for watches on Android 11 and older; *Remember this place*, *Location after connection loss*, place-based watch profiles, the position in an emergency SMS |
 | Location all the time (background) | If you allow it: *Remember this place*, *Location after connection loss*, place-based watch profiles and the emergency SMS position while the app is closed |
-| Notification access | Vibrating the watch for notifications from apps you choose; quieting a ringing call; stopping the phone's alarm. Notification content is not stored or sent anywhere. |
+| Notification access | Vibrating the watch for notifications from apps you choose; quieting a ringing call; stopping the phone's alarm. Title, text and account are read only for apps with rules or text filters, and the caller's name on a call notification only for call rules. Notification content is held in memory, not stored or sent anywhere. |
 | Calendar | Only for the dial content Next calendar event: the start time of the next event is read. Titles, places and guests are not read; nothing is stored or sent. |
 | Phone state | Detecting incoming calls for call alerts and the Decline call action. Contacts are not read. |
-| Ending calls, call log | Only for the Decline call action. The call log permission is what lets Android report the number of the ringing call; it is used for the optional SMS reply, held in memory while the phone rings and never stored. The call log itself is not read. |
+| Ending calls, call log | The Decline call action and call rules. The call log permission is what lets Android report the number of the ringing call; it is used for the optional SMS reply and for matching call rules, held in memory while the phone rings and never stored. The call log itself is not read. |
 | SMS, phone calls | The emergency action; the optional SMS reply of the Decline call action |
 | Notifications | The *Watch left behind* alert |
 | Do Not Disturb access, audio settings | Find phone, mute/unmute phone |

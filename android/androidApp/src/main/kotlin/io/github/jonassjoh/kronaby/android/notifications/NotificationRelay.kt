@@ -81,8 +81,6 @@ class NotificationRelay(
     private val profile: () -> ProfileNotifications = { ProfileNotifications.ALL },
     // The phone's screen is on and unlocked.
     private val phoneInUse: () -> Boolean = { false },
-    // Rules that are regular expressions are searched under a time limit.
-    private val rules: RuleSearch = RuleGuard(),
     // Wall clock, for a pause and for when a notification came.
     private val epochMillis: () -> Long = System::currentTimeMillis,
     // The ringing caller's number, where Android reports it.
@@ -97,14 +95,6 @@ class NotificationRelay(
     val settings = mutableSettings.asStateFlow()
     private val mutableConnected = MutableStateFlow(false)
     val connected = mutableConnected.asStateFlow()
-
-    // Apps whose regular expressions took too long: left out until the app's rules change. Shared like the settings.
-    private val mutableSlowRules = sharedSlowRules
-    val slowRules = mutableSlowRules.asStateFlow()
-
-    // The same for the call rules.
-    private val mutableSlowCallRules = sharedSlowCallRules
-    val slowCallRules = mutableSlowCallRules.asStateFlow()
     private val mutableOutcomes = MutableStateFlow<Map<String, NotificationOutcome>>(emptyMap())
 
     /** Per selected app, what became of its last notification. */
@@ -253,14 +243,6 @@ class NotificationRelay(
         if (settings == before) return
         store.save(settings)
         mutableSettings.value = settings
-        // A changed rule gets a new chance.
-        mutableSlowRules.value = slowRules.value.filter { app ->
-            before.people[app] == settings.people[app] && before.regexRules[app] == settings.regexRules[app] &&
-                before.ruleScopes[app] == settings.ruleScopes[app]
-        }.toSet()
-        if (before.callRules != settings.callRules || before.callRegexRules != settings.callRegexRules) {
-            mutableSlowCallRules.value = false
-        }
         cancelPending()
         // Reminders of unread notifications go on, each round by the settings of then, unless they were changed
         // themselves.
@@ -447,33 +429,11 @@ class NotificationRelay(
         }
     }
 
-    /**
-     * The rule that fits a notification of [app] with these names and this text. Regular expressions are the
-     * user's own and may take long, so they are searched under [rules]' time limit. An app whose search was given
-     * up on goes on with its plain-text rules only, until its rules are changed.
-     */
-    suspend fun ruleFor(app: String, names: List<String>, text: String): String? {
-        val current = settings.value
-        if (current.hasRegexRules(app) && app !in slowRules.value) {
-            val search = rules.search { current.ruleFor(app, names, text) }
-            if (!search.givenUp) return search.rule
-            mutableSlowRules.value += app
-            log("A notification rule took too long: the app's regular expressions are left out until its rules change")
-        }
-        return current.ruleFor(app, names, text, regex = false)
-    }
+    /** The rule that fits a notification of [app] with these names and this text. */
+    fun ruleFor(app: String, names: List<String>, text: String): String? = settings.value.ruleFor(app, names, text)
 
     /** [ruleFor] for the call rules and the names of a caller. */
-    suspend fun callRuleFor(caller: List<String>): String? {
-        val current = settings.value
-        if (current.hasCallRegexRules && !slowCallRules.value) {
-            val search = rules.search { current.callRuleFor(caller) }
-            if (!search.givenUp) return search.rule
-            mutableSlowCallRules.value = true
-            log("A call rule took too long: the regular expressions for calls are left out until a call rule changes")
-        }
-        return current.callRuleFor(caller, regex = false)
-    }
+    fun callRuleFor(caller: List<String>): String? = settings.value.callRuleFor(caller)
 
     private fun deliver(target: WatchCommandClient, event: NotificationEvent, pulses: Int) {
         job = scope.launch {
@@ -669,7 +629,5 @@ class NotificationRelay(
         const val HOLD_POLL_MILLIS = 250L
         const val NOTE_INTERVAL_MILLIS = 60_000L
         var sharedSettings: MutableStateFlow<NotificationSettings>? = null
-        val sharedSlowRules = MutableStateFlow(emptySet<String>())
-        val sharedSlowCallRules = MutableStateFlow(false)
     }
 }

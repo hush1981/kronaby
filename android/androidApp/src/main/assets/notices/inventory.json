@@ -238,6 +238,10 @@
       "notice": "guava.txt"
     },
     {
+      "coordinate": "com.google.re2j:re2j:1.8",
+      "notice": "re-two-j.txt"
+    },
+    {
       "coordinate": "com.squareup.okhttp3:okhttp-android:5.5.1",
       "notice": "square.txt"
     },
@@ -314,6 +318,10 @@
     {
       "file": "public-suffix.txt",
       "sha256": "17c0251176edb6e980f7b8b8588923517756d89bed6bd440009ae4179b8152a3"
+    },
+    {
+      "file": "re-two-j.txt",
+      "sha256": "e9253794e68a33cb332f8dbef78c686a9ac9f00ede418b6a81480d09942b6918"
     },
     {
       "file": "square.txt",

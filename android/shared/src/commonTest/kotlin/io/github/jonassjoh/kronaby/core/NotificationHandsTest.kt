@@ -5,6 +5,7 @@ import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
 import io.github.jonassjoh.kronaby.core.notifications.RuleScope
 import io.github.jonassjoh.kronaby.core.notifications.TextFilter
+import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -129,6 +130,39 @@ class NotificationHandsTest {
         assertEquals(3, NotificationSettings(apps = mapOf("a" to 1, "b" to 2, "c" to 4)).freeNumber())
         assertFailsWith<IllegalArgumentException> { NotificationSettings(apps = mapOf("a" to 13)) }
     }
+
+    @Test
+    fun anExpressionThatWouldBacktrackWithoutEndStillAnswers() {
+        val slow = "a*a*a*a*a*a*a*a*!"
+        val rules = NotificationSettings(
+            apps = mapOf("chat" to 4),
+            people = mapOf("chat" to mapOf(slow to HandTarget(4, 1), "Bob" to HandTarget(4, 2))),
+            regexRules = mapOf("chat" to setOf(slow)),
+        )
+        var found: String? = null
+        // On a thread of its own: an engine that backtracks would otherwise hang the tests instead of failing one.
+        val search =
+            thread(isDaemon = true) { found = rules.ruleFor("chat", listOf("Carl"), "a".repeat(4000) + " Bob") }
+        search.join(20_000)
+        assertFalse(search.isAlive, "still searching")
+        assertEquals("Bob", found)
+    }
+
+    @Test
+    fun anExpressionWithHugeNestedCountsIsNotValid() {
+        assertFalse(NotificationSettings.validExpression("(.{0,1000}){30}!"))
+        assertFalse(NotificationSettings.validExpression("(.{0,100}){100}!"))
+        assertTrue(NotificationSettings.validExpression("(ticket|order) #\\d{4,8}.{0,200}(urgent|asap)"))
+    }
+
+    @Test
+    fun lookaroundAndBackreferencesAreNotValid() {
+        assertNull(NotificationSettings.ruleRegex("Anna(?!s)"))
+        assertNull(NotificationSettings.ruleRegex("(?<=from )Anna"))
+        assertNull(NotificationSettings.ruleRegex("(\\w)\\1"))
+        val any = NotificationSettings.ruleRegex("ÅSA|ö+")
+        assertTrue(any != null && any.matcher("hej åsa").find() && any.matcher("Ö").find())
+    }
 }
 
 class TextFilterTest {
@@ -193,18 +227,15 @@ class VibrationPatternTest {
     }
 
     @Test
-    fun withoutRegularExpressionsOnlyThePlainTextRulesAreTried() {
+    fun aRegularExpressionIsTriedBeforeALaterPlainTextRule() {
         val rules = NotificationSettings(
             apps = mapOf("chat" to 4),
             people = mapOf("chat" to mapOf("An+a" to HandTarget(4, 1), "Bob" to HandTarget(4, 3))),
             regexRules = mapOf("chat" to setOf("An+a")),
         )
         assertEquals("An+a", rules.ruleFor("chat", listOf("Annna"), "from Bob"))
-        assertEquals("Bob", rules.ruleFor("chat", listOf("Annna"), "from Bob", regex = false))
-        assertNull(rules.ruleFor("chat", listOf("Annna"), "hi", regex = false))
-        assertTrue(rules.hasRegexRules("chat"))
-        assertFalse(rules.copy(regexRules = emptyMap()).hasRegexRules("chat"))
-        assertFalse(rules.copy(handsOff = setOf("chat")).hasRegexRules("chat"))
+        assertEquals("Bob", rules.ruleFor("chat", listOf("Carl"), "from Bob"))
+        assertNull(rules.ruleFor("chat", listOf("Carl"), "hi"))
         assertEquals(HandTarget(4, 3), rules.handsWith("chat", "Bob"))
         assertEquals(HandTarget(hour = 4), rules.handsWith("chat", null))
     }

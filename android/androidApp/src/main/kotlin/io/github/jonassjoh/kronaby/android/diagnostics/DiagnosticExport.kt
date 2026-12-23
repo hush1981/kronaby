@@ -19,10 +19,3 @@ internal fun writeSharedLog(directory: File, name: String, text: String): File {
     directory.listFiles()?.forEach { it.delete() }
     return File(directory, name).apply { writeText(text) }
 }
-
-/** A shared copy is only needed while the receiving app reads it; the log itself is kept a day at most. */
-internal fun removeOldSharedLogs(directory: File, nowMillis: Long) {
-    directory.listFiles()?.filter { nowMillis - it.lastModified() > SHARED_LOG_KEEP_MILLIS }?.forEach { it.delete() }
-}
-
-internal const val SHARED_LOG_KEEP_MILLIS = 24 * 60 * 60 * 1000L

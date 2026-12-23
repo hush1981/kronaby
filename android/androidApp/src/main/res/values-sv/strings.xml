@@ -868,7 +868,7 @@
     <string name="notification_rule_scope_both">Namn och text</string>
     <string name="notification_rule_scope_name">Endast namn</string>
     <string name="notification_rule_scope_text">Endast text</string>
-    <string name="notification_rule_invalid">Inget giltigt reguljärt uttryck.</string>
+    <string name="notification_rule_invalid">Inget giltigt reguljärt uttryck. Lookahead, lookbehind och bakåtreferenser stöds inte, inte heller mycket stora upprepningar.</string>
     <string name="alerts_chime_morse">Timsignal som morsekod</string>
     <string name="alerts_chime_morse_description">Vibrerar timmen som morsesiffror i stället för en puls.</string>
     <string name="reminders_offset">Första efter (minuter)</string>
@@ -879,7 +879,7 @@
         <item quantity="other">%1$d pulser</item>
     </plurals>
     <string name="notification_rule_regex">Reguljärt uttryck</string>
-    <string name="notification_rule_slow">Ett reguljärt uttryck tog för lång tid. Appens reguljära uttryck hoppas över tills en regel ändras.</string>
+    <string name="notification_rule_regex_letters">\\b och \\w räknar bara a–z, 0–9 och _ som bokstäver; \\pL är vilken bokstav som helst.</string>
     <string name="log_keep_day">Spara loggen i 24 timmar</string>
     <string name="log_keep_day_description">Sparas i appens lagring, även över omstarter. Av: bara de senaste 1000 raderna, i minnet.</string>
     <string name="log_watch_traffic">Logga trafiken med klockan</string>
@@ -988,5 +988,4 @@
         <item quantity="one">för %1$d dag sedan</item>
         <item quantity="other">för %1$d dagar sedan</item>
     </plurals>
-    <string name="notification_call_rule_slow">Ett reguljärt uttryck tog för lång tid. De reguljära uttrycken för samtal hoppas över tills en samtalsregel ändras.</string>
 </resources>

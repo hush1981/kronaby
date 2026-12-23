@@ -213,7 +213,7 @@ class WatchRuntime(
     // The log is kept apart from the UI state: a log line must not make every screen that shows the watch redraw.
     // Declared before init, which already logs.
     private val diagnosticLog = DiagnosticLog(
-        application.filesDir.resolve(if (slot == 0) "diagnostic-log.txt" else "diagnostic-log-$slot.txt"),
+        DiagnosticLog.slotFile(application.filesDir, slot),
         { DiagnosticLogSettingsStore.settings(application).value },
     )
 
@@ -367,7 +367,7 @@ class WatchRuntime(
         watchQuiet = { watchQuietActive() },
         morseWatch = ::morseChime,
     ) { label, pulses, hands ->
-        val target = session ?: return@PhoneAlerts
+        val target = session ?: return@PhoneAlerts null
         if (state.value.connection == SessionState.READY && target.hasCommand(WatchCommand.VIBRATOR_START)) {
             if (hands == null) {
                 runtimeScope.launch {
@@ -380,20 +380,21 @@ class WatchRuntime(
                     sendWatchFeedback(target, pulses, { session === target }, {})
                 }
             }
+        } else {
+            null
         }
     }
     private var chimeJob: Job? = null
 
     /** The hourly chime as Morse code: the hour's digits one after the other, like the Morse time action. */
-    private fun morseChime(hour: Int, hands: HandTarget?) {
-        val target = session ?: return
-        if (state.value.connection != SessionState.READY || !target.hasCommand(WatchCommand.VIBRATOR_START)) return
+    private fun morseChime(hour: Int, hands: HandTarget?): Job? {
+        val target = session ?: return null
+        if (state.value.connection != SessionState.READY || !target.hasCommand(WatchCommand.VIBRATOR_START)) return null
         if (hands != null) {
-            alertWithHands("Hourly chime", target, hands) { sendMorseHour(target, hour) }
-            return
+            return alertWithHands("Hourly chime", target, hands) { sendMorseHour(target, hour) }
         }
         chimeJob?.cancel()
-        chimeJob = runtimeScope.launch { sendMorseHour(target, hour) }
+        return runtimeScope.launch { sendMorseHour(target, hour) }.also { chimeJob = it }
     }
 
     private suspend fun sendMorseHour(target: WatchSession, hour: Int): Boolean {
@@ -408,9 +409,14 @@ class WatchRuntime(
      * A phone alert with a hand position: queued and shown like a reminder (pulses, then the hands for as long as
      * notification hands show). A watch that stays busy still gets the pulses, only the hands are left out.
      */
-    private fun alertWithHands(label: String, target: WatchSession, hands: HandTarget, pulse: suspend () -> Boolean) {
+    private fun alertWithHands(
+        label: String,
+        target: WatchSession,
+        hands: HandTarget,
+        pulse: suspend () -> Boolean,
+    ): Job {
         val previous = reminderJob
-        reminderJob = runtimeScope.launch(reminderJobs) {
+        return runtimeScope.launch(reminderJobs) {
             previous?.join()
             val heldSince = SystemClock.elapsedRealtime()
             while (!alertEligible() || notifications.working || reminderShowing) {
@@ -424,7 +430,7 @@ class WatchRuntime(
             }
             if (session !== target || !connected) return@launch
             showAlert(label, hands, target, pulse)
-        }
+        }.also { reminderJob = it }
     }
 
     val healthAccess = AndroidHealthSteps(context)
@@ -474,16 +480,16 @@ class WatchRuntime(
     val reminders = Reminders(context, runtimeScope, ::log, ::remind)
 
     /** A drink or move reminder is due: pulses, then the chosen hand position as long as notification hands show. */
-    private fun remind(kind: ReminderKind, reminder: TimedReminder) {
+    private fun remind(kind: ReminderKind, reminder: TimedReminder): Job? {
         val target = session
         reminderSkipReason(kind, reminder, target)?.let {
             log("${kind.key} reminder skipped: $it")
-            return
+            return null
         }
         // Queued behind a reminder still under way (drink and move often fall due together), then held briefly
         // while the watch is busy, like a notification. All queued ones end on a disconnect.
         val previous = reminderJob
-        reminderJob = runtimeScope.launch(reminderJobs) {
+        return runtimeScope.launch(reminderJobs) {
             previous?.join()
             val heldSince = SystemClock.elapsedRealtime()
             while (!alertEligible() || notifications.working || reminderShowing) {
@@ -502,7 +508,7 @@ class WatchRuntime(
             }
             log("${kind.key} reminder sent")
             showReminder(kind, reminder, target)
-        }
+        }.also { reminderJob = it }
     }
 
     private fun reminderSkipReason(kind: ReminderKind, reminder: TimedReminder, target: WatchSession?): String? {
@@ -901,11 +907,17 @@ class WatchRuntime(
         val profile = profiles.value.getOrNull(index)
         val activeBefore = activeProfiles.value
         val watchProfilesBefore = watchProfiles.value
+        val watch = state.value.selectedWatchAddress
         deleteProfile(name)
         val activeAfter = activeProfiles.value
         val watchProfilesAfter = watchProfiles.value
         return undo@{
-            if (profile == null || profiles.value.any { it.name == name }) return@undo
+            // Another saved watch loaded since: its profiles are not the ones the deletion changed.
+            if (profile == null || watch == null || state.value.selectedWatchAddress != watch ||
+                profiles.value.any { it.name == name }
+            ) {
+                return@undo
+            }
             mutableProfiles.value = profiles.value.toMutableList().apply { add(index.coerceAtMost(size), profile) }
             // Only what the deletion itself changed is put back, not what was edited since.
             if (activeProfiles.value == activeAfter) mutableActiveProfiles.value = activeBefore
@@ -953,9 +965,14 @@ class WatchRuntime(
         val index = watchProfiles.value.indexOfFirst { it.name == name }
         val profile = watchProfiles.value.getOrNull(index)
         val wasInUse = activeWatchProfile.value == name
+        val watch = state.value.selectedWatchAddress
         deleteWatchProfile(name)
         return undo@{
-            if (profile == null || watchProfiles.value.any { it.name == name }) return@undo
+            if (profile == null || watch == null || state.value.selectedWatchAddress != watch ||
+                watchProfiles.value.any { it.name == name }
+            ) {
+                return@undo
+            }
             mutableWatchProfiles.value =
                 watchProfiles.value.toMutableList().apply { add(index.coerceAtMost(size), profile) }
             if (wasInUse && activeWatchProfile.value == null) mutableActiveWatchProfile.value = name

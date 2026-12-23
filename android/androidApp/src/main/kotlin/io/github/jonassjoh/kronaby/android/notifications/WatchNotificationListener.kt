@@ -69,16 +69,14 @@ class WatchNotificationListener : NotificationListenerService() {
             val caller = senders(sbn)
             current.forEach { it.callerNamed(sbn.key, caller) }
         }
-        val hasRules = controller.settings.value.wantsSender(sbn.packageName)
-        val senders = if (hasRules) senders(sbn) else emptyList()
+        val senders = if (controller.settings.value.wantsSender(sbn.packageName)) senders(sbn) else emptyList()
         val text = if (controller.settings.value.wantsText(sbn.packageName)) text(sbn) else ""
         val event = notificationEvent(sbn, silent).copy(
             suspended =
             Build.VERSION.SDK_INT >= 28 && ranking.isSuspended,
             senders = senders,
             text = text,
-            // Also for a notification without a title: rules look in the text, too.
-            body = if (hasRules) body(sbn) else "",
+            body = if (controller.settings.value.wantsSender(sbn.packageName)) body(sbn) else "",
         )
         current.forEach { it.posted(event) }
     }

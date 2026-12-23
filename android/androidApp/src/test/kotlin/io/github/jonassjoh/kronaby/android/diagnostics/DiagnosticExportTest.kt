@@ -50,19 +50,4 @@ class DiagnosticExportTest {
         assertEquals(listOf(second), directory.listFiles().orEmpty().toList())
         assertEquals("two", second.readText())
     }
-
-    @Test
-    fun aSharedCopyOlderThanADayIsRemoved() {
-        val directory = Files.createTempDirectory("shared-log").toFile()
-        val nowMillis = 1_800_000_000_000L
-        val old = File(directory, "old.log.txt").apply { writeText("old") }
-        val recent = File(directory, "recent.log.txt").apply { writeText("recent") }
-        assertTrue(old.setLastModified(nowMillis - SHARED_LOG_KEEP_MILLIS - 1_000))
-        assertTrue(recent.setLastModified(nowMillis - SHARED_LOG_KEEP_MILLIS + 60_000))
-
-        removeOldSharedLogs(directory, nowMillis)
-        removeOldSharedLogs(File(directory, "missing"), nowMillis)
-
-        assertEquals(listOf(recent), directory.listFiles().orEmpty().toList())
-    }
 }

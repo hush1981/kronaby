@@ -867,7 +867,7 @@
     <string name="notification_rule_scope_both">Name und Text</string>
     <string name="notification_rule_scope_name">Nur Name</string>
     <string name="notification_rule_scope_text">Nur Text</string>
-    <string name="notification_rule_invalid">Kein gültiger regulärer Ausdruck.</string>
+    <string name="notification_rule_invalid">Kein gültiger regulärer Ausdruck. Lookahead, Lookbehind und Rückverweise werden nicht unterstützt, sehr große Wiederholungen auch nicht.</string>
     <string name="alerts_chime_morse">Gong als Morsecode</string>
     <string name="alerts_chime_morse_description">Vibriert die Stunde als Morse-Ziffern statt eines einzelnen Impulses.</string>
     <string name="reminders_offset">Erste nach (Minuten)</string>
@@ -879,7 +879,7 @@
         <item quantity="other">%1$d Impulse</item>
     </plurals>
     <string name="notification_rule_regex">Regulärer Ausdruck</string>
-    <string name="notification_rule_slow">Ein regulärer Ausdruck hat zu lange gebraucht. Die regulären Ausdrücke dieser App bleiben außen vor, bis eine Regel geändert wird.</string>
+    <string name="notification_rule_regex_letters">Für \\b und \\w zählen nur a–z, 0–9 und _ als Buchstaben; \\pL ist jeder Buchstabe.</string>
     <string name="log_keep_day">Protokoll 24 Stunden aufbewahren</string>
     <string name="log_keep_day_description">Wird im Speicher der App abgelegt, auch über Neustarts hinweg. Aus: nur die letzten 1000 Zeilen im Arbeitsspeicher.</string>
     <string name="log_watch_traffic">Datenverkehr mit der Uhr protokollieren</string>
@@ -988,5 +988,4 @@
         <item quantity="one">vor %1$d Tag</item>
         <item quantity="other">vor %1$d Tagen</item>
     </plurals>
-    <string name="notification_call_rule_slow">Ein regulärer Ausdruck hat zu lange gebraucht. Die regulären Ausdrücke für Anrufe bleiben außen vor, bis eine Anrufregel geändert wird.</string>
 </resources>

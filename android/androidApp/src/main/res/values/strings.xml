@@ -867,7 +867,7 @@
     <string name="notification_rule_scope_both">Name and text</string>
     <string name="notification_rule_scope_name">Name only</string>
     <string name="notification_rule_scope_text">Text only</string>
-    <string name="notification_rule_invalid">Not a valid regular expression.</string>
+    <string name="notification_rule_invalid">Not a valid regular expression. Lookahead, lookbehind and backreferences are not supported, nor very large counts.</string>
     <string name="alerts_chime_morse">Chime in Morse code</string>
     <string name="alerts_chime_morse_description">Vibrates the hour as Morse digits instead of one pulse.</string>
     <string name="reminders_offset">First one after (minutes)</string>
@@ -879,7 +879,7 @@
         <item quantity="other">%1$d pulses</item>
     </plurals>
     <string name="notification_rule_regex">Regular expression</string>
-    <string name="notification_rule_slow">A regular expression took too long. This app\'s regular expressions are left out until a rule is changed.</string>
+    <string name="notification_rule_regex_letters">\\b and \\w take only a–z, 0–9 and _ as letters; \\pL is any letter.</string>
     <string name="log_keep_day">Keep the log for 24 hours</string>
     <string name="log_keep_day_description">Saved in the app\'s storage, also across restarts. Off: only the last 1000 lines, in memory.</string>
     <string name="log_watch_traffic">Log the traffic with the watch</string>
@@ -988,5 +988,4 @@
         <item quantity="one">%1$d day ago</item>
         <item quantity="other">%1$d days ago</item>
     </plurals>
-    <string name="notification_call_rule_slow">A regular expression took too long. The regular expressions for calls are left out until a call rule is changed.</string>
 </resources>

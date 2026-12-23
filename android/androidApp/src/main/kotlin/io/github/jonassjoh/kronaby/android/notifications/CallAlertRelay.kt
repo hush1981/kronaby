@@ -6,6 +6,7 @@ import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.notifications.NotificationSettings
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -111,10 +112,18 @@ internal class CallAlertRelay(
                     }
                     // After the pulses, like a notification's hands. A caller named later moves them.
                     val wanted = settings().callHandsWith(callRule(caller + listOfNotNull(callerNumber())))
-                    if (wanted != null && wanted != shown && token == generation && watch() === target &&
-                        showHands(wanted.angles())
-                    ) {
-                        shown = wanted
+                    if (wanted != null && wanted != shown && token == generation && watch() === target) {
+                        // Cancelling a GATT write half way closes the link, so a stop takes effect after it.
+                        withContext(NonCancellable) {
+                            try {
+                                if (showHands(wanted.angles())) shown = wanted
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                cancel()
+                                failed(target)
+                            }
+                        }
                     }
                 }
             } finally {
@@ -122,6 +131,10 @@ internal class CallAlertRelay(
                     restoring++
                     try {
                         withContext(NonCancellable) { restoreHands() }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        failed(target)
                     } finally {
                         restoring--
                     }

@@ -75,8 +75,9 @@ Unassigned instances are removed when the Pushers page opens, unless a profile o
 - Vibration pattern per app: presets (long, short–long, heartbeat, rising, SOS) or "on,off,on" in milliseconds.
 - Text filters per app ("only if it contains", "ignore if it contains"). Titles and text are read only for apps
   with such rules, kept in memory, never logged.
-- A notification arriving while the watch is busy with another write (dial sync, a button action) waits up to 10 s
-  instead of being dropped; only the newest one waits, and one removed on the phone meanwhile is not sent.
+- A notification arriving while the watch is busy with another write (dial sync, a button action, the pulses of
+  another alert) waits up to 10 s instead of being dropped; only the newest one waits, and one removed on the phone
+  meanwhile is not sent. Hands still shown for an earlier notification are no such write.
 - The Notifications page says when the watch is connected only while the app is open, with a shortcut to Android's
   background permission.
 - Remind until read (off by default): a forwarded notification vibrates again every 1–30 minutes, up to 1–10 times,
@@ -124,7 +125,7 @@ Unassigned instances are removed when the Pushers page opens, unless a profile o
 
 - Watch left behind: alarm notification when Bluetooth reports a link loss and the watch is still away after 2 minutes (never after app-side disconnects). The phone is kept awake for those 2 minutes so the alarm is not late.
 - Phone out of range: the watch itself vibrates when it loses the phone (`alert_assign` bit `0x10`, only with `cap` field 27). It cannot tell range loss from any other end of the connection. The switch is disabled while a ready watch lacks support (still switchable off); unknown while disconnected.
-- Slots of the watch's own alerts: get moving, step goal, phone out of range and alarm each get slot 1–3 (1–3 buzzes; defaults 1, 2, 2, 3; several may share a slot). A change is written at once. Observed on an Apex, firmware 20180911.01.03 (user report, 2026-12-19): the phone-out-of-range alert in slot 2 also turned the hands to 2. **Not yet verified on hardware**: the hand number of slots 1 and 3, and of the other alerts.
+- Slots of the watch's own alerts: get moving, step goal, phone out of range and alarm each get slot 1–3 (1–3 buzzes; defaults 1, 2, 2, 3; several may share a slot). A change is written at once with all four assignments, also while this app manages none of these alerts: it is the user's own action, like the phone-out-of-range switch, and the section says that it replaces what another app has set. Observed on an Apex, firmware 20180911.01.03 (user report, 2026-12-19): the phone-out-of-range alert in slot 2 also turned the hands to 2. **Not yet verified on hardware**: the hand number of slots 1 and 3, and of the other alerts.
 - Phone out of range is paused while the connection keeps dropping (3 losses of a ready connection, the oldest less than 15 minutes ago): `alert_assign` is then written without bit `0x10`, and with it again once that time has passed without another loss. Switching the alert off and on ends the pause. Seen with a low Apex battery: a loss every 30–60 s, each with the alert's buzz.
 - Low watch battery: the watch pulses (1–5, default 4; optional hand position like low phone battery) when it reports a low or critical level (Apex: `error` 6 / 5; watches reporting a percentage: 15 % or less while not charging). Once per step down, again only after a normal level (25 % or more), remembered across restarts because a weak watch reconnects and reports again and again.
 - The watch's own alerts get their vibration slots on every connection while this app manages alarms (or mirrors the phone's next alarm), get moving or the step goal, or the phone-out-of-range alert is on (`alert_assign`: get moving one buzz, step goal two, alarm three). Without a slot they stay silent, and nothing else sets them on a watch that never met the official app.

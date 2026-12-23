@@ -825,6 +825,7 @@
     <string name="alerts_watch_battery">Uhrenbatterie schwach</string>
     <string name="alerts_watch_battery_description">Die Uhr pulsiert, wenn sie eine schwache oder kritische Batterie meldet.</string>
     <string name="alerts_own_heading">Eigene Hinweise der Uhr</string>
+    <string name="alerts_own_guide">Eine Änderung schreibt alle eigenen Hinweise der Uhr auf einmal, „Handy außer Reichweite“ so, wie es oben eingestellt ist. Sie ersetzt, was eine andere App auf der Uhr eingestellt hat.</string>
     <string name="alerts_own_get_moving">Bewegungserinnerung: Impulse und Zeigerzahl</string>
     <string name="alerts_own_step_goal">Schrittziel: Impulse und Zeigerzahl</string>
     <string name="alerts_own_alarm">Wecker: Impulse und Zeigerzahl</string>

@@ -486,6 +486,7 @@ private fun PhoneAlertsSection(model: WatchRuntime) {
     }
     CompanionSection(stringResource(R.string.alerts_own_heading)) {
         val slots = alerts.alertSlots
+        Text(stringResource(R.string.alerts_own_guide), style = MaterialTheme.typography.bodySmall)
         NumberStepper(
             stringResource(R.string.alerts_own_get_moving),
             slots.getMoving,

@@ -10,7 +10,7 @@ Uses of the phone's location:
 
 - Each capture is one request via AndroidX `LocationManagerCompat` (network, or GPS with fine permission); no Play Services. 15 s timeout.
 - Valid fix: reported accuracy, valid coordinates, age ≤ 2 min. Otherwise previous place kept.
-- Remember this place: a fix that arrives while the watch is busy (notification hands, dial sync, step read) is not saved; the app says so.
+- Remember this place only uses the phone: a watch busy with a notification, a dial sync or a step read holds up neither the press nor the save. It ends with the connection.
 - Results bound to the requesting copy/watch; disconnect, disable, remove, switch or clear cancels. Results after the app is hidden are discarded, unless location is allowed all the time.
 - Connection loss: a watch that is ready again during the wait cancels; a failed reconnection attempt does not. Manual disconnect, app close and any other disconnect the app makes itself (also with location allowed all the time), failed first connection, switching or forgetting never record. No retries. Disabling keeps the stored place.
 - Durable save before UI update.

@@ -28,6 +28,7 @@ import io.github.jonassjoh.kronaby.android.BuildConfig
 import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.activity.ActivityController
 import io.github.jonassjoh.kronaby.android.alarm.PhoneAlarm
+import io.github.jonassjoh.kronaby.android.alarm.WakeAlarm
 import io.github.jonassjoh.kronaby.android.alerts.PhoneAlerts
 import io.github.jonassjoh.kronaby.android.alerts.ReminderAlarm
 import io.github.jonassjoh.kronaby.android.alerts.ReminderKind
@@ -137,7 +138,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -2364,13 +2367,6 @@ class WatchRuntime(
         outOfRangeResumeJob?.cancel()
         if (!paused) return
         val waitMillis = remainingMillis + OUT_OF_RANGE_RESUME_MARGIN_MILLIS
-        // A sleeping phone pauses coroutine delays; the pause has to end on time regardless. Each wait has its own
-        // lock, so that an earlier wait that is still ending cannot release this one's.
-        val wakeLock = runCatching {
-            context.getSystemService(PowerManager::class.java)
-                ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "KronabyUnofficial:OutOfRangeResume")
-                ?.apply { acquire(waitMillis + OUT_OF_RANGE_WRITE_MILLIS) }
-        }.getOrNull()
         outOfRangeResumeJob = runtimeScope.launch {
             outOfRangeWait(target, waitMillis)
             if (session === target && state.value.connection == SessionState.READY) {
@@ -2379,21 +2375,23 @@ class WatchRuntime(
                     .onFailure { log("Alert slots not written: ${it.message}") }
             }
         }
-        outOfRangeResumeJob?.invokeOnCompletion {
-            runCatching { if (wakeLock?.isHeld == true) wakeLock.release() }
-        }
     }
 
     /**
-     * The rest of a pause. It also ends with the connection (the next one writes the slots anyway) and, should the
-     * timer be late all the same, when the watch reports something after the time is up.
+     * The rest of a pause, with an alarm for its end because a sleeping phone pauses coroutine delays. It also ends
+     * with the connection (the next one writes the slots anyway) and, should the alarm be late, when the watch
+     * reports something after the time is up.
      */
     private suspend fun outOfRangeWait(target: WatchSession, waitMillis: Long) {
-        withTimeoutOrNull(waitMillis) {
+        merge(
             combine(target.state, watchReports) { connection, _ ->
                 connection != SessionState.READY || !linkDrops.paused(SystemClock.elapsedRealtime())
-            }.first { it }
-        }
+            },
+            flow {
+                WakeAlarm.awaitEnd(context, SystemClock.elapsedRealtime() + waitMillis, waitMillis)
+                emit(true)
+            },
+        ).first { it }
     }
 
     /** Written only after the user chose a strength, so the official app's setting is never overwritten unasked. */
@@ -2964,8 +2962,6 @@ class WatchRuntime(
         const val BATTERY_ALERT_WAIT_MILLIS = 5_000L
         const val OUT_OF_RANGE_RESUME_MARGIN_MILLIS = 1_000L
 
-        // One write with the transport's timeout.
-        const val OUT_OF_RANGE_WRITE_MILLIS = 30_000L
         const val REMINDER_POLL_MILLIS = 500L
         const val CLOSE_POLL_MILLIS = 200L
         val FIND_WATCH_PATTERN = listOf(500, 200, 500, 200, 500)

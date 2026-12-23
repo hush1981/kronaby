@@ -667,6 +667,31 @@ class NotificationRelayTest {
     }
 
     @Test
+    fun aNotificationWaitsForThePulsesOfAReminderRound() = runTest {
+        val f = Fixture(this)
+        // Above one pattern: the round takes two writes with a pause between them.
+        f.relay.configure(selected.copy(apps = mapOf("chat" to 9), remindMinutes = 5, remindTimes = 1))
+        f.relay.listenerConnected(emptyList())
+        f.relay.posted(event())
+        advanceTimeBy(299_000)
+        val before = f.first.packets.size
+        assertFalse(f.relay.working)
+        while (f.first.packets.size == before) advanceTimeBy(10)
+        assertTrue(f.relay.working)
+
+        f.elapsed = 300_000
+        f.relay.posted(event("two"))
+        runCurrent()
+        assertEquals(before + 1, f.first.packets.size)
+        assertTrue(f.log.none { it.contains("waited") })
+        advanceTimeBy(10_000)
+        assertTrue(f.log.any { it.contains("waited") })
+        assertEquals(before * 3, f.first.packets.size)
+        advanceUntilIdle()
+        assertFalse(f.relay.working)
+    }
+
+    @Test
     fun phoneInUseChangesNothingWhileSwitchedOff() = runTest {
         val f = Fixture(this)
         f.relay.configure(selected.copy(remindMinutes = 1, remindTimes = 1))

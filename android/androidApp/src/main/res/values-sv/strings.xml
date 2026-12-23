@@ -391,7 +391,6 @@
     <string name="bookmark_clear">Rensa sparad plats</string>
     <string name="bookmark_access">Öppna appen och tillåt platsåtkomst för att spara en plats.</string>
     <string name="bookmark_failed">Kunde inte spara platsen. Kontrollera platsåtkomsten.</string>
-    <string name="bookmark_busy">Klockan var upptagen, så platsen sparades inte. Tryck igen.</string>
     <string name="bookmark_allow">Tillåt platsåtkomst</string>
     <string name="bookmark_app_settings">Tillåt platsåtkomst i Android-inställningarna</string>
     <string name="bookmark_capture">Spara aktuell plats</string>
@@ -423,9 +422,14 @@
     <string name="phone_dnd_failed">Kunde inte ändra telefonens Stör ej.</string>
     <string name="phone_dnd_still_on">Stör ej är fortfarande på. Android låter appen bara stänga av det den själv har slagit på.</string>
     <string name="action_intent_broadcast">Tasker / intent</string>
-    <string name="action_intent_broadcast_description">För Tasker, Automate eller MacroDroid. Andra appar kan också se trycken och förfalska dem.</string>
+    <string name="action_intent_broadcast_description">För Tasker, Automate eller MacroDroid. Utan mottagande app kan andra appar också se trycken och förfalska dem.</string>
     <string name="intent_broadcast_guide_title">Ta emot i Tasker</string>
-    <string name="intent_broadcast_guide">Event → System → Intent Received, Action %1$s. Extras: %%button (top, crown, bottom), %%gesture (press, double_press …), %%copy.</string>
+    <string name="intent_broadcast_guide">Event → System → Intent Received, Action %1$s. Extras: %%button (top, crown, bottom), %%gesture (press, double_press …), %%copy och, med mottagande app, %%key.</string>
+    <string name="intent_receiver">Mottagande app</string>
+    <string name="intent_receiver_all">Alla appar</string>
+    <string name="intent_key">Nyckel</string>
+    <string name="intent_key_copy">Kopiera nyckel</string>
+    <string name="intent_key_guide">Bara den mottagande appen får nyckeln. Låt dess profil köra bara när %key stämmer: ett tryck utan den kommer inte från den här appen.</string>
     <string name="watch_quiet_mirror">Följ telefonens Stör ej</string>
     <string name="watch_quiet_mirror_description">När telefonen är i Stör ej är klockan tyst hela dagen.</string>
     <string name="automation_heading">Automatisering (Tasker)</string>
@@ -745,6 +749,7 @@
     <string name="ha_url">Adress, t.ex. https://ha.example.org</string>
     <string name="ha_token">Långlivad åtkomsttoken</string>
     <string name="ha_save_test">Spara och testa anslutningen</string>
+    <string name="ha_unsaved">Inte sparat ännu</string>
     <string name="ha_test_ok">Home Assistant nåddes.</string>
     <string name="ha_test_failed">Home Assistant kan inte nås. Kontrollera adress och token.</string>
     <string name="ha_guide">Skapa en långlivad åtkomsttoken i Home Assistant under din profil → Säkerhet.</string>

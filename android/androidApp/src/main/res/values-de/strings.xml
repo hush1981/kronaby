@@ -391,7 +391,6 @@
     <string name="bookmark_clear">Gespeicherten Ort löschen</string>
     <string name="bookmark_access">App öffnen und Standortzugriff erlauben, um einen Ort zu speichern.</string>
     <string name="bookmark_failed">Ort ließ sich nicht speichern. Standortzugriff prüfen.</string>
-    <string name="bookmark_busy">Die Uhr war beschäftigt, der Ort wurde nicht gespeichert. Noch einmal drücken.</string>
     <string name="bookmark_allow">Standortzugriff erlauben</string>
     <string name="bookmark_app_settings">Standortzugriff in den Android-Einstellungen erlauben</string>
     <string name="bookmark_capture">Aktuellen Ort speichern</string>
@@ -423,9 +422,14 @@
     <string name="phone_dnd_failed">„Bitte nicht stören“ am Handy konnte nicht geändert werden.</string>
     <string name="phone_dnd_still_on">„Bitte nicht stören“ ist noch an. Android lässt diese App nur ausschalten, was sie selbst eingeschaltet hat.</string>
     <string name="action_intent_broadcast">Tasker / Intent</string>
-    <string name="action_intent_broadcast_description">Für Tasker, Automate oder MacroDroid. Andere Apps sehen die Knopfdrücke auch und können sie vortäuschen.</string>
+    <string name="action_intent_broadcast_description">Für Tasker, Automate oder MacroDroid. Ohne Empfänger-App sehen andere Apps die Knopfdrücke auch und können sie vortäuschen.</string>
     <string name="intent_broadcast_guide_title">In Tasker empfangen</string>
-    <string name="intent_broadcast_guide">Ereignis → System → Intent empfangen, Aktion %1$s. Extras: %%button (top, crown, bottom), %%gesture (press, double_press …), %%copy.</string>
+    <string name="intent_broadcast_guide">Ereignis → System → Intent empfangen, Aktion %1$s. Extras: %%button (top, crown, bottom), %%gesture (press, double_press …), %%copy und, mit Empfänger-App, %%key.</string>
+    <string name="intent_receiver">Empfänger-App</string>
+    <string name="intent_receiver_all">Alle Apps</string>
+    <string name="intent_key">Schlüssel</string>
+    <string name="intent_key_copy">Schlüssel kopieren</string>
+    <string name="intent_key_guide">Nur die Empfänger-App bekommt den Schlüssel. Ihr Profil soll nur laufen, wenn %key übereinstimmt: Ein Knopfdruck ohne ihn kommt nicht von dieser App.</string>
     <string name="watch_quiet_mirror">„Bitte nicht stören“ des Handys folgen</string>
     <string name="watch_quiet_mirror_description">Solange das Handy auf „Bitte nicht stören“ steht, ist die Uhr den ganzen Tag still.</string>
     <string name="automation_heading">Automation (Tasker)</string>
@@ -815,6 +819,7 @@
     <string name="ha_url">Adresse, z. B. https://ha.example.org</string>
     <string name="ha_token">Langzeit-Zugriffstoken</string>
     <string name="ha_save_test">Speichern und Verbindung testen</string>
+    <string name="ha_unsaved">Noch nicht gespeichert</string>
     <string name="ha_test_ok">Home Assistant erreicht.</string>
     <string name="ha_test_failed">Home Assistant nicht erreichbar. Adresse und Token prüfen.</string>
     <string name="ha_guide">Ein langlebiges Zugriffstoken in Home Assistant unter Profil → Sicherheit erstellen.</string>

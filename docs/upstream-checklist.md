@@ -201,3 +201,7 @@ Stand: Upstream 0.7.0. Seine Nachbesserungen an den übernommenen PRs 15, 16 und
 - [ ] Stoppuhr: „Drücken, während sie läuft“ wahlweise Stopp oder Pause (nächster Druck setzt fort), auch schnell hintereinander und mit Live-Anzeige
 - [ ] Stoppuhr zurücksetzen als eigene Aktion auf einer anderen Geste: drei Impulse, zeigt die letzte Zeit, danach null; auch während der Live-Anzeige
 - [ ] Stoppuhr: volle Stunden auf dem rechten kleinen Zifferblatt des Apex (12 Grad je Stunde), danach zeigt es wieder seinen eigenen Wert (z. B. Temperatur)
+- [ ] Tasker / Intent: Empfänger-App wählen, Druck kommt nur dort an und bringt %key mit; ohne Empfänger-App wie bisher
+- [ ] Handy außer Reichweite: Pause endet auch bei schlafendem Handy (Wecker statt Wachhalten); Timer endet auch ohne „Wecker & Erinnerungen“ höchstens einige Minuten zu spät
+- [ ] Ort merken: ein Druck, während die Uhr eine Benachrichtigung zeigt, speichert den Ort trotzdem
+- [ ] Home Assistant: getippte, nicht gespeicherte Daten sind nach einem Ausflug auf andere Seiten noch da („Noch nicht gespeichert“)

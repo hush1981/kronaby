@@ -29,6 +29,7 @@ import io.github.jonassjoh.kronaby.android.R
 import io.github.jonassjoh.kronaby.android.activity.ActivityController
 import io.github.jonassjoh.kronaby.android.alarm.PhoneAlarm
 import io.github.jonassjoh.kronaby.android.alarm.WakeAlarm
+import io.github.jonassjoh.kronaby.android.alerts.AlertWakeLock
 import io.github.jonassjoh.kronaby.android.alerts.PhoneAlerts
 import io.github.jonassjoh.kronaby.android.alerts.ReminderAlarm
 import io.github.jonassjoh.kronaby.android.alerts.ReminderKind
@@ -90,6 +91,7 @@ import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.actions.FeatureRegistry
 import io.github.jonassjoh.kronaby.core.actions.ModuleEnablement
 import io.github.jonassjoh.kronaby.core.actions.MorseTime
+import io.github.jonassjoh.kronaby.core.actions.PressQueue
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.actions.assignmentConflict
 import io.github.jonassjoh.kronaby.core.actions.updateActionAssignment
@@ -122,6 +124,7 @@ import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
 import io.github.jonassjoh.kronaby.core.schedules.TimedReminder
 import io.github.jonassjoh.kronaby.core.schedules.WeeklyAlarm
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -419,7 +422,7 @@ class WatchRuntime(
         return runtimeScope.launch(reminderJobs) {
             previous?.join()
             val heldSince = SystemClock.elapsedRealtime()
-            while (!alertEligible() || notifications.working || reminderShowing) {
+            while (!alertEligible() || alertsWorking || presses.waiting) {
                 if (session !== target) return@launch
                 if (SystemClock.elapsedRealtime() - heldSince > REMINDER_HOLD_MILLIS) {
                     log("$label: watch busy, pulses without hands")
@@ -492,7 +495,7 @@ class WatchRuntime(
         return runtimeScope.launch(reminderJobs) {
             previous?.join()
             val heldSince = SystemClock.elapsedRealtime()
-            while (!alertEligible() || notifications.working || reminderShowing) {
+            while (!alertEligible() || alertsWorking || presses.waiting) {
                 if (session !== target) return@launch
                 if (SystemClock.elapsedRealtime() - heldSince > REMINDER_HOLD_MILLIS) {
                     log("${kind.key} reminder skipped: watch busy")
@@ -532,7 +535,8 @@ class WatchRuntime(
 
     /**
      * Pulses, then the hand position. Counted as working (alertsWorking) until the hands are restored, so no module
-     * or background write can take the display meanwhile; a failed write or restore ends the connection.
+     * or background write can take the display meanwhile; a press ends the hands early ([presses]). A failed write or
+     * restore ends the connection.
      */
     private suspend fun showReminder(kind: ReminderKind, reminder: TimedReminder, target: WatchSession) =
         showAlert("${kind.key} reminder", reminder.hands, target) {
@@ -556,6 +560,8 @@ class WatchRuntime(
         pulse: suspend () -> Boolean,
     ) {
         var shown = false
+        val pressed = CompletableDeferred<Unit>()
+        reminderPressed = pressed
         reminderShowing = true
         reminderPulsing = true
         try {
@@ -566,9 +572,9 @@ class WatchRuntime(
                 if (session === target) failConnectionFromReminder()
                 return
             }
-            if (hands == null) return
+            if (hands == null || pressed.isCompleted) return
             shown = watchFace.showMainHands(hands.angles(), WatchAction.REMINDER)
-            if (shown) delay(keepHandsAwake(WatchAction.REMINDER) * 1000L)
+            if (shown) withTimeoutOrNull(keepHandsAwake(WatchAction.REMINDER) * 1000L) { pressed.await() }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -594,8 +600,24 @@ class WatchRuntime(
     private var reminderShowing = false
     private var reminderPulsing = false
 
+    // Completed by a press: the hands of the reminder or alert under way end, or are not shown at all.
+    private var reminderPressed: CompletableDeferred<Unit>? = null
+
     /** Notification work or a reminder's pulses and hands are under way. */
     private val alertsWorking: Boolean get() = notifications.working || reminderShowing
+
+    private val presses: PressQueue = PressQueue(
+        scope = runtimeScope,
+        elapsedMillis = SystemClock::elapsedRealtime,
+        alerting = { alertsWorking },
+        free = { !moduleEnvironment.busy() },
+        endHands = {
+            notifications.endHands()
+            reminderPressed?.complete(Unit)
+        },
+        handle = ::handleActionEvent,
+        dropped = { log("Press dropped: the watch stayed busy") },
+    )
 
     /** The watch is free for a notification or reminder: nothing else is writing to it or owns the display. */
     private fun alertEligible(): Boolean =
@@ -635,6 +657,7 @@ class WatchRuntime(
         watch = { session },
         watchReady = { connected },
         eligible = { alertEligible() && !reminderPulsing },
+        pressWaiting = { presses.waiting },
         accessGranted = { NotificationAccess.granted(context) },
         elapsedMillis = SystemClock::elapsedRealtime,
         localTime = LocalDateTime::now,
@@ -1489,6 +1512,7 @@ class WatchRuntime(
         activity.disconnected()
         notifications.cancelPending()
         reminderJobs.cancelChildren()
+        presses.clear()
         watchFace.disconnected()
         modules.forEach { it.onDisconnected() }
     }
@@ -1977,7 +2001,7 @@ class WatchRuntime(
                 moved()
                 val timestamp = Instant.now().toEpochMilli()
                 mutableState.update { it.copy(buttonExploration = it.buttonExploration.record(event, timestamp)) }
-                handleActionEvent(event)
+                press(event)
             }
         }
         session = newSession
@@ -2551,7 +2575,15 @@ class WatchRuntime(
     fun testAction(action: WatchAction) {
         val assignment = state.value.assignments.firstOrNull { it.action == action } ?: return
         log("Testing action ${action.name} with its saved gesture")
-        handleActionEvent(WatchButtonEvent(assignment.trigger.button.wireId, assignment.trigger.gesture.wireId))
+        press(WatchButtonEvent(assignment.trigger.button.wireId, assignment.trigger.gesture.wireId))
+    }
+
+    /** Runs the actions of a press: at once, or as soon as the alert that has the watch is over. */
+    private fun press(event: WatchButtonEvent) {
+        val current = state.value
+        val actions = current.assignments.filter { it.trigger.matches(event) }.map { it.action }
+            .filter(current.moduleEnablement::isEnabled)
+        presses.offer(event, actions)?.let { wait -> AlertWakeLock.during(context, "Press") { listOf(wait) } }
     }
 
     private fun handleActionEvent(event: WatchButtonEvent) {

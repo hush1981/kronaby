@@ -205,3 +205,4 @@ Stand: Upstream 0.7.0. Seine Nachbesserungen an den übernommenen PRs 15, 16 und
 - [ ] Handy außer Reichweite: Pause endet auch bei schlafendem Handy (Wecker statt Wachhalten); Timer endet auch ohne „Wecker & Erinnerungen“ höchstens einige Minuten zu spät
 - [ ] Ort merken: ein Druck, während die Uhr eine Benachrichtigung zeigt, speichert den Ort trotzdem
 - [ ] Home Assistant: getippte, nicht gespeicherte Daten sind nach einem Ausflug auf andere Seiten noch da („Noch nicht gespeichert“)
+- [ ] Verbindung: nach Handy-Neustart, App-Update oder Bluetooth aus/an verbindet sich die Uhr ohne Öffnen der App wieder (Temperaturzeiger des Apex fiel sonst nach 2 Stunden auf 0, Benachrichtigungen blieben aus)

@@ -22,9 +22,12 @@ internal data class BackgroundRecoveryConditions(
     val foreground: Boolean,
     val connection: SessionState,
     val busy: Boolean,
+    /** [BackgroundLinkWaiter] holds a link, whatever Android has reported. */
+    val linkUp: Boolean = false,
 ) {
     val canObserve: Boolean get() = target != null && enabled && reconnectEnabled && associated && permission
-    val canRecover: Boolean get() = canObserve && bluetoothOn && serviceBound && present && observing
+    val canRecover: Boolean get() =
+        canObserve && bluetoothOn && observing && (linkUp || (serviceBound && present))
 }
 
 internal data class BackgroundRecoveryStatus(

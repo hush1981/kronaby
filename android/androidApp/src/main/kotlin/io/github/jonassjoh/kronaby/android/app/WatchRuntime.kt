@@ -35,6 +35,7 @@ import io.github.jonassjoh.kronaby.android.alerts.ReminderAlarm
 import io.github.jonassjoh.kronaby.android.alerts.ReminderKind
 import io.github.jonassjoh.kronaby.android.alerts.Reminders
 import io.github.jonassjoh.kronaby.android.bluetooth.AndroidWatchTransport
+import io.github.jonassjoh.kronaby.android.bluetooth.BackgroundLinkWaiter
 import io.github.jonassjoh.kronaby.android.bluetooth.BackgroundPreferences
 import io.github.jonassjoh.kronaby.android.bluetooth.BackgroundReconnectController
 import io.github.jonassjoh.kronaby.android.bluetooth.BackgroundRecoveryConditions
@@ -45,6 +46,7 @@ import io.github.jonassjoh.kronaby.android.bluetooth.ForegroundReconnectPolicy
 import io.github.jonassjoh.kronaby.android.bluetooth.PresenceSignal
 import io.github.jonassjoh.kronaby.android.bluetooth.WatchDiscovery
 import io.github.jonassjoh.kronaby.android.bluetooth.mergeDeviceListings
+import io.github.jonassjoh.kronaby.android.bluetooth.openPendingLink
 import io.github.jonassjoh.kronaby.android.calibration.CalibrationController
 import io.github.jonassjoh.kronaby.android.diagnostics.BatteryHistory
 import io.github.jonassjoh.kronaby.android.diagnostics.DiagnosticLog
@@ -271,6 +273,14 @@ class WatchRuntime(
         ::connectForBackgroundRecovery,
         SystemClock::elapsedRealtime,
     )
+    private val linkWaiter: BackgroundLinkWaiter = BackgroundLinkWaiter(
+        runtimeScope,
+        ::backgroundRecoveryConditions,
+        ::waitForLink,
+    ) { up ->
+        log(if (up) "The awaited watch is in reach" else "The awaited watch is out of reach again")
+        refreshBackgroundRecovery()
+    }
     private val bluetoothStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action != BluetoothAdapter.ACTION_STATE_CHANGED) return
@@ -1521,7 +1531,7 @@ class WatchRuntime(
         mutableState.update {
             it.copy(activeAction = modules.firstOrNull { module -> module.active }?.action, message = null)
         }
-        backgroundRecovery.refresh()
+        refreshBackgroundRecovery()
     }
 
     private fun executeModule(action: WatchAction, block: () -> Unit): Boolean {
@@ -1587,6 +1597,7 @@ class WatchRuntime(
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         restoreBackground("process initialized")
+        runtimeScope.launch { backgroundRecovery.state.collect { if (it.exhausted) linkWaiter.disarm() } }
     }
 
     /**
@@ -1607,6 +1618,7 @@ class WatchRuntime(
         listOf(bluetoothStateReceiver, phoneAlarmReceiver, phoneDndReceiver).forEach { receiver ->
             runCatching { context.unregisterReceiver(receiver) }
         }
+        linkWaiter.disarm()
         diagnosticLog.close()
         phoneAlerts.forgetWatchBattery(slot)
         runtimeScope.launch {
@@ -1777,7 +1789,7 @@ class WatchRuntime(
 
     private fun attemptRememberedConnection() {
         if (!reconnectPolicy.isForeground) {
-            backgroundRecovery.refresh()
+            refreshBackgroundRecovery()
             return
         }
         val saved = rememberedWatch ?: return
@@ -1809,7 +1821,20 @@ class WatchRuntime(
         foreground = reconnectPolicy.isForeground,
         connection = state.value.connection,
         busy = !canBeginConnection() || state.value.scanning,
+        linkUp = linkWaiter.linkUp,
     )
+
+    private fun refreshBackgroundRecovery() {
+        linkWaiter.refresh()
+        backgroundRecovery.refresh()
+    }
+
+    private fun waitForLink(address: String, changed: (Boolean) -> Unit): AutoCloseable? {
+        val link = runCatching { adapter?.getRemoteDevice(address)?.let { openPendingLink(context, it, changed) } }
+            .getOrNull()
+        log(if (link != null) "Waiting for the saved watch to come in reach" else "Could not wait for the saved watch")
+        return link
+    }
 
     private fun connectForBackgroundRecovery(address: String, attempt: Int) {
         val current = backgroundRecoveryConditions()
@@ -1833,6 +1858,7 @@ class WatchRuntime(
             stopBackgroundObservation()
         } else {
             ensureBackgroundObservation()
+            linkWaiter.arm()
         }
         refreshBackgroundState()
         log("Background registration recovery: $reason; identifiers omitted")
@@ -2035,7 +2061,7 @@ class WatchRuntime(
                         },
                     )
                 }
-                backgroundRecovery.refresh()
+                refreshBackgroundRecovery()
             }
         }
         perform {
@@ -2663,7 +2689,7 @@ class WatchRuntime(
             } finally {
                 mutableState.update { it.copy(busy = false) }
                 watchFace.requestSync()
-                backgroundRecovery.refresh()
+                refreshBackgroundRecovery()
             }
         }
     }
@@ -2863,7 +2889,7 @@ class WatchRuntime(
                 companionOffered = rememberedWatch?.address?.let(backgroundPreferences::companionOffered) == true,
             )
         }
-        backgroundRecovery.refresh()
+        refreshBackgroundRecovery()
     }
 
     private fun ensureBackgroundObservation() {

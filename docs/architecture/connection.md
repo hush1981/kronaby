@@ -29,6 +29,7 @@
 | Reconnect saved watch / manual connect | Pause cleared |
 | Bluetooth off | Cleanup, no pause; one foreground attempt when back |
 | Lost in background | Bounded attempts (below) |
+| Process start, phone restart, app update, Bluetooth on, app not open | Waits for the watch (below) |
 
 Reconnect replays nothing (tally stays off, with Return to time if cleanup failed). The saved face is reapplied in Managed mode only; unknown alarms and step goals are never overwritten.
 
@@ -41,12 +42,19 @@ Reconnect replays nothing (tally stays off, with Return to time if cleanup faile
 - `CompanionDeviceService` presence binding only: no foreground service, alarms, WorkManager or scan.
 - A presence event goes to the watch slot whose saved (reconnect) watch it names, also while another watch is selected there after a failed connection.
 - A live connection is kept on focus loss even before presence is reported (watches stop advertising while connected).
-- `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED` receiver restores presence observation within 8 s; doesn't connect.
+- `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED` receiver restores presence observation within 8 s and arms the wait below.
 - Best effort: not after force-stop or before first unlock; vendor battery limits apply; needs Android to bind the service.
+
+### Waiting after a start
+
+- Evidence (Apex, Pixel, Android 17, 2026-12-24): after a phone restart Android reported no presence for 5.5 h, until the app was opened. The user found the remote small dial on 0; its values are valid for 120 min.
+- `BackgroundLinkWaiter` opens a pending GATT connection (`autoConnect`) 3 s after the start; Android completes it when the paired watch is in reach. No scan or timer by the app.
+- The link counts as presence for `BackgroundReconnectController`. The wait ends when the session is `READY`, on pause, after 6 links that dropped before that, or when the attempts are exhausted.
+- Suspended while the app is open. Needs the process to live on (notification access keeps it).
 
 ### Bounded background reconnects
 
-`BackgroundReconnectController` is the only scheduler. Requires: unpaused saved target, opt-in, permission, confirmed presence registration, Bluetooth on, device present, UI in background, idle.
+`BackgroundReconnectController` is the only scheduler. Requires: unpaused saved target, opt-in, permission, confirmed presence registration, Bluetooth on, device present (or the awaited link up), UI in background, idle.
 
 - First attempt immediate, then 5, 15, 30, 60, 120 s after the previous attempt ends. Max 6 per presence episode.
 - Budget refills only after 2 min continuously `READY`.
@@ -61,9 +69,9 @@ Reconnect replays nothing (tally stays off, with Return to time if cleanup faile
 
 ## Code and tests
 
-- `android/app/WatchRuntime.kt`; `android/bluetooth/`: `AndroidWatchTransport.kt`, `DeviceListing.kt`, `CompanionWatchManager.kt`, `WatchCompanionService.kt`, `CompanionBackgroundPolicy.kt`, `BackgroundReconnectController.kt`, `BackgroundRestoreReceiver.kt`, `ForegroundReconnectPolicy.kt`, `BackgroundPreferences.kt`.
+- `android/app/WatchRuntime.kt`; `android/bluetooth/`: `AndroidWatchTransport.kt`, `DeviceListing.kt`, `CompanionWatchManager.kt`, `WatchCompanionService.kt`, `CompanionBackgroundPolicy.kt`, `BackgroundReconnectController.kt`, `BackgroundLinkWaiter.kt`, `BackgroundRestoreReceiver.kt`, `ForegroundReconnectPolicy.kt`, `BackgroundPreferences.kt`.
 - `android/persistence/RememberedWatchStore.kt`, `android/ui/settings/WatchDetailScreen.kt`, `android/dial/TemporaryDisplayPower.kt`.
-- Tests: `BackgroundReconnectControllerTest`, `CompanionBackgroundPolicyTest`, `ForegroundReconnectPolicyTest`, `BackgroundPreferencesTest`, `DeviceListingTest`, `RememberedWatchTest`, `SavedWatchesTest`, `ForgetStepTest`, `TemporaryDisplayPowerTest`.
+- Tests: `BackgroundReconnectControllerTest`, `BackgroundLinkWaiterTest`, `CompanionBackgroundPolicyTest`, `ForegroundReconnectPolicyTest`, `BackgroundPreferencesTest`, `DeviceListingTest`, `RememberedWatchTest`, `SavedWatchesTest`, `ForgetStepTest`, `TemporaryDisplayPowerTest`.
 
 ## Sharing the link with other apps
 

@@ -1,6 +1,8 @@
 package io.github.jonassjoh.kronaby.android.notifications
 
 import io.github.jonassjoh.kronaby.android.persistence.TestPreferences
+import io.github.jonassjoh.kronaby.core.connection.SendReason
+import io.github.jonassjoh.kronaby.core.connection.SendSource
 import io.github.jonassjoh.kronaby.core.connection.WatchCommandClient
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.notifications.HandTarget
@@ -11,6 +13,7 @@ import io.github.jonassjoh.kronaby.core.protocol.MessagePack
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -30,6 +33,7 @@ class NotificationRelayTest {
 
     private class Watch : WatchCommandClient {
         val packets = mutableListOf<ByteArray>()
+        val reasons = mutableListOf<SendReason?>()
         var supported = true
         var fail = false
         var gate: CompletableDeferred<Unit>? = null
@@ -38,6 +42,7 @@ class NotificationRelayTest {
             gate?.await()
             if (fail) error("BLE failure")
             packets += encode(201)
+            reasons += currentCoroutineContext()[SendReason]
         }
     }
 
@@ -56,6 +61,7 @@ class NotificationRelayTest {
         var ringing = false
         val log = mutableListOf<String>()
         val shown = mutableListOf<HandAngles>()
+        val shownFor = mutableListOf<SendReason?>()
         var restored = 0
         var showGate: CompletableDeferred<Unit>? = null
         var showFails = false
@@ -70,11 +76,13 @@ class NotificationRelayTest {
                 showGate?.await()
                 if (showFails) error("BLE failure")
                 if (hands) shown += angles
+                shownFor += currentCoroutineContext()[SendReason]
                 hands
             },
             restoreHands = {
                 if (restoreFails) error("BLE failure")
                 restored++
+                shownFor += currentCoroutineContext()[SendReason]
             },
             log = { log += it },
             phoneInUse = { inUse },
@@ -98,6 +106,43 @@ class NotificationRelayTest {
         f.relay.posted(event())
         advanceUntilIdle()
         assertEquals(1, f.first.packets.size)
+    }
+
+    @Test
+    fun everythingSentNamesTheAppOrTheCallItWasSentFor() = runTest {
+        val f = Fixture(this, hands = true)
+        f.relay.configure(selected.copy(remindMinutes = 1, remindTimes = 1, callsEnabled = true))
+        f.relay.listenerConnected(emptyList())
+        f.relay.posted(event())
+        advanceUntilIdle()
+        f.relay.test("chat")
+        advanceUntilIdle()
+        f.ringing = true
+        f.relay.callStateChanged(true)
+        runCurrent()
+        f.ringing = false
+        f.relay.callStateChanged(false)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf<SendReason?>(
+                SendReason(SendSource.NOTIFICATION, "chat"),
+                SendReason(SendSource.NOTIFICATION_REMINDER, "chat"),
+                SendReason(SendSource.NOTIFICATION_TEST, "chat"),
+                SendReason(SendSource.CALL),
+            ),
+            f.first.reasons.distinct(),
+        )
+        // The hands and the way back belong to the same cause as the pulses.
+        assertEquals(
+            listOf<SendReason?>(
+                SendReason(SendSource.NOTIFICATION, "chat"),
+                SendReason(SendSource.NOTIFICATION, "chat"),
+                SendReason(SendSource.NOTIFICATION_TEST, "chat"),
+                SendReason(SendSource.NOTIFICATION_TEST, "chat"),
+            ),
+            f.shownFor.take(4),
+        )
     }
 
     @Test

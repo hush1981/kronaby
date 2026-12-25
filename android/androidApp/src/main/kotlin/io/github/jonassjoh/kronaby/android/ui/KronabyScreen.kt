@@ -43,6 +43,7 @@ import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionStyle
 import io.github.jonassjoh.kronaby.android.ui.designsystem.CompanionTheme
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.ButtonTestScreen
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.DiagnosticsScreen
+import io.github.jonassjoh.kronaby.android.ui.diagnostics.SentHistoryScreen
 import io.github.jonassjoh.kronaby.android.ui.diagnostics.WatchConnectionScreen
 import io.github.jonassjoh.kronaby.android.ui.dial.rememberWatchFaceEditor
 import io.github.jonassjoh.kronaby.android.ui.notifications.NotificationsScreen
@@ -102,6 +103,7 @@ private enum class Destination {
     PROFILES,
     WATCH_PROFILES,
     PERMISSIONS,
+    SENT_HISTORY,
 }
 
 @Composable
@@ -221,6 +223,7 @@ fun KronabyScreen(
             Destination.PROFILES,
             Destination.WATCH_PROFILES,
             Destination.PERMISSIONS,
+            Destination.SENT_HISTORY,
             -> Destination.SETTINGS
 
             else -> Destination.MENU
@@ -507,6 +510,8 @@ fun KronabyScreen(
                         onBackgroundSetup = { onBackgroundChange(true) },
                     )
 
+                    Destination.SENT_HISTORY -> SentHistoryScreen(model, state.selectedWatchAddress, header)
+
                     else -> key(destination) {
                         val pageKey = if (destination ==
                             Destination.MODULE
@@ -652,6 +657,7 @@ fun KronabyScreen(
                                     onLicences = { destination = Destination.LICENCES },
                                     onLostWatch = { destination = Destination.LOST_WATCH },
                                     onPermissions = { destination = Destination.PERMISSIONS },
+                                    onSentHistory = { destination = Destination.SENT_HISTORY },
                                     onProfiles = { destination = Destination.PROFILES },
                                     onWatchProfiles = { destination = Destination.WATCH_PROFILES },
                                     onHealth = { destination = Destination.HEALTH_STEPS },

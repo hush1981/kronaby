@@ -89,11 +89,11 @@ private fun moduleFactories(
 )
 
 fun installedModules(context: Context, environment: ModuleEnvironment, dials: DialController): List<WatchModule> =
-    moduleFactories(context, environment, dials).map { (action, create) -> create(action) }
+    moduleFactories(context, environment, dials).keys.map { createModule(context, environment, dials, it) }
 
 fun createModule(
     context: Context,
     environment: ModuleEnvironment,
     dials: DialController,
     action: WatchAction,
-): WatchModule = moduleFactories(context, environment, dials).getValue(action.base).invoke(action)
+): WatchModule = moduleFactories(context, environment.forAction(action), dials).getValue(action.base).invoke(action)

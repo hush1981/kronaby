@@ -35,6 +35,7 @@ Shared features depend on `WatchCommandClient` and small platform interfaces. `C
 - Modules never check Enabled. `WatchRuntime.executeModule` applies the same readiness/disconnect/active-mode checks for app-started actions.
 - Cleanup runs even for disabled modules; saving Enabled off calls `deactivate`.
 - New session = new feature instances. Queued work is tied to its session and rejected after it ends.
+- Whatever writes to the watch runs in a coroutine with a `SendReason` (`core/connection/SendReason.kt`), so the [sent history](../features/more-features.md#watches) can name the cause. Modules get it with their environment's scope; anything else sets its own where it is launched.
 - Bluetooth display/feedback failure disconnects. Phone-side failure (media, audio, HTTP) is reported, not retried.
 
 ## Display ownership

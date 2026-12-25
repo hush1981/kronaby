@@ -18,11 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -31,10 +26,11 @@ import androidx.lifecycle.repeatOnLifecycle
 import io.github.jonassjoh.kronaby.android.dial.DialState
 import io.github.jonassjoh.kronaby.android.dial.previewHands
 import io.github.jonassjoh.kronaby.android.ui.dial.contentLabel
+import io.github.jonassjoh.kronaby.android.ui.watch.DialWeight
+import io.github.jonassjoh.kronaby.android.ui.watch.dialHands
+import io.github.jonassjoh.kronaby.android.ui.watch.dialMarks
 import kotlinx.coroutines.delay
 import java.time.Instant
-import kotlin.math.cos
-import kotlin.math.sin
 
 /**
  * A digital twin of the watch on the home screen. Main hands follow the time; subdials show what this app
@@ -60,45 +56,9 @@ internal fun WatchPreview(face: DialState, title: String, status: String) {
     val dials = face.configuration.dials
     Column(Modifier.widthIn(max = 280.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Canvas(Modifier.fillMaxWidth().aspectRatio(1f)) {
-            val center = Offset(size.width / 2, size.height / 2)
-            val radius = size.minDimension / 2 - 4.dp.toPx()
-            drawCircle(ink, radius, center, style = Stroke(2.dp.toPx()))
-            for (mark in 0 until 60) {
-                val long = mark % 5 == 0
-                tick(
-                    center,
-                    radius,
-                    mark * 6.0,
-                    if (long) 0.88f else 0.94f,
-                    if (long) ink else faint,
-                    if (long) 2f else 1f,
-                )
-            }
-            // Two subdials: face 1 right, face 2 left (Apex print), slightly below the centre. A single subdial sits
-            // centred towards 6 o'clock.
-            val subRadius = radius * 0.24f
-            val subCenters = if (faces == 2) {
-                listOf(Offset(center.x, center.y + radius * 0.45f))
-            } else {
-                listOf(
-                    Offset(center.x + radius * 0.4f, center.y + radius * 0.18f),
-                    Offset(center.x - radius * 0.4f, center.y + radius * 0.18f),
-                )
-            }
-            for (index in 1 until faces.coerceAtMost(DEFAULT_FACES)) {
-                val c = subCenters[index - 1]
-                drawCircle(faint, subRadius, c, style = Stroke(1.dp.toPx()))
-                for (mark in 0 until 12) tick(c, subRadius, mark * 30.0, 0.8f, faint, 1f)
-                face.previewHands(index, now)?.let {
-                    hand(c, subRadius * 0.85f, it.hour.toDouble(), accent, 2.dp.toPx())
-                }
-                drawCircle(ink, 2.dp.toPx(), c)
-            }
-            face.previewHands(0, now)?.let { main ->
-                hand(center, radius * 0.5f, main.hour.toDouble(), ink, 5.dp.toPx())
-                hand(center, radius * 0.78f, main.minute.toDouble(), ink, 3.dp.toPx())
-            }
-            drawCircle(ink, 4.dp.toPx(), center)
+            dialMarks(faces, DialWeight.LARGE, ink, faint)
+            val hands = List(faces.coerceAtMost(DEFAULT_FACES)) { face.previewHands(it, now) }
+            dialHands(faces, DialWeight.LARGE, hands, ink, accent)
         }
         Spacer(Modifier.height(8.dp))
         if (faces > 1) {
@@ -125,24 +85,3 @@ internal fun WatchPreview(face: DialState, title: String, status: String) {
 private const val DEFAULT_FACES = 3
 private const val MILLIS_PER_MINUTE = 60_000L
 private const val TICK_MARGIN_MILLIS = 50L
-
-private fun DrawScope.tick(c: Offset, r: Float, degrees: Double, inner: Float, color: Color, width: Float) {
-    val a = Math.toRadians(degrees - 90)
-    drawLine(
-        color,
-        Offset(c.x + r * inner * cos(a).toFloat(), c.y + r * inner * sin(a).toFloat()),
-        Offset(c.x + r * cos(a).toFloat(), c.y + r * sin(a).toFloat()),
-        width * density,
-    )
-}
-
-private fun DrawScope.hand(c: Offset, length: Float, degrees: Double, color: Color, width: Float) {
-    val a = Math.toRadians(degrees - 90)
-    drawLine(
-        color,
-        c,
-        Offset(c.x + length * cos(a).toFloat(), c.y + length * sin(a).toFloat()),
-        width,
-        cap = StrokeCap.Round,
-    )
-}

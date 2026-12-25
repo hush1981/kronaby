@@ -34,6 +34,7 @@ import io.github.jonassjoh.kronaby.android.alerts.PhoneAlerts
 import io.github.jonassjoh.kronaby.android.alerts.ReminderAlarm
 import io.github.jonassjoh.kronaby.android.alerts.ReminderKind
 import io.github.jonassjoh.kronaby.android.alerts.Reminders
+import io.github.jonassjoh.kronaby.android.alerts.WatchAlert
 import io.github.jonassjoh.kronaby.android.bluetooth.AndroidWatchTransport
 import io.github.jonassjoh.kronaby.android.bluetooth.BackgroundLinkWaiter
 import io.github.jonassjoh.kronaby.android.bluetooth.BackgroundPreferences
@@ -54,6 +55,7 @@ import io.github.jonassjoh.kronaby.android.diagnostics.DiagnosticLogSettings
 import io.github.jonassjoh.kronaby.android.diagnostics.DiagnosticLogSettingsStore
 import io.github.jonassjoh.kronaby.android.diagnostics.LinkEvent
 import io.github.jonassjoh.kronaby.android.diagnostics.LinkHistory
+import io.github.jonassjoh.kronaby.android.diagnostics.SentHistory
 import io.github.jonassjoh.kronaby.android.diagnostics.WatchHistoryStore
 import io.github.jonassjoh.kronaby.android.diagnostics.writeDiagnosticText
 import io.github.jonassjoh.kronaby.android.dial.DialClock
@@ -103,6 +105,8 @@ import io.github.jonassjoh.kronaby.core.compatibility.DiagnosticFeature
 import io.github.jonassjoh.kronaby.core.connection.ButtonExploration
 import io.github.jonassjoh.kronaby.core.connection.CommandDiagnostics
 import io.github.jonassjoh.kronaby.core.connection.LinkDropGuard
+import io.github.jonassjoh.kronaby.core.connection.SendReason
+import io.github.jonassjoh.kronaby.core.connection.SendSource
 import io.github.jonassjoh.kronaby.core.connection.SessionState
 import io.github.jonassjoh.kronaby.core.connection.WatchSession
 import io.github.jonassjoh.kronaby.core.dial.DialSettings
@@ -148,6 +152,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -230,6 +235,9 @@ class WatchRuntime(
     val logRevision = mutableLogRevision.asStateFlow()
     private val devices = mutableMapOf<String, BluetoothDevice>()
     private val history = WatchHistoryStore(application)
+
+    /** Everything sent to a watch over the last days, kept per watch. */
+    val sentHistory = SentHistory(SentHistory.directory(application.filesDir))
     private val mutableBatteryHistory = MutableStateFlow(BatteryHistory())
 
     /** Battery readings of the shown watch and the day its battery was replaced. */
@@ -379,17 +387,17 @@ class WatchRuntime(
         },
         watchQuiet = { watchQuietActive() },
         morseWatch = ::morseChime,
-    ) { label, pulses, hands ->
+    ) { alert, pulses, hands ->
         val target = session ?: return@PhoneAlerts null
         if (state.value.connection == SessionState.READY && target.hasCommand(WatchCommand.VIBRATOR_START)) {
             if (hands == null) {
-                runtimeScope.launch {
+                runtimeScope.launch(SendReason(alert.source)) {
                     runCatching {
                         target.send(WatchCommand.VIBRATOR_START) { WatchProtocol.feedbackVibrations(it, pulses) }
                     }
                 }
             } else {
-                alertWithHands(label, target, hands) {
+                alertWithHands(alert, target, hands) {
                     sendWatchFeedback(target, pulses, { session === target }, {})
                 }
             }
@@ -404,10 +412,11 @@ class WatchRuntime(
         val target = session ?: return null
         if (state.value.connection != SessionState.READY || !target.hasCommand(WatchCommand.VIBRATOR_START)) return null
         if (hands != null) {
-            return alertWithHands("Hourly chime", target, hands) { sendMorseHour(target, hour) }
+            return alertWithHands(WatchAlert.HOURLY_CHIME, target, hands) { sendMorseHour(target, hour) }
         }
         chimeJob?.cancel()
-        return runtimeScope.launch { sendMorseHour(target, hour) }.also { chimeJob = it }
+        return runtimeScope.launch(SendReason(WatchAlert.HOURLY_CHIME.source)) { sendMorseHour(target, hour) }
+            .also { chimeJob = it }
     }
 
     private suspend fun sendMorseHour(target: WatchSession, hour: Int): Boolean {
@@ -423,26 +432,26 @@ class WatchRuntime(
      * notification hands show). A watch that stays busy still gets the pulses, only the hands are left out.
      */
     private fun alertWithHands(
-        label: String,
+        alert: WatchAlert,
         target: WatchSession,
         hands: HandTarget,
         pulse: suspend () -> Boolean,
     ): Job {
         val previous = reminderJob
-        return runtimeScope.launch(reminderJobs) {
+        return runtimeScope.launch(reminderJobs + SendReason(alert.source)) {
             previous?.join()
             val heldSince = SystemClock.elapsedRealtime()
             while (!alertEligible() || alertsWorking || presses.waiting) {
                 if (session !== target) return@launch
                 if (SystemClock.elapsedRealtime() - heldSince > REMINDER_HOLD_MILLIS) {
-                    log("$label: watch busy, pulses without hands")
+                    log("${alert.label}: watch busy, pulses without hands")
                     runCatching { pulse() }
                     return@launch
                 }
                 delay(REMINDER_POLL_MILLIS)
             }
             if (session !== target || !connected) return@launch
-            showAlert(label, hands, target, pulse)
+            showAlert(alert.label, hands, target, pulse)
         }.also { reminderJob = it }
     }
 
@@ -458,7 +467,7 @@ class WatchRuntime(
     private val calibrationMarker =
         context.getSharedPreferences(if (slot == 0) "calibration" else "calibration-$slot", Context.MODE_PRIVATE)
     val calibration: CalibrationController = CalibrationController(
-        scope = runtimeScope,
+        scope = runtimeScope + SendReason(SendSource.CALIBRATION),
         interrupted = { calibrationMarker.getBoolean(CALIBRATION_INTERRUPTED, false) },
         markInterrupted = { calibrationMarker.edit().putBoolean(CALIBRATION_INTERRUPTED, it).apply() },
         eligible = {
@@ -477,7 +486,7 @@ class WatchRuntime(
         ended = { watchFace.calibrationEnded() },
     )
     val activity: ActivityController = ActivityController(
-        scope = runtimeScope,
+        scope = runtimeScope + SendReason(SendSource.ACTIVITY),
         eligible = {
             state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
                 state.value.activeAction == null && !watchFace.working && !alertsWorking &&
@@ -502,7 +511,7 @@ class WatchRuntime(
         // Queued behind a reminder still under way (drink and move often fall due together), then held briefly
         // while the watch is busy, like a notification. All queued ones end on a disconnect.
         val previous = reminderJob
-        return runtimeScope.launch(reminderJobs) {
+        return runtimeScope.launch(reminderJobs + SendReason(kind.source)) {
             previous?.join()
             val heldSince = SystemClock.elapsedRealtime()
             while (!alertEligible() || alertsWorking || presses.waiting) {
@@ -647,7 +656,7 @@ class WatchRuntime(
                 LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(it), java.time.ZoneId.systemDefault())
             }
         },
-        scope = runtimeScope,
+        scope = runtimeScope + SendReason(SendSource.SCHEDULES),
         eligible = {
             state.value.connection == SessionState.READY && !disconnecting && !state.value.busy &&
                 state.value.activeAction == null && !watchFace.working && !alertsWorking && !activity.working &&
@@ -699,7 +708,7 @@ class WatchRuntime(
     )
     val watchFace: DialController = DialController(
         context,
-        runtimeScope,
+        runtimeScope + SendReason(SendSource.WATCH_FACE),
         state,
         { disconnecting },
         failConnection = {
@@ -731,7 +740,7 @@ class WatchRuntime(
         if (remaining == 0L || alarmMuteJob?.isActive == true || !target.hasCommand(WatchCommand.ALERT_ASSIGN)) return
         log("$reason; the watch's alarm is muted until it has finished")
         alarmMutedUntil = SystemClock.elapsedRealtime() + remaining
-        alarmMuteJob = runtimeScope.launch {
+        alarmMuteJob = runtimeScope.launch(SendReason(SendSource.PHONE_ALARM)) {
             try {
                 writeAlertAssign(target, force = true)
                 if (target.hasCommand(WatchCommand.VIBRATOR_END)) {
@@ -886,7 +895,7 @@ class WatchRuntime(
                         .distinctUntilChanged(),
                 ) { _, _, _ -> }.collect { syncProfileParts() }
             }
-            runtimeScope.launch {
+            runtimeScope.launch(SendReason(SendSource.APP)) {
                 var wanted = phoneAlerts.settings.value.phoneOutOfRange
                 phoneAlerts.settings.map {
                     it.phoneOutOfRange to it.alertSlots
@@ -1624,6 +1633,7 @@ class WatchRuntime(
         runtimeScope.launch {
             // A connection that is still being closed finishes its cleanup on the watch first.
             while (disconnecting) delay(CLOSE_POLL_MILLIS)
+            sentHistory.close()
             runtimeScope.cancel()
         }
     }
@@ -1969,6 +1979,7 @@ class WatchRuntime(
         )
         val newSession = WatchSession(transport, ::log, metadataCache, device.address)
         owner = newSession
+        newSession.onSent = { command -> sentHistory.add(device.address, command) }
         newSession.onAlarmEvent = { code ->
             log("Watch alarm event: $code")
             // Also here, because the phone alarm's start is only seen with notification access.
@@ -2064,7 +2075,7 @@ class WatchRuntime(
                 refreshBackgroundRecovery()
             }
         }
-        perform {
+        perform(SendSource.CONNECTION) {
             newSession.connect()
             // A freshly paired watch keeps all hands spinning until it is told setup is done. Do that once per watch.
             val onboarded = context.getSharedPreferences("onboarded", Context.MODE_PRIVATE)
@@ -2263,7 +2274,7 @@ class WatchRuntime(
         mutableLinkHistory.value = LinkHistory()
     }
 
-    fun vibrate() = perform { checkNotNull(session).vibrate() }
+    fun vibrate() = perform(SendSource.APP) { checkNotNull(session).vibrate() }
 
     private var findJob: Job? = null
 
@@ -2279,7 +2290,7 @@ class WatchRuntime(
         if (findJob?.isActive == true || !connected) return
         log("Find watch started")
         mutableFindingWatch.value = true
-        findJob = runtimeScope.launch {
+        findJob = runtimeScope.launch(SendReason(SendSource.FIND_WATCH)) {
             try {
                 withTimeoutOrNull(FIND_WATCH_MILLIS) {
                     while (session === target && connected) {
@@ -2312,7 +2323,7 @@ class WatchRuntime(
     }
 
     /** Sets the watch clock to the phone's time now, in any watch face mode. */
-    fun syncTime() = perform {
+    fun syncTime() = perform(SendSource.APP) {
         val target = checkNotNull(session)
         check(target.hasCommand(WatchCommand.DATETIME))
         val utcOffset = target.dialCapabilities.utcOffset
@@ -2322,7 +2333,7 @@ class WatchRuntime(
     }
 
     /** Ends the setup mode (all hands spinning after pairing) and sets the watch clock. */
-    fun finishSetup() = perform {
+    fun finishSetup() = perform(SendSource.APP) {
         val ok = runCatching { finishWatchSetup(checkNotNull(session)) }.isSuccess
         report(context.getString(if (ok) R.string.finish_setup_done else R.string.finish_setup_failed))
     }
@@ -2374,7 +2385,7 @@ class WatchRuntime(
     private fun strongerVibrationsChanged(stronger: Boolean) {
         mutableStrongerVibrations.value = stronger
         val target = session ?: return
-        if (state.value.connection == SessionState.READY) perform { writeVibratorConfig(target) }
+        if (state.value.connection == SessionState.READY) perform(SendSource.APP) { writeVibratorConfig(target) }
     }
 
     /**
@@ -2417,7 +2428,7 @@ class WatchRuntime(
         outOfRangeResumeJob?.cancel()
         if (!paused) return
         val waitMillis = remainingMillis + OUT_OF_RANGE_RESUME_MARGIN_MILLIS
-        outOfRangeResumeJob = runtimeScope.launch {
+        outOfRangeResumeJob = runtimeScope.launch(SendReason(SendSource.CONNECTION)) {
             outOfRangeWait(target, waitMillis)
             if (session === target && state.value.connection == SessionState.READY) {
                 runCatching { writeAlertAssign(target, force = true) }
@@ -2474,7 +2485,7 @@ class WatchRuntime(
             return
         }
         when (request) {
-            is AutomationRequest.Vibrate -> perform {
+            is AutomationRequest.Vibrate -> perform(SendSource.AUTOMATION) {
                 checkNotNull(session).send(WatchCommand.VIBRATOR_START) {
                     WatchProtocol.feedbackVibrations(it, request.pulses)
                 }
@@ -2508,7 +2519,7 @@ class WatchRuntime(
 
     private fun showAutomation(request: AutomationRequest.Show) {
         val previous = automationShow
-        automationShow = runtimeScope.launch {
+        automationShow = runtimeScope.launch(SendReason(SendSource.AUTOMATION)) {
             previous?.cancelAndJoin()
             val now = LocalTime.now()
             val time = clockHands(now.hour, now.minute)
@@ -2539,7 +2550,7 @@ class WatchRuntime(
         }
     }
 
-    fun stopVibration() = perform { checkNotNull(session).stopVibration() }
+    fun stopVibration() = perform(SendSource.APP) { checkNotNull(session).stopVibration() }
 
     fun saveModuleConfiguration(
         action: WatchAction,
@@ -2630,7 +2641,7 @@ class WatchRuntime(
 
     fun clearMetadataCache() {
         if (state.value.connection != SessionState.DISCONNECTED || state.value.busy || state.value.scanning) return
-        perform {
+        perform(SendSource.APP) {
             metadataCache.clear()
             log("Cached watch metadata cleared; next connection will rediscover it")
         }
@@ -2674,9 +2685,9 @@ class WatchRuntime(
         }
     }
 
-    private fun perform(action: suspend () -> Unit) {
+    private fun perform(source: SendSource, action: suspend () -> Unit) {
         if (actionJob?.isActive == true || schedules.working || activity.working || calibration.working) return
-        actionJob = runtimeScope.launch {
+        actionJob = runtimeScope.launch(SendReason(source)) {
             mutableState.update { it.copy(busy = true, message = null) }
             try {
                 action()
@@ -2725,7 +2736,7 @@ class WatchRuntime(
         actionJob?.cancel()
         mutableState.update { it.copy(busy = true) }
         modules.forEach { it.deactivate() }
-        runtimeScope.launch {
+        runtimeScope.launch(SendReason(SendSource.DISCONNECT)) {
             try {
                 calibration.cleanup()
                 for (module in modules) module.cleanup()

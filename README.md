@@ -37,6 +37,7 @@ What's available depends on what your watch reports.
 - **Automation** from Tasker & co. (vibrate, hands, quiet hours, alarms) with a token
 - **Designs:** Original (follows system light/dark), AMOLED black, White; English, German and Swedish
 - Custom vibration patterns per app, Quick Settings tile
+- **Sent to the watch:** every hand position, vibration and other command of the last 7 days, drawn, with what caused it
 - Settings export/import, crash capture in the diagnostics log
 
 Details: [docs/features/more-features.md](docs/features/more-features.md).

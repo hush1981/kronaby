@@ -10,11 +10,14 @@ import io.github.jonassjoh.kronaby.core.actions.ActionAssignment
 import io.github.jonassjoh.kronaby.core.actions.ActionTrigger
 import io.github.jonassjoh.kronaby.core.actions.WatchAction
 import io.github.jonassjoh.kronaby.core.actions.WatchFeature
+import io.github.jonassjoh.kronaby.core.connection.SendReason
+import io.github.jonassjoh.kronaby.core.connection.SendSource
 import io.github.jonassjoh.kronaby.core.connection.WatchSession
 import io.github.jonassjoh.kronaby.core.protocol.WatchButton
 import io.github.jonassjoh.kronaby.core.protocol.WatchButtonEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.plus
 
 /** Android integration for one module. The host does not inspect concrete module types. */
 interface WatchModule {
@@ -117,6 +120,10 @@ class ModuleEnvironment(
         runAction, macroChoices, describeAction, phoneAlarmEnded, switchProfile, profiles, switchWatchProfile,
         watchProfiles, notificationsPaused, pauseNotifications, show, stopwatches,
     )
+
+    /** The environment of one action: everything sent to the watch from its scope names the action as the reason. */
+    fun forAction(action: WatchAction): ModuleEnvironment =
+        withScope(scope + SendReason(SendSource.ACTION, action.name))
 }
 
 /** A switch done: the profile's place in the list (from 1) and the button switched (null = all buttons). */

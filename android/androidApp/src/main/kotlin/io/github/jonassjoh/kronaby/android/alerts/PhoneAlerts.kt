@@ -13,6 +13,7 @@ import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import io.github.jonassjoh.kronaby.android.R
+import io.github.jonassjoh.kronaby.core.connection.SendSource
 import io.github.jonassjoh.kronaby.core.notifications.HandTarget
 import io.github.jonassjoh.kronaby.core.protocol.AlertSlots
 import io.github.jonassjoh.kronaby.core.protocol.BatteryLevel
@@ -62,6 +63,13 @@ data class PhoneAlertSettings(
         HandTarget.of(hourHand.takeIf { it != 0 }, minuteHand.takeIf { it != 0 })
 }
 
+/** A phone-side alert that pulses on the watch, as the log and the sent history name it. */
+enum class WatchAlert(val label: String, val source: SendSource) {
+    HOURLY_CHIME("Hourly chime", SendSource.HOURLY_CHIME),
+    LOW_PHONE_BATTERY("Low phone battery", SendSource.LOW_PHONE_BATTERY),
+    LOW_WATCH_BATTERY("Low watch battery", SendSource.LOW_WATCH_BATTERY),
+}
+
 /**
  * Phone-side alerts.
  * - Left behind: the watch disconnected unexpectedly and did not come back within a short grace period → the phone
@@ -76,7 +84,7 @@ class PhoneAlerts(
     private val watchQuiet: () -> Boolean = { false },
     private val log: (String) -> Unit = {},
     private val morseWatch: (hour: Int, hands: HandTarget?) -> Job? = { _, _ -> null },
-    private val pulseWatch: (label: String, pulses: Int, hands: HandTarget?) -> Job?,
+    private val pulseWatch: (alert: WatchAlert, pulses: Int, hands: HandTarget?) -> Job?,
 ) {
     private val preferences = context.getSharedPreferences("phone-alerts", Context.MODE_PRIVATE)
 
@@ -192,7 +200,7 @@ class PhoneAlerts(
             morseWatch(hour, settings.value.chimeHands)
         } else {
             log("Hourly chime sent")
-            pulseWatch("Hourly chime", CHIME_PULSES, settings.value.chimeHands)
+            pulseWatch(WatchAlert.HOURLY_CHIME, CHIME_PULSES, settings.value.chimeHands)
         }
     }
 
@@ -274,7 +282,7 @@ class PhoneAlerts(
         if (!current.watchBattery || !WatchBatteryAlert.due(level, alerted) || !connected()) return
         preferences.edit().putString(key, level.name).apply()
         log("Low watch battery alert sent: ${level.name.lowercase()}")
-        pulseWatch("Low watch battery", current.watchBatteryPulses, current.watchBatteryHands)
+        pulseWatch(WatchAlert.LOW_WATCH_BATTERY, current.watchBatteryPulses, current.watchBatteryHands)
     }
 
     /** The watch slot was removed: a later slot with that number starts without a level warned about. */
@@ -292,7 +300,7 @@ class PhoneAlerts(
         // Without a ready watch nothing pulses, so the warning stays due for the next battery report.
         if (!batteryWarned && percent <= current.batteryThreshold && connected()) {
             batteryWarned = true
-            pulseWatch("Low phone battery", LOW_BATTERY_PULSES, current.lowBatteryHands)
+            pulseWatch(WatchAlert.LOW_PHONE_BATTERY, LOW_BATTERY_PULSES, current.lowBatteryHands)
         }
     }
 

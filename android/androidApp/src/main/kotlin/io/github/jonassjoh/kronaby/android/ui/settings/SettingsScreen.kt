@@ -85,6 +85,7 @@ internal fun SettingsScreen(
     onLicences: () -> Unit,
     onLostWatch: () -> Unit,
     onPermissions: () -> Unit = {},
+    onSentHistory: () -> Unit = {},
     onProfiles: () -> Unit = {},
     onWatchProfiles: () -> Unit = {},
     onHealth: () -> Unit,
@@ -196,6 +197,11 @@ internal fun SettingsScreen(
         CompanionRow(
             stringResource(R.string.permissions_title),
             onClick = onPermissions,
+            trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
+        )
+        CompanionRow(
+            stringResource(R.string.sent_history_title),
+            onClick = onSentHistory,
             trailing = { CompanionIcon(CompanionSymbol.CHEVRON) },
         )
         CompanionRow(

@@ -13,6 +13,7 @@ import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
 import io.github.jonassjoh.kronaby.core.protocol.toHex
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -56,6 +57,9 @@ class WatchSession(
 
     /** The step count the watch reports by itself while it is moved ({steps_now: [count, …]}). */
     var onStepsEvent: ((Long) -> Unit)? = null
+
+    /** Every command written to the watch, also reads and writes that failed, right after the write ended. */
+    var onSent: ((SentCommand) -> Unit)? = null
 
     suspend fun connect() = queue.withLock {
         check(state.value == SessionState.DISCONNECTED) { "Disconnect before connecting again" }
@@ -167,7 +171,7 @@ class WatchSession(
         for (page in 0 until WatchProtocol.COMMAND_MAP_PAGE_LIMIT) {
             val request = WatchProtocol.mapRequest(page)
             log("TX map_cmd page $page: ${request.toHex()}")
-            val response = readOnlyQuery("map_cmd page $page", request)
+            val response = readOnlyQuery("map_cmd", request, label = "map_cmd page $page")
             log("RX map_cmd page $page: ${response.toHex()}")
             val entries = WatchProtocol.commandPage(response)
             var added = 0
@@ -261,18 +265,29 @@ class WatchSession(
      * Write a request that changes nothing on the watch and read its response, retrying when the radio reports an
      * error status. The official app often stays connected and shares the link, which can interrupt long reads.
      */
-    private suspend fun readOnlyQuery(name: String, request: ByteArray): ByteArray {
+    private suspend fun readOnlyQuery(name: String, request: ByteArray, label: String = name): ByteArray {
         var attempt = 1
         while (true) {
             try {
-                transport.writeCommand(request)
+                write(name, request)
                 return transport.readCommand()
             } catch (error: GattStatusException) {
                 if (attempt >= READ_ONLY_QUERY_ATTEMPTS || !transport.isConnected) throw error
-                log("$name interrupted (${error.message}); retrying")
+                log("$label interrupted (${error.message}); retrying")
                 delay(READ_ONLY_QUERY_RETRY_MILLIS * attempt)
                 attempt++
             }
+        }
+    }
+
+    /** The one way out to the watch, so that nothing it gets is missing from [onSent]. */
+    private suspend fun write(name: String, request: ByteArray) {
+        var completed = false
+        try {
+            transport.writeCommand(request)
+            completed = true
+        } finally {
+            onSent?.invoke(SentCommand(name, request, completed, currentCoroutineContext()[SendReason]))
         }
     }
 
@@ -294,7 +309,7 @@ class WatchSession(
         } else {
             log("TX $name: ${request.toHex()}")
         }
-        transport.writeCommand(request)
+        write(name, request)
         log("GATT write completed for $name; physical effect has not been confirmed")
     }
 
@@ -307,7 +322,7 @@ class WatchSession(
         val id = commandId(command) ?: error("Command unavailable: ${command.wireName}")
         val request = encode(id)
         log("TX ${command.wireName} (query); payload omitted")
-        transport.writeCommand(request)
+        write(command.wireName, request)
         val response = transport.readCommand()
         // Activity and future personal data must not enter exported diagnostics.
         log("RX ${command.wireName}: ${response.size} bytes; payload omitted")

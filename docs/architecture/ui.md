@@ -6,7 +6,7 @@
 - No app bar, back arrow or drawer; Android Back goes up one level.
 - Pages scroll as a whole, open at the top.
 - Navigation never changes Bluetooth or watch state.
-- Watch connection (Settings → Tools, and "add watch"): status, likely watches, search; other Bluetooth devices in a dialog. Diagnostics (protocol details, cache, log) is a separate page under Tools. Button test is its own tool.
+- Watch connection (Settings → Tools, and "add watch"): status, likely watches, search; other Bluetooth devices in a dialog. Diagnostics (protocol details, cache, log), Sent to the watch (history of all commands) and Button test are separate pages under Tools.
 
 ## Editing
 

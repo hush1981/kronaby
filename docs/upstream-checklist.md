@@ -32,6 +32,7 @@ Einzelheiten zu jedem Punkt stehen in [features/more-features.md](features/more-
 - [ ] Log nennt den Grund, wenn Androids Hintergrund-Einrichtung scheitert
 - [ ] Log nennt den Grund, wenn eine Benachrichtigung nicht weitergeleitet wurde
 - [ ] Log reicht mit 1000 Zeilen deutlich länger zurück
+- [ ] „An die Uhr gesendet“: Zeiger, Vibrationen und alle übrigen Befehle der letzten 7 Tage mit Auslöser
 
 ## Aktionen
 

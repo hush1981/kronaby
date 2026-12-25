@@ -96,18 +96,32 @@ internal fun DialState.previewHands(
     val twentyFourHourOnly = index in shown.twentyFourHourDials
 
     return when (mode) {
-        TIME_MODE -> clock(base, twentyFourHourOnly)
+        DialWriter.NATIVE_WORLD_TIME_MODE -> clockModeHands(
+            mode,
+            now.atZone(DialClock.worldZone(settings, phoneZone)),
+            settings.twentyFourHour || twentyFourHourOnly,
+        )
 
-        DialWriter.NATIVE_WORLD_TIME_MODE ->
-            clock(now.atZone(DialClock.worldZone(settings, phoneZone)), settings.twentyFourHour || twentyFourHourOnly)
+        // The main dial has no marks for these two.
+        WEEKDAY_MODE, DATE_MODE -> if (index == 0) fallback else clockModeHands(mode, base, twentyFourHourOnly)
 
-        // SUN at the top, then MON … SAT clockwise.
-        WEEKDAY_MODE -> if (index == 0) fallback else single(base.dayOfWeek.value % WEEKDAYS * FULL_TURN / WEEKDAYS)
-
-        DATE_MODE -> if (index == 0) fallback else single((base.dayOfMonth - 1) * FULL_TURN / DATE_MARKS)
-
-        else -> fallback
+        else -> clockModeHands(mode, base, twentyFourHourOnly) ?: fallback
     }
+}
+
+/**
+ * Hands of a face in a mode the watch runs from its own clock, when that face's clock says [time]. Null for remote
+ * data and for step progress, which only the watch counts.
+ */
+internal fun clockModeHands(mode: Int?, time: ZonedDateTime, twentyFourHour: Boolean): HandAngles? = when (mode) {
+    TIME_MODE, DialWriter.NATIVE_WORLD_TIME_MODE -> clock(time, twentyFourHour)
+
+    // SUN at the top, then MON … SAT clockwise.
+    WEEKDAY_MODE -> single(time.dayOfWeek.value % WEEKDAYS * FULL_TURN / WEEKDAYS)
+
+    DATE_MODE -> single((time.dayOfMonth - 1) * FULL_TURN / DATE_MARKS)
+
+    else -> null
 }
 
 /** The mode a saved content runs in when the watch's own clock drives it; null for remote data and step progress. */

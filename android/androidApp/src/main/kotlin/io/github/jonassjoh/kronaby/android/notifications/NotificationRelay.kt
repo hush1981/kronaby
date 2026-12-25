@@ -2,6 +2,8 @@ package io.github.jonassjoh.kronaby.android.notifications
 
 import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchPattern
 import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchPulses
+import io.github.jonassjoh.kronaby.core.connection.SendReason
+import io.github.jonassjoh.kronaby.core.connection.SendSource
 import io.github.jonassjoh.kronaby.core.connection.WatchCommandClient
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.notifications.HandTarget
@@ -202,7 +204,7 @@ class NotificationRelay(
             // An app that only pulses is tested without hands.
             val hands = HandTarget(number, minute ?: settings.value.hands[packageName]?.minute)
                 .takeIf { packageName !in settings.value.handsOff }
-            job = scope.launch {
+            job = scope.launch(SendReason(SendSource.NOTIFICATION_TEST, packageName)) {
                 send(
                     target,
                     packageName,
@@ -450,7 +452,7 @@ class NotificationRelay(
     fun callRuleFor(caller: List<String>): String? = settings.value.callRuleFor(caller)
 
     private fun deliver(target: WatchCommandClient, event: NotificationEvent, pulses: Int) {
-        job = scope.launch {
+        job = scope.launch(SendReason(SendSource.NOTIFICATION, event.packageName)) {
             val rule = ruleFor(event.packageName, event.senders, event.body)
             send(
                 target,
@@ -606,7 +608,7 @@ class NotificationRelay(
         reminders.remove(event.key)?.cancel()
         if (reminders.size >= MAX_REMINDERS) reminders.remove(reminders.keys.first())?.cancel()
         val times = settings.value.remindTimes
-        reminders[event.key] = scope.launch {
+        reminders[event.key] = scope.launch(SendReason(SendSource.NOTIFICATION_REMINDER, event.packageName)) {
             repeat(times) {
                 delay(minutes * MILLIS_PER_MINUTE)
                 if (!connected.value || !accessGranted()) return@launch

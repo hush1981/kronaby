@@ -5,6 +5,7 @@
     <string-array name="privacy_local_points">
         <item>No account, no analytics, no automatic uploads.</item>
         <item>Settings, saved watches, step and habit counts, saved places, battery readings and connection times stay on this phone.</item>
+        <item>What was sent to the watch is kept for 7 days, with the time and what caused it, such as the app that posted a notification. No notification content.</item>
         <item>Webhook, IFTTT, MQTT and Home Assistant credentials are stored as you enter them.</item>
         <item>Not included in Android backups or phone transfers.</item>
     </string-array>

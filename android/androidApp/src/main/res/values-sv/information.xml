@@ -5,6 +5,7 @@
     <string-array name="privacy_local_points">
         <item>Inget konto, ingen analys, inga automatiska uppladdningar.</item>
         <item>Inställningar, sparade klockor, antal steg och vanor, sparade platser, batterivärden och anslutningstider stannar på den här telefonen.</item>
+        <item>Det som skickats till klockan sparas i 7 dagar, med tid och orsak, till exempel appen bakom en notis. Inget innehåll från notiser.</item>
         <item>Inloggningsuppgifter för webhook, IFTTT, MQTT och Home Assistant sparas som du anger dem.</item>
         <item>Ingår inte i Android-säkerhetskopior eller vid byte av telefon.</item>
     </string-array>

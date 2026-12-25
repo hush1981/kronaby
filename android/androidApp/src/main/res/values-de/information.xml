@@ -5,6 +5,7 @@
     <string-array name="privacy_local_points">
         <item>Kein Konto, keine Analyse, keine automatischen Uploads.</item>
         <item>Einstellungen, gespeicherte Uhren, Schritt- und Gewohnheitszähler, gespeicherte Orte, Akkuwerte und Verbindungszeiten bleiben auf diesem Handy.</item>
+        <item>Was an die Uhr gesendet wurde, bleibt 7 Tage gespeichert, mit Uhrzeit und Auslöser, etwa der App einer Benachrichtigung. Keine Benachrichtigungsinhalte.</item>
         <item>Zugangsdaten für Webhooks, IFTTT, MQTT und Home Assistant werden so gespeichert, wie du sie eingibst.</item>
         <item>Nicht in Android-Backups oder Handy-Umzügen enthalten.</item>
     </string-array>

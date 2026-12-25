@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-12-22_
+_Last updated: 2026-12-25_
 
 Kronaby Unofficial ("the app") is an independent, open-source companion app for Kronaby hybrid watches. No user accounts, analytics, advertising or server of its own. The developer receives no data from the app.
 
@@ -12,6 +12,7 @@ In the app's private storage, excluded from Android cloud backups and phone-to-p
 - Settings: button assignments and profiles, watch-face choices, alarms, quiet hours, selected notification apps
 - Activity: step counts read from the watch, habit and tally counts
 - Watch history: the watch's battery readings, when it connected and lost the connection (14 days) and when it was last seen. Included in a settings export.
+- Sent to the watch: every command the app sent to a watch in the last 7 days, with its time and what caused it, such as an action or the app whose notification was forwarded. No notification content. Not included in a settings export.
 - Diagnostic log: only if you turn on keeping it for 24 hours. It holds what the app did, such as button presses, the watch traffic and profile names, and is written to leave out notification content, Bluetooth addresses and credentials; error messages and the last crash are included as reported. A copy made for sharing is removed the next time the app is opened, an hour or more later.
 - Location, only if you use these features: places saved with *Remember this place*, the phone's location when the watch connection is lost unexpectedly (*Location after connection loss*), and places set for watch profiles
 - Emergency action: the phone number and message you enter
@@ -59,7 +60,7 @@ These services receive normal connection information such as your IP address and
 
 ## Deleting data
 
-Turn off individual features in the app, or revoke permissions in Android settings. To delete all app data, use Android *Settings → Apps → Kronaby Unofficial → Storage → Clear storage*, or uninstall the app. This does not change settings already written to the watch.
+Turn off individual features in the app, or revoke permissions in Android settings. The page *Sent to the watch* can delete its history. To delete all app data, use Android *Settings → Apps → Kronaby Unofficial → Storage → Clear storage*, or uninstall the app. This does not change settings already written to the watch.
 
 ## Children
 

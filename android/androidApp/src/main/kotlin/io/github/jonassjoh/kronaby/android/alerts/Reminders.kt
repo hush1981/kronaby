@@ -2,6 +2,7 @@ package io.github.jonassjoh.kronaby.android.alerts
 
 import android.content.Context
 import android.content.SharedPreferences
+import io.github.jonassjoh.kronaby.core.connection.SendSource
 import io.github.jonassjoh.kronaby.core.schedules.TimedReminder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -15,7 +16,10 @@ import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.LocalDateTime
 
-enum class ReminderKind(val key: String) { DRINK("drink"), MOVE("move") }
+enum class ReminderKind(val key: String, val source: SendSource) {
+    DRINK("drink", SendSource.DRINK_REMINDER),
+    MOVE("move", SendSource.MOVE_REMINDER),
+}
 
 /**
  * Drink and move reminders, timed on the phone and shared by all watch slots. With the "Alarms & reminders"

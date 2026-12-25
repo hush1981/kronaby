@@ -1,6 +1,8 @@
 package io.github.jonassjoh.kronaby.android.notifications
 
 import io.github.jonassjoh.kronaby.android.modules.feedback.sendWatchFeedback
+import io.github.jonassjoh.kronaby.core.connection.SendReason
+import io.github.jonassjoh.kronaby.core.connection.SendSource
 import io.github.jonassjoh.kronaby.core.connection.WatchCommandClient
 import io.github.jonassjoh.kronaby.core.dial.HandAngles
 import io.github.jonassjoh.kronaby.core.notifications.HandTarget
@@ -76,7 +78,7 @@ internal class CallAlertRelay(
         if (!target.hasCommand(WatchCommand.VIBRATOR_START) || !permitted() || !ringingWithPermission()) return
         val token = generation
         val started = elapsedMillis()
-        job = scope.launch {
+        job = scope.launch(SendReason(SendSource.CALL)) {
             var shown: HandTarget? = null
             try {
                 var nextAttempt = started

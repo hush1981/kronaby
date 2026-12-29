@@ -725,7 +725,15 @@ class WatchRuntime(
     }
 
     /** The phone's alarm was stopped or snoozed, on the phone or from a watch: the watch's copy ends with it. */
-    fun phoneAlarmEnded() = muteWatchAlarm("Phone alarm ended")
+    fun phoneAlarmEnded() {
+        schedules.phoneAlarmEnded()
+        muteWatchAlarm("Phone alarm ended")
+    }
+
+    /** The watch missed that the phone's alarm was deleted, moved or stopped, and rings its copy all the same. */
+    private fun muteCancelledAlarm() {
+        if (schedules.ringsCancelledAlarm()) muteWatchAlarm("The phone's alarm is already off")
+    }
 
     /**
      * The watch rings its copy of the phone alarm on its own, and neither `vibrator_end` nor a new alarm list ends
@@ -1983,7 +1991,10 @@ class WatchRuntime(
         newSession.onAlarmEvent = { code ->
             log("Watch alarm event: $code")
             // Also here, because the phone alarm's start is only seen with notification access.
-            if (session === newSession && code == WATCH_ALARM_RINGING) phoneAlarmStarted()
+            if (session === newSession && code == WATCH_ALARM_RINGING) {
+                phoneAlarmStarted()
+                if (connected) muteCancelledAlarm()
+            }
             // The watch is done with this alarm, so the next one gets its vibration back at once.
             if (session === newSession && code == WATCH_ALARM_FINISHED) alarmMuteJob?.cancel()
             if (session === newSession && schedules.state.value.followWatchAlarm) {
@@ -2044,6 +2055,7 @@ class WatchRuntime(
         session = newSession
         stateJob?.cancel()
         var wasReady = false
+        var readyAt = 0L
         stateJob = runtimeScope.launch {
             newSession.state.collect { connection ->
                 if (session !== newSession) return@collect
@@ -2052,6 +2064,10 @@ class WatchRuntime(
                 if (ready != wasReady) {
                     wasReady = ready
                     readyChanged(device.address, ready)
+                    // Android may report no presence for a link that something else still holds, so wait for it here.
+                    // Nothing is waited for after an intended disconnect: that switches reconnecting off.
+                    val now = SystemClock.elapsedRealtime()
+                    if (ready) readyAt = now else linkWaiter.sessionEnded(now - readyAt)
                 }
                 mutableState.update {
                     it.copy(
@@ -2098,6 +2114,7 @@ class WatchRuntime(
             } catch (error: Exception) {
                 log("Vibration strength not written: ${error.message}")
             }
+            muteCancelledAlarm()
             try {
                 writeAlertAssign(newSession)
             } catch (cancelled: CancellationException) {

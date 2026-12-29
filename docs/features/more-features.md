@@ -113,6 +113,8 @@ slot, shared by every watch saved in it: each watch takes over the slot's titles
 ## Watch schedules
 
 - Quiet hours can follow the phone's Do Not Disturb (00:00–23:59 while DND is on), which also covers Android's Bedtime mode.
+  A write counts only once the watch took it; until then it is repeated (every 1.5 s, up to 10 min) and at every
+  connection, because a missed end would leave the watch in quiet hours all day.
 - The phone's next alarm can be copied into watch alarm 8 (not rewritten while the watch is ringing that copy).
   The copy is a weekly alarm for the weekday, so an alarm a week or more away is copied only once it is less than a
   week away (looked for hourly while connected, and at every connection); until then slot 8 holds no copy.
@@ -127,6 +129,10 @@ slot, shared by every watch saved in it: each watch takes over the slot's titles
   switch or its pause, a reconnection) leaves the alarm out as well; after a restart of the app every connection
   assigns it again. Needs notification access when the alarm is stopped on the
   phone. **Not yet verified on hardware** that the alerts are silent without the slot.
+- A watch that is away keeps its copy. The app remembers, also without a connection, that the phone's next alarm was
+  deleted or moved to later at least 5 s before the copy is due, or that it was stopped while it rang, and mutes the
+  copy as above when the watch connects during the ringing. A watch that stays away rings all the same. Not known
+  after a restart of the app once the alarm's minute has come.
 - Several watches: the copy rings only on the worn watch (**Only on the watch being worn**, on by default, shared by
   all watches). No wear sensor: the worn one is the connected watch that moved last (a pusher press or a rising
   `steps_now` count, remembered across restarts). The others are muted as above when the phone's alarm starts (its

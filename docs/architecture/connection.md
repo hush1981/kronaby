@@ -28,7 +28,7 @@
 | User Disconnect | Auto-reconnect paused and persisted; survives reopen, reboot, BT toggle, presence |
 | Reconnect saved watch / manual connect | Pause cleared |
 | Bluetooth off | Cleanup, no pause; one foreground attempt when back |
-| Lost in background | Bounded attempts (below) |
+| Lost in background, or ended by the app after a failed command | Bounded attempts, and waits for the watch (below) |
 | Process start, phone restart, app update, Bluetooth on, app not open | Waits for the watch (below) |
 
 Reconnect replays nothing (tally stays off, with Return to time if cleanup failed). The saved face is reapplied in Managed mode only; unknown alarms and step goals are never overwritten.
@@ -45,10 +45,11 @@ Reconnect replays nothing (tally stays off, with Return to time if cleanup faile
 - `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED` receiver restores presence observation within 8 s and arms the wait below.
 - Best effort: not after force-stop or before first unlock; vendor battery limits apply; needs Android to bind the service.
 
-### Waiting after a start
+### Waiting for the watch
 
 - Evidence (Apex, Pixel, Android 17, 2026-12-24): after a phone restart Android reported no presence for 5.5 h, until the app was opened. The user found the remote small dial on 0; its values are valid for 120 min.
-- `BackgroundLinkWaiter` opens a pending GATT connection (`autoConnect`) 3 s after the start; Android completes it when the paired watch is in reach. No scan or timer by the app.
+- Evidence (same setup, 2026-12-29): the session ended during a dial write at night with nothing in the log, presence had never been reported since the process start, and nothing reconnected for 7.5 h until the app was opened. A failed command is now logged with its reason.
+- `BackgroundLinkWaiter` opens a pending GATT connection (`autoConnect`) 3 s after the start or after a ready session ended (60 s when it had been ready for less than 2 min); Android completes it when the paired watch is in reach. No scan or timer by the app.
 - The link counts as presence for `BackgroundReconnectController`. The wait ends when the session is `READY`, on pause, after 6 links that dropped before that, or when the attempts are exhausted.
 - Suspended while the app is open. Needs the process to live on (notification access keeps it).
 

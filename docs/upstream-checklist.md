@@ -207,3 +207,6 @@ Stand: Upstream 0.7.0. Seine Nachbesserungen an den übernommenen PRs 15, 16 und
 - [ ] Ort merken: ein Druck, während die Uhr eine Benachrichtigung zeigt, speichert den Ort trotzdem
 - [ ] Home Assistant: getippte, nicht gespeicherte Daten sind nach einem Ausflug auf andere Seiten noch da („Noch nicht gespeichert“)
 - [ ] Verbindung: nach Handy-Neustart, App-Update oder Bluetooth aus/an verbindet sich die Uhr ohne Öffnen der App wieder (Temperaturzeiger des Apex fiel sonst nach 2 Stunden auf 0, Benachrichtigungen blieben aus)
+- [ ] Verbindung: bricht die Sitzung im Hintergrund ab, verbindet sich die Uhr ohne Öffnen der App wieder, auch ohne Anwesenheitsmeldung von Android; das Protokoll nennt den Grund (0.8.1)
+- [ ] Handy-Wecker bei getrennter Uhr ausgeschaltet: verbindet sich die Uhr während des Klingelns, wird ihre Kopie stumm (0.8.1)
+- [ ] „Nicht stören“ endet bei getrennter Uhr: nach der Neuverbindung gelten wieder die gespeicherten Ruhezeiten (0.8.1)

@@ -17,8 +17,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * Waits for the watch after the app's process started or Bluetooth came on, until a session is ready. Android reports
- * presence when a link comes up, and after a phone restart no link may come up before an app asks for one.
+ * Waits for the watch after the app's process started, Bluetooth came on or a session ended, until one is ready.
+ * Android reports presence only when a link comes up: not after a phone restart before an app asks for one, and not
+ * while another app or the system still holds the link.
  *
  * It only holds Android's own pending connection. A link that comes up is evidence of presence for
  * [BackgroundReconnectController], which stays the only one that starts sessions.
@@ -30,6 +31,7 @@ internal class BackgroundLinkWaiter(
     private val linkChanged: (up: Boolean) -> Unit,
 ) {
     private var armed = false
+    private var openDelayMillis = OPEN_DELAY_MILLIS
     private var waitingFor: String? = null
     private var openJob: Job? = null
     private var link: AutoCloseable? = null
@@ -41,6 +43,14 @@ internal class BackgroundLinkWaiter(
     fun arm() {
         armed = true
         linksSeen = 0
+        openDelayMillis = OPEN_DELAY_MILLIS
+    }
+
+    /** The session that was ready for [readyMillis] is over. One that ends again and again is asked for less often. */
+    fun sessionEnded(readyMillis: Long) {
+        arm()
+        val stable = readyMillis >= BackgroundReconnectController.STABLE_CONNECTION_MILLIS
+        if (!stable) openDelayMillis = UNSTABLE_DELAY_MILLIS
     }
 
     fun disarm() {
@@ -60,7 +70,7 @@ internal class BackgroundLinkWaiter(
         val token = generation
         waitingFor = address
         openJob = scope.launch {
-            delay(OPEN_DELAY_MILLIS)
+            delay(openDelayMillis)
             link = open(address) { up -> if (token == generation) changed(up) }
             if (link == null) disarm()
         }
@@ -87,6 +97,7 @@ internal class BackgroundLinkWaiter(
     companion object {
         /** Lets an app that is just being opened connect directly first; short enough to run before a freeze. */
         const val OPEN_DELAY_MILLIS = 3_000L
+        const val UNSTABLE_DELAY_MILLIS = 60_000L
         const val MAX_LINKS = 6
     }
 }

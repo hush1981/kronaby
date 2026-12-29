@@ -16,6 +16,11 @@ object WatchProtocol {
     // so one pattern holds at most 9 pulses with a pause between each.
     private const val MAX_VIBRATION_PATTERN_ENTRIES = 17
     const val MAX_VIBRATION_PULSES = (MAX_VIBRATION_PATTERN_ENTRIES + 1) / 2
+
+    // One write holds 20 bytes at the default MTU of 23. A longer one is accepted by the watch, but an Apex did not
+    // vibrate for it. Up to 5 bytes go to the envelope: map, command ID (up to 3) and list header.
+    const val MAX_WRITE_BYTES = 20
+    private const val MAX_PATTERN_BYTES = MAX_WRITE_BYTES - 5
     private const val COMMAND_MAP_BOOTSTRAP_ID: Byte = 0
     private const val SHORT_VIBRATION_DURATION_MILLIS = 150
     private const val FEEDBACK_PAUSE_MILLIS = 100
@@ -150,12 +155,39 @@ object WatchProtocol {
     }
 
     /**
-     * More pulses than one pattern holds are sent as two patterns of nearly equal length, the longer first
-     * (11 = 6 + 5). The pause between them is [feedbackGroupPauseMillis].
+     * More pulses than one write holds are sent as several patterns of nearly equal length, the longer first
+     * (11 = 4 + 4 + 3). The pause between them is [feedbackGroupPauseMillis].
      */
     fun pulseGroups(count: Int): List<Int> {
         require(count in 1..MAX_VIBRATION_PULSES * 2)
-        return if (count <= MAX_VIBRATION_PULSES) listOf(count) else listOf(count - count / 2, count / 2)
+        val pauseBytes = durationBytes(pauseMillis)
+        val largest = (MAX_PATTERN_BYTES + pauseBytes) / (durationBytes(pulseMillis) + pauseBytes)
+        val groups = (count + largest - 1) / largest
+        return List(groups) { index -> count / groups + if (index < count % groups) 1 else 0 }
+    }
+
+    /** A custom pattern cut at pauses into parts that fit one write each, with the pause after each part. */
+    fun patternParts(pattern: List<Int>): List<Pair<List<Int>, Int>> {
+        require(VibrationPattern.valid(pattern))
+        val parts = mutableListOf<Pair<List<Int>, Int>>()
+        var part = listOf(pattern.first())
+        for ((pause, pulse) in pattern.drop(1).chunked(2) { (pause, pulse) -> pause to pulse }) {
+            val longer = part + pause + pulse
+            if (longer.sumOf(::durationBytes) <= MAX_PATTERN_BYTES) {
+                part = longer
+            } else {
+                parts += part to pause
+                part = listOf(pulse)
+            }
+        }
+        return parts + (part to 0)
+    }
+
+    // MessagePack: up to 127 in one byte, up to 255 in two, above in three.
+    private fun durationBytes(millis: Int): Int = when {
+        millis < 0x80 -> 1
+        millis < 0x100 -> 2
+        else -> 3
     }
 
     val feedbackGroupPauseMillis: Long get() = pauseMillis.toLong()

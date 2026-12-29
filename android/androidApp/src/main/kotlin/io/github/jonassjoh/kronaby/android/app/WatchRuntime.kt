@@ -392,9 +392,7 @@ class WatchRuntime(
         if (state.value.connection == SessionState.READY && target.hasCommand(WatchCommand.VIBRATOR_START)) {
             if (hands == null) {
                 runtimeScope.launch(SendReason(alert.source)) {
-                    runCatching {
-                        target.send(WatchCommand.VIBRATOR_START) { WatchProtocol.feedbackVibrations(it, pulses) }
-                    }
+                    sendWatchFeedback(target, pulses, { session === target }, {})
                 }
             } else {
                 alertWithHands(alert, target, hands) {
@@ -2503,9 +2501,9 @@ class WatchRuntime(
         }
         when (request) {
             is AutomationRequest.Vibrate -> perform(SendSource.AUTOMATION) {
-                checkNotNull(session).send(WatchCommand.VIBRATOR_START) {
-                    WatchProtocol.feedbackVibrations(it, request.pulses)
-                }
+                val target = checkNotNull(session)
+                val written = sendWatchFeedback(target, request.pulses, { session === target }, {})
+                check(written) { "Vibration not written" }
             }
 
             // A save takes the setting over and replaces what the watch has, so only one this app already manages is

@@ -391,14 +391,14 @@ class NotificationRelayTest {
     @Test
     fun aNotificationWaitsForThePulsesOfTheOneBeforeButNotForItsHands() = runTest {
         val f = Fixture(this, hands = true)
-        f.relay.configure(selected.copy(apps = mapOf("chat" to 9), handSeconds = 30))
+        f.relay.configure(selected.copy(apps = mapOf("chat" to 5), handSeconds = 30))
         f.relay.listenerConnected(emptyList())
         f.relay.posted(event())
         advanceTimeBy(1_000)
         f.elapsed = 10_000
         f.relay.posted(event("two"))
         runCurrent()
-        // Nine pulses take more than two seconds: the next ones must not start in the middle of them.
+        // Five pulses take more than a second: the next ones must not start in the middle of them.
         assertEquals(1, f.first.packets.size)
         advanceTimeBy(2_000)
         assertEquals(2, f.first.packets.size)
@@ -465,8 +465,8 @@ class NotificationRelayTest {
         runCurrent()
         assertTrue(f.relay.working)
         advanceUntilIdle()
-        // Eleven go out as two patterns; the second one still comes.
-        assertEquals(2, f.first.packets.size)
+        // Eleven go out as three patterns; the others still come.
+        assertEquals(3, f.first.packets.size)
         assertTrue(f.shown.isEmpty())
         assertEquals(0, f.restored)
         assertFalse(f.relay.working)
@@ -722,14 +722,14 @@ class NotificationRelayTest {
     }
 
     @Test
-    fun aNumberAboveOnePatternIsSentAsTwo() = runTest {
+    fun aNumberAboveOneWriteIsSentInGroups() = runTest {
         val f = Fixture(this)
         f.relay.configure(selected.copy(apps = mapOf("chat" to 11)))
         f.relay.listenerConnected(emptyList())
         f.relay.posted(event())
         advanceUntilIdle()
         val pulses = f.first.packets.map { ((MessagePack.decode(it) as Map<*, *>)[201L] as List<*>).size / 2 + 1 }
-        assertEquals(listOf(6, 5), pulses)
+        assertEquals(listOf(4, 4, 3), pulses)
     }
 
     @Test

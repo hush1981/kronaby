@@ -2,7 +2,7 @@
 
 ## App notifications
 
-- Phone-wide: selected launcher apps, each with a number 1–12 for pulses and hour hand (one `vibrator_start` pattern holds at most 17 entries = 9 pulses; more are sent as two patterns). Closed-app forwarding needs [background operation](../architecture/connection.md#background-operation).
+- Phone-wide: selected launcher apps, each with a number 1–12 for pulses and hour hand (sent in groups that fit one write: at most 5 pulses, 3 with stronger vibrations). Closed-app forwarding needs [background operation](../architecture/connection.md#background-operation).
 - App list hides apps Android blocks from notifying (Android 13+, target 33+, no `POST_NOTIFICATIONS`); selected apps stay listed.
 - Needs notification access: switching on without it opens Android's access settings; the switch is on only with access, rechecked on resume.
 - Forwarded: importance Default+ (option to include low). Never ongoing, group summaries, local-only, suspended apps, other profiles, own notifications.

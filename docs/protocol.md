@@ -76,7 +76,7 @@ Writes (`{id: value}`):
 
 | Command | Value |
 |---|---|
-| `vibrator_start` | Odd-length on/off ms list, 1–17 entries, first nonzero. `[150]`; feedback `[150, 100, 150, …]` |
+| `vibrator_start` | Odd-length on/off ms list, 1–17 entries, first nonzero, at most 20 bytes in all (see below). `[150]`; feedback `[150, 100, 150, …]` |
 | `vibrator_end` | `0` (diagnostics only) |
 | `comp_def` | One mode per face, face order |
 | `remote_data` | Flat `[hour, minute, …]` angles 0–359 |
@@ -91,6 +91,11 @@ Writes (`{id: value}`):
 | `recalibrate_hand` | `[face, hand, signedSteps]` (preferred) |
 | `recalibrate_move` | `[face * 2 + hand, signedSteps]` (fallback) |
 | `triggers` | `[top, bottom]` pusher modes: 0 button events, 1 camera shutter, 2 HID media. Not readable back; Camera action only |
+
+Write size: without a larger MTU one write holds 20 bytes, and Android sends anything longer in parts. Apex, firmware
+20180911.01.03, 2026-12-29 (larger MTU refused): single pulses (6 bytes) were felt, patterns of 24 bytes were
+acknowledged but did not vibrate. So pulses and custom patterns are sent in parts of at most 20 bytes, with a longer pause
+between the parts. `alarm` with six or more alarms is longer than that too and is not split; untested.
 
 `alert_assign` and `onboarding_done`: see [more features](features/more-features.md).
 

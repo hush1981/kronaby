@@ -6,6 +6,7 @@ import io.github.jonassjoh.kronaby.core.connection.WatchSession
 import io.github.jonassjoh.kronaby.core.connection.WatchTransport
 import io.github.jonassjoh.kronaby.core.protocol.AlertSlots
 import io.github.jonassjoh.kronaby.core.protocol.MessagePack
+import io.github.jonassjoh.kronaby.core.protocol.VibrationPattern
 import io.github.jonassjoh.kronaby.core.protocol.WatchCommand
 import io.github.jonassjoh.kronaby.core.protocol.WatchProtocol
 import kotlinx.coroutines.CancellationException
@@ -73,10 +74,9 @@ class WatchProtocolTest {
 
     @Test
     fun morePulsesThanOnePatternHoldsAreSplitInTwo() {
-        assertEquals(listOf(9), WatchProtocol.pulseGroups(9))
-        assertEquals(listOf(5, 5), WatchProtocol.pulseGroups(10))
-        assertEquals(listOf(6, 5), WatchProtocol.pulseGroups(11))
-        assertEquals(listOf(6, 6), WatchProtocol.pulseGroups(12))
+        assertEquals(listOf(5), WatchProtocol.pulseGroups(5))
+        assertEquals(listOf(5, 4), WatchProtocol.pulseGroups(9))
+        assertEquals(listOf(4, 4, 3), WatchProtocol.pulseGroups(11))
         assertFails { WatchProtocol.pulseGroups(19) }
     }
 
@@ -216,6 +216,44 @@ class WatchProtocolTest {
         val repeated = WatchSession(FakeTransport(mutableListOf(capturedPage, capturedPage))) {}
         repeated.connect()
         assertEquals(2, repeated.commands.size)
+    }
+
+    @Test
+    fun everyVibrationFitsOneWriteOfTheDefaultMtu() {
+        val ids = listOf(76, 201)
+        try {
+            for (stronger in listOf(false, true)) {
+                WatchProtocol.strongerVibrations = stronger
+                for (count in 1..18) {
+                    val groups = WatchProtocol.pulseGroups(count)
+                    assertEquals(count, groups.sum())
+                    for (pulses in groups) {
+                        for (id in ids) {
+                            val size = WatchProtocol.feedbackVibrations(id, pulses).size
+                            assertTrue(
+                                size <= WatchProtocol.MAX_WRITE_BYTES,
+                                "$count pulses, stronger=$stronger: $size",
+                            )
+                        }
+                    }
+                }
+            }
+            assertEquals(listOf(3), WatchProtocol.pulseGroups(3))
+            assertEquals(listOf(2, 2), WatchProtocol.pulseGroups(4))
+            assertEquals(listOf(3, 3), WatchProtocol.pulseGroups(6))
+        } finally {
+            WatchProtocol.strongerVibrations = false
+        }
+        for (pattern in VibrationPattern.PRESETS.values + listOf(List(17) { 3000 }, List(17) { 20 })) {
+            val parts = WatchProtocol.patternParts(pattern)
+            for ((part, _) in parts) {
+                for (id in ids) {
+                    assertTrue(WatchProtocol.customVibration(id, part).size <= WatchProtocol.MAX_WRITE_BYTES)
+                }
+            }
+            // Put together again, nothing of the pattern is lost.
+            assertEquals(pattern, parts.flatMap { (part, pause) -> part + pause }.dropLast(1))
+        }
     }
 
     @Test

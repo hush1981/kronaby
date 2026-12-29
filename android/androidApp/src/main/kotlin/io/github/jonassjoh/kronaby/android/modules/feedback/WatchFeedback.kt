@@ -22,14 +22,11 @@ suspend fun sendWatchFeedback(
     failed: () -> Unit,
 ): Boolean {
     val pulses = count.coerceIn(0, WatchProtocol.MAX_VIBRATION_PULSES)
-    if (pulses == 0 || !watch.hasCommand(WatchCommand.VIBRATOR_START)) return true
-    return vibrate(eligible, failed, WatchProtocol.feedbackDurationMillis(pulses)) {
-        watch.send(WatchCommand.VIBRATOR_START) { WatchProtocol.feedbackVibrations(it, pulses) }
-    }
+    return pulses == 0 || sendWatchPulses(watch, pulses, eligible, failed)
 }
 
 /**
- * Plain pulses beyond what one pattern holds (an app's number goes up to 12): two patterns one after the other.
+ * Plain pulses, also more than one write holds (an app's number goes up to 12): several patterns one after the other.
  * Returns false only when a write failed.
  */
 suspend fun sendWatchPulses(
@@ -38,10 +35,14 @@ suspend fun sendWatchPulses(
     eligible: () -> Boolean,
     failed: () -> Unit,
 ): Boolean {
+    if (!watch.hasCommand(WatchCommand.VIBRATOR_START)) return true
     val groups = WatchProtocol.pulseGroups(count.coerceIn(1, WatchProtocol.MAX_VIBRATION_PULSES * 2))
     groups.forEachIndexed { index, pulses ->
         if (index > 0) delay(WatchProtocol.feedbackGroupPauseMillis)
-        if (!sendWatchFeedback(watch, pulses, eligible, failed)) return false
+        val written = vibrate(eligible, failed, WatchProtocol.feedbackDurationMillis(pulses)) {
+            watch.send(WatchCommand.VIBRATOR_START) { WatchProtocol.feedbackVibrations(it, pulses) }
+        }
+        if (!written) return false
     }
     return true
 }
@@ -54,9 +55,13 @@ suspend fun sendWatchPattern(
     failed: () -> Unit,
 ): Boolean {
     if (!watch.hasCommand(WatchCommand.VIBRATOR_START)) return true
-    return vibrate(eligible, failed, VibrationPattern.durationMillis(pattern)) {
-        watch.send(WatchCommand.VIBRATOR_START) { WatchProtocol.customVibration(it, pattern) }
+    for ((part, pauseMillis) in WatchProtocol.patternParts(pattern)) {
+        val written = vibrate(eligible, failed, VibrationPattern.durationMillis(part) + pauseMillis) {
+            watch.send(WatchCommand.VIBRATOR_START) { WatchProtocol.customVibration(it, part) }
+        }
+        if (!written) return false
     }
+    return true
 }
 
 private suspend fun vibrate(

@@ -337,6 +337,8 @@ class WatchSession(
         try {
             operation()
         } catch (error: Throwable) {
+            // The caller usually ends the session over this, so the log has to say why.
+            if (!closing && error !is CancellationException) log("${command.wireName} failed: ${error.message}")
             if (!closing && !transport.isConnected && state.value != SessionState.DISCONNECTED) {
                 log("Link closed during ${command.wireName}; session ended")
                 disconnect()

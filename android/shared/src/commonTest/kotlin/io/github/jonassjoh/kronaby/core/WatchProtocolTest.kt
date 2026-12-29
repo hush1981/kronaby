@@ -221,12 +221,14 @@ class WatchProtocolTest {
     @Test
     fun failedVibrationIsNeverRetried() = runTest {
         val transport = FakeTransport(mutableListOf(capturedPage, hex("81 00 c0")))
-        val session = WatchSession(transport) {}
+        val logs = mutableListOf<String>()
+        val session = WatchSession(transport, logs::add)
         session.connect()
         transport.failWrites = true
         assertFailsWith<IllegalStateException> { session.vibrate() }
         assertEquals(3, transport.writes.size)
         assertEquals(SessionState.READY, session.state.value)
+        assertEquals("vibrator_start failed: Injected write failure", logs.last())
     }
 
     @Test

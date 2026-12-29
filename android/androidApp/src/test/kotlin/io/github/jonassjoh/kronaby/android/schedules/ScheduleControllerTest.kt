@@ -602,4 +602,132 @@ class ScheduleControllerTest {
         advanceUntilIdle()
         assertTrue(watch.packets.size <= 3)
     }
+
+    @Test
+    fun doNotDisturbThatEndedWhileTheWatchWasAwayIsLiftedOnTheNextConnection() = runTest {
+        var phoneDnd = true
+        var eligible = true
+        val store = Preferences()
+        val watch = Watch().apply { commands += WatchCommand.DO_NOT_DISTURB }
+        val controller = ScheduleController(this, { eligible }, {}, phoneDnd = { phoneDnd })
+        controller.load(store, "watch")
+        controller.bind(watch)
+        controller.ready()
+        assertTrue(controller.saveQuietHours(WatchQuietHours(true, 0, 6 * 60)))
+        advanceUntilIdle()
+        controller.setMirrorPhoneDnd(true)
+        advanceUntilIdle()
+        val written = watch.packets.size
+        assertEquals(mapOf(302L to listOf(true, 0L, 0L, 23L, 59L)), MessagePack.decode(watch.packets.last().second))
+
+        controller.disconnected()
+        phoneDnd = false
+        controller.phoneDndChanged()
+        advanceUntilIdle()
+        assertEquals(written, watch.packets.size)
+
+        eligible = false
+        controller.load(store, "watch")
+        controller.bind(watch)
+        controller.ready()
+        advanceTimeBy(5_000)
+        eligible = true
+        advanceUntilIdle()
+        assertEquals(mapOf(302L to listOf(true, 0L, 0L, 6L, 0L)), MessagePack.decode(watch.packets.last().second))
+    }
+
+    @Test
+    fun anAcceptedQuietHoursWriteThatIsDroppedBeforeSendingIsTriedAgain() = runTest {
+        var checks = 0
+        val watch = Watch().apply { commands += WatchCommand.DO_NOT_DISTURB }
+        // Free when the write is accepted, busy again when it is about to be sent.
+        val controller = ScheduleController(this, { ++checks != 2 }, {}, phoneDnd = { true })
+        val store = Preferences().apply {
+            values["schedule.quiet.mirror_phone_dnd"] = true
+            values[ManagedSchedule.QUIET_HOURS.key] = true
+        }
+        controller.load(store, "watch")
+        controller.bind(watch)
+        controller.ready()
+        advanceUntilIdle()
+        assertEquals(WatchCommand.DO_NOT_DISTURB, watch.packets.single().first)
+    }
+
+    private class AlarmFixture(scope: TestScope) {
+        var now: java.time.LocalDateTime = java.time.LocalDateTime.of(2026, 12, 29, 2, 38)
+        var next: java.time.LocalDateTime? = java.time.LocalDateTime.of(2026, 12, 29, 11, 0)
+        val controller = ScheduleController(scope, { true }, {}, nextPhoneAlarm = { next }, now = { now })
+
+        init {
+            controller.load(Preferences(), "watch")
+            controller.bind(Watch())
+            controller.ready()
+            controller.setMirrorPhoneAlarm(true)
+        }
+
+        fun ring() {
+            now = java.time.LocalDateTime.of(2026, 12, 29, 11, 0, 20)
+        }
+    }
+
+    @Test
+    fun aCopyOfAnAlarmSwitchedOffWhileTheWatchWasAwayIsKnownAsCancelled() = runTest {
+        for (later in listOf(null, java.time.LocalDateTime.of(2026, 12, 30, 9, 0))) {
+            val f = AlarmFixture(this)
+            advanceUntilIdle()
+            f.controller.disconnected()
+            f.now = java.time.LocalDateTime.of(2026, 12, 29, 10, 20)
+            f.next = later
+            f.controller.phoneAlarmChanged()
+            assertFalse(f.controller.ringsCancelledAlarm())
+            f.ring()
+            assertTrue(f.controller.ringsCancelledAlarm())
+            f.now = java.time.LocalDateTime.of(2026, 12, 29, 11, 3)
+            assertFalse(f.controller.ringsCancelledAlarm())
+        }
+    }
+
+    @Test
+    fun aCopyStillWantedOnThePhoneIsNeverTakenAsCancelled() = runTest {
+        // Rings as planned: Android names the alarm after it a moment before the full minute.
+        val rings = AlarmFixture(this)
+        advanceUntilIdle()
+        rings.controller.disconnected()
+        rings.now = java.time.LocalDateTime.of(2026, 12, 29, 10, 59, 59)
+        rings.next = java.time.LocalDateTime.of(2026, 12, 30, 9, 0)
+        rings.controller.phoneAlarmChanged()
+        rings.ring()
+        assertFalse(rings.controller.ringsCancelledAlarm())
+
+        // An earlier alarm is added: the copied one still exists.
+        val earlier = AlarmFixture(this)
+        advanceUntilIdle()
+        earlier.controller.disconnected()
+        earlier.next = java.time.LocalDateTime.of(2026, 12, 29, 8, 0)
+        earlier.controller.phoneAlarmChanged()
+        earlier.ring()
+        assertFalse(earlier.controller.ringsCancelledAlarm())
+
+        // Switched off and on again.
+        val again = AlarmFixture(this)
+        advanceUntilIdle()
+        again.controller.disconnected()
+        again.next = null
+        again.controller.phoneAlarmChanged()
+        again.next = java.time.LocalDateTime.of(2026, 12, 29, 11, 0)
+        again.controller.phoneAlarmChanged()
+        again.ring()
+        assertFalse(again.controller.ringsCancelledAlarm())
+    }
+
+    @Test
+    fun anAlarmStoppedOnThePhoneWhileTheWatchIsAwayCancelsItsCopy() = runTest {
+        val f = AlarmFixture(this)
+        advanceUntilIdle()
+        f.controller.disconnected()
+        f.ring()
+        assertFalse(f.controller.ringsCancelledAlarm())
+        f.controller.phoneAlarmEnded()
+        assertTrue(f.controller.ringsCancelledAlarm())
+    }
 }

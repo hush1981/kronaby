@@ -38,6 +38,27 @@ class BackgroundLinkWaiterTest {
     }
 
     @Test
+    fun waitsAgainWithoutPresenceAfterAReadySessionEnded() = runTest {
+        for ((readyMillis, delayMillis) in listOf(
+            BackgroundReconnectController.STABLE_CONNECTION_MILLIS to BackgroundLinkWaiter.OPEN_DELAY_MILLIS,
+            1_000L to BackgroundLinkWaiter.UNSTABLE_DELAY_MILLIS,
+        )) {
+            val fixture = Fixture(this)
+            fixture.connection(SessionState.READY)
+            fixture.waiter.sessionEnded(readyMillis)
+            fixture.connection(SessionState.DISCONNECTED)
+            advanceTimeBy(delayMillis - 1)
+            runCurrent()
+            assertTrue(fixture.opened.isEmpty())
+            advanceUntilIdle()
+            assertEquals(listOf("first"), fixture.opened)
+            fixture.report(true)
+            runCurrent()
+            assertEquals(listOf("first"), fixture.sessions)
+        }
+    }
+
+    @Test
     fun doesNotWaitUnlessArmedAndAllowed() = runTest {
         val unarmed = Fixture(this)
         unarmed.refresh()

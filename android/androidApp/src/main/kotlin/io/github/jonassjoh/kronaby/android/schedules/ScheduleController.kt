@@ -55,6 +55,9 @@ class ScheduleController(
     private var alarmMirrorJob: Job? = null
     private var alarmAheadJob: Job? = null
     private var mirrorJob: Job? = null
+
+    // When the copy on the watch rings although the phone's alarm was deleted, moved or already stopped.
+    private var cancelledRing: java.time.LocalDateTime? = null
     private val mutableState = MutableStateFlow(ScheduleState())
     val state = mutableState.asStateFlow()
     val working get() = state.value.busy
@@ -93,6 +96,8 @@ class ScheduleController(
             } ?: ManagedSchedule.entries.toSet(),
             message = if (preferences != null && alarms == null) R.string.schedule_invalid_storage else null,
         )
+        // The phone's alarm may have changed while the app was not running.
+        if (state.value.mirrorPhoneAlarm) compareCopy(nextPhoneAlarm())
     }
 
     fun bind(target: WatchCommandClient) {
@@ -142,8 +147,39 @@ class ScheduleController(
     }
 
     fun phoneAlarmChanged() {
-        if (state.value.mirrorPhoneAlarm) applyPhoneAlarm(nextPhoneAlarm())
+        if (!state.value.mirrorPhoneAlarm) return
+        val next = nextPhoneAlarm()
+        compareCopy(next)
+        applyPhoneAlarm(next)
     }
+
+    /** The phone's alarm was stopped or snoozed; remembered also while the watch is away. */
+    fun phoneAlarmEnded() {
+        ringStart()?.let { cancelledRing = it }
+    }
+
+    /** The watch is ringing its copy of an alarm that is off on the phone, e.g. changed while the watch was away. */
+    fun ringsCancelledAlarm(): Boolean = state.value.mirrorPhoneAlarm && cancelledRing != null &&
+        ringStart() == cancelledRing
+
+    /**
+     * Remembers whether the copy on the watch still belongs to an alarm of the phone. Android names only the next
+     * alarm, so an earlier one says nothing about the copy. At the moment of ringing Android already names the alarm
+     * after it, so changes from then on do not count.
+     */
+    private fun compareCopy(next: java.time.LocalDateTime?) {
+        val nextMinute = next?.truncatedTo(java.time.temporal.ChronoUnit.MINUTES)
+        if (nextMinute != null && nextMinute == cancelledRing) cancelledRing = null
+        val copy = state.value.alarms.firstOrNull { it.id == MIRROR_ALARM_ID && it.enabled } ?: return
+        val time = now()
+        val due = (0..MIRROR_AHEAD_DAYS).map { startOn(copy, time.toLocalDate().plusDays(it)) }
+            .firstOrNull { copy.weekdayMask and (1 shl it.dayOfWeek.value) != 0 && it.isAfter(time) } ?: return
+        if (!time.isBefore(due.minusSeconds(RING_NOW_SECONDS))) return
+        if (nextMinute == null || nextMinute.isAfter(due)) cancelledRing = due
+    }
+
+    private fun startOn(alarm: WeeklyAlarm, day: java.time.LocalDate): java.time.LocalDateTime =
+        day.atStartOfDay().plusMinutes(alarm.minuteOfDay.toLong())
 
     /**
      * How long the watch still rings its copy of the phone alarm (both rounds and the pause between them), 0 when
@@ -228,15 +264,21 @@ class ScheduleController(
      * the watch has finished (it gives up after about 105 s), but never past the next alarm.
      */
     private fun ringingMillis(next: java.time.LocalDateTime?): Long {
-        val current = state.value.alarms.firstOrNull { it.id == MIRROR_ALARM_ID && it.enabled } ?: return 0
         val time = now()
-        if (current.weekdayMask and (1 shl time.dayOfWeek.value) == 0) return 0
-        val started = time.toLocalDate().atStartOfDay().plusMinutes(current.minuteOfDay.toLong())
-        val until = started.plusSeconds(RING_SECONDS)
-        // The watch's clock may be a little ahead of the phone's.
-        if (time.isBefore(started.minusSeconds(RING_LEAD_SECONDS)) || !time.isBefore(until)) return 0
+        val until = ringStart(time)?.plusSeconds(RING_SECONDS) ?: return 0
         val latest = next?.minusSeconds(RING_LEAD_SECONDS)?.takeIf { it.isBefore(until) } ?: until
         return java.time.Duration.between(time, latest).toMillis().coerceAtLeast(0)
+    }
+
+    /** The minute of the copy the watch is ringing now, null when it is not ringing it. */
+    private fun ringStart(time: java.time.LocalDateTime = now()): java.time.LocalDateTime? {
+        val current = state.value.alarms.firstOrNull { it.id == MIRROR_ALARM_ID && it.enabled } ?: return null
+        if (current.weekdayMask and (1 shl time.dayOfWeek.value) == 0) return null
+        val started = startOn(current, time.toLocalDate())
+        // The watch's clock may be a little ahead of the phone's.
+        val rings = !time.isBefore(started.minusSeconds(RING_LEAD_SECONDS)) &&
+            time.isBefore(started.plusSeconds(RING_SECONDS))
+        return started.takeIf { rings }
     }
 
     /**
@@ -268,9 +310,13 @@ class ScheduleController(
         mirrorJob?.cancel()
         mirrorJob = scope.launch {
             // Another watch operation may be running; try again shortly instead of dropping the change.
+            // An accepted write can still be dropped before it is sent, so only one the watch took counts: a lost end
+            // of Do Not Disturb would leave the watch quiet all day.
+            var taken = false
             repeat(MIRROR_ATTEMPTS) {
-                if (!state.value.canSetQuietHours) return@launch
-                if (write(WatchCommand.DO_NOT_DISTURB, value::packet, {}, { it }, announce = false)) return@launch
+                if (taken || !state.value.canSetQuietHours) return@launch
+                write(WatchCommand.DO_NOT_DISTURB, value::packet, { taken = true }, { it }, announce = false)
+                if (taken) return@launch
                 delay(MIRROR_RETRY_MILLIS)
             }
         }
@@ -433,5 +479,8 @@ class ScheduleController(
         const val MIRROR_AHEAD_CHECK_MILLIS = 60 * 60_000L
         const val RING_SECONDS = 150L
         const val RING_LEAD_SECONDS = 30L
+
+        // Clock apps ring a moment before the full minute.
+        const val RING_NOW_SECONDS = 5L
     }
 }

@@ -58,6 +58,10 @@ class ScheduleController(
 
     // When the copy on the watch rings although the phone's alarm was deleted, moved or already stopped.
     private var cancelledRing: java.time.LocalDateTime? = null
+
+    // The copy the watch began to ring and has not reported as finished; it may be snoozed on the watch.
+    private var unfinishedRing: java.time.LocalDateTime? = null
+    private var finishedRing: java.time.LocalDateTime? = null
     private val mutableState = MutableStateFlow(ScheduleState())
     val state = mutableState.asStateFlow()
     val working get() = state.value.busy
@@ -71,6 +75,8 @@ class ScheduleController(
     fun load(store: ModulePreferences?, deviceKey: String?) {
         if (deviceKey == watchKey && (store == null) == (preferences == null)) return
         disconnected()
+        unfinishedRing = null
+        finishedRing = null
         // A copy of the phone alarm waiting for the previous watch is not for this one.
         alarmMirrorJob?.cancel()
         alarmMirrorJob = null
@@ -181,11 +187,35 @@ class ScheduleController(
     private fun startOn(alarm: WeeklyAlarm, day: java.time.LocalDate): java.time.LocalDateTime =
         day.atStartOfDay().plusMinutes(alarm.minuteOfDay.toLong())
 
+    /** The watch begins to ring an alarm. */
+    fun watchAlarmStarted() {
+        ringStart()?.let { unfinishedRing = it }
+    }
+
+    /** The watch is done with the alarm it rang. */
+    fun watchAlarmFinished() {
+        finishedRing = unfinishedRing ?: ringStart()
+        unfinishedRing = null
+    }
+
+    /** The minute of the copy the watch rings now or has snoozed, null without one. */
+    fun unfinishedCopy(): java.time.LocalDateTime? =
+        if (state.value.mirrorPhoneAlarm) ringStart()?.takeIf { it != finishedRing } ?: unfinishedRing else null
+
     /**
-     * How long the watch still rings its copy of the phone alarm (both rounds and the pause between them), 0 when
-     * it is not ringing it now.
+     * How long the copy of [ring] may stay muted unless the watch reports its end: a snooze on the watch and the
+     * rounds after it, but never into another alarm of the watch.
      */
-    fun mirroredAlarmRingingMillis(): Long = if (state.value.mirrorPhoneAlarm) ringingMillis(null) else 0
+    fun muteMillis(ring: java.time.LocalDateTime): Long {
+        val limit = ring.plusSeconds(MUTE_SECONDS)
+        val following = state.value.alarms.filter { it.enabled }.flatMap { alarm ->
+            (0L..1L).map { ring.toLocalDate().plusDays(it) }
+                .filter { alarm.weekdayMask and (1 shl it.dayOfWeek.value) != 0 }
+                .map { startOn(alarm, it) }
+        }.filter { it.isAfter(ring) }.minOrNull()?.minusSeconds(RING_LEAD_SECONDS)
+        val until = following?.takeIf { it.isBefore(limit) } ?: limit
+        return java.time.Duration.between(now(), until).toMillis().coerceAtLeast(0)
+    }
 
     /**
      * Puts [next] (or, when null, nothing) into slot 8 and leaves the other alarms as they are then. A job for an
@@ -479,6 +509,9 @@ class ScheduleController(
         const val MIRROR_AHEAD_CHECK_MILLIS = 60 * 60_000L
         const val RING_SECONDS = 150L
         const val RING_LEAD_SECONDS = 30L
+
+        // Ten minutes of snooze on the watch and the two rounds after it, with some room.
+        const val MUTE_SECONDS = 15 * 60L
 
         // Clock apps ring a moment before the full minute.
         const val RING_NOW_SECONDS = 5L

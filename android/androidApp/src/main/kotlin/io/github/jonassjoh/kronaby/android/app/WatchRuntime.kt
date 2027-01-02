@@ -250,6 +250,7 @@ class WatchRuntime(
     private var lastSteps: Long? = null
     private var lastStepRiseAt = 0L
     private var alarmMuteJob: Job? = null
+    private var alarmMuteTurn = 0
 
     // Until when (elapsed realtime) the alarm's slot is left out of every alert_assign write; 0 while it is not muted.
     private var alarmMutedUntil = 0L
@@ -736,33 +737,43 @@ class WatchRuntime(
     /**
      * The watch rings its copy of the phone alarm on its own, and neither `vibrator_end` nor a new alarm list ends
      * that. Each buzz is an alert that vibrates through the alarm's slot in `alert_assign`, so the slot is taken
-     * away until the watch has finished and given back then. Any other `alert_assign` write in that time (a changed
-     * alert setting, a reconnection) leaves it out as well. Should the app die meanwhile, every connection assigns
-     * the slots again.
+     * away until the watch has finished and given back then. A copy snoozed on the watch itself reports nothing and
+     * rings again ten minutes later, so only the watch's own report, its next alarm or the time limit ends it. Any
+     * other `alert_assign` write in that time (a changed alert setting, a reconnection) leaves it out as well. Should
+     * the app die meanwhile, every connection assigns the slots again.
      */
     private fun muteWatchAlarm(reason: String) {
         val target = session ?: return
-        val remaining = schedules.mirroredAlarmRingingMillis()
+        val ring = schedules.unfinishedCopy() ?: return
+        val remaining = schedules.muteMillis(ring)
         if (remaining == 0L || alarmMuteJob?.isActive == true || !target.hasCommand(WatchCommand.ALERT_ASSIGN)) return
         log("$reason; the watch's alarm is muted until it has finished")
         alarmMutedUntil = SystemClock.elapsedRealtime() + remaining
+        val turn = ++alarmMuteTurn
         alarmMuteJob = runtimeScope.launch(SendReason(SendSource.PHONE_ALARM)) {
             try {
                 writeAlertAssign(target, force = true)
                 if (target.hasCommand(WatchCommand.VIBRATOR_END)) {
                     target.send(WatchCommand.VIBRATOR_END, WatchProtocol::stopVibration)
                 }
-                delay(remaining)
+                // Looked at again and again: the phone's next alarm is copied to the watch meanwhile.
+                while (true) {
+                    val left = schedules.muteMillis(ring)
+                    if (left == 0L) break
+                    delay(minOf(left, ALARM_MUTE_CHECK_MILLIS))
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 log("Watch alarm not muted: ${error.message}")
             } finally {
-                alarmMutedUntil = 0
+                // Another mute may have followed this one; the slot is its business then.
+                val latest = turn == alarmMuteTurn
+                if (latest) alarmMutedUntil = 0
                 withContext(NonCancellable) {
                     // The watch connected now: after a reconnection that is not the session the mute was sent to.
                     val current = session
-                    if (current != null && connected) {
+                    if (latest && current != null && connected) {
                         runCatching { writeAlertAssign(current) }
                             .onSuccess { log("Watch alarm slot assigned again") }
                             .onFailure { log("Alert slots not written: ${it.message}") }
@@ -1990,11 +2001,17 @@ class WatchRuntime(
             log("Watch alarm event: $code")
             // Also here, because the phone alarm's start is only seen with notification access.
             if (session === newSession && code == WATCH_ALARM_RINGING) {
+                schedules.watchAlarmStarted()
+                // A new alarm must be felt, also while an earlier one is still muted.
+                if (alarmWanted() && !schedules.ringsCancelledAlarm()) alarmMuteJob?.cancel()
                 phoneAlarmStarted()
                 if (connected) muteCancelledAlarm()
             }
             // The watch is done with this alarm, so the next one gets its vibration back at once.
-            if (session === newSession && code == WATCH_ALARM_FINISHED) alarmMuteJob?.cancel()
+            if (session === newSession && code == WATCH_ALARM_FINISHED) {
+                schedules.watchAlarmFinished()
+                alarmMuteJob?.cancel()
+            }
             if (session === newSession && schedules.state.value.followWatchAlarm) {
                 when (code) {
                     WATCH_ALARM_SNOOZED -> PhoneAlarm.snooze(context)
@@ -3057,6 +3074,7 @@ class WatchRuntime(
             WatchGesture.ULTRA_LONG_PRESS,
         )
         val HOLD_ENDINGS = setOf(WatchGesture.ULTRA_LONG_PRESS, WatchGesture.LONG_PRESS_RELEASE)
+        const val ALARM_MUTE_CHECK_MILLIS = 10_000L
         const val WATCH_ALARM_RINGING = 0
         const val WATCH_ALARM_FINISHED = 5
         const val WATCH_ALARM_SNOOZED = 3

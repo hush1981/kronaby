@@ -211,3 +211,4 @@ Stand: Upstream 0.7.0. Seine Nachbesserungen an den übernommenen PRs 15, 16 und
 - [ ] Handy-Wecker bei getrennter Uhr ausgeschaltet: verbindet sich die Uhr während des Klingelns, wird ihre Kopie stumm (0.8.1)
 - [ ] „Nicht stören“ endet bei getrennter Uhr: nach der Neuverbindung gelten wieder die gespeicherten Ruhezeiten (0.8.1)
 - [ ] Apex, stärkere Vibration: 4 und mehr Impulse sind zu spüren, in Gruppen von höchstens 3 (0.8.2)
+- [ ] Handy-Wecker gestoppt, Uhr vorher selbst auf Schlummern: sie vibriert zehn Minuten später nicht noch einmal; der nächste Wecker ist wieder zu spüren (0.8.3)

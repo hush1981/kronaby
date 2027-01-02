@@ -316,11 +316,10 @@ class ScheduleControllerTest {
         val written = watch.packets.size
         assertTrue(written > 0)
 
-        assertEquals(0L, controller.mirroredAlarmRingingMillis())
+        assertEquals(null, controller.unfinishedCopy())
         now = java.time.LocalDateTime.of(2026, 11, 29, 7, 30)
         setAt = testScheduler.currentTime
-        // Both rounds and the pause between them: 150 s from the alarm's minute.
-        assertEquals(150_000L, controller.mirroredAlarmRingingMillis())
+        assertEquals(now, controller.unfinishedCopy())
         next = java.time.LocalDateTime.of(2026, 11, 29, 7, 40)
         controller.phoneAlarmChanged()
         advanceTimeBy(100_000)
@@ -685,6 +684,49 @@ class ScheduleControllerTest {
             f.now = java.time.LocalDateTime.of(2026, 12, 29, 11, 3)
             assertFalse(f.controller.ringsCancelledAlarm())
         }
+    }
+
+    @Test
+    fun aCopySnoozedOnTheWatchStaysUnfinishedUntilTheWatchReportsItsEnd() = runTest {
+        // Apex, 2027-01-02: snoozed on the watch after 12 s without any event, rang again ten minutes later.
+        val f = AlarmFixture(this)
+        advanceUntilIdle()
+        val ring = java.time.LocalDateTime.of(2026, 12, 29, 11, 0)
+        f.now = ring.minusSeconds(17)
+        f.controller.watchAlarmStarted()
+        f.now = ring.plusMinutes(10).plusSeconds(14)
+        assertEquals(ring, f.controller.unfinishedCopy())
+        assertTrue(f.controller.muteMillis(ring) > 105_000L)
+        f.now = ring.plusMinutes(15)
+        assertEquals(0L, f.controller.muteMillis(ring))
+        f.controller.watchAlarmFinished()
+        assertEquals(null, f.controller.unfinishedCopy())
+    }
+
+    @Test
+    fun aCopyTheWatchHasFinishedIsNotMutedAnyMore() = runTest {
+        val f = AlarmFixture(this)
+        advanceUntilIdle()
+        f.ring()
+        f.controller.watchAlarmStarted()
+        f.now = java.time.LocalDateTime.of(2026, 12, 29, 11, 1, 50)
+        f.controller.watchAlarmFinished()
+        assertEquals(null, f.controller.unfinishedCopy())
+    }
+
+    @Test
+    fun aMuteEndsBeforeTheNextAlarmOfTheWatch() = runTest {
+        val f = AlarmFixture(this)
+        advanceUntilIdle()
+        val ring = java.time.LocalDateTime.of(2026, 12, 29, 11, 0)
+        f.now = ring.plusMinutes(3)
+        // Snoozed on the phone: the copy moves to the new time.
+        f.next = ring.plusMinutes(10)
+        f.controller.phoneAlarmChanged()
+        advanceUntilIdle()
+        assertEquals(390_000L, f.controller.muteMillis(ring))
+        f.now = ring.plusMinutes(10)
+        assertEquals(0L, f.controller.muteMillis(ring))
     }
 
     @Test

@@ -124,11 +124,14 @@ slot, shared by every watch saved in it: each watch takes over the slot's titles
   Neither `vibrator_end` nor a new alarm list ends it (a list written 4 s into the ringing changed nothing).
 - Therefore, when the phone's alarm is stopped or snoozed (its notification goes away, or the Stop alarm action), the
   alarm is taken out of `alert_assign` (`[2, 4, 0]`) so the remaining alerts have no vibration slot, then
-  `vibrator_end` ends the running buzz. The slot is reassigned when the watch reports event 5, at the latest 150 s
-  after the alarm's minute. Until then every other `alert_assign` write (a changed alert slot, the phone-out-of-range
+  `vibrator_end` ends the running buzz. The slot is reassigned when the watch reports event 5 or starts another
+  alarm, 30 s before its next alarm, or 15 min after the alarm's minute. Until then every other `alert_assign` write (a changed alert slot, the phone-out-of-range
   switch or its pause, a reconnection) leaves the alarm out as well; after a restart of the app every connection
   assigns it again. Needs notification access when the alarm is stopped on the
-  phone. **Not yet verified on hardware** that the alerts are silent without the slot.
+  phone. Without the slot the Apex sent no `alert` events in the second round (log of 2027-01-02).
+- Apex, same firmware, 2027-01-02: `alert` events stopped 12 s into the ringing without event 2, 3 or 5, and a full
+  round followed exactly ten minutes later (no new event 0), then the pause, the second round and event 5. Presumably
+  a snooze on the watch itself. Up to 0.8.2 the slot was back after 150 s, so that copy vibrated again.
 - A watch that is away keeps its copy. The app remembers, also without a connection, that the phone's next alarm was
   deleted or moved to later at least 5 s before the copy is due, or that it was stopped while it rang, and mutes the
   copy as above when the watch connects during the ringing. A watch that stays away rings all the same. Not known
